@@ -2408,12 +2408,13 @@ public static class DataGridTableBehavior
             }
             if (effectiveKey == Key.Tab)
             {
+                // Man 2026-12-30: Tab is window navigation, never
+                // cell navigation. It leaves the grid for the next
+                // field/button of the window (Shift+Tab backwards);
+                // arrows and Enter move inside the grid.
                 e.Handled = true;
-                var tabItem = grid.CurrentCell.Item ?? grid.SelectedItem;
-                var tabColumn = grid.CurrentCell.Column;
-                var tabDirection = shift ? -1 : 1;
                 grid.Dispatcher.BeginInvoke(
-                    new Action(() => MoveToNextEditableCell(grid, tabItem, tabColumn, edit: false, tabDirection)),
+                    new Action(() => ExitGridByTab(grid, shift)),
                     System.Windows.Threading.DispatcherPriority.Input);
                 return;
             }
@@ -2552,15 +2553,14 @@ public static class DataGridTableBehavior
 
         if (effectiveKey == Key.Tab)
         {
-            var tabOriginItem = grid.CurrentCell.Item ?? grid.SelectedItem;
-            var tabOriginColumn = grid.CurrentCell.Column;
-            var tabDirection = shift ? -1 : 1;
+            // Man 2026-12-30: Tab leaves the grid for the window's
+            // next field/button; it never advances a cell. A failed
+            // commit keeps the user in the cell, as with Enter.
             e.Handled = true;
             grid.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (TryCommitEdit(grid))
-                    MoveToNextEditableCell(grid, tabOriginItem, tabOriginColumn,
-                        edit: true, tabDirection);
+                    ExitGridByTab(grid, shift);
             }), System.Windows.Threading.DispatcherPriority.Input);
             return;
         }
@@ -2844,6 +2844,66 @@ public static class DataGridTableBehavior
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Man 2026-12-30: a grid is ONE Tab stop of its window. Tab
+    /// arriving at the grid lands on its first cell (first row,
+    /// first editable column in reading order; first visible
+    /// column in a read-only grid), ready to write at once in an
+    /// entry grid. The next Tab leaves the grid again — see
+    /// ExitGridByTab and BaseWin's window Tab handler.
+    /// </summary>
+    public static void FocusFirstCell(DataGrid grid)
+    {
+        try
+        {
+            var columns = VisibleColumns(grid);
+            if (columns.Count == 0 || grid.Items.Count == 0)
+            {
+                grid.Focus();
+                return;
+            }
+            var item = grid.Items[0];
+            var column = grid.IsReadOnly
+                ? columns[0]
+                : columns.FirstOrDefault(c => IsEditableColumn(grid, c, item))
+                  ?? columns[0];
+            SelectItem(grid, item, column);
+            grid.ScrollIntoView(item, column);
+            grid.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!grid.IsReadOnly && IsEditableColumn(grid, column, item))
+                    FocusAndBeginEdit(grid, item, column);
+                else
+                    FocusCurrentCell(grid, item, column);
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+        catch (Exception exFirst)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exFirst, "DataGridTableBehavior.FocusFirstCell");
+        }
+    }
+
+    /// <summary>Tab out of a grid whose window has no central Tab
+    /// handler (plain dialogs): move focus to the next/previous
+    /// tab stop outside the grid. BaseWin windows intercept Tab
+    /// first and land on the exact next field/button below.</summary>
+    private static void ExitGridByTab(DataGrid grid, bool reverse)
+    {
+        var direction = reverse
+            ? FocusNavigationDirection.Previous
+            : FocusNavigationDirection.Next;
+        if (!grid.MoveFocus(new TraversalRequest(direction)))
+        {
+            // Nothing after/before the grid: wrap to the window's
+            // first/last tab stop rather than trapping focus.
+            var window = Window.GetWindow(grid);
+            window?.MoveFocus(new TraversalRequest(
+                reverse ? FocusNavigationDirection.Last
+                        : FocusNavigationDirection.First));
+        }
     }
 
     private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root)

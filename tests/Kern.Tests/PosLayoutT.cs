@@ -1,6 +1,9 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using ShouTech.Application.Services;
+using ShouTech.Domain;
+using ShouTech.Domain.Entities;
 using Xunit;
 
 namespace Kern.Tests;
@@ -274,6 +277,75 @@ public sealed class PosLayoutT
         Assert.DoesNotContain("SearchRowItem(row, row.Name)", bar);
         var inv = Read("app", "Views", "InvoiceWin.cs");
         Assert.Contains("SerWin.PickItems", inv);
+    }
+
+
+    [Fact]
+    public void PosOperatorKeysPriceQuantityUnit()
+    {
+        // Man 2026-12-30: +number price, *number quantity,
+        // /number unit (/ then Enter alone opens the list),
+        // permission checked before typing, central unit list.
+        var pos = Read("app", "Views", "PosWin.cs");
+        Assert.Contains("EditPriceCmd()", pos);
+        Assert.Contains("StartShortcutCommand('/')", pos);
+        Assert.Contains("Key.Divide", pos);
+        Assert.Contains("Key.OemPlus", pos);
+        Assert.Contains("PosOperator.TryValue", pos);
+        Assert.Contains("MatRepo.UnitsOf(item)", pos);
+        Assert.Contains("line.PriceManual = false", pos);
+        Assert.Contains("ClampDiscountValues();", pos);
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            using var doc = JsonDocument.Parse(
+                Read("app", "Resources", "Lang", lang + ".json"));
+            var posJson = doc.RootElement.GetProperty("POS");
+            foreach (var key in new[]
+            {
+                "HintQtyCommand", "HintPriceCommand", "HintUnitCommand",
+                "HintOperatorApply", "StatusOperatorInvalid",
+                "StatusUnitNumberInvalid", "StatusQtySet",
+                "StatusPriceSet", "StatusUnitSelected", "StatusSelectLine"
+            })
+                Assert.True(posJson.TryGetProperty(key, out _),
+                    $"{lang}.json POS.{key} missing");
+            Assert.Contains("/",
+                posJson.GetProperty("ShortcutDetails").GetString());
+        }
+    }
+
+
+    [Fact]
+    public void PosTaskShortcutsCannotClashOrTakeReservedKeys()
+    {
+        // Service-layer conflict prevention (comparison with the
+        // second team's branch, 2026-12-30): usable shape only,
+        // reserved shell/till keys refused, no duplicate task
+        // keys, no taking a payment method's key.
+        Assert.Equal("Ctrl+4", PosService.CanonicalPosShortcut(" ctrl + 4 "));
+        Assert.Equal("F8", PosService.CanonicalPosShortcut("f8"));
+        foreach (var reserved in new[]
+                 { "F1", "F2", "F3", "F5", "F6", "F7", "F9", "F11", "F12",
+                   "A", "5", "Ctrl+A", "Delete", "F13" })
+            Assert.Null(PosService.CanonicalPosShortcut(reserved));
+
+        PosTerminalTask Task(string op, string? shortcut) => new()
+        { OperationKey = op, Shortcut = shortcut };
+
+        var tasks = new[] { Task("A", "f8"), Task("B", null) };
+        PosService.ValidateTerminalTaskShortcuts(tasks, new[] { "Ctrl+5" });
+        Assert.Equal("F8", tasks[0].Shortcut);
+
+        Assert.Throws<AppError>(() =>
+            PosService.ValidateTerminalTaskShortcuts(
+                new[] { Task("A", "F8"), Task("B", "f8") },
+                Array.Empty<string?>()));
+        Assert.Throws<AppError>(() =>
+            PosService.ValidateTerminalTaskShortcuts(
+                new[] { Task("A", "Ctrl+5") }, new[] { "Ctrl + 5" }));
+        Assert.Throws<AppError>(() =>
+            PosService.ValidateTerminalTaskShortcuts(
+                new[] { Task("A", "F6") }, Array.Empty<string?>()));
     }
 
     private static string Read(params string[] parts)

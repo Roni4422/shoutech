@@ -149,6 +149,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     // cycling; BaseWin leaves the key to this window.
     protected override bool RegionCycleKeyEnabled => false;
 
+    // Man 2026-12-30: POS has its own operator shortcuts
+    // (+ price, * quantity, / unit); the left-hand program
+    // action map does not apply at the till.
+    protected override bool WindowActionShortcutsEnabled => false;
+
 
     public PosWin(bool standalone = false, string? terminalCode = null)
     {
@@ -252,12 +257,15 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             }
             var digit = KeyToDigit(e.Key);
             if (digit.HasValue) { _shortcutDigits += digit.Value; UpdateShortcutHint(); e.Handled = true; return; }
-            if (e.Key is Key.OemPeriod or Key.Decimal)
+            if (e.Key is Key.OemPeriod or Key.Decimal or Key.OemComma)
             {
                 if (!_shortcutDigits.Contains('.')) _shortcutDigits += '.';
                 UpdateShortcutHint(); e.Handled = true; return;
             }
-            // Do not let unrelated keys accidentally alter the selected line.
+            // While an operator command is being typed, every other
+            // key is swallowed: it must not fall through to another
+            // shortcut or into the scan box mid-command.
+            e.Handled = true;
             return;
         }
 
@@ -301,24 +309,32 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             {
                 editingText.Clear(); e.Handled = true; return;
             }
-            if (e.Key is Key.Delete or Key.Oem2 or Key.Multiply or Key.Add
+            if (e.Key is Key.Delete or Key.Oem2 or Key.Divide or Key.Multiply or Key.Add or Key.OemPlus
                 || (e.Key == Key.D8 && Keyboard.Modifiers == ModifierKeys.Shift)
                 || (e.Key == Key.OemPlus && Keyboard.Modifiers == ModifierKeys.Shift))
                 return;
         }
 
-        // Slash opens the unit chooser immediately. Asterisk and plus start numeric commands.
-        if (e.Key == Key.Oem2 && Keyboard.Modifiers == ModifierKeys.None)
+        // Operator commands (Man 2026-12-30): "+number" sets the
+        // current line's sale price, "*number" its quantity,
+        // "/number" selects its unit by number ("/" then Enter
+        // alone opens the unit list). Main keyboard and numeric
+        // pad alike; plain "=" counts as "+" because the till
+        // operator key must not need Shift, and the scan box is
+        // empty here so no typed text is stolen.
+        if ((e.Key == Key.Oem2 || e.Key == Key.Divide) &&
+            Keyboard.Modifiers == ModifierKeys.None &&
+            _grid.SelectedItem is PosLine)
         {
-            e.Handled = true; OpenUnitChooser(); return;
+            StartShortcutCommand('/'); e.Handled = true; return;
         }
         if ((e.Key == Key.Multiply || (e.Key == Key.D8 && Keyboard.Modifiers == ModifierKeys.Shift)) && _grid.SelectedItem is PosLine)
         {
             EditQtyCmd(); e.Handled = true; return;
         }
-        if ((e.Key == Key.Add || e.Key == Key.OemPlus && Keyboard.Modifiers == ModifierKeys.Shift) && _grid.SelectedItem is PosLine)
+        if ((e.Key == Key.Add || e.Key == Key.OemPlus) && _grid.SelectedItem is PosLine)
         {
-            StartShortcutCommand('+'); e.Handled = true; return;
+            EditPriceCmd(); e.Handled = true; return;
         }
 
         if (e.Key == Key.F2) { _scan.Focus(); _scan.SelectAll(); e.Handled = true; }
@@ -999,11 +1015,24 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void EditQtyCmd()
     {
         if (_grid.SelectedItem is not PosLine)
-        { SetStatus("Select a item line first.", true); return; }
+        { SetStatus(Local("StatusSelectLine", "Select an item line first."), true); return; }
         if (!RequirePos(PermCat.Pos.QuantityOverride, "StatusQtyDenied",
                 "Changing quantity needs the POS quantity override permission."))
             return;
         StartShortcutCommand('*');
+    }
+
+    private void EditPriceCmd()
+    {
+        if (_grid.SelectedItem is not PosLine)
+        { SetStatus(Local("StatusSelectLine", "Select an item line first."), true); return; }
+        // Permission is checked BEFORE the number is typed, like
+        // quantity: a cashier without POS.PRICE.OVERRIDE never
+        // enters a price command that cannot apply.
+        if (!RequirePos(PermCat.Pos.PriceOverride, "StatusPriceDenied",
+                "Price changes need the POS price override permission."))
+            return;
+        StartShortcutCommand('+');
     }
 
     private bool _servicesOnly;
@@ -2500,11 +2529,21 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         _shortcutCommand = command;
         _shortcutDigits = string.Empty;
-        _shortcutHint.Text = command == '*' ? "Quantity: type a number, then Enter (Esc to cancel)." : "Unit price: type a number, then Enter (Esc to cancel).";
+        _shortcutHint.Text = command switch
+        {
+            '*' => Local("HintQtyCommand",
+                "Quantity: type a number, then Enter (Esc to cancel)."),
+            '/' => Local("HintUnitCommand",
+                "Unit: type the unit number, then Enter — Enter alone opens the unit list (Esc to cancel)."),
+            _ => Local("HintPriceCommand",
+                "Unit price: type a number, then Enter (Esc to cancel).")
+        };
         _scan.Focus();
     }
 
-    private void UpdateShortcutHint() => _shortcutHint.Text = $"{_shortcutCommand}{_shortcutDigits}  — press Enter to apply, Esc to cancel";
+    private void UpdateShortcutHint() => _shortcutHint.Text =
+        $"{_shortcutCommand}{_shortcutDigits}  — " +
+        Local("HintOperatorApply", "press Enter to apply, Esc to cancel");
 
     private void ApplyShortcutCommand()
     {
@@ -2514,25 +2553,77 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _shortcutDigits = string.Empty;
         _shortcutHint.Text = string.Empty;
         if (_grid.SelectedItem is not PosLine line)
-        { SetStatus("Select a item line first.", true); return; }
-        if (!decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) || value < 0 || (command == '*' && value <= 0))
-        { SetStatus("Enter a valid positive quantity or non-negative price.", true); return; }
-        if (command == '*') line.Qty = value;
+        { SetStatus(Local("StatusSelectLine", "Select an item line first."), true); return; }
+        // "/" then Enter with no number opens the unit list.
+        if (command == '/' && raw.Length == 0)
+        { OpenUnitChooser(); return; }
+        if (command is not ('*' or '+' or '/') ||
+            !ShouTech.App.Interaction.PosOperator.TryValue(
+                command.Value, raw, out var value))
+        {
+            SetStatus(Local("StatusOperatorInvalid",
+                "Enter a valid positive quantity, non-negative price, or unit number."), true);
+            _scan.Focus();
+            return;
+        }
+        if (command == '*')
+        {
+            if (!AppHost.Permissions.Has(PermCat.Pos.QuantityOverride))
+            { SetStatus(Local("StatusQtyDenied", "Changing quantity needs the POS quantity override permission."), true); _scan.Focus(); return; }
+            line.Qty = value;
+        }
         else if (command == '+')
         {
-            // Price edits are an override (Build POS 066): the till's
-            // price comes from the item card unless the cashier
-            // holds POS.PRICE.OVERRIDE.
+            // Price edits are an override: the till's price comes
+            // from the item card unless the cashier holds
+            // POS.PRICE.OVERRIDE (checked again here in case the
+            // session changed while typing).
             if (!AppHost.Permissions.Has(PermCat.Pos.PriceOverride))
             { SetStatus(Local("StatusPriceDenied", "Price changes need the POS price override permission."), true); _scan.Focus(); return; }
             line.Price = value;
             line.PriceManual = true; // free (0) or paid service price stays
         }
+        else
+        {
+            // Unit by number in the item's own unit list.
+            var units = UnitsForLine(line);
+            var index = (int)value - 1;
+            if (index < 0 || index >= units.Count)
+            {
+                SetStatus(string.Format(
+                    Local("StatusUnitNumberInvalid",
+                        "This item has {0} unit(s); choose a number between 1 and {0}."),
+                    units.Count), true);
+                _scan.Focus();
+                return;
+            }
+            ApplyChosenUnit(line, units[index]);
+            return;
+        }
         _grid.Items.Refresh();
+        ClampDiscountValues();
         UpdateTotals();
-        SetStatus(command == '*' ? $"Quantity set to {value} for {line.Name}." : $"Unit price set to {value:N2} for {line.Name}.");
+        SetStatus(command == '*'
+            ? string.Format(Local("StatusQtySet", "Quantity set to {0} for {1}."), value, line.Name)
+            : string.Format(Local("StatusPriceSet", "Unit price set to {0:N2} for {1}."), value, line.Name));
         _grid.SelectedItem = line;
         _scan.Focus();
+    }
+
+    /// <summary>The item's units from the one central list
+    /// (MatRepo.UnitsOf merges the mirror barcode/price columns
+    /// into units_json), so the till never misses a unit the
+    /// item card shows.</summary>
+    private List<MatUnitRow> UnitsForLine(PosLine line)
+    {
+        if (line.ItemId is not long itemId)
+            return new List<MatUnitRow>();
+        var item = MatRepo.LoadById(itemId);
+        return item is null
+            ? new List<MatUnitRow>()
+            : MatRepo.UnitsOf(item)
+                .Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
+                .ToList();
     }
 
     // Default POS unit: the card sales unit, else its default
@@ -2562,32 +2653,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void OpenUnitChooser()
     {
         if (_grid.SelectedItem is not PosLine line)
-        { SetStatus("Select a item line first.", true); return; }
-        if (line.ItemId is not long itemId)
-        { SetStatus("The selected item has no valid identifier.", true); return; }
+        { SetStatus(Local("StatusSelectLine", "Select an item line first."), true); return; }
+        if (line.ItemId is not long)
+        { SetStatus(Local("StatusNoItemId", "The selected item has no valid identifier."), true); return; }
 
         try
         {
-            var item = MatRepo.LoadById(itemId);
-            var units = new System.Collections.Generic.List<MatUnitRow>();
-            if (!string.IsNullOrWhiteSpace(item?.UnitsJson))
-                units = JsonSerializer.Deserialize<System.Collections.Generic.List<MatUnitRow>>(item.UnitsJson) ?? new();
-            if (units.Count == 0 && item != null)
-            {
-                void AddLegacy(string? name, decimal factor, decimal price, string? barcode)
-                {
-                    if (!string.IsNullOrWhiteSpace(name)) units.Add(new MatUnitRow { LineNo = units.Count + 1, UnitName = name, Factor = factor > 0 ? factor : 1m, PriceSale = price > 0 ? price : null, Barcode = barcode ?? string.Empty });
-                }
-                AddLegacy(item.Unit1, item.Unit1Factor, item.PriceList, item.Unit1Barcode);
-                AddLegacy(item.Unit2, item.Unit2Factor, 0, item.Unit2Barcode);
-                AddLegacy(item.Unit3, item.Unit3Factor, 0, item.Unit3Barcode);
-                AddLegacy(item.Unit4, item.Unit4Factor, 0, item.Unit4Barcode);
-                AddLegacy(item.Unit5, item.Unit5Factor, 0, item.Unit5Barcode);
-            }
-            // Every unit stays choosable here.
-            units = units.Where(u => !string.IsNullOrWhiteSpace(u.UnitName)).ToList();
+            // Every unit stays choosable here, from the central
+            // unit list the item card itself reads.
+            var units = UnitsForLine(line);
             if (units.Count == 0)
-            { SetStatus("No units are configured for this item.", true); return; }
+            { SetStatus(Local("StatusNoUnits", "No units are configured for this item."), true); return; }
 
             var dlg = new Window { Title = Local("UnitChooserTitle", "Choose item unit"), Width = 520, Height = 360, MinWidth = 420, MinHeight = 260, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterScreen, ResizeMode = ResizeMode.CanResize, Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), FlowDirection = FlowDirection };
             var layout = new DockPanel { Margin = new Thickness(14) };
@@ -2616,17 +2692,28 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.OpenUnitChooser");
             LogPosEvent($"Unit chooser failed for item '{line.Code}': {ex.GetType().Name}: {ex.Message}");
-            SetStatus("Unable to load units for the selected item. See application log.", true);
+            SetStatus(Local("StatusUnitsLoadFailed", "Unable to load units for the selected item. See application log."), true);
         }
     }
 
     private void ApplyChosenUnit(PosLine line, MatUnitRow unit)
     {
         line.Unit = unit.UnitName;
-        if (unit.PriceSale.HasValue && unit.PriceSale.Value >= 0) line.Price = unit.PriceSale.Value;
+        // Changing the unit takes that unit's own card price; a
+        // manual "+" price belonged to the previous unit, so it
+        // does not silently carry over.
+        if (unit.PriceSale.HasValue && unit.PriceSale.Value >= 0)
+        {
+            line.Price = unit.PriceSale.Value;
+            line.PriceManual = false;
+        }
         _grid.Items.Refresh();
+        ClampDiscountValues();
         UpdateTotals();
-        SetStatus($"Unit '{unit.UnitName}' selected for {line.Name}.");
+        SetStatus(string.Format(
+            Local("StatusUnitSelected", "Unit '{0}' selected for {1}."),
+            unit.UnitName, line.Name));
+        _grid.SelectedItem = line;
         _scan.Focus();
     }
 

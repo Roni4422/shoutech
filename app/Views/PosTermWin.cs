@@ -585,7 +585,7 @@ public sealed class PosTermWin : BaseWin
             {
                 if (!IsValidShortcut(task.Shortcut))
                     throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
-                        $"Shortcut '{task.Shortcut}' is not usable at the till; use F8 or Ctrl+digit (F1, F2, F6 Total, F7, F9 and F12 are reserved).", task.Shortcut ?? string.Empty);
+                        $"Shortcut '{task.Shortcut}' is not usable at the till; use F4, F8, F10 or Ctrl+digit (F1, F2, F3, F5, F6 Total, F7, F9, F11 and F12 are reserved).", task.Shortcut ?? string.Empty);
                 if (!IsValidColour(task.Colour))
                     throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
                         $"Colour '{task.Colour}' is not a valid colour; use a hex value such as #087F8C.", task.Colour ?? string.Empty);
@@ -653,19 +653,13 @@ public sealed class PosTermWin : BaseWin
         }
     }
 
+    // One rule, owned by the service layer (which also refuses
+    // duplicates and payment-method clashes on save); the editor
+    // only pre-checks the shape for a faster message.
     private static bool IsValidShortcut(string? shortcut)
-    {
-        if (string.IsNullOrWhiteSpace(shortcut)) return true;
-        var parts = shortcut.Split('+').Select(p => p.Trim()).ToArray();
-        var key = parts[^1];
-        if (parts.Length > 2 || (parts.Length == 2 && !string.Equals(parts[0], "Ctrl", StringComparison.OrdinalIgnoreCase)))
-            return false;
-        if (key.Length == 1 && char.IsDigit(key[0])) return parts.Length == 2;
-        if (!Enum.TryParse<System.Windows.Input.Key>(key, ignoreCase: true, out var parsed)) return false;
-        return parsed is not (System.Windows.Input.Key.F1 or System.Windows.Input.Key.F2
-            or System.Windows.Input.Key.F6 or System.Windows.Input.Key.F7
-            or System.Windows.Input.Key.F9 or System.Windows.Input.Key.F12);
-    }
+        => string.IsNullOrWhiteSpace(shortcut) ||
+           ShouTech.Application.Services.PosService
+               .CanonicalPosShortcut(shortcut) is not null;
 
     private static bool IsValidColour(string? colour)
     {

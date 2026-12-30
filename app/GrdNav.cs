@@ -452,3 +452,108 @@ public static class GridBindingPath
         return segments;
     }
 }
+
+/// <summary>
+/// Man 2026-12-30: program action shortcuts live on the LEFT side
+/// of the keyboard, so the right hand stays on the mouse / numeric
+/// pad. Standard Windows chords keep their meaning (Ctrl+N new,
+/// Ctrl+S save, Ctrl+F search, Ctrl+W close window, Ctrl+R
+/// refresh); the remaining verbs take the nearest free left-hand
+/// letter. Delete is Alt+D because Ctrl+D is Excel fill-down
+/// inside a grid and must not become a record delete there.
+/// Clipboard/undo chords (Ctrl+A/C/V/X/Z) are never claimed.
+/// Pure seam: no WPF types, unit-tested directly.
+/// </summary>
+public static class WindowShortcuts
+{
+    public readonly record struct Def(
+        string Action, bool Ctrl, bool Alt, string Key, string Gesture);
+
+    public static readonly IReadOnlyList<Def> All = new[]
+    {
+        new Def("New",     true,  false, "N", "Ctrl+N"),
+        new Def("Edit",    true,  false, "E", "Ctrl+E"),
+        new Def("Save",    true,  false, "S", "Ctrl+S"),
+        new Def("Delete",  false, true,  "D", "Alt+D"),
+        new Def("Cancel",  true,  false, "Q", "Ctrl+Q"),
+        new Def("Close",   true,  false, "W", "Ctrl+W"),
+        new Def("Search",  true,  false, "F", "Ctrl+F"),
+        new Def("Preview", true,  false, "T", "Ctrl+T"),
+        new Def("Print",   true,  false, "G", "Ctrl+G"),
+        new Def("Refresh", true,  false, "R", "Ctrl+R"),
+    };
+
+    /// <summary>Letters of the left half of a QWERTY board.</summary>
+    public const string LeftSideLetters = "QWERTASDFGZXCVB";
+
+    public static string? ActionFor(bool ctrl, bool alt, bool shift, string? key)
+    {
+        if (shift || string.IsNullOrEmpty(key))
+            return null;
+        foreach (var def in All)
+            if (def.Ctrl == ctrl && def.Alt == alt &&
+                string.Equals(def.Key, key, StringComparison.OrdinalIgnoreCase))
+                return def.Action;
+        return null;
+    }
+
+    public static string? GestureFor(string? action)
+    {
+        foreach (var def in All)
+            if (string.Equals(def.Action, action, StringComparison.Ordinal))
+                return def.Gesture;
+        return null;
+    }
+}
+
+/// <summary>
+/// POS operator commands (Man 2026-12-30, Phenix till pattern):
+/// "+number" sets the current line's unit price, "*number" sets
+/// its quantity, "/number" selects the line's unit by its number
+/// in the item's unit list ("/" then Enter alone opens the unit
+/// list). Pure value parsing/validation seam: Arabic-Indic and
+/// Eastern Arabic digits and the Arabic decimal separator are
+/// normalized to Western digits, a comma decimal separator is
+/// accepted, quantity must be positive, price may be zero (a free
+/// service line) but never negative, and a unit number is a
+/// positive whole number. An invalid value changes nothing.
+/// </summary>
+public static class PosOperator
+{
+    public static string Normalize(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return string.Empty;
+        var chars = new char[raw.Length];
+        for (var i = 0; i < raw.Length; i++)
+        {
+            var ch = raw[i];
+            chars[i] = ch switch
+            {
+                >= '٠' and <= '٩' => (char)('0' + (ch - '٠')),
+                >= '۰' and <= '۹' => (char)('0' + (ch - '۰')),
+                '٫' or ',' => '.',
+                _ => ch
+            };
+        }
+        return new string(chars).Trim();
+    }
+
+    public static bool TryValue(char command, string? raw, out decimal value)
+    {
+        value = 0m;
+        var text = Normalize(raw);
+        if (text.Length == 0 ||
+            !decimal.TryParse(text,
+                System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out value))
+            return false;
+        return command switch
+        {
+            '*' => value > 0m,
+            '+' => value >= 0m,
+            '/' => value >= 1m && value == decimal.Truncate(value),
+            _ => false
+        };
+    }
+}

@@ -633,6 +633,86 @@ namespace Kern.Tests
             Assert.DoesNotContain("EnableCellInteractionProperty, false", code, StringComparison.Ordinal);
         }
 
+        // Man 2026-12-30 keyboard contract.
+
+        [Fact]
+        public void WindowShortcutsAreLeftHandAndNeverClaimEditingChords()
+        {
+            Assert.Equal(10, WindowShortcuts.All.Count);
+            foreach (var def in WindowShortcuts.All)
+            {
+                Assert.Contains(def.Key, WindowShortcuts.LeftSideLetters);
+                Assert.False(def.Ctrl && def.Alt);
+            }
+            // Clipboard/undo and Excel fill-down stay untouched.
+            foreach (var key in new[] { "A", "C", "V", "X", "Z", "D" })
+                Assert.Null(WindowShortcuts.ActionFor(true, false, false, key));
+            Assert.Equal("New", WindowShortcuts.ActionFor(true, false, false, "N"));
+            Assert.Equal("Edit", WindowShortcuts.ActionFor(true, false, false, "E"));
+            Assert.Equal("Save", WindowShortcuts.ActionFor(true, false, false, "S"));
+            Assert.Equal("Delete", WindowShortcuts.ActionFor(false, true, false, "D"));
+            Assert.Equal("Cancel", WindowShortcuts.ActionFor(true, false, false, "Q"));
+            Assert.Equal("Close", WindowShortcuts.ActionFor(true, false, false, "W"));
+            Assert.Equal("Search", WindowShortcuts.ActionFor(true, false, false, "F"));
+            Assert.Equal("Preview", WindowShortcuts.ActionFor(true, false, false, "T"));
+            Assert.Equal("Print", WindowShortcuts.ActionFor(true, false, false, "G"));
+            Assert.Equal("Refresh", WindowShortcuts.ActionFor(true, false, false, "R"));
+            // Shifted variants are not claimed.
+            Assert.Null(WindowShortcuts.ActionFor(true, false, true, "N"));
+            Assert.Null(WindowShortcuts.ActionFor(false, false, false, "N"));
+        }
+
+        [Theory]
+        [InlineData('*', "3", true, "3")]
+        [InlineData('*', "2.5", true, "2.5")]
+        [InlineData('*', "٢٫٥", true, "2.5")]
+        [InlineData('*', "0", false, "0")]
+        [InlineData('*', "-1", false, "0")]
+        [InlineData('+', "0", true, "0")]
+        [InlineData('+', "12,75", true, "12.75")]
+        [InlineData('+', "١٢٫٧٥", true, "12.75")]
+        [InlineData('+', "-0.01", false, "0")]
+        [InlineData('/', "2", true, "2")]
+        [InlineData('/', "0", false, "0")]
+        [InlineData('/', "1.5", false, "0")]
+        [InlineData('*', "", false, "0")]
+        [InlineData('+', "abc", false, "0")]
+        public void PosOperatorValuesValidate(char command, string raw,
+            bool ok, string expected)
+        {
+            Assert.Equal(ok, PosOperator.TryValue(command, raw, out var value));
+            if (ok)
+                Assert.Equal(decimal.Parse(expected,
+                    System.Globalization.CultureInfo.InvariantCulture), value);
+        }
+
+        [Fact]
+        public void TabIsWindowNavigationNeverCellNavigation()
+        {
+            var grid = Read("app", "GrdTbB.cs");
+            // Tab leaves the grid; no Tab branch advances a cell.
+            Assert.Contains("ExitGridByTab(grid, shift)", grid,
+                StringComparison.Ordinal);
+            Assert.Contains("public static void FocusFirstCell(DataGrid grid)",
+                grid, StringComparison.Ordinal);
+            var baseWin = Read("app", "Views", "BaseWin.cs");
+            Assert.Contains("OnTabPreviewKeyDown", baseWin,
+                StringComparison.Ordinal);
+            Assert.Contains("WindowTabStops", baseWin,
+                StringComparison.Ordinal);
+            Assert.Contains("AcceptsTab: true", baseWin,
+                StringComparison.Ordinal);
+            // Shortcut invokes the window's own button, disabled
+            // buttons never fire, POS opts out of the map.
+            Assert.Contains("TryWindowActionShortcut", baseWin,
+                StringComparison.Ordinal);
+            Assert.Contains("b.IsVisible && b.IsEnabled", baseWin,
+                StringComparison.Ordinal);
+            var pos = Read("app", "Views", "PosWin.cs");
+            Assert.Contains("WindowActionShortcutsEnabled => false", pos,
+                StringComparison.Ordinal);
+        }
+
     }
 
 }

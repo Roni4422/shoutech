@@ -279,6 +279,15 @@ public abstract class BaseWin : Window, IUnsavedWork
     /// swallow the key before the window's own handler runs.</summary>
     protected virtual bool RegionCycleKeyEnabled => true;
 
+    /// <summary>Man 2026-12-30: left-hand program action shortcuts
+    /// (Ctrl+N new, Ctrl+E edit, Ctrl+S save, Alt+D delete,
+    /// Ctrl+Q cancel, Ctrl+W close, Ctrl+F search, Ctrl+T
+    /// preview, Ctrl+G print, Ctrl+R refresh) invoke this
+    /// window's own buttons, so permissions and enabled state
+    /// govern exactly as a click does. POS opts out: the till has
+    /// its own operator keys (+ price, * quantity, / unit).</summary>
+    protected virtual bool WindowActionShortcutsEnabled => true;
+
     protected BaseWin()
     {
         // Direction FIRST, before the derived constructor builds any
@@ -334,6 +343,7 @@ public abstract class BaseWin : Window, IUnsavedWork
         PreviewKeyDown += OnHelpPreviewKeyDown;
         PreviewKeyDown += OnInfoPreviewKeyDown;
         KeyDown += OnInfoKeyDown;
+        PreviewKeyDown += OnTabPreviewKeyDown;
         PreviewKeyDown += OnShortcutPreviewKeyDown;
         ContextMenuOpening += OnCentralContextMenuOpening;
         Loaded += OnBaseLoaded;
@@ -431,6 +441,11 @@ public abstract class BaseWin : Window, IUnsavedWork
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         try
         {
+            if (TryWindowActionShortcut(ctrl, alt, shift, key))
+            {
+                e.Handled = true;
+                return;
+            }
             if (ctrl && key == Key.F && !alt)
             {
                 // Field/table search priority (Microsoft phase
@@ -521,6 +536,250 @@ public abstract class BaseWin : Window, IUnsavedWork
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BaseWin.Shortcut");
+        }
+    }
+
+
+    /// <summary>
+    /// Man 2026-12-30: Tab moves field to field at WINDOW level.
+    /// Reaching a grid lands on its first cell only; the next Tab
+    /// leaves the grid for the fields/buttons below it (Shift+Tab
+    /// reverses). Moving inside the grid is the arrows' and
+    /// Enter's job, never Tab's. Field-to-field Tab outside grids
+    /// keeps the native WPF order; only grid entry/exit is
+    /// intercepted here, centrally for every window including
+    /// late-created grids and tab pages. A multi-line editor that
+    /// accepts Tab keeps it as text.
+    /// </summary>
+    private void OnTabPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var key = e.Key switch
+        {
+            Key.ImeProcessed => e.ImeProcessedKey,
+            Key.System => e.SystemKey,
+            _ => e.Key
+        };
+        if (key != Key.Tab || e.IsRepeat)
+            return;
+        var modifiers = Keyboard.Modifiers;
+        if ((modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0)
+            return;
+        if (Keyboard.FocusedElement is TextBoxBase { AcceptsTab: true })
+            return;
+        try
+        {
+            var reverse = (modifiers & ModifierKeys.Shift) != 0;
+            var stops = WindowTabStops();
+            if (stops.Count == 0)
+                return;
+            var focused = Keyboard.FocusedElement as DependencyObject;
+            var grid = AncestorDataGrid(focused);
+            if (grid != null)
+            {
+                var at = stops.IndexOf(grid);
+                if (at < 0)
+                    return;
+                var target = stops[
+                    (at + (reverse ? -1 : 1) + stops.Count) % stops.Count];
+                e.Handled = true;
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    // A failed commit (unconvertible number,
+                    // unresolved search cell) keeps the user in
+                    // the cell, exactly as Enter does.
+                    if (!grid.IsReadOnly &&
+                        (!grid.CommitEdit(DataGridEditingUnit.Cell, true) ||
+                         !grid.CommitEdit(DataGridEditingUnit.Row, true)))
+                        return;
+                    FocusTabStop(target);
+                }), System.Windows.Threading.DispatcherPriority.Input);
+                return;
+            }
+            var index = TabStopIndexOf(stops, focused);
+            if (index < 0)
+                return;
+            var next = stops[
+                (index + (reverse ? -1 : 1) + stops.Count) % stops.Count];
+            if (next is DataGrid nextGrid)
+            {
+                e.Handled = true;
+                Dispatcher.BeginInvoke(new Action(() =>
+                    ShouTech.App.Interaction.DataGridTableBehavior
+                        .FocusFirstCell(nextGrid)),
+                    System.Windows.Threading.DispatcherPriority.Input);
+            }
+            // Otherwise native WPF Tab order moves field to field.
+        }
+        catch (Exception exTab)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exTab, "BaseWin.TabNavigation");
+        }
+    }
+
+    /// <summary>Window tab stops in WPF order (explicit TabIndex
+    /// first, then tree order), with every grid counting as ONE
+    /// stop: its cells are reached by arrows/Enter, not Tab.
+    /// Hidden, disabled and non-tab-stop elements never appear.</summary>
+    private List<UIElement> WindowTabStops()
+    {
+        var stops = new List<UIElement>();
+        void Walk(DependencyObject node)
+        {
+            if (node is DataGrid grid)
+            {
+                if (grid.IsVisible && grid.IsEnabled && grid.Focusable &&
+                    grid.IsTabStop)
+                    stops.Add(grid);
+                return;
+            }
+            if (node is UIElement element && node is not Window &&
+                element.Focusable && element.IsEnabled && element.IsVisible &&
+                (element is not Control control || control.IsTabStop))
+                stops.Add(element);
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                Walk(VisualTreeHelper.GetChild(node, i));
+        }
+        Walk(this);
+        return stops
+            .Select((element, order) => (element, order,
+                index: KeyboardNavigation.GetTabIndex(element)))
+            .OrderBy(stop => stop.index == int.MaxValue ? 1 : 0)
+            .ThenBy(stop => stop.index)
+            .ThenBy(stop => stop.order)
+            .Select(stop => stop.element)
+            .ToList();
+    }
+
+    private static int TabStopIndexOf(
+        List<UIElement> stops, DependencyObject? focused)
+    {
+        for (var node = focused; node != null;
+             node = VisualTreeHelper.GetParent(node) ??
+                    LogicalTreeHelper.GetParent(node))
+            if (node is UIElement element && stops.IndexOf(element) is var at
+                && at >= 0)
+                return at;
+        return -1;
+    }
+
+    private static DataGrid? AncestorDataGrid(DependencyObject? node)
+    {
+        for (var current = node; current != null && current is not Window;
+             current = VisualTreeHelper.GetParent(current) ??
+                       LogicalTreeHelper.GetParent(current))
+            if (current is DataGrid grid)
+                return grid;
+        return null;
+    }
+
+    private static void FocusTabStop(UIElement target)
+    {
+        if (target is DataGrid grid)
+        {
+            ShouTech.App.Interaction.DataGridTableBehavior
+                .FocusFirstCell(grid);
+            return;
+        }
+        target.Focus();
+        Keyboard.Focus(target);
+        if (target is TextBox box)
+            box.SelectAll();
+    }
+
+    /// <summary>Left-hand action shortcut (WindowShortcuts map):
+    /// invokes this window's own button for the verb — the same
+    /// handler, permission and enabled state as a click. A
+    /// disabled or absent action swallows the chord and does
+    /// nothing; it never bypasses the button. Search opens the
+    /// central window search; Close falls back to closing the
+    /// window when it carries no Close button of its own.</summary>
+    private bool TryWindowActionShortcut(
+        bool ctrl, bool alt, bool shift, Key key)
+    {
+        if (!WindowActionShortcutsEnabled || this is HelpWin)
+            return false;
+        var action = ShouTech.App.Interaction.WindowShortcuts.ActionFor(
+            ctrl, alt, shift, key.ToString());
+        if (action == null)
+            return false;
+        if (action == "Search")
+        {
+            OpenWindowSearch();
+            return true;
+        }
+        if (action == "Save" && _editCarrierShowsSave &&
+            _hiddenSaveButton is { IsEnabled: true } hiddenSave)
+        {
+            InvokeOverflowAction(hiddenSave);
+            Dispatcher.BeginInvoke(new Action(SyncEditCarrier),
+                System.Windows.Threading.DispatcherPriority.Background);
+            return true;
+        }
+        var candidates = new List<Button>();
+        CollectButtons(this, candidates);
+        foreach (var (_, entries) in _overflowMenus)
+            foreach (var (source, _) in entries)
+                if (!candidates.Contains(source))
+                    candidates.Add(source);
+        var matches = candidates
+            .Where(b => MainVerbForSegment(PrimarySegment(b)) == action)
+            .ToList();
+        // While the Edit button carries Save, Ctrl+E must not
+        // press it (that would save); Edit is unavailable then.
+        if (action == "Edit" && _editCarrierShowsSave)
+            matches.RemoveAll(b => ReferenceEquals(b, _editCarrierButton));
+        var button = matches.FirstOrDefault(
+                b => b.IsVisible && b.IsEnabled)
+            ?? matches.FirstOrDefault(b => b.IsEnabled);
+        if (button != null)
+            InvokeOverflowAction(button);
+        else if (action == "Close")
+            Close();
+        return true;
+    }
+
+    private readonly Dictionary<Button, string?> _shortcutTipBase = new();
+
+    /// <summary>Shows each action button's left-hand shortcut in
+    /// its tooltip, in the active language, so the map is
+    /// discoverable on the button itself.</summary>
+    private void ApplyShortcutToolTips()
+    {
+        if (!WindowActionShortcutsEnabled)
+            return;
+        try
+        {
+            var buttons = new List<Button>();
+            CollectButtons(this, buttons);
+            foreach (var button in buttons)
+            {
+                var verb = ReferenceEquals(button, _editCarrierButton) &&
+                           _editCarrierShowsSave
+                    ? "Save"
+                    : MainVerbForSegment(PrimarySegment(button));
+                var gesture = ShouTech.App.Interaction.WindowShortcuts
+                    .GestureFor(verb);
+                if (gesture == null)
+                    continue;
+                if (!_shortcutTipBase.TryGetValue(button, out var baseTip))
+                {
+                    baseTip = button.ToolTip as string;
+                    _shortcutTipBase[button] = baseTip;
+                }
+                var label = ButtonLabelText(button) ??
+                            AutomationProperties.GetName(button);
+                button.ToolTip = string.IsNullOrWhiteSpace(baseTip)
+                    ? string.IsNullOrWhiteSpace(label)
+                        ? gesture
+                        : $"{label} ({gesture})"
+                    : $"{baseTip} ({gesture})";
+            }
+        }
+        catch (Exception exTip)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exTip, "BaseWin.ApplyShortcutToolTips");
         }
     }
 
@@ -2512,6 +2771,7 @@ public abstract class BaseWin : Window, IUnsavedWork
                 // never a visible More button (Man 2026-12-25).
                 ApplyButtonSizing();
                 ApplyMainButtonStates(CollectMainButtons());
+                ApplyShortcutToolTips();
                 FocusFirstFieldIfUnfocused();
             }
         };
@@ -4239,6 +4499,7 @@ public abstract class BaseWin : Window, IUnsavedWork
             RestoreEditButton();
         }
         ApplyButtonSizing();
+        ApplyShortcutToolTips();
     }
 
     private void RestoreEditButton()
@@ -5534,6 +5795,7 @@ public abstract class BaseWin : Window, IUnsavedWork
             // row widths and re-apply button state colors.
             ApplyButtonSizing();
             ApplyMainButtonStates(CollectMainButtons());
+            ApplyShortcutToolTips();
             OnLanguageChanged();
         }));
         loc.LanguageChanged += _langHandler;

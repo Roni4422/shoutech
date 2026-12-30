@@ -232,7 +232,74 @@ public sealed class PosService
     public Task<IReadOnlyList<PosTerminalTask>> GetTerminalTasksAsync(string companyId, string terminalCode, string userId, CancellationToken cancellationToken = default)
         => _repository.GetTerminalTasksAsync(RequireCompany(companyId), terminalCode, RequireUser(userId), cancellationToken);
 
-    public Task SaveTerminalTasksAsync(string companyId, string terminalCode, IReadOnlyList<PosTerminalTask> tasks, string userId, CancellationToken cancellationToken = default)
+    /// <summary>Canonical till shortcut, or null when the text is
+    /// not a usable one. Only an F-key the shell does not already
+    /// claim (F1 help, F2 scan, F3 search, F5 customer, F6 Total,
+    /// F7 item, F9 information, F11 journal, F12 checkout are
+    /// reserved) or Ctrl+digit may be assigned: a plain letter or
+    /// digit would steal scan-box typing, and a reserved key
+    /// would silently never reach the task.</summary>
+    public static string? CanonicalPosShortcut(string? shortcut)
+    {
+        if (string.IsNullOrWhiteSpace(shortcut))
+            return null;
+        var parts = shortcut.Split('+',
+            StringSplitOptions.RemoveEmptyEntries |
+            StringSplitOptions.TrimEntries);
+        if (parts.Length == 2 &&
+            string.Equals(parts[0], "Ctrl", StringComparison.OrdinalIgnoreCase) &&
+            parts[1].Length == 1 && char.IsDigit(parts[1][0]))
+            return "Ctrl+" + parts[1];
+        if (parts.Length == 1 && parts[0].Length >= 2 &&
+            (parts[0][0] is 'F' or 'f') &&
+            int.TryParse(parts[0][1..], out var fKey) &&
+            fKey is >= 1 and <= 12 &&
+            fKey is not (1 or 2 or 3 or 5 or 6 or 7 or 9 or 11 or 12))
+            return "F" + fKey;
+        return null;
+    }
+
+    /// <summary>Shortcut conflict prevention at the service layer
+    /// (not only in the terminal editor): every assigned shortcut
+    /// must be usable, no two tasks of the terminal may share
+    /// one, and a task may not take a payment method's shortcut —
+    /// at the till the task check runs first, so the payment key
+    /// would silently die. Canonical forms are written back.</summary>
+    public static void ValidateTerminalTaskShortcuts(
+        IReadOnlyList<PosTerminalTask> tasks,
+        IEnumerable<string?> paymentMethodShortcuts)
+    {
+        var paymentKeys = new HashSet<string>(
+            paymentMethodShortcuts
+                .Select(CanonicalPosShortcut)
+                .Where(k => k is not null)
+                .Select(k => k!),
+            StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var task in tasks)
+        {
+            if (string.IsNullOrWhiteSpace(task.Shortcut))
+            {
+                task.Shortcut = null;
+                continue;
+            }
+            var canonical = CanonicalPosShortcut(task.Shortcut)
+                ?? throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
+                    $"Shortcut '{task.Shortcut}' is not usable at the till; use F4, F8, F10 or Ctrl+digit (F1, F2, F3, F5, F6 Total, F7, F9, F11 and F12 are reserved).",
+                    task.Shortcut);
+            if (!seen.Add(canonical))
+                throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
+                    $"Shortcut '{canonical}' is assigned to two POS tasks on this terminal.",
+                    canonical);
+            if (paymentKeys.Contains(canonical))
+                throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
+                    $"Shortcut '{canonical}' already belongs to a payment method; choose another key for this POS task.",
+                    canonical);
+            task.Shortcut = canonical;
+        }
+    }
+
+    public async Task SaveTerminalTasksAsync(string companyId, string terminalCode, IReadOnlyList<PosTerminalTask> tasks, string userId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(tasks);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -245,7 +312,13 @@ public sealed class PosService
             if (task.SortOrder is < 0 or > 10000)
                 throw new AppError(ErrorCodes.PosTerminalTaskInvalid, "A POS task sort order must be between 0 and 10000.");
         }
-        return _repository.SaveTerminalTasksAsync(RequireCompany(companyId), terminalCode, tasks, RequireUser(userId), cancellationToken);
+        var methods = await _repository.GetPosPaymentMethodsAsync(
+            RequireCompany(companyId), cancellationToken)
+            .ConfigureAwait(false);
+        ValidateTerminalTaskShortcuts(tasks,
+            methods.Select(m => m.Shortcut));
+        await _repository.SaveTerminalTasksAsync(RequireCompany(companyId), terminalCode, tasks, RequireUser(userId), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public Task<PosTerminalTouch> GetTerminalTouchAsync(string companyId, string terminalCode, CancellationToken cancellationToken = default)

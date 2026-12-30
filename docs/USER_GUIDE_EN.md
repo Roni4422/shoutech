@@ -967,6 +967,26 @@ items below; a item may belong to more than one group.
 - Enter moves across the editable cells of an entry schedule and
   wraps to the next row; Shift+Enter moves back. In Arabic the
   whole window mirrors right-to-left and movement mirrors with it.
+- Tab moves from field to field at window level. When Tab reaches
+  a schedule it stops on the first cell only; the next Tab leaves
+  the schedule for the fields or buttons below it, and Shift+Tab
+  reverses. Inside a schedule, move with the arrow keys and Enter.
+- Program action shortcuts sit on the left side of the keyboard
+  and press the window's own button (same permission and enabled
+  state as a click; the shortcut is shown in the button tooltip):
+  Ctrl+N New, Ctrl+E Edit, Ctrl+S Save, Alt+D Delete, Ctrl+Q
+  Cancel, Ctrl+W Close, Ctrl+F Search, Ctrl+T Preview, Ctrl+G
+  Print, Ctrl+R Refresh. Clipboard and undo chords (Ctrl+A/C/V/X/Z)
+  keep their text meaning, and Ctrl+D stays Excel fill-down inside
+  a schedule, which is why Delete is Alt+D.
+- At the POS till the operator keys differ: with a line selected
+  and the scan box empty, `+` then a number and Enter sets the
+  line's unit price, `*` then a number and Enter sets its
+  quantity, and `/` then a number and Enter selects the unit by
+  its number in the item's unit list (`/` then Enter alone opens
+  the unit list). Esc cancels the command. Price and quantity
+  changes need their POS override permissions. Typing `3*code`
+  in the scan box still adds three of an item.
 - Arrow keys adjust date fields by day, month, and year depending
   on the part of the date you are editing. Invoice numbers step
   with their arrow buttons and cannot be typed over.
