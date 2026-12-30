@@ -60,7 +60,8 @@ avoid licensing. When the demo limit is reached or its integrity
 check fails, the Software may become view-only; data already
 entered remains Licensee's data under Section 8, and activating
 later deletes nothing. To enforce this, a signed, encrypted demo /
-activation record remains on the device after uninstall, in
+activation record remains after the program is uninstalled,
+on the device, in
 protected locations (ProgramData, the Windows registry, and
 application data, under long opaque alphanumeric folder/file
 names; never inside Windows system folders and never

@@ -98,8 +98,8 @@ public sealed class FinIntWin : BaseWin
             return;
         }
 
-        _from.SelectedDate = new DateTime(DateTime.Today.Year, 1, 1);
-        _to.SelectedDate = DateTime.Today;
+        _from.SelectedDate = new DateTime(AppClock.Today.Year, 1, 1);
+        _to.SelectedDate = AppClock.Today;
         await RefreshAsync();
     }
 
@@ -387,8 +387,8 @@ public sealed class FinIntWin : BaseWin
         if (_refreshing)
             return;
 
-        var from = _from.SelectedDate ?? new DateTime(DateTime.Today.Year, 1, 1);
-        var to = _to.SelectedDate ?? DateTime.Today;
+        var from = _from.SelectedDate ?? new DateTime(AppClock.Today.Year, 1, 1);
+        var to = _to.SelectedDate ?? AppClock.Today;
         if (from.Date > to.Date)
         {
             _status.Text = T("FinInt.InvalidDateRange");
