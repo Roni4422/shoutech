@@ -517,12 +517,20 @@ public sealed class DefinitionRepository : IDefinitionRepository
             await using (var duplicate = CreateCommand(connection, transaction,
                 $"""
                 SELECT COUNT(*) FROM installments
-                WHERE company_id = @company AND source_doc_table = 'SALES'
-                  AND source_doc_id = @doc AND status <> 'Cancelled' AND {NotDeleted}
+                WHERE company_id = @company
+                  AND status <> 'Cancelled' AND {NotDeleted}
+                  AND (
+                      (source_doc_table = 'SALES' AND source_doc_id = @doc)
+                      OR (source_doc_id IS NULL
+                          AND UPPER(TRIM(doc_ref)) = UPPER(TRIM(@docNo))
+                          AND party_code = @party)
+                  )
                 """))
             {
                 Add(duplicate, "@company", companyId.Trim());
                 Add(duplicate, "@doc", sourceDocId);
+                Add(duplicate, "@docNo", sourceDocNo);
+                Add(duplicate, "@party", plan.PartyCode.Trim());
                 if (Convert.ToInt64(await duplicate.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) != 0)
                     throw new InvalidOperationException("This invoice already has an installment plan. Open the existing plan instead of creating another.");
             }
