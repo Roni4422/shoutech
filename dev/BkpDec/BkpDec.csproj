@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Developer-only vendor backup decryptor (stage 5, owner
+       2026-12-30). Lives under dev/ with the license creator: the
+       whole dev/ folder is deleted before publishing and the
+       installer build fails closed if any developer artifact leaks
+       into the customer package. Never ship this tool, its
+       shortcuts, or any private key to a customer. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>BkpDec</AssemblyName>
+    <RootNamespace>BkpDec</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Shared envelope core: client seals, this tool opens, one
+         format definition (the ActCor pattern). -->
+    <Compile Include="..\..\app\SvcApp\VndBkp.cs" Link="VndBkp.cs" />
+  </ItemGroup>
+
+</Project>

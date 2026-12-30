@@ -53,7 +53,7 @@ dongle → license file → online → trial → dev entitlement chain
 with module gate and view-only demo derivation. Telemetry/
 backup: signed check-in report (allowlisted subset only),
 verdict overlay with anti-replay, daily backup upload with
-server-side retention of 3 copies, offline-first (local signed
+server-side retention of 2 copies (owner 2026-12-30, superseding 3), offline-first (local signed
 license at startup, no heartbeat/time lock). Error catalog:
 numbered codes (`ErrorCodes`), localized catalogs
 `Resources/Errors/{En,Ar,Fr,Tr}.json`, one-line

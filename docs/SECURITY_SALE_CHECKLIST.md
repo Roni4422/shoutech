@@ -11,7 +11,7 @@ made expensive to attack, never impossible.
 Settled owner decisions this checklist does not reopen: password
 minimum 4 characters; offline signed local licence with no heartbeat
 or time lock; trial 15 days or 100 journal vouchers; telemetry /
-backup-to-vendor (max 3 copies) as an EULA condition; dongle module
+backup-to-vendor (max 2 copies, owner 2026-12-30) as an EULA condition; dongle module
 licensing postponed until the ribbon windows are finished; the
 vendor private key stays in the owner's offline custody and is never
 recorded in the repo; bundled mini PostgreSQL is installed/activated
@@ -119,7 +119,7 @@ only by ShouTech employees, never the end user.
    startup on Windows. Until then first-party IL is readable by
    decompilers — stated plainly, and `-Sale` refuses without it.
 4. **Licence/backup server**: no receiving server exists yet, so
-   online activation/check-in, telemetry/backup-to-vendor (max 3
+   online activation/check-in, telemetry/backup-to-vendor (max 2
    copies), auto-update, and the device-identity agent stay inert
    and excluded from customer packages. Needs server deployment,
    enrolment, privacy notice, and key-rotation procedure before

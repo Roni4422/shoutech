@@ -66,3 +66,19 @@ Developer builds look for `dev/developer-license.dat` by walking up
 from the program folder. Customer builds without `dev/` simply have
 no developer license. Imported customer licenses are installed as
 `cfg/license.dat`, never as the developer license.
+
+## Vendor backup decryptor (BkpDec)
+
+`dev/BkpDec` is the developer-only tool that decrypts a vendor
+daily-backup copy with the owner's private key (encrypted PEM file
+outside this repository, or PKCS#11/HSM when proven on the owner's
+machine). It verifies signature/fingerprint/company/date before
+decrypting, writes one restore-ready `.stb` package, and appends
+an audit line with the customer request id and identity verifier.
+It must never enter the customer installer or shortcuts; the
+installer build fails closed if `BkpDec*` leaks into publish
+output. No private key ever lives in this repository.
+
+```powershell
+dotnet run --project dev\BkpDec -c Release -- --zip copy.zip --key C:\VendorKeys\vendor-backup-private.pem --out restore.stb --request REQ-123 --verified-by "Owner name"
+```

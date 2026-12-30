@@ -139,13 +139,13 @@ foreach ($required in @('dba\mig\checksums.json', 'dba\mig\sqlite\sys.sql', 'dba
 # before publishing and must never reach a customer build. Fail
 # closed if any developer-only artifact slipped into the publish
 # output.
-foreach ($forbidden in @('dev', 'developer-license.dat', 'LicenseCreator', 'LicenseCreator.exe', 'LicenseCreator.dll')) {
+foreach ($forbidden in @('dev', 'developer-license.dat', 'LicenseCreator', 'LicenseCreator.exe', 'LicenseCreator.dll', 'BkpDec', 'BkpDec.exe', 'BkpDec.dll')) {
     if (Test-Path (Join-Path $publishDir $forbidden)) {
         throw "Developer-only artifact '$forbidden' found in publish output. Delete dev/ before publishing."
     }
 }
 $devLeak = Get-ChildItem $publishDir -Recurse -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -eq 'developer-license.dat' -or $_.Name -like 'LicenseCreator*' } |
+    Where-Object { $_.Name -eq 'developer-license.dat' -or $_.Name -like 'LicenseCreator*' -or $_.Name -like 'BkpDec*' } |
     Select-Object -First 1
 if ($devLeak) { throw "Developer-only artifact found in publish output: $($devLeak.FullName). Delete dev/ before publishing." }
 

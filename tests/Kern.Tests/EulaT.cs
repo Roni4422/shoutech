@@ -85,7 +85,7 @@ public sealed class EulaTests
         // Actual product behavior is stated, not generic filler.
         Assert.Contains("50 journal vouchers or invoices", halves[0],
             StringComparison.Ordinal);
-        Assert.Contains("no more than three copies", halves[0],
+        Assert.Contains("no more than two copies", halves[0],
             StringComparison.Ordinal);
         Assert.Contains("held outbox", halves[0], StringComparison.Ordinal);
         // Demo 50 replaces the old trial (Man 2026-12-30) and the

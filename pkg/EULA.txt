@@ -154,20 +154,35 @@ Software in view-only mode for a confirmed license mismatch, subject
 to [NOTICE, CURE AND APPEAL PROCESS - OWNER/LAWYER DECISION].
 
 11. Daily backup copy sent to Licensor
-When the receiving service is configured and the machine is online,
-the Software may send one daily encrypted backup package for the
-company. Licensor retains no more than three copies per
-installation/company on the vendor service and older copies are
-replaced under the retention rule in
-[BACKUP RETENTION, DELETION AND TERMINATION RULE - OWNER/LAWYER
-DECISION]. Package manifest metadata needed to identify, verify and
-restore the package may be readable without decrypting the backup
-payload. Key custody and recovery are governed by
-[BACKUP KEY HOLDER, RECOVERY AND LOSS CONSEQUENCE - OWNER/LAWYER
-DECISION]. The vendor copy is not a substitute for Licensee's own
-tested local backups. Scheduled reports in the current Software are
-generated to a held outbox for Licensee approval; external sending
-occurs only under a service expressly stated in the Certificate.
+By accepting this Agreement before installation, Licensee agrees
+that, when the receiving service is configured and the machine is
+online, the Software sends one daily encrypted backup copy of the
+company database to Licensor's company server, in the background
+and without a window or visible interruption. This is a declared
+license condition the Licensee reads and accepts before
+installation; it is not hidden from the Licensee. The copy is
+stored in a folder named for the company and its e-mail address,
+strictly separated from every other customer. Licensor retains no
+more than two copies per company: when a new copy arrives, the
+oldest copy is deleted. The copy travels in a plain ZIP container
+that anyone can open; the backup file inside it is encrypted with
+Licensor's company public key, and the matching private key is
+held by Licensor outside the server, so the server stores a copy
+it cannot read. Licensor may decrypt and restore that copy only
+to protect and return Licensee's own data — for example when
+Licensee's system has collapsed or its device was stolen or
+destroyed — and only on Licensee's documented request after
+verifying Licensee's identity, with an audit record of the
+request, the verification and the restoration. Licensor will not
+use the copy for any other purpose. On Licensee's report of a
+stolen device, Licensor will deactivate that device. When the
+relationship ends, or on Licensee's request, Licensor will delete
+the retained copies in accordance with applicable law. The vendor
+copy is not a substitute for Licensee's own tested local backups.
+Scheduled reports in the current Software are generated to a held
+outbox for Licensee approval; external sending occurs only under a
+service expressly stated in the Certificate.
+[LAWYER REVIEW OF THIS CLAUSE BEFORE SALE - OWNER/LAWYER DECISION]
 
 12. Privacy, confidentiality and security
 Each party must protect the other party's confidential information
