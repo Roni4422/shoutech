@@ -431,12 +431,18 @@ public class DefinitionServiceTests
             Assert.All(initial, row => Assert.Equal(0m, row.PaidAmount));
 
             long journalsBefore;
+            long partyLedgerBefore;
+            long paymentAllocationsBefore;
             await using (var connection = new SqliteConnection(connectionString))
             {
                 await connection.OpenAsync();
                 await using var count = connection.CreateCommand();
                 count.CommandText = "SELECT COUNT(*) FROM journal_entries";
                 journalsBefore = Convert.ToInt64(await count.ExecuteScalarAsync());
+                count.CommandText = "SELECT COUNT(*) FROM party_ledger";
+                partyLedgerBefore = Convert.ToInt64(await count.ExecuteScalarAsync());
+                count.CommandText = "SELECT COUNT(*) FROM payment_allocations";
+                paymentAllocationsBefore = Convert.ToInt64(await count.ExecuteScalarAsync());
             }
 
             var first = initial[0];
@@ -477,6 +483,7 @@ public class DefinitionServiceTests
             Assert.Equal(3, payments.Count);
             Assert.Equal(new[] { 100m, 50m, 150m }, payments.Select(payment => payment.Amount).ToArray());
             Assert.Equal(new[] { "REF-001", "REF-002", "REF-003" }, payments.Select(payment => payment.ReferenceNo).ToArray());
+            Assert.Equal(new[] { "First partial", "Second partial", "Final part" }, payments.Select(payment => payment.Notes).ToArray());
 
             await using (var connection = new SqliteConnection(connectionString))
             {
@@ -484,6 +491,10 @@ public class DefinitionServiceTests
                 await using var count = connection.CreateCommand();
                 count.CommandText = "SELECT COUNT(*) FROM journal_entries";
                 Assert.Equal(journalsBefore, Convert.ToInt64(await count.ExecuteScalarAsync()));
+                count.CommandText = "SELECT COUNT(*) FROM party_ledger";
+                Assert.Equal(partyLedgerBefore, Convert.ToInt64(await count.ExecuteScalarAsync()));
+                count.CommandText = "SELECT COUNT(*) FROM payment_allocations";
+                Assert.Equal(paymentAllocationsBefore, Convert.ToInt64(await count.ExecuteScalarAsync()));
             }
 
             var storedPlan = Assert.Single(await service.ListInstallmentsAsync(Company, "Manual customer", null));
