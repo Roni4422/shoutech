@@ -1,0 +1,43 @@
+diff --git a/.github/workflows/db-migrations-smoke.yml b/.github/workflows/db-migrations-smoke.yml
+index 0610c26cd..80f21d22d 100644
+--- a/.github/workflows/db-migrations-smoke.yml
++++ b/.github/workflows/db-migrations-smoke.yml
+@@ -40,11 +40,14 @@ concurrency:
+ jobs:
+   sqlite-migrations:
+     runs-on: ubuntu-latest
++    timeout-minutes: 60
+     steps:
+       - uses: actions/checkout@v5
+       - name: Verify migration classification and bundle checksums
+         if: github.event_name != 'push' || github.ref_name != 'reduce-2-upgrade' || !contains(github.event.head_commit.message, '[bundle-migrations]')
+         run: python3 tools/bundle_migrations.py verify
++      - name: Deep schema parity and FK-index gate (issue 38)
++        run: python3 tools/paritycheck.py
+       - name: Generate compact migration bundles for this consolidation
+         if: github.event_name == 'push' && github.ref_name == 'reduce-2-upgrade' && contains(github.event.head_commit.message, '[bundle-migrations]')
+         run: |
+diff --git a/.github/workflows/db-parity.yml b/.github/workflows/db-parity.yml
+index 4a14228a6..57d91958e 100644
+--- a/.github/workflows/db-parity.yml
++++ b/.github/workflows/db-parity.yml
+@@ -9,6 +9,7 @@ on:
+ jobs:
+   test-parity:
+     runs-on: ubuntu-latest
++    timeout-minutes: 60
+     strategy:
+       matrix:
+         db-provider: ['sqlite', 'postgresql']
+diff --git a/.github/workflows/repository-index.yml b/.github/workflows/repository-index.yml
+index 94f478d48..1d9eff2f5 100644
+--- a/.github/workflows/repository-index.yml
++++ b/.github/workflows/repository-index.yml
+@@ -17,6 +17,7 @@ concurrency:
+ jobs:
+   generate:
+     runs-on: windows-latest
++    timeout-minutes: 60
+     steps:
+       - name: Checkout
+         uses: actions/checkout@v5
