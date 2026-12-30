@@ -136,7 +136,7 @@ public sealed class SpecWin : BaseWin
         content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(330) });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.1, GridUnitType.Star), MinHeight = 140 });
 
         // Search-by-name insert field + bulk selection.
         var searchBar = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };

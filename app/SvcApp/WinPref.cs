@@ -64,6 +64,11 @@ public static class WinPref
         public bool Visible { get; set; } = true;
         public int Order { get; set; }
         public double Width { get; set; }
+        // Width unit round-trip (Man 2026-12-30): a star fill
+        // column saved as its expanded pixel width defeated fill
+        // on reopen. Empty = legacy pixel record.
+        public string Unit { get; set; } = string.Empty;
+        public double Weight { get; set; }
     }
 
     private static readonly ConcurrentDictionary<string, PrefBag> Cache = new(StringComparer.Ordinal);

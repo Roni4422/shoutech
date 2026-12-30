@@ -125,7 +125,7 @@ public sealed class MaintenanceWin : BaseWin
         var content = new Grid();
         content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(300) });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 140 });
 
         _checksTitle.Margin = new Thickness(0, 0, 0, 8);
         _checksTitle.FontWeight = FontWeights.SemiBold;

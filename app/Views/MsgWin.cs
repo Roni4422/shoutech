@@ -141,7 +141,7 @@ public sealed class MsgWin : BaseWin
             _testButton, _docButton, _alertsButton, _retryButton, _refreshButton));
 
         F2Ui.ConfigureGrid(_grid);
-        _grid.Height = 220;
+        _grid.MinHeight = 160;
         _grid.Columns.Add(F2Ui.TextCol(_headers, "Messaging.Channel",
             nameof(MsgSvc.QueueRow.Channel), 90, center: true));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "Messaging.Recipient",

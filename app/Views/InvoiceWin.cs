@@ -2831,13 +2831,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 ? Visibility.Visible
                 : Visibility.Collapsed;
             opt.Column.DisplayIndex = (IsServiceDoc ? 3 : 6) + idx;
-            recs.Add(new WinPref.ColumnRec
-            {
-                Key = item.Key,
-                Visible = item.Visible,
-                Order = idx,
-                Width = opt.Column.ActualWidth
-            });
+            recs.Add(GridLayoutBehavior.Capture(
+                item.Key, item.Visible, idx, opt.Column));
         }
         WinPref.SaveReportColumns(ColumnScope(), recs);
     }

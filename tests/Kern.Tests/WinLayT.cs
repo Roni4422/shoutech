@@ -192,6 +192,74 @@ public sealed class WinLayT
         }
     }
 
+    [Fact]
+    public void GridResizeContract_AncestorsStackScrollAndFill()
+    {
+        // Man 2026-12-30: tables expand/shrink with the window and
+        // never begin mid-window, in every container shape.
+        var root = FindRepoRoot();
+        var baseWin = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "BaseWin.cs"));
+        Assert.Contains("NormalizeGridTracks", baseWin);
+        Assert.Contains("TransformStackToGrid", baseWin);
+        Assert.Contains("HookScrollFill", baseWin);
+        Assert.Contains("MakeDockFill", baseWin);
+        Assert.Contains("grid.MaxHeight = double.PositiveInfinity",
+            baseWin);
+        Assert.Contains("SetHorizontalScrollBarVisibility", baseWin);
+        // Fill column always exists and its designed minimum is
+        // restored on widening (no one-way ratchet to 60).
+        Assert.Contains("_fillDesignedMin", baseWin);
+        Assert.DoesNotContain("fixedWidth >= available", baseWin);
+        // Named residuals no longer freeze their tables.
+        var mat = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "MatCard.xaml"));
+        Assert.DoesNotContain("MinHeight=\"240\" Height=\"260\"", mat);
+        var cst = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "CstCard.cs"));
+        Assert.DoesNotContain("grid.MaxHeight = 140", cst);
+        var msg = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "MsgWin.cs"));
+        Assert.DoesNotContain("_grid.Height = 220", msg);
+        foreach (var (file, frozen) in new[]
+                 {
+                     ("SpecWin.cs", "new GridLength(330)"),
+                     ("MaintWin.cs", "new GridLength(300)"),
+                     ("LoyaltyWin.cs", "new GridLength(190)"),
+                     ("InsW.cs", "new GridLength(180)")
+                 })
+        {
+            var text = File.ReadAllText(
+                Path.Combine(root, "app", "Views", file));
+            Assert.DoesNotContain(frozen, text);
+        }
+    }
+
+    [Fact]
+    public void SavedColumnLayoutPreservesStarFillUnit()
+    {
+        // A star fill column saved at its expanded pixel width
+        // defeated fill on reopen; the unit now round-trips and
+        // legacy pixel records still restore as pixels (the
+        // central fill pass re-stars after restore).
+        var star = GridLayoutBehavior.SavedWidth(
+            new WinPref.ColumnRec
+            {
+                Key = "Name", Width = 900, Unit = "Star", Weight = 1
+            },
+            new System.Windows.Controls.DataGridLength(100));
+        Assert.Equal(
+            System.Windows.Controls.DataGridLengthUnitType.Star,
+            star.UnitType);
+        var legacy = GridLayoutBehavior.SavedWidth(
+            new WinPref.ColumnRec { Key = "Name", Width = 220 },
+            new System.Windows.Controls.DataGridLength(100));
+        Assert.Equal(
+            System.Windows.Controls.DataGridLengthUnitType.Pixel,
+            legacy.UnitType);
+        Assert.Equal(220, legacy.Value);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

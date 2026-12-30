@@ -429,7 +429,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         grid.AutoGenerateColumns = false;
         grid.CanUserAddRows = false;
         grid.MinHeight = 64;
-        grid.MaxHeight = 140;
+        grid.MinHeight = 140;
         grid.ItemsSource = items;
         grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
         buildColumns(grid);

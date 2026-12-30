@@ -1212,13 +1212,8 @@ public sealed class JrnWin : BaseWin, IWindowMode
                 var opt = optionals.First(o => string.Equals(o.Key, chosen.Key, StringComparison.Ordinal));
                 opt.Column.Visibility = chosen.Visible ? Visibility.Visible : Visibility.Collapsed;
                 opt.Column.DisplayIndex = 4 + i;
-                recs.Add(new WinPref.ColumnRec
-                {
-                    Key = opt.Key,
-                    Visible = chosen.Visible,
-                    Order = i,
-                    Width = opt.Column.ActualWidth > 0 ? opt.Column.ActualWidth : opt.Column.Width.Value
-                });
+                recs.Add(GridLayoutBehavior.Capture(
+                    opt.Key, chosen.Visible, i, opt.Column));
             }
             WinPref.SaveReportColumns(ColumnScope(), recs);
         }

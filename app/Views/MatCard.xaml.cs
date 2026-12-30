@@ -2606,11 +2606,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 DgUnits.Columns[index].Visibility =
                     chosen.Visible ? Visibility.Visible : Visibility.Collapsed;
                 DgUnits.Columns[index].DisplayIndex = i;
-                recs.Add(new WinPref.ColumnRec
-                {
-                    Key = chosen.Key, Visible = chosen.Visible, Order = i,
-                    Width = DgUnits.Columns[index].ActualWidth
-                });
+                recs.Add(GridLayoutBehavior.Capture(
+                    chosen.Key, chosen.Visible, i,
+                    DgUnits.Columns[index]));
             }
             WinPref.SaveReportColumns(UnitColumnScope(), recs);
         }

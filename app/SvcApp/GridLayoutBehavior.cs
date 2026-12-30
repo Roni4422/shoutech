@@ -136,8 +136,7 @@ public static class GridLayoutBehavior
                                     DataGridTableBehavior.GetColumnMandatory(column)
                     ? Visibility.Visible
                     : Visibility.Collapsed;
-                if (double.IsFinite(item.Width) && item.Width is > 30 and < 2400)
-                    column.Width = new DataGridLength(item.Width);
+                column.Width = SavedWidth(item, column.Width);
             }
 
             foreach (var item in saved.OrderBy(item => item.Order))
@@ -189,6 +188,50 @@ public static class GridLayoutBehavior
         return string.IsNullOrWhiteSpace(path) ? $"Column{index + 1}" : path.Trim();
     }
 
+    /// <summary>Saved width with its unit: star stays star (fill
+    /// survives reopen at any window size), auto stays auto,
+    /// legacy records without a unit are pixel widths and the
+    /// central fill pass re-stars the fill column after restore.</summary>
+    public static DataGridLength SavedWidth(
+        WinPref.ColumnRec item, DataGridLength current)
+    {
+        if (string.Equals(item.Unit, "Star", StringComparison.Ordinal))
+            return new DataGridLength(
+                item.Weight > 0 ? item.Weight : 1,
+                DataGridLengthUnitType.Star);
+        if (string.Equals(item.Unit, "Auto", StringComparison.Ordinal))
+            return DataGridLength.Auto;
+        if (string.Equals(item.Unit,
+                "SizeToCells", StringComparison.Ordinal))
+            return DataGridLength.SizeToCells;
+        if (string.Equals(item.Unit,
+                "SizeToHeader", StringComparison.Ordinal))
+            return DataGridLength.SizeToHeader;
+        return double.IsFinite(item.Width)
+               && item.Width is > 30 and < 2400
+            ? new DataGridLength(item.Width)
+            : current;
+    }
+
+    /// <summary>Capture a column into a saved record preserving
+    /// its width unit, for the windows that save column choices
+    /// themselves instead of through this behavior.</summary>
+    public static WinPref.ColumnRec Capture(
+        string key, bool visible, int order, DataGridColumn column)
+        => new()
+        {
+            Key = key,
+            Visible = visible,
+            Order = order,
+            Width = column.Width.IsAbsolute
+                ? column.Width.Value
+                : column.ActualWidth > 0 ? column.ActualWidth : 100,
+            Unit = column.Width.UnitType.ToString(),
+            Weight = column.Width.UnitType
+                == DataGridLengthUnitType.Star
+                ? column.Width.Value : 0
+        };
+
     private static void QueueSave(DataGrid grid, GridState state)
     {
         if (state.Restoring || state.SaveQueued || !state.UserLayoutChanged)
@@ -213,9 +256,15 @@ public static class GridLayoutBehavior
                     Key = ColumnKey(column, index),
                     Visible = column.Visibility == Visibility.Visible,
                     Order = column.DisplayIndex,
-                    Width = double.IsFinite(column.ActualWidth) && column.ActualWidth > 30
-                        ? column.ActualWidth
-                        : column.Width.IsAbsolute ? column.Width.Value : 100
+                    Width = column.Width.IsAbsolute
+                        ? column.Width.Value
+                        : double.IsFinite(column.ActualWidth)
+                            && column.ActualWidth > 30
+                            ? column.ActualWidth : 100,
+                    Unit = column.Width.UnitType.ToString(),
+                    Weight = column.Width.UnitType
+                        == DataGridLengthUnitType.Star
+                        ? column.Width.Value : 0
                 })
                 .ToList();
             WinPref.SaveReportColumns(state.Scope, records);

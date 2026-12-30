@@ -2809,6 +2809,10 @@ public abstract class BaseWin : Window, IUnsavedWork
                 grid.Width = double.NaN;
             if (double.IsFinite(grid.Height))
                 grid.Height = double.NaN;
+            // A height/width cap freezes the table while the
+            // window resizes (Man 2026-12-30).
+            grid.MaxWidth = double.PositiveInfinity;
+            grid.MaxHeight = double.PositiveInfinity;
             if (grid.ReadLocalValue(
                     ShouTech.App.Interaction.DataGridTableBehavior
                         .ShowRowNumbersProperty) == DependencyProperty.UnsetValue)
@@ -2836,6 +2840,14 @@ public abstract class BaseWin : Window, IUnsavedWork
             VirtualizingPanel.SetIsVirtualizing(grid, true);
             VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
             ScrollViewer.SetCanContentScroll(grid, true);
+            // Scrollbar contract (Man 2026-12-30): Auto both ways
+            // centrally — the star fill prevents the horizontal
+            // bar in the normal range, genuine overflow stays
+            // reachable, no local Disabled can strand columns.
+            ScrollViewer.SetHorizontalScrollBarVisibility(
+                grid, ScrollBarVisibility.Auto);
+            ScrollViewer.SetVerticalScrollBarVisibility(
+                grid, ScrollBarVisibility.Auto);
             AttachInitialRowSelection(grid);
             // Designated schedule cells (account/item/party/
             // warehouse columns) get contextual search centrally;
@@ -2968,13 +2980,24 @@ public abstract class BaseWin : Window, IUnsavedWork
             EnsureGridFillColumn(grid);
     }
 
+    // Designed MinWidth of star/fill columns, captured before the
+    // first narrow-window pass lowers the effective minimum, so
+    // widening restores it instead of ratcheting down to 60.
+    private static readonly System.Runtime.CompilerServices
+        .ConditionalWeakTable<DataGrid,
+            Dictionary<DataGridColumn, double>> _fillDesignedMin = new();
+
     /// <summary>A table never begins mid-window or leaves half
-    /// its area empty (Man 2026-12-25): when no visible column
-    /// stretches and the fixed columns are narrower than the
-    /// table, the widest visible column becomes the fill
-    /// column, keeping its width as the minimum. Tables whose
-    /// columns already overflow (horizontal scroll) and tables
-    /// with a chosen star column are left exactly as designed.</summary>
+    /// its area empty (Man 2026-12-25/30): one fill column always
+    /// exists — the name/statement column first, else the widest
+    /// uncapped column — as a star, even when fixed columns
+    /// currently overflow, so resizing is continuous in both
+    /// directions with no pop-in. The effective minimum is
+    /// recomputed every pass from the true viewport (template
+    /// ScrollViewer, so the vertical bar and row-number gutter
+    /// are already excluded): narrow windows lower it toward 60
+    /// so numbering and the first column stay at the reading
+    /// start, wide windows restore the designed minimum.</summary>
     private static void EnsureGridFillColumn(DataGrid grid)
     {
         try
@@ -2986,90 +3009,103 @@ public abstract class BaseWin : Window, IUnsavedWork
                 .ToList();
             if (visible.Count == 0)
                 return;
+            var designed = _fillDesignedMin.GetOrCreateValue(grid);
             var starColumns = visible
                 .Where(c => c.Width.UnitType ==
                     DataGridLengthUnitType.Star)
                 .ToList();
-            if (starColumns.Count > 0)
+            if (starColumns.Count == 0)
             {
-                // A star column whose MinWidth plus the fixed
-                // columns and the row-number gutter exceeds the
-                // grid width pushes the gutter off the window
-                // edge — the numbering strip showed as a clipped
-                // sliver (Man 2026-12-26, Print Barcode). Cap the
-                // star minimum to what actually fits; it grows
-                // back when the window widens (SizeChanged
-                // re-runs this pass).
-                var headerWidth = grid.HeadersVisibility is
-                        DataGridHeadersVisibility.All
-                        or DataGridHeadersVisibility.Row
-                    ? grid.RowHeaderWidth
-                    : 0;
-                var fixedOnly = visible
-                    .Where(c => c.Width.UnitType !=
-                        DataGridLengthUnitType.Star)
-                    .Sum(c => c.Width.UnitType ==
-                                DataGridLengthUnitType.Pixel &&
-                            double.IsFinite(c.Width.Value)
-                        ? c.Width.Value
-                        : c.ActualWidth);
-                var room = grid.ActualWidth - headerWidth -
-                    fixedOnly;
-                foreach (var star in starColumns)
-                {
-                    var share = Math.Max(60,
-                        room / starColumns.Count);
-                    if (star.MinWidth > share)
-                        star.MinWidth = share;
-                }
-                return;
+                var fill = visible
+                    .Where(c => c is not DataGridCheckBoxColumn
+                        && c.MaxWidth >= 400)
+                    .OrderByDescending(c =>
+                        IsNameSearchColumn(c) || IsNameLikeColumn(c))
+                    .ThenByDescending(c => Math.Max(c.ActualWidth,
+                        c.Width.UnitType == DataGridLengthUnitType.Pixel
+                            ? c.Width.Value : 0))
+                    .FirstOrDefault()
+                    ?? visible.FirstOrDefault(
+                        c => c is not DataGridCheckBoxColumn);
+                if (fill is null)
+                    return;
+                var declared = fill.Width.UnitType ==
+                               DataGridLengthUnitType.Pixel &&
+                               double.IsFinite(fill.Width.Value)
+                    ? fill.Width.Value
+                    : 120;
+                if (!designed.ContainsKey(fill))
+                    designed[fill] = Math.Max(fill.MinWidth,
+                        Math.Clamp(declared, 120, 180));
+                fill.Width = new DataGridLength(
+                    1, DataGridLengthUnitType.Star);
+                starColumns = new List<DataGridColumn> { fill };
             }
-            var fixedWidth = visible.Sum(c =>
-                c.Width.UnitType == DataGridLengthUnitType.Pixel &&
-                double.IsFinite(c.Width.Value)
+            foreach (var star in starColumns)
+                if (!designed.ContainsKey(star))
+                    designed[star] = Math.Max(star.MinWidth, 120);
+            var viewport = GridViewportWidth(grid);
+            var fixedOnly = visible
+                .Where(c => c.Width.UnitType !=
+                    DataGridLengthUnitType.Star)
+                .Sum(c => c.Width.UnitType ==
+                            DataGridLengthUnitType.Pixel &&
+                        double.IsFinite(c.Width.Value)
                     ? c.Width.Value
                     : c.ActualWidth);
-            var available = grid.ActualWidth -
-                (grid.HeadersVisibility is DataGridHeadersVisibility.All
-                    or DataGridHeadersVisibility.Row
-                    ? grid.RowHeaderWidth
-                    : 0);
-            if (fixedWidth >= available - 2)
-                return;
-            // The name-search/statement column takes the
-            // remaining width first (it is the column the user
-            // reads and types in); otherwise the widest visible
-            // column. No minimum-width bail-out: a name column
-            // declared 2px wide in a generated window is exactly
-            // the table that began mid-window (audit 2026-12-25).
-            var fill = visible
-                .Where(c => c is not DataGridCheckBoxColumn)
-                .OrderByDescending(c =>
-                    IsNameSearchColumn(c) || IsNameLikeColumn(c))
-                .ThenByDescending(c => Math.Max(c.ActualWidth,
-                    c.Width.UnitType == DataGridLengthUnitType.Pixel
-                        ? c.Width.Value : 0))
-                .FirstOrDefault();
-            if (fill is null)
-                return;
-            // Declared width is the floor (clamped 120-180);
-            // never ratchet MinWidth to a maximized ActualWidth,
-            // or shrinking the window later forces scroll.
-            var declared = fill.Width.UnitType ==
-                           DataGridLengthUnitType.Pixel &&
-                           double.IsFinite(fill.Width.Value)
-                ? fill.Width.Value
-                : 120;
-            var floor = Math.Clamp(declared, 120, 180);
-            if (fill.MinWidth < floor)
-                fill.MinWidth = floor;
-            fill.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+            var room = viewport - fixedOnly;
+            var totalWeight = starColumns.Sum(
+                c => Math.Max(0.1, c.Width.Value));
+            foreach (var star in starColumns)
+            {
+                var share = room
+                    * Math.Max(0.1, star.Width.Value) / totalWeight;
+                star.MinWidth = Math.Min(designed[star],
+                    Math.Max(60, share));
+            }
+            // Numbering gutter grows with the row count so 5-6
+            // digit numbers never clip at bold 11.
+            if (grid.HeadersVisibility is
+                    DataGridHeadersVisibility.All
+                    or DataGridHeadersVisibility.Row)
+            {
+                var digits = Math.Max(2,
+                    grid.Items.Count.ToString(
+                        CultureInfo.InvariantCulture).Length);
+                grid.RowHeaderWidth = Math.Max(38, 16 + digits * 8);
+            }
         }
         catch (Exception exFill)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
                 exFill, "BaseWin.EnsureGridFillColumn");
         }
+    }
+
+    /// <summary>True columns viewport: the template ScrollViewer
+    /// already excludes row header, vertical scrollbar and
+    /// border. Falls back to ActualWidth minus gutter/bar.</summary>
+    private static double GridViewportWidth(DataGrid grid)
+    {
+        var pending = new Stack<DependencyObject>();
+        pending.Push(grid);
+        while (pending.Count > 0)
+        {
+            var node = pending.Pop();
+            if (node is ScrollViewer scroll
+                && !ReferenceEquals(node, grid)
+                && scroll.ViewportWidth > 0)
+                return scroll.ViewportWidth;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                pending.Push(VisualTreeHelper.GetChild(node, i));
+        }
+        var headerWidth = grid.HeadersVisibility is
+                DataGridHeadersVisibility.All
+                or DataGridHeadersVisibility.Row
+            ? grid.RowHeaderWidth
+            : 0;
+        return Math.Max(0, grid.ActualWidth - headerWidth
+            - SystemParameters.VerticalScrollBarWidth);
     }
 
     private static bool IsNameLikeColumn(DataGridColumn column)
@@ -3117,12 +3153,30 @@ public abstract class BaseWin : Window, IUnsavedWork
                 GridEngine.DocumentTintKey(kind));
     }
 
-    /// <summary>A table constrained by its parent (Auto grid
-    /// column/row, fixed-width host) begins mid-window or
-    /// leaves half its area empty. Stretch the ancestor chain
-    /// up to the window; an Auto track whose only occupant
-    /// chain leads to this table becomes a star track.
-    /// Splitter layouts keep their proportions.</summary>
+    /// <summary>
+    /// Grid resize contract (Man 2026-12-30): a table expands and
+    /// shrinks with its window and never begins mid-window. The
+    /// whole ancestor chain is normalized, not only the root:
+    /// every ancestor stretches to its section edge (reading-start
+    /// in RTL and LTR alike), fixed sizes and height/width caps on
+    /// the chain are cleared, a Grid track holding a table becomes
+    /// the star track (several table rows share the remaining
+    /// height; header/totals star bands shrink to content), a
+    /// DockPanel table host becomes the filling last child, a
+    /// StackPanel holding tables becomes a Grid whose table rows
+    /// are star (a stack measures children at desired height, so
+    /// the table could never grow), and a ScrollViewer host pins
+    /// its content minimum to the viewport so the table fills a
+    /// large window yet scrolls on a small one. Splitter layouts
+    /// keep their proportions; tree/list/canvas/tab shares keep
+    /// theirs. Declared fixed-purpose exceptions: none — a table
+    /// that must stay small is a design defect under this rule.
+    /// </summary>
+    private static readonly System.Runtime.CompilerServices
+        .ConditionalWeakTable<ScrollViewer, object> _scrollFillHooked = new();
+    private static readonly System.Runtime.CompilerServices
+        .ConditionalWeakTable<StackPanel, object> _stackFillHooked = new();
+
     private static void NormalizeGridAncestors(DataGrid grid)
     {
         try
@@ -3138,25 +3192,33 @@ public abstract class BaseWin : Window, IUnsavedWork
                 {
                     element.HorizontalAlignment =
                         HorizontalAlignment.Stretch;
-                    if (parent is Grid host &&
-                        !host.Children.Cast<UIElement>()
-                            .Any(c => c is GridSplitter))
-                    {
-                        var column = Grid.GetColumn(element);
-                        if (column < host.ColumnDefinitions.Count &&
-                            host.ColumnDefinitions[column].Width.IsAuto)
-                            host.ColumnDefinitions[column].Width =
-                                new GridLength(1, GridUnitType.Star);
-                        var row = Grid.GetRow(element);
-                        if (row < host.RowDefinitions.Count &&
-                            host.RowDefinitions[row].Height.IsAuto &&
-                            host.RowDefinitions.Count > 1)
-                            host.RowDefinitions[row].Height =
-                                new GridLength(1, GridUnitType.Star);
-                    }
-                    if (parent is Border or ScrollViewer &&
-                        double.IsFinite(element.Width))
+                    element.VerticalAlignment =
+                        VerticalAlignment.Stretch;
+                    // A fixed size or cap anywhere on the chain
+                    // (grid MaxHeight=140, host Height=260, ...)
+                    // freezes the table while the window resizes.
+                    if (double.IsFinite(element.Width))
                         element.Width = double.NaN;
+                    if (double.IsFinite(element.Height))
+                        element.Height = double.NaN;
+                    element.MaxWidth = double.PositiveInfinity;
+                    element.MaxHeight = double.PositiveInfinity;
+                    if (parent is Grid host)
+                        NormalizeGridTracks(host);
+                    else if (parent is DockPanel dock)
+                        MakeDockFill(dock, element);
+                    else if (parent is StackPanel stack)
+                    {
+                        var replaced = TransformStackToGrid(stack);
+                        if (replaced != null)
+                        {
+                            current = replaced;
+                            continue;
+                        }
+                        HookStackFill(stack);
+                    }
+                    else if (parent is ScrollViewer scroll)
+                        HookScrollFill(scroll);
                 }
                 current = parent;
             }
@@ -3166,6 +3228,319 @@ public abstract class BaseWin : Window, IUnsavedWork
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
                 exAnc, "BaseWin.NormalizeGridAncestors");
         }
+    }
+
+    /// <summary>Every track holding a table becomes star; empty
+    /// star tracks before it (the spacer that made the table
+    /// begin mid-window) collapse to Auto; non-table star rows
+    /// shrink to content unless they hold a tree/list/canvas/tab
+    /// share. Table columns become star so the table fills its
+    /// section width from the reading-start edge.</summary>
+    private static void NormalizeGridTracks(Grid host)
+    {
+        if (host.Children.Cast<UIElement>().Any(c => c is GridSplitter))
+            return;
+        var gridRows = new HashSet<int>();
+        var keepRows = new HashSet<int>();
+        var gridCols = new HashSet<int>();
+        var occupiedRows = new HashSet<int>();
+        var occupiedCols = new HashSet<int>();
+        foreach (UIElement child in host.Children)
+        {
+            if (child.Visibility == Visibility.Collapsed)
+                continue;
+            var row = Grid.GetRow(child);
+            var col = Grid.GetColumn(child);
+            for (var r = row; r < row + Math.Max(1, Grid.GetRowSpan(child)); r++)
+            {
+                occupiedRows.Add(r);
+                if (ContainsOutsideTabs(child, typeof(DataGrid)))
+                    gridRows.Add(r);
+                else if (ContainsOutsideTabs(child, typeof(TreeView))
+                         || ContainsOutsideTabs(child, typeof(ListBox))
+                         || ContainsOutsideTabs(child, typeof(Canvas))
+                         || ContainsOutsideTabs(child, typeof(TabControl)))
+                    keepRows.Add(r);
+            }
+            for (var c = col; c < col + Math.Max(1, Grid.GetColumnSpan(child)); c++)
+            {
+                occupiedCols.Add(c);
+                if (ContainsOutsideTabs(child, typeof(DataGrid)))
+                    gridCols.Add(c);
+            }
+        }
+        if (gridRows.Count == 0 && gridCols.Count == 0)
+            return;
+        for (var i = 0; i < host.RowDefinitions.Count; i++)
+        {
+            var def = host.RowDefinitions[i];
+            if (gridRows.Contains(i))
+            {
+                var weight = def.Height.IsStar
+                    ? Math.Max(0.5, def.Height.Value)
+                    : def.Height.IsAbsolute
+                        ? Math.Clamp(def.Height.Value / 300.0, 0.5, 2.0)
+                        : 1.0;
+                def.Height = new GridLength(weight, GridUnitType.Star);
+                if (def.MinHeight < 120)
+                    def.MinHeight = 120;
+                if (def.MinHeight > 240)
+                    def.MinHeight = 240;
+                def.MaxHeight = double.PositiveInfinity;
+            }
+            else if (def.Height.IsStar
+                     && (!occupiedRows.Contains(i)
+                         || !keepRows.Contains(i)))
+            {
+                def.Height = GridLength.Auto;
+                // A scrolling header/totals band is capped so it
+                // can never squeeze the table away when small.
+                if (host.Children.Cast<UIElement>().Any(c =>
+                        Grid.GetRow(c) == i
+                        && ContainsOutsideTabs(c, typeof(ScrollViewer)))
+                    && def.MaxHeight > 300)
+                    def.MaxHeight = 300;
+            }
+        }
+        for (var i = 0; i < host.ColumnDefinitions.Count; i++)
+        {
+            var def = host.ColumnDefinitions[i];
+            if (gridCols.Contains(i))
+            {
+                var weight = def.Width.IsStar
+                    ? Math.Max(0.5, def.Width.Value)
+                    : def.Width.IsAbsolute
+                        ? Math.Clamp(def.Width.Value / 400.0, 0.5, 2.0)
+                        : 1.0;
+                def.Width = new GridLength(weight, GridUnitType.Star);
+                if (def.MinWidth > 240)
+                    def.MinWidth = 240;
+                def.MaxWidth = double.PositiveInfinity;
+            }
+            else if (def.Width.IsStar && !occupiedCols.Contains(i))
+                def.Width = GridLength.Auto;
+        }
+    }
+
+    /// <summary>A docked table host keeps its declared size; the
+    /// filling last child takes every remaining pixel. Move the
+    /// table host last (docked siblings keep their edges).</summary>
+    private static void MakeDockFill(DockPanel dock, FrameworkElement element)
+    {
+        if (!dock.LastChildFill
+            || dock.Children.Count < 2
+            || ReferenceEquals(dock.Children[^1], element))
+            return;
+        dock.Children.Remove(element);
+        dock.Children.Add(element);
+    }
+
+    /// <summary>A StackPanel measures children at desired size:
+    /// a table inside can never expand with the window. Replace
+    /// an unnamed stack holding tables with a Grid — table rows
+    /// star (min 120), everything else Auto — preserving order,
+    /// margins and attached placement. Named stacks keep their
+    /// identity (code may add children later) and get the
+    /// size-distribution hook instead.</summary>
+    private static Grid? TransformStackToGrid(StackPanel stack)
+    {
+        if (!string.IsNullOrEmpty(stack.Name)
+            || stack.Children.Count < 2
+            || stack.Children.Cast<UIElement>()
+                .Any(c => c is GridSplitter)
+            || !stack.Children.Cast<UIElement>().Any(c =>
+                ContainsOutsideTabs(c, typeof(DataGrid))))
+            return null;
+        var vertical = stack.Orientation == Orientation.Vertical;
+        var grid = new Grid
+        {
+            Margin = stack.Margin,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            FlowDirection = stack.FlowDirection,
+            Visibility = stack.Visibility,
+            IsEnabled = stack.IsEnabled,
+            Background = stack.Background,
+            Tag = stack.Tag
+        };
+        var children = stack.Children.Cast<UIElement>().ToList();
+        foreach (var child in children)
+        {
+            var isTable = ContainsOutsideTabs(child, typeof(DataGrid));
+            if (vertical)
+                grid.RowDefinitions.Add(isTable
+                    ? new RowDefinition
+                    {
+                        Height = new GridLength(1, GridUnitType.Star),
+                        MinHeight = 120
+                    }
+                    : new RowDefinition { Height = GridLength.Auto });
+            else
+                grid.ColumnDefinitions.Add(isTable
+                    ? new ColumnDefinition
+                    {
+                        Width = new GridLength(1, GridUnitType.Star),
+                        MinWidth = 160
+                    }
+                    : new ColumnDefinition { Width = GridLength.Auto });
+        }
+        stack.Children.Clear();
+        for (var i = 0; i < children.Count; i++)
+        {
+            if (vertical)
+                Grid.SetRow(children[i], i);
+            else
+                Grid.SetColumn(children[i], i);
+            if (children[i] is FrameworkElement fe)
+            {
+                fe.HorizontalAlignment = HorizontalAlignment.Stretch;
+                if (vertical
+                    && ContainsOutsideTabs(fe, typeof(DataGrid)))
+                    fe.VerticalAlignment = VerticalAlignment.Stretch;
+            }
+            grid.Children.Add(children[i]);
+        }
+        // Attached placement of the stack itself moves to the grid.
+        Grid.SetRow(grid, Grid.GetRow(stack));
+        Grid.SetColumn(grid, Grid.GetColumn(stack));
+        Grid.SetRowSpan(grid, Grid.GetRowSpan(stack));
+        Grid.SetColumnSpan(grid, Grid.GetColumnSpan(stack));
+        DockPanel.SetDock(grid, DockPanel.GetDock(stack));
+        var parent = WpfTree.ParentOf(stack);
+        switch (parent)
+        {
+            case Panel panel:
+                var index = panel.Children.IndexOf(stack);
+                if (index < 0)
+                    return null;
+                panel.Children.RemoveAt(index);
+                panel.Children.Insert(index, grid);
+                return grid;
+            case Border border:
+                border.Child = grid;
+                return grid;
+            case ScrollViewer scroll:
+                scroll.Content = grid;
+                return grid;
+            case ContentControl content:
+                content.Content = grid;
+                return grid;
+            case Decorator decorator:
+                decorator.Child = grid;
+                return grid;
+            default:
+                // Unknown host: put the children back untouched.
+                grid.Children.Clear();
+                foreach (var child in children)
+                    stack.Children.Add(child);
+                return null;
+        }
+    }
+
+    /// <summary>Named stack fallback: distribute the stack's
+    /// extra height (window enlarged) to its table children and
+    /// take it back first when the window shrinks, floor 120, so
+    /// fields and buttons never disappear before the table.</summary>
+    private static void HookStackFill(StackPanel stack)
+    {
+        if (_stackFillHooked.TryGetValue(stack, out _))
+            return;
+        _stackFillHooked.Add(stack, new object());
+        var bases = new Dictionary<UIElement, double>();
+        var busy = false;
+        stack.SizeChanged += (_, _) =>
+        {
+            if (busy || stack.ActualHeight <= 0)
+                return;
+            busy = true;
+            try
+            {
+                var vertical =
+                    stack.Orientation == Orientation.Vertical;
+                var available = vertical
+                    ? stack.ActualHeight
+                    : stack.ActualWidth;
+                double Base(UIElement c)
+                {
+                    if (!bases.TryGetValue(c, out var b))
+                    {
+                        b = vertical
+                            ? Math.Max(c.DesiredSize.Height,
+                                (c as FrameworkElement)?.ActualHeight ?? 0)
+                            : Math.Max(c.DesiredSize.Width,
+                                (c as FrameworkElement)?.ActualWidth ?? 0);
+                        bases[c] = b;
+                    }
+                    return b;
+                }
+                var tables = stack.Children.Cast<UIElement>()
+                    .Where(c => c.Visibility != Visibility.Collapsed
+                        && ContainsOutsideTabs(c, typeof(DataGrid)))
+                    .ToList();
+                if (tables.Count == 0)
+                    return;
+                var others = stack.Children.Cast<UIElement>()
+                    .Where(c => c.Visibility != Visibility.Collapsed
+                        && !tables.Contains(c))
+                    .Sum(c => Base(c)
+                        + (c is FrameworkElement fe
+                            ? vertical
+                                ? fe.Margin.Top + fe.Margin.Bottom
+                                : fe.Margin.Left + fe.Margin.Right
+                            : 0));
+                var tableMargins = tables.Sum(c =>
+                    c is FrameworkElement fe
+                        ? vertical
+                            ? fe.Margin.Top + fe.Margin.Bottom
+                            : fe.Margin.Left + fe.Margin.Right
+                        : 0);
+                var share = Math.Max(vertical ? 120 : 160,
+                    (available - others - tableMargins)
+                    / tables.Count);
+                foreach (var table in tables)
+                    if (table is FrameworkElement fe)
+                    {
+                        if (vertical)
+                            fe.Height = share;
+                        else
+                            fe.Width = share;
+                    }
+            }
+            catch (Exception exStack)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.WindowOperationFailed, exStack,
+                    "BaseWin.HookStackFill");
+            }
+            finally
+            {
+                busy = false;
+            }
+        };
+    }
+
+    /// <summary>Inside a ScrollViewer content is measured with
+    /// infinite height, so a star table row collapses to desired
+    /// size. Pin the content minimum to the viewport: large
+    /// window, table fills; small window, content scrolls.</summary>
+    private static void HookScrollFill(ScrollViewer scroll)
+    {
+        if (_scrollFillHooked.TryGetValue(scroll, out _))
+            return;
+        _scrollFillHooked.Add(scroll, new object());
+        void Apply()
+        {
+            if (scroll.Content is FrameworkElement content)
+            {
+                if (scroll.ViewportHeight > 0)
+                    content.MinHeight = scroll.ViewportHeight;
+                if (scroll.ViewportWidth > 0)
+                    content.MinWidth = scroll.ViewportWidth;
+            }
+        }
+        scroll.SizeChanged += (_, _) => Apply();
+        scroll.Loaded += (_, _) => Apply();
+        Apply();
     }
 
     private void OnGridPreparingCellForEdit(
