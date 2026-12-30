@@ -332,7 +332,7 @@ public sealed class DocSearchService
         // (source_doc_type SAL/PUR/…) are excluded: those documents
         // appear under their own kind, never twice.
         var series = new List<(string Series, string Kind)>();
-        if (allowed.Contains(Kinds.Journal)) series.Add(("JV", Kinds.Journal));
+        if (allowed.Contains(Kinds.Journal)) { series.Add(("JV", Kinds.Journal)); series.Add(("DJV", Kinds.Journal)); }
         if (allowed.Contains(Kinds.ReceiptVoucher)) series.Add(("RCV", Kinds.ReceiptVoucher));
         if (allowed.Contains(Kinds.PaymentVoucher)) series.Add(("PAY", Kinds.PaymentVoucher));
         if (series.Count == 0 || !await TableExistsAsync(connection, "journal_entries", cancellationToken).ConfigureAwait(false))
@@ -341,7 +341,8 @@ public sealed class DocSearchService
         var hasDeleted = await ColumnExistsAsync(connection, "journal_entries", "is_deleted", cancellationToken).ConfigureAwait(false);
         var hasSource = await ColumnExistsAsync(connection, "journal_entries", "source_doc_type", cancellationToken).ConfigureAwait(false);
         var seriesExpr = hasSource
-            ? "CASE WHEN source_doc_type IN ('JV','RCV','PAY') THEN source_doc_type " +
+            ? "CASE WHEN source_doc_type IN ('JV','DJV','RCV','PAY') THEN source_doc_type " +
+              "WHEN document_number LIKE 'DJV-%' THEN 'DJV' " +
               "WHEN document_number LIKE 'JV-%' THEN 'JV' " +
               "WHEN document_number LIKE 'RCV-%' THEN 'RCV' " +
               "WHEN document_number LIKE 'PAY-%' THEN 'PAY' END"

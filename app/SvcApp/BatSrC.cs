@@ -24,8 +24,9 @@ namespace ShouTech.App.Services;
 ///
 /// Lines the engine can satisfy without capture are skipped: returns
 /// carrying an original document (the allocator re-enters the original
-/// batches/serials) and stock transfers (allocations copy from the
-/// source movement). Inventory-count lines capture against the count
+/// batches/serials). Stock transfers capture at the source warehouse
+/// like any issue; the destination allocations copy from that source
+/// movement. Inventory-count lines capture against the count
 /// DELTA (surplus = receipt of the difference, shortage = issue).
 /// </summary>
 public static class BatchSerialCaptureSvc
@@ -34,11 +35,17 @@ public static class BatchSerialCaptureSvc
         InvDoc doc, Window owner)
     {
         ArgumentNullException.ThrowIfNull(doc);
-        if (doc.Kind is InvDocKind.Quotation or InvDocKind.StockTransfer)
+        if (doc.Kind is InvDocKind.Quotation)
             return new Dictionary<int, LineBatchSerialCapture>();
 
+        // A transfer captures like an issue from the SOURCE warehouse
+        // (2026-12-30): before this, transfers skipped capture and
+        // PostTransfer dropped the dimension, so a serial-tracked
+        // item could not be transferred at all (engine INV-6005) and
+        // a batch-tracked one moved FEFO slices nobody chose.
         var isOut = doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PosSale
-            or InvDocKind.PurchaseReturn or InvDocKind.StockOut;
+            or InvDocKind.PurchaseReturn or InvDocKind.StockOut
+            or InvDocKind.StockTransfer;
         var isReturn = doc.Kind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn;
         var isCount = doc.Kind == InvDocKind.InventoryCount;
 

@@ -13,6 +13,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using ShouTech.App.Services;
 using ShouTech.App.Views.Reports;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -41,6 +42,7 @@ public sealed class FinIntWin : BaseWin
     private readonly Button _refreshButton = new();
     private readonly Button _detailsButton = new();
     private readonly Button _closeButton = new();
+    private readonly TextBlock _titleLabel = new();
     private readonly TextBlock _note = new();
     private readonly TextBlock _status = new();
     private readonly List<(TextBlock Label, string Key)> _labels = new();
@@ -52,8 +54,9 @@ public sealed class FinIntWin : BaseWin
 
     private IReadOnlyList<IReadOnlyDictionary<string, object?>> _salesRows =
         Array.Empty<IReadOnlyDictionary<string, object?>>();
-    private IReadOnlyList<IReadOnlyDictionary<string, object?>> _incomeRows =
-        Array.Empty<IReadOnlyDictionary<string, object?>>();
+    private FinAgg? _agg;
+    private decimal _unmappedRevenue;
+    private decimal _unmappedExpenses;
     private IReadOnlyList<IReadOnlyDictionary<string, object?>> _receivablesRows =
         Array.Empty<IReadOnlyDictionary<string, object?>>();
     private IReadOnlyList<IReadOnlyDictionary<string, object?>> _payablesRows =
@@ -97,9 +100,12 @@ public sealed class FinIntWin : BaseWin
         await RefreshAsync();
     }
 
-    protected override async void OnLanguageChanged()
+    protected override void ApplyLocalizedText()
     {
         Title = T("FinInt.Title");
+        _titleLabel.Text = T("FinInt.Title");
+        foreach (var (label, key) in _labels)
+            label.Text = T(key);
         foreach (var (label, key) in _chartTitles)
             label.Text = T(key);
         foreach (var (expander, key) in _sourceGroups)
@@ -111,7 +117,10 @@ public sealed class FinIntWin : BaseWin
                 ? T(source.LabelKey)
                 : T("FinInt.SourceUnavailable");
         }
+    }
 
+    protected override async void OnLanguageChanged()
+    {
         await RefreshAsync();
     }
 
@@ -155,16 +164,13 @@ public sealed class FinIntWin : BaseWin
         header.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         header.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        var title = new TextBlock
-        {
-            Text = T("FinInt.Title"),
-            FontSize = 18,
-            FontWeight = FontWeights.Bold,
-            Margin = new Thickness(2, 0, 2, 8)
-        };
-        title.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-        Grid.SetRow(title, 0);
-        header.Children.Add(title);
+        _titleLabel.Text = T("FinInt.Title");
+        _titleLabel.FontSize = 18;
+        _titleLabel.FontWeight = FontWeights.Bold;
+        _titleLabel.Margin = new Thickness(2, 0, 2, 8);
+        _titleLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        Grid.SetRow(_titleLabel, 0);
+        header.Children.Add(_titleLabel);
 
         var commandRow = new Grid { Margin = new Thickness(0, 0, 0, 6) };
         commandRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -192,10 +198,8 @@ public sealed class FinIntWin : BaseWin
         var filter = F2Ui.CreateFormGrid(2);
         F2Ui.AddField(_labels, filter, 0, 0, "FinAnalysis.From", _from);
         F2Ui.AddField(_labels, filter, 0, 1, "FinAnalysis.To", _to);
-        F2Ui.CompactHeaderFields(filter);
-        var filterHost = F2Ui.HeaderHost(filter);
-        Grid.SetColumn(filterHost, 1);
-        commandRow.Children.Add(filterHost);
+        Grid.SetColumn(filter, 1);
+        commandRow.Children.Add(filter);
 
         Grid.SetRow(commandRow, 1);
         header.Children.Add(commandRow);
@@ -395,17 +399,32 @@ public sealed class FinIntWin : BaseWin
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
             _salesRows = await RptQuery.SalesByPeriodAsync(from, to, "Month", null, cts.Token);
-            _incomeRows = await RptQuery.IncomeStatementAsync(from, to, cts.Token);
+            // Income chart uses the ONE classified aggregate shared
+            // with the final statements and Financial Analysis
+            // (FinClass over FinalAccountsAsync) — never a parallel
+            // totals formula in this window.
+            var finalRows = await RptQuery.FinalAccountsAsync(
+                from, to, new FinalFlt(ComparePrevious: false), cts.Token);
+            _agg = FinClass.Aggregate(finalRows);
+            _unmappedRevenue = finalRows
+                .Where(r => Text(r, "AccountType") == "REVENUE"
+                    && Text(r, "AccountRole").Length == 0)
+                .Sum(r => Dec(r, "Credit") - Dec(r, "Debit"));
+            _unmappedExpenses = finalRows
+                .Where(r => Text(r, "AccountType") == "EXPENSE"
+                    && Text(r, "AccountRole").Length == 0)
+                .Sum(r => Dec(r, "Debit") - Dec(r, "Credit"));
             _receivablesRows = await RptQuery.PartyAgingAsync(true, to, cts.Token);
             _payablesRows = await RptQuery.PartyAgingAsync(false, to, cts.Token);
             _cashFlowRows = await RptQuery.CashFlowSectionsAsync(from, to, cts.Token);
 
-            var totals = RptQuery.CalculateIncomeStatementTotals(_incomeRows);
-            var completeProfitLoss = RptQuery.HasCompleteProfitAndLossClassification(totals);
-            var completeExpenses = RptQuery.HasCompleteExpenseClassification(totals);
             _note.Text = T("FinAnalysis.DeterministicNote")
-                + (completeProfitLoss ? string.Empty : " " + T("FinAnalysis.UnmappedProfitLossWarning"))
-                + (completeExpenses ? string.Empty : " " + T("FinAnalysis.UnmappedExpenseWarning"));
+                + (_unmappedRevenue == 0m && _unmappedExpenses == 0m
+                    ? string.Empty
+                    : " " + T("FinAnalysis.UnmappedProfitLossWarning"))
+                + (_unmappedExpenses == 0m
+                    ? string.Empty
+                    : " " + T("FinAnalysis.UnmappedExpenseWarning"));
 
             DrawAllCharts();
             _status.Text = T("FinInt.Ready");
@@ -468,13 +487,13 @@ public sealed class FinIntWin : BaseWin
 
     private void DrawIncomeChart(Canvas canvas)
     {
-        if (_incomeRows.Count == 0)
+        if (_agg is null)
         {
             DrawEmptyChart(canvas);
             return;
         }
 
-        var totals = RptQuery.CalculateIncomeStatementTotals(_incomeRows);
+        var totals = _agg;
         var rows = new[]
         {
             new BarDatum(T("FinAnalysis.Revenue"), T("FinInt.RevenueShort"), totals.Revenue, "PrimaryBrush",
@@ -483,12 +502,12 @@ public sealed class FinIntWin : BaseWin
                 new[] { T("FinAnalysis.CostOfSales"), F2Ui.Fmt(totals.CostOfSales) }),
             new BarDatum(T("FinAnalysis.OperatingExpenses"), T("FinInt.ExpensesShort"), totals.OperatingExpenses, "ErrorBrush",
                 new[] { T("FinAnalysis.OperatingExpenses"), F2Ui.Fmt(totals.OperatingExpenses) }),
-            new BarDatum(T("FinAnalysis.NetIncome"), T("FinInt.NetShort"), totals.ProfitForPeriod, "AccentBrush",
-                new[] { T("FinAnalysis.NetIncome"), F2Ui.Fmt(totals.ProfitForPeriod) }),
-            new BarDatum(T("FinInt.UnmappedRevenue"), T("FinInt.UnmappedShort"), totals.UnmappedRevenue, "ErrorBrush",
-                new[] { T("FinInt.UnmappedRevenue"), F2Ui.Fmt(totals.UnmappedRevenue) }),
-            new BarDatum(T("FinInt.UnmappedExpenses"), T("FinInt.UnmappedShort"), totals.UnmappedExpenses, "ErrorBrush",
-                new[] { T("FinInt.UnmappedExpenses"), F2Ui.Fmt(totals.UnmappedExpenses) })
+            new BarDatum(T("FinAnalysis.NetIncome"), T("FinInt.NetShort"), totals.NetIncome, "AccentBrush",
+                new[] { T("FinAnalysis.NetIncome"), F2Ui.Fmt(totals.NetIncome) }),
+            new BarDatum(T("FinInt.UnmappedRevenue"), T("FinInt.UnmappedShort"), _unmappedRevenue, "ErrorBrush",
+                new[] { T("FinInt.UnmappedRevenue"), F2Ui.Fmt(_unmappedRevenue) }),
+            new BarDatum(T("FinInt.UnmappedExpenses"), T("FinInt.UnmappedShort"), _unmappedExpenses, "ErrorBrush",
+                new[] { T("FinInt.UnmappedExpenses"), F2Ui.Fmt(_unmappedExpenses) })
         };
 
         DrawSignedBars(canvas, rows, "Accounts.IncomeStatement");

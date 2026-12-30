@@ -21,8 +21,12 @@ namespace ShouTech.App.Views;
 ///   * issue, batch-tracked: the warehouse's batches in FEFO/FIFO
 ///     order with the auto-allocation prefilled — the user confirms or
 ///     overrides per batch (the override is what gets recorded);
-///   * serial-tracked: one serial per line of text (scan or type);
-///     issues are prefilled with the oldest in-stock serials.
+///   * serial-tracked: one serial per line of text (scan or type,
+///     or paste a supplier list); receipts may generate a sequential
+///     RANGE from the first serial. Issues are NEVER prefilled with
+///     the oldest in-stock serials (owner research 2026-12-26:
+///     silent auto-FIFO sells pieces that never left the shelf) —
+///     the operator scans/types the pieces actually moving.
 /// Quantities are in the document line's unit; StkPost restates batch
 /// quantities per base unit with the line's unit equivalent. The
 /// window only collects; the engine validates and records.
@@ -40,7 +44,8 @@ public sealed class BatchSerialPickerWin : BaseWin
         public decimal Qty { get; set; }
     }
 
-    private static readonly char[] SerialSeparators = { '\r', '\n' };
+    private readonly TextBox _rangeFirst = new();
+    private readonly Button _rangeButton = new();
 
     private readonly decimal _batchRequiredQty;
     private readonly int _serialRequiredCount;
@@ -80,7 +85,7 @@ public sealed class BatchSerialPickerWin : BaseWin
         Height = 520;
         MinWidth = 560;
         MinHeight = 380;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         _header.Text = itemLabel;
         _header.FontSize = 14;
@@ -172,8 +177,11 @@ public sealed class BatchSerialPickerWin : BaseWin
             _serialBox.AcceptsReturn = true;
             _serialBox.MinHeight = 84;
             _serialBox.Margin = new Thickness(0, 4, 0, 0);
-            if (!isReceipt && inStockSerials is not null)
-                _serialBox.Text = string.Join(Environment.NewLine, inStockSerials.Take(serialRequiredCount));
+            _serialBox.TextChanged += (_, _) => RefreshSerialStatus();
+            // inStockSerials is deliberately NOT prefilled (see class
+            // summary); it stays a parameter so callers keep passing
+            // the available set for future pick-from-list work.
+            _ = inStockSerials;
         }
 
         _expiredOverride.Content = T("BatchSerial.ExpiredOverride");
@@ -204,6 +212,24 @@ public sealed class BatchSerialPickerWin : BaseWin
         if (serialRequiredCount > 0)
         {
             content.Children.Add(_serialHint);
+            if (isReceipt)
+            {
+                // Range entry: first serial (e.g. LT-0001) + Generate
+                // fills exactly the required count sequentially.
+                var rangeRow = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Margin = new Thickness(0, 4, 0, 0)
+                };
+                _rangeFirst.Width = 220;
+                _rangeFirst.ToolTip = T("BatchSerial.RangeFirst");
+                F2Ui.StyleButton(_rangeButton, "BatchSerial.RangeGenerate");
+                _rangeButton.Margin = new Thickness(8, 0, 0, 0);
+                _rangeButton.Click += (_, _) => OnGenerateRange();
+                rangeRow.Children.Add(_rangeFirst);
+                rangeRow.Children.Add(_rangeButton);
+                content.Children.Add(rangeRow);
+            }
             content.Children.Add(_serialBox);
         }
         content.Children.Add(_expiredOverride);
@@ -250,19 +276,14 @@ public sealed class BatchSerialPickerWin : BaseWin
             }
             if (_serialRequiredCount > 0)
             {
-                var serials = _serialBox.Text
-                    .Split(SerialSeparators, StringSplitOptions.RemoveEmptyEntries)
-                    .Select(s => s.Trim())
-                    .Where(s => s.Length > 0)
-                    .ToList();
-                if (serials.Count != _serialRequiredCount
-                    || serials.Distinct(StringComparer.OrdinalIgnoreCase).Count() != serials.Count)
+                var (serials, duplicates) = SerialRange.ParseList(_serialBox.Text);
+                if (serials.Count != _serialRequiredCount || duplicates.Count > 0)
                 {
                     _statusBar.Text = Tf("BatchSerial.InvalidSerials", _serialRequiredCount);
                     return;
                 }
-                foreach (var s in serials)
-                    ResultSerials.Add(new SerialSelection(s));
+                foreach (var serial in serials)
+                    ResultSerials.Add(new SerialSelection(serial));
             }
             ResultAllowExpired = _expiredOverride.IsChecked == true;
             DialogResult = true;
@@ -273,5 +294,28 @@ public sealed class BatchSerialPickerWin : BaseWin
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BatchSerialPickerWin.OnOk");
             _statusBar.Text = ex.Message;
         }
+    }
+
+    private void OnGenerateRange()
+    {
+        try
+        {
+            var serials = SerialRange.Expand(_rangeFirst.Text, _serialRequiredCount);
+            _serialBox.Text = string.Join(Environment.NewLine, serials);
+            RefreshSerialStatus();
+        }
+        catch (ArgumentException)
+        {
+            _statusBar.Text = T("BatchSerial.RangeInvalid");
+        }
+    }
+
+    private void RefreshSerialStatus()
+    {
+        if (_serialRequiredCount <= 0) return;
+        var (serials, duplicates) = SerialRange.ParseList(_serialBox.Text);
+        _statusBar.Text = duplicates.Count > 0
+            ? Tf("BatchSerial.SerialDuplicate", duplicates[0])
+            : Tf("BatchSerial.SerialEntered", serials.Count, _serialRequiredCount);
     }
 }

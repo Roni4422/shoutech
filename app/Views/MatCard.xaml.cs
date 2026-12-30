@@ -144,6 +144,7 @@ public sealed class MatUnitRow : INotifyPropertyChanged
             if (_defaultUse == v) return;
             _defaultUse = v;
             Notify(nameof(DefaultUse));
+            Notify(nameof(DefaultUseDisplay));
         }
     }
 
@@ -165,11 +166,48 @@ public sealed class MatUnitRow : INotifyPropertyChanged
             _ => ""
         };
 
+    /// <summary>Search-cell display for the basic-unit marker
+    /// (Man 2026-12-25, no combo in tables): shows the localized
+    /// label; typing part of Sale/Purchase/Sale and Purchase
+    /// (or the Arabic labels) resolves to the stored key.
+    /// Partial text while typing never clears the marker.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string DefaultUseDisplay
+    {
+        get => _defaultUseOptions
+            .FirstOrDefault(o => o.Key == _defaultUse)?.Display ?? _defaultUse;
+        set
+        {
+            var typed = (value ?? "").Trim();
+            if (typed.Length == 0)
+            {
+                DefaultUse = "";
+                return;
+            }
+            var exact = NormalizeDefaultUse(typed);
+            if (exact.Length > 0)
+            {
+                DefaultUse = exact;
+                return;
+            }
+            var resolution = LookupSearch.Resolve(
+                _defaultUseOptions.Where(o => o.Key.Length > 0),
+                typed, o => o.Display, o => o.Key);
+            if (resolution.Match is { } match)
+                DefaultUse = match.Key;
+        }
+    }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public List<MatComboOption> DefaultUseOptions
     {
         get => _defaultUseOptions;
-        set { _defaultUseOptions = value; Notify(nameof(DefaultUseOptions)); }
+        set
+        {
+            _defaultUseOptions = value;
+            Notify(nameof(DefaultUseOptions));
+            Notify(nameof(DefaultUseDisplay));
+        }
     }
 
     public static List<MatComboOption> DefaultUseOptionList() => new()
@@ -303,6 +341,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private int _index = -1;
     private bool _isNew;
     private bool _isEditing;
+    private byte[]? _pendingImageData;
+    private string? _pendingImageMime;
     // >0 while code (not the user) sets the class combo: binding a
     // saved item or presetting a new one's class must never fire
     // the renumber-per-class question.
@@ -383,7 +423,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         while (child != null)
         {
             if (child is T t) return t;
-            child = VisualTreeHelper.GetParent(child);
+            child = WpfTree.ParentOf(child);
         }
         return null;
     }
@@ -465,6 +505,14 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             }
             ApplyDefaultUnitColumnLayout();
             ApplySavedUnitColumns();
+            if (DgUnits.Columns.Count > 9)
+                GridSrchCell.Attach<MatComboOption>(
+                    DgUnits, DgUnits.Columns[9],
+                    () => LocalizedDefaultUseOptions()
+                        .Where(o => o.Key.Length > 0),
+                    o => o.Display, o => o.Key,
+                    (row, match) => ((MatUnitRow)row).DefaultUse = match.Key,
+                    row => ((MatUnitRow)row).DefaultUse = "");
             DgUnits.PreparingCellForEdit += DgUnits_PreparingCellForEdit;
             DgUnits.BeginningEdit += (_, e) =>
             {
@@ -723,6 +771,13 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             DgAttributes.Columns[0].Header = L("MatCard.AttrGroup", "Group");
             DgAttributes.Columns[1].Header = L("MatCard.AttrKey",   "Key");
             DgAttributes.Columns[2].Header = L("MatCard.AttrValue", "Value");
+            if (DgAttributes.Columns.Count >= 7)
+            {
+                DgAttributes.Columns[3].Header = L("Specs.Unit", "Unit");
+                DgAttributes.Columns[4].Header = L("Specs.Type", "Type");
+                DgAttributes.Columns[5].Header = L("Specs.Required", "Required");
+                DgAttributes.Columns[6].Header = L("Specs.Allowed", "Allowed values");
+            }
         }
 
         RefreshComboDisplays();
@@ -801,9 +856,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             new MatComboOption("SAR", "SAR"),
             new MatComboOption("AED", "AED")
         };
-
-        CmbColor.ItemsSource = BuildColorOptions();
-        CmbColor.SelectedIndex = 0;
 
         InitGroups();
         InitWarehouses();
@@ -1018,20 +1070,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     }
 
     // ----------------------------------------------------------------
-    //  Color palette - user-selectable, persisted in items.color
-    // ----------------------------------------------------------------
-    private static readonly string[] ColorKeys =
-    {
-        "None", "White", "Black", "Red", "Green", "Blue",
-        "Yellow", "Orange", "Brown", "Gray", "Silver", "Gold"
-    };
-
-    private static List<MatComboOption> BuildColorOptions() =>
-        ColorKeys
-            .Select(k => new MatComboOption(k, L("MatCard.Color." + k, k)))
-            .ToList();
-
-    // ----------------------------------------------------------------
     //  Warehouses - default-warehouse combo
     // ----------------------------------------------------------------
     private void InitWarehouses()
@@ -1182,7 +1220,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             {
                 Title = L("MatCard.SelectItemGroup", "Select items group"),
                 Owner = this,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Width = 460,
                 Height = 520,
                 MinWidth = 340,
@@ -1323,11 +1361,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             ["Standard"]     = L("MatCard.CostMethod.Standard",     "Standard"),
             ["LastPurchase"] = L("MatCard.CostMethod.LastPurchase", "Last Purchase")
         });
-
-        var colorLabels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in ColorKeys)
-            colorLabels[key] = L("MatCard.Color." + key, key);
-        RefreshStaticCombo(CmbColor, colorLabels);
 
         RefreshDefaultUseOptions();
     }
@@ -1606,6 +1639,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         TxtWeightGross.Text = "0";
         TxtShelfLifeDays.Text = "0";
         TxtImagePath.Clear();
+        _pendingImageData = null;
+        _pendingImageMime = null;
         TxtAccInventory.Clear();
         TxtAccSales.Clear();
         TxtAccSalesReturn.Clear();
@@ -1636,7 +1671,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         SetCombo(CmbStatus, "Active");
         SetCombo(CmbItemType, "Stock");
-        SetCombo(CmbColor, "None");
         SetSelectedGroup(null);
         CmbAbcClass.SelectedIndex = -1;
         CmbPriceCurrency.SelectedIndex = -1;
@@ -1685,7 +1719,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         SetClass(m.Class);
         TxtBrand.Text = m.Brand ?? "";
         TxtModel.Text = m.Model ?? "";
-        SetCombo(CmbColor, string.IsNullOrWhiteSpace(m.Color) ? "None" : m.Color);
         TxtSizeSpec.Text = m.SizeSpec ?? "";
         TxtManufacturer.Text = m.Manufacturer ?? "";
         TxtOriginCountry.Text = m.OriginCountry ?? "";
@@ -1719,21 +1752,17 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var restoredUnits = false;
         if (!string.IsNullOrWhiteSpace(m.UnitsJson))
         {
-            try
+            // Central unit list merges the unit1..unit5 barcode
+            // mirrors into units_json rows, so a barcode saved
+            // by barcode generation shows on the card instead
+            // of a stale blank (owner defect 2026-12-26).
+            var savedUnits = MatRepo.UnitsOf(m);
+            if (savedUnits.Count > 0)
             {
-                var savedUnits = JsonSerializer.Deserialize<List<MatUnitRow>>(m.UnitsJson);
-                if (savedUnits is { Count: > 0 })
-                {
-                    foreach (var unit in savedUnits)
-                        _units.Add(unit);
-                    RenumberUnits();
-                    restoredUnits = true;
-                }
-            }
-            catch (JsonException exL960)
-            {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL960, "MatCard.xaml.BindToUi");
-                // Unrecognized payloads fall back to the legacy unit columns below.
+                foreach (var unit in savedUnits)
+                    _units.Add(unit);
+                RenumberUnits();
+                restoredUnits = true;
             }
         }
 
@@ -1808,7 +1837,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         ChkSalesBlocked.IsChecked = m.SalesBlocked;
 
         TxtImagePath.Text = m.ImagePath ?? "";
-        LoadImage(m.ImagePath);
+        _pendingImageData = m.ImageData;
+        _pendingImageMime = m.ImageMime;
+        if (_pendingImageData is { Length: > 0 }) LoadImageBytes(_pendingImageData);
+        else LoadImage(m.ImagePath);
 
         _attrs.Clear();
         if (m.Attributes is { Count: > 0 })
@@ -1940,7 +1972,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.Class = GetComboKey(CmbClass);
         m.Brand = SN(TxtBrand.Text);
         m.Model = SN(TxtModel.Text);
-        m.Color = GetComboKey(CmbColor);
+        // Item color field removed by owner decision 2026-12-30:
+        // themes live in Options/main window; stored items.color
+        // is preserved untouched through the loaded-record clone.
         m.SizeSpec = SN(TxtSizeSpec.Text);
         m.Manufacturer = SN(TxtManufacturer.Text);
         m.OriginCountry = SN(TxtOriginCountry.Text);
@@ -2073,6 +2107,17 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.SalesBlocked = ChkSalesBlocked.IsChecked == true;
 
         m.ImagePath = SN(TxtImagePath.Text);
+        // Picture is item data in the database (Man 2026-12-25):
+        // the picked bytes win; a legacy path-only picture is
+        // absorbed into the blob on save when the file is here.
+        if (_pendingImageData is null && m.ImagePath is { Length: > 0 } legacy &&
+            File.Exists(legacy) && new FileInfo(legacy).Length <= 5 * 1024 * 1024)
+        {
+            _pendingImageData = File.ReadAllBytes(legacy);
+            _pendingImageMime = MimeOf(legacy);
+        }
+        m.ImageData = _pendingImageData;
+        m.ImageMime = _pendingImageMime;
 
         // Renumber attribute order by grid position (same treatment as the
         // unit rows' LineNo): rows added in the grid carry SortOrder 0 and
@@ -2121,6 +2166,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             IsZeroRated = src.IsZeroRated, CommissionPct = src.CommissionPct,
             BonusQty = src.BonusQty, BonusItemCode = src.BonusItemCode,
             MinSaleQty = src.MinSaleQty, MaxSaleQty = src.MaxSaleQty,
+            ImagePath = src.ImagePath, ImageData = src.ImageData, ImageMime = src.ImageMime,
             ImagePath2 = src.ImagePath2, AttachmentPath = src.AttachmentPath,
             Description = src.Description,
             InternalNotes = src.InternalNotes, SpecSheet = src.SpecSheet,
@@ -2538,11 +2584,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 DgUnits.Columns[index].Visibility =
                     chosen.Visible ? Visibility.Visible : Visibility.Collapsed;
                 DgUnits.Columns[index].DisplayIndex = i;
-                recs.Add(new WinPref.ColumnRec
-                {
-                    Key = chosen.Key, Visible = chosen.Visible, Order = i,
-                    Width = DgUnits.Columns[index].ActualWidth
-                });
+                recs.Add(GridLayoutBehavior.Capture(
+                    chosen.Key, chosen.Visible, i,
+                    DgUnits.Columns[index]));
             }
             WinPref.SaveReportColumns(UnitColumnScope(), recs);
         }
@@ -2943,15 +2987,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 	}
 
     // ================================================================
-    //  Color VisuId
-    // ================================================================
-    private void Color_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        // The selected color is persisted with the item record on save
-        // (see Collect); no live UI side effects are required here.
-    }
-
-    // ================================================================
     //  Status bar (company + user)
     // ================================================================
     private void UpdateStatusBar()
@@ -3025,14 +3060,59 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         var dialog = new OpenFileDialog
         {
-            Filter = "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif|All|*.*"
+            Filter = "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp|All|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            if (new FileInfo(dialog.FileName).Length > 5 * 1024 * 1024)
+            {
+                MessageBox.Show(this, L("MatCard.ImageTooLarge", "The image is larger than 5 MB."),
+                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            var bytes = File.ReadAllBytes(dialog.FileName);
+            LoadImageBytes(bytes); // validates decodability before accept
+            _pendingImageData = bytes;
+            _pendingImageMime = MimeOf(dialog.FileName);
+            TxtImagePath.Text = dialog.FileName;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.BrowseImage_Click");
+            ImgPreview.Source = null;
+        }
+    }
+
+    private void ClearImage_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingImageData = null;
+        _pendingImageMime = null;
+        TxtImagePath.Clear();
+        ImgPreview.Source = null;
+    }
+
+    private static string MimeOf(string path) =>
+        Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".bmp" => "image/bmp",
+            ".gif" => "image/gif",
+            ".webp" => "image/webp",
+            _ => "application/octet-stream"
         };
 
-        if (dialog.ShowDialog(this) == true)
-        {
-            TxtImagePath.Text = dialog.FileName;
-            LoadImage(dialog.FileName);
-        }
+    private void LoadImageBytes(byte[] bytes)
+    {
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit();
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.StreamSource = new MemoryStream(bytes);
+        bitmap.EndInit();
+        bitmap.Freeze();
+        ImgPreview.Source = bitmap;
     }
 
     private void LoadImage(string? path)
@@ -3044,13 +3124,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 ImgPreview.Source = null;
                 return;
             }
-
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.UriSource = new Uri(path);
-            bitmap.EndInit();
-            ImgPreview.Source = bitmap;
+            LoadImageBytes(File.ReadAllBytes(path));
         }
         catch (Exception exL1692)
         {

@@ -127,7 +127,7 @@ public static class PartyLedger
         Add(command, "@date", entryDate);
         Add(command, "@debit", debit);
         Add(command, "@credit", credit);
-        Add(command, "@currency", string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim());
+        Add(command, "@currency", CoCur.ResolveOrCompany(connection, transaction, provider, companyCode, currencyCode));
         Add(command, "@note", (object?)note ?? DBNull.Value);
         if (hasJournal)
             Add(command, "@journal", (object?)journalEntryId ?? DBNull.Value);
@@ -152,9 +152,9 @@ public static class PartyLedger
             {
                 var date = DateOnly.TryParse(entryDate, CultureInfo.InvariantCulture, out var parsed)
                     ? parsed
-                    : DateOnly.FromDateTime(DateTime.Today);
+                    : DateOnly.FromDateTime(AppClock.Today);
                 var fx = FxRates.ResolveByCompanyCode(connection, transaction, provider,
-                    companyCode, string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode,
+                    companyCode, CoCur.Normalize(currencyCode),
                     date, exchangeRate);
                 rate = fx.Rate;
                 bd = FxRates.ToBase(debit, rate);
@@ -236,7 +236,7 @@ public static class PartyLedger
                     Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture)!,
                     Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture),
                     Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture),
-                    reader.IsDBNull(9) ? "SAR" : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture)!,
+                    reader.IsDBNull(9) ? string.Empty : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture)!,
                     reader.IsDBNull(10) ? null : Convert.ToString(reader.GetValue(10), CultureInfo.InvariantCulture),
                     hasBase && !reader.IsDBNull(11) ? Convert.ToDecimal(reader.GetValue(11), CultureInfo.InvariantCulture) : null,
                     hasBase && !reader.IsDBNull(12) ? Convert.ToDecimal(reader.GetValue(12), CultureInfo.InvariantCulture) : null,
@@ -496,6 +496,14 @@ public static class PartyLedger
                     $"Could not release the {allocation.Settled} allocation from {allocation.Table} document {allocation.DocumentId} (company '{actualDocumentCompany}', paid amount {currentPaidAmount}) while reversing the payment voucher.");
         }
 
+        // Migration 217: releasing the allocation also releases its
+        // installment reflection (released_amount subtracted by every
+        // total, schedule restored, completed plan reopened).
+        foreach (var allocation in allocations)
+            ReleaseInstallmentAllocation(connection, transaction, provider,
+                companyCode, allocation.AllocationId, userId,
+                "Released with voucher reversal");
+
         using var delete = Create(connection, transaction,
             "DELETE FROM payment_allocations WHERE company_id = @company AND payment_ledger_id = @payment");
         Add(delete, "@company", companyCode);
@@ -550,7 +558,7 @@ public static class PartyLedger
               AND {kindFilter}
               AND UPPER(COALESCE(d.currency_code, @currency)) = @currency
               AND d.grand_total - {withholdingExpr} - d.paid_amount > 0.005
-            ORDER BY CASE WHEN @preferred IS NOT NULL AND d.doc_no = @preferred THEN 0 ELSE 1 END,
+            ORDER BY CASE WHEN CAST(@preferred AS TEXT) IS NOT NULL AND d.doc_no = CAST(@preferred AS TEXT) THEN 0 ELSE 1 END,
                      {dueExpr}, d.doc_id
             """ + (IsPostgres(provider) ? " FOR UPDATE" : "")))
         {
@@ -604,10 +612,10 @@ public static class PartyLedger
                 columns.Add(col);
                 values.Add("@" + col);
             }
+            var allocationId = Guid.NewGuid();
             using (var insert = Create(connection, transaction,
                 $"INSERT INTO payment_allocations ({string.Join(", ", columns)}) VALUES ({string.Join(", ", values)})"))
             {
-                var allocationId = Guid.NewGuid();
                 Add(insert, "@id", IsPostgres(provider) ? (object)allocationId : allocationId.ToString("D"));
                 Add(insert, "@company", companyCode.Trim());
                 Add(insert, "@kind", kind);
@@ -647,10 +655,387 @@ public static class PartyLedger
                 companyGuid, docTable, doc.DocKind, doc.DocId, doc.DocNo,
                 DocEventTypes.Allocated, userId,
                 $"payment_ledger_id={paymentLedgerId}; amount={settle.ToString(CultureInfo.InvariantCulture)} {currencyCode.Trim().ToUpperInvariant()}; fifo=1");
+            // Migration 217: a settlement allocated to an invoice with
+            // an active advanced plan reflects into its schedule in
+            // this same transaction; no second money posting.
+            ReflectInstallmentAllocation(connection, transaction, provider,
+                companyCode.Trim(), allocationId.ToString("D"), docTable, doc.DocId,
+                settle, paymentLedgerId, null, null, null,
+                DateOnly.FromDateTime(AppClock.UtcNow), currencyCode, 1m, userId,
+                "ExternalVoucher");
             remaining -= settle;
             allocated += settle;
         }
         return allocated;
+    }
+
+    // ---------------------------------------------------- installments (217)
+
+    private static bool HasInstallmentSourceSchema(
+        DbConnection connection, DbTransaction transaction, string provider)
+        => TableExists(connection, transaction, provider, "installments")
+           && ColumnExists(connection, transaction, provider, "installments", "mode")
+           && TableExists(connection, transaction, provider, "installment_collections")
+           && ColumnExists(connection, transaction, provider, "installment_collections", "collection_kind")
+           && ColumnExists(connection, transaction, provider, "installment_collections", "released_amount");
+
+    /// <summary>
+    /// Reflects ONE payment allocation against a source invoice into
+    /// that invoice's active advanced installment plan, inside the
+    /// caller's transaction (Man 2026-12-30). The voucher money has
+    /// already posted exactly once (GL + party ledger + invoice
+    /// paid_amount); this writes only installment allocation rows and
+    /// schedule state, never a second journal or ledger entry.
+    /// An uncovered manual down payment is covered first (or after a
+    /// specifically opened schedule row), then schedule rows oldest
+    /// due first. An AdvancedVoucher beyond the plan obligation is
+    /// rejected whole (no silent clipping); an external voucher's
+    /// excess stays allocated to the invoice only. Re-running for
+    /// the same payment
+    /// allocation is a no-op. Returns the amount reflected.
+    /// </summary>
+    public static decimal ReflectInstallmentAllocation(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, string paymentAllocationId, string docTable, long docId,
+        decimal settledAmount, long? paymentLedgerId, string? journalEntryId,
+        string? voucherDocKind, string? voucherDocNo, DateOnly paidDate,
+        string currencyCode, decimal exchangeRate, string actor,
+        string collectionKind, string? preferredScheduleId = null)
+    {
+        if (settledAmount <= 0 || docId <= 0
+            || docTable is not ("SALES" or "PURCHASE")
+            || !HasInstallmentSourceSchema(connection, transaction, provider))
+            return 0m;
+        var company = companyCode.Trim();
+
+        // Idempotency: one payment allocation reflects at most once.
+        using (var existing = Create(connection, transaction,
+            "SELECT COALESCE(SUM(amount - released_amount), 0) FROM installment_collections "
+            + "WHERE company_id = @company AND payment_allocation_id = @allocation AND status = 'Posted'"))
+        {
+            Add(existing, "@company", company);
+            Add(existing, "@allocation", paymentAllocationId);
+            var already = Convert.ToDecimal(existing.ExecuteScalar(), CultureInfo.InvariantCulture);
+            if (already > 0)
+                return already;
+        }
+
+        string planId;
+        decimal downPayment;
+        bool downCovered;
+        string? planCurrency;
+        using (var plan = Create(connection, transaction,
+            "SELECT id, down_payment, down_payment_covered, currency_code FROM installments "
+            + "WHERE company_id = @company AND mode = 'Advanced' AND status = 'Active' "
+            + $"AND {NotDeleted(provider)} AND source_doc_table = @table AND source_doc_id = @doc"
+            + (IsPostgres(provider) ? " FOR UPDATE" : "")))
+        {
+            Add(plan, "@company", company);
+            Add(plan, "@table", docTable);
+            Add(plan, "@doc", docId);
+            using var reader = plan.ExecuteReader();
+            if (!reader.Read())
+                return 0m;
+            planId = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
+            downPayment = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+            downCovered = !reader.IsDBNull(2)
+                && Convert.ToBoolean(reader.GetValue(2), CultureInfo.InvariantCulture);
+            planCurrency = reader.IsDBNull(3)
+                ? null
+                : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture);
+        }
+        if (!string.IsNullOrWhiteSpace(planCurrency)
+            && !string.Equals(planCurrency.Trim(), currencyCode.Trim(), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                $"Installment plan currency {planCurrency} does not match the source invoice currency {currencyCode}; the voucher allocation cannot reflect into the plan.");
+
+        var rows = new List<(string Id, decimal Amount, decimal Paid)>();
+        using (var schedule = Create(connection, transaction,
+            "SELECT id, amount, paid_amount FROM installment_schedule "
+            + "WHERE company_id = @company AND installment_id = @plan ORDER BY due_date, seq"
+            + (IsPostgres(provider) ? " FOR UPDATE" : "")))
+        {
+            Add(schedule, "@company", company);
+            Add(schedule, "@plan", planId);
+            using var reader = schedule.ExecuteReader();
+            while (reader.Read())
+                rows.Add((
+                    Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
+                    Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture),
+                    Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture)));
+        }
+
+        decimal downAlreadyCovered = 0m;
+        if (!downCovered && downPayment > 0)
+        {
+            using var covered = Create(connection, transaction,
+                "SELECT COALESCE(SUM(amount - released_amount), 0) FROM installment_collections "
+                + "WHERE company_id = @company AND installment_id = @plan "
+                + "AND allocation_target = 'DownPayment' AND status = 'Posted'");
+            Add(covered, "@company", company);
+            Add(covered, "@plan", planId);
+            downAlreadyCovered = Convert.ToDecimal(covered.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+
+        // Stage 3 residual (Man 2026-12-30): a voucher opened from
+        // the installment plan itself (AdvancedVoucher) that exceeds
+        // the plan's whole remaining obligation is REJECTED whole,
+        // never silently clipped to the schedule with the excess
+        // parked on the invoice. The throw rolls back the voucher
+        // transaction, so no partial money posts. An external
+        // voucher may still overpay the invoice beyond the plan;
+        // only the plan part reflects (documented behaviour).
+        if (string.Equals(collectionKind, "AdvancedVoucher", StringComparison.Ordinal))
+        {
+            var capacity = rows.Sum(r => Math.Max(0m, r.Amount - r.Paid))
+                + (!downCovered && downPayment > downAlreadyCovered
+                    ? downPayment - downAlreadyCovered : 0m);
+            if (settledAmount > capacity)
+                throw new InvalidOperationException(
+                    $"Voucher amount {settledAmount} exceeds the installment plan's remaining obligation {capacity}; split the voucher or reduce it — the excess is not clipped silently.");
+        }
+
+        var remaining = settledAmount;
+        var reflected = 0m;
+        string? firstCollectionId = null;
+        string? firstScheduleId = null;
+
+        void Apply(string scheduleId, string target, decimal capacity)
+        {
+            if (remaining <= 0 || capacity <= 0)
+                return;
+            var amount = Math.Min(remaining, capacity);
+            var collectionId = Guid.NewGuid().ToString("D");
+            using (var insert = Create(connection, transaction, """
+                INSERT INTO installment_collections
+                    (id, company_id, installment_id, schedule_id, amount, paid_date,
+                     cash_account_code, currency_code, exchange_rate, party_ledger_id,
+                     journal_entry_id, status, created_by, collection_kind,
+                     allocation_target, source_doc_table, source_doc_id, source_doc_no,
+                     payment_allocation_id, voucher_doc_kind, voucher_doc_no, released_amount)
+                VALUES
+                    (@id, @company, @plan, @schedule, @amount, @date,
+                     '', @currency, @rate, @ledger,
+                     @journal, 'Posted', @actor, @kind,
+                     @target, @table, @doc, @docNo,
+                     @allocation, @voucherKind, @voucherNo, 0)
+                """))
+            {
+                Add(insert, "@id", collectionId);
+                Add(insert, "@company", company);
+                Add(insert, "@plan", planId);
+                Add(insert, "@schedule", scheduleId);
+                Add(insert, "@amount", amount);
+                Add(insert, "@date", paidDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                Add(insert, "@currency", currencyCode.Trim().ToUpperInvariant());
+                Add(insert, "@rate", exchangeRate > 0 ? exchangeRate : 1m);
+                Add(insert, "@ledger", (object?)paymentLedgerId ?? DBNull.Value);
+                Add(insert, "@journal", (object?)journalEntryId ?? DBNull.Value);
+                Add(insert, "@actor", actor.Trim());
+                Add(insert, "@kind", collectionKind);
+                Add(insert, "@target", target);
+                Add(insert, "@table", docTable);
+                Add(insert, "@doc", docId);
+                Add(insert, "@docNo", DBNull.Value);
+                Add(insert, "@allocation", paymentAllocationId);
+                Add(insert, "@voucherKind", (object?)voucherDocKind ?? DBNull.Value);
+                Add(insert, "@voucherNo", (object?)voucherDocNo ?? DBNull.Value);
+                insert.ExecuteNonQuery();
+            }
+            firstCollectionId ??= collectionId;
+            if (target == "Schedule")
+            {
+                firstScheduleId ??= scheduleId;
+                RecomputeInstallmentSchedule(connection, transaction, provider, company, scheduleId, actor);
+            }
+            remaining -= amount;
+            reflected += amount;
+        }
+
+        // A voucher opened from one schedule row pays that row first;
+        // an external voucher covers an uncovered down payment first.
+        if (!string.IsNullOrWhiteSpace(preferredScheduleId))
+        {
+            var preferred = rows.FirstOrDefault(r => r.Id == preferredScheduleId);
+            if (preferred.Id is not null)
+                Apply(preferred.Id, "Schedule", preferred.Amount - preferred.Paid);
+        }
+        if (!downCovered && downPayment > downAlreadyCovered)
+            Apply(string.Empty, "DownPayment", downPayment - downAlreadyCovered);
+        foreach (var row in rows)
+        {
+            if (row.Id == preferredScheduleId)
+                continue;
+            Apply(row.Id, "Schedule", row.Amount - row.Paid);
+        }
+
+        if (reflected > 0
+            && TableExists(connection, transaction, provider, "payment_allocations")
+            && ColumnExists(connection, transaction, provider, "payment_allocations", "installment_plan_id"))
+        {
+            using var link = Create(connection, transaction,
+                "UPDATE payment_allocations SET installment_plan_id = @plan, "
+                + "installment_schedule_id = @schedule, installment_collection_id = @collection "
+                + "WHERE company_id = @company AND CAST(allocation_id AS TEXT) = @allocation");
+            Add(link, "@plan", planId);
+            Add(link, "@schedule", (object?)firstScheduleId ?? DBNull.Value);
+            Add(link, "@collection", (object?)firstCollectionId ?? DBNull.Value);
+            Add(link, "@company", company);
+            Add(link, "@allocation", paymentAllocationId);
+            link.ExecuteNonQuery();
+        }
+        RecomputeInstallmentPlanStatus(connection, transaction, provider, company, planId, actor);
+        return reflected;
+    }
+
+    /// <summary>
+    /// Releases every installment reflection of one payment
+    /// allocation (voucher reversal / advance unallocation) inside
+    /// the caller's transaction: released_amount is set to the full
+    /// amount and the row is marked Reversed, so every total that
+    /// subtracts released_amount drops it, schedule rows restore
+    /// from the remaining posted collections, and a completed plan
+    /// reopens. The compensating journal itself is the caller's.
+    /// </summary>
+    public static decimal ReleaseInstallmentAllocation(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, string paymentAllocationId, string actor, string reason)
+    {
+        if (!HasInstallmentSourceSchema(connection, transaction, provider))
+            return 0m;
+        var company = companyCode.Trim();
+        var affected = new List<(string PlanId, string ScheduleId, decimal Net)>();
+        using (var load = Create(connection, transaction,
+            "SELECT installment_id, schedule_id, amount - released_amount "
+            + "FROM installment_collections WHERE company_id = @company "
+            + "AND payment_allocation_id = @allocation AND status = 'Posted'"
+            + (IsPostgres(provider) ? " FOR UPDATE" : "")))
+        {
+            Add(load, "@company", company);
+            Add(load, "@allocation", paymentAllocationId);
+            using var reader = load.ExecuteReader();
+            while (reader.Read())
+                affected.Add((
+                    Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
+                    reader.IsDBNull(1) ? string.Empty : Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                    Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture)));
+        }
+        if (affected.Count == 0)
+            return 0m;
+        using (var release = Create(connection, transaction,
+            "UPDATE installment_collections SET released_amount = amount, status = 'Reversed', "
+            + "reversed_by = @actor, reversed_at = CURRENT_TIMESTAMP, reversal_reason = @reason, "
+            + "idempotency_key = NULL WHERE company_id = @company "
+            + "AND payment_allocation_id = @allocation AND status = 'Posted'"))
+        {
+            Add(release, "@actor", actor.Trim());
+            Add(release, "@reason", reason);
+            Add(release, "@company", company);
+            Add(release, "@allocation", paymentAllocationId);
+            release.ExecuteNonQuery();
+        }
+        foreach (var scheduleId in affected.Select(a => a.ScheduleId)
+                     .Where(id => id.Length > 0).Distinct(StringComparer.Ordinal))
+            RecomputeInstallmentSchedule(connection, transaction, provider, company, scheduleId, actor);
+        foreach (var planId in affected.Select(a => a.PlanId).Distinct(StringComparer.Ordinal))
+            RecomputeInstallmentPlanStatus(connection, transaction, provider, company, planId, actor);
+        return affected.Sum(a => a.Net);
+    }
+
+    /// <summary>Restores one schedule row from its posted, unreleased
+    /// collections (tracking, legacy and voucher reflections alike).</summary>
+    public static void RecomputeInstallmentSchedule(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, string scheduleId, string actor)
+    {
+        if (!HasInstallmentSourceSchema(connection, transaction, provider))
+            return;
+        decimal amount, paid;
+        string? lastPaid;
+        using (var load = Create(connection, transaction,
+            "SELECT s.amount, "
+            + "COALESCE((SELECT SUM(c.amount - c.released_amount) FROM installment_collections c "
+            + "WHERE c.company_id = @company AND c.schedule_id = s.id AND c.status = 'Posted'), 0), "
+            + "(SELECT MAX(c.paid_date) FROM installment_collections c "
+            + "WHERE c.company_id = @company AND c.schedule_id = s.id AND c.status = 'Posted' "
+            + "AND c.amount > c.released_amount) "
+            + "FROM installment_schedule s WHERE s.company_id = @company AND s.id = @schedule"))
+        {
+            Add(load, "@company", companyCode.Trim());
+            Add(load, "@schedule", scheduleId);
+            using var reader = load.ExecuteReader();
+            if (!reader.Read())
+                return;
+            amount = Convert.ToDecimal(reader.GetValue(0), CultureInfo.InvariantCulture);
+            paid = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+            lastPaid = reader.IsDBNull(2)
+                ? null
+                : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture);
+        }
+        var status = paid >= amount ? "Paid" : paid > 0 ? "Partial" : "Due";
+        using var update = Create(connection, transaction,
+            "UPDATE installment_schedule SET paid_amount = @paid, paid_date = @date, status = @status, "
+            + "updated_by = @actor, updated_at = CURRENT_TIMESTAMP "
+            + "WHERE company_id = @company AND id = @schedule");
+        Add(update, "@paid", paid);
+        Add(update, "@date", paid > 0 && lastPaid is not null ? lastPaid[..Math.Min(10, lastPaid.Length)] : DBNull.Value);
+        Add(update, "@status", status);
+        Add(update, "@actor", actor.Trim());
+        Add(update, "@company", companyCode.Trim());
+        Add(update, "@schedule", scheduleId);
+        update.ExecuteNonQuery();
+    }
+
+    /// <summary>Completes a plan only when every schedule row is paid
+    /// AND an uncovered down payment has been covered; reopens a
+    /// completed plan when a release makes either untrue. A cancelled
+    /// plan is never resurrected.</summary>
+    public static void RecomputeInstallmentPlanStatus(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, string planId, string actor)
+    {
+        if (!HasInstallmentSourceSchema(connection, transaction, provider))
+            return;
+        string status;
+        decimal downPayment, downCoveredAmount;
+        bool downCovered;
+        long unpaidRows;
+        using (var load = Create(connection, transaction,
+            "SELECT i.status, i.down_payment, i.down_payment_covered, "
+            + "(SELECT COUNT(*) FROM installment_schedule s WHERE s.company_id = @company "
+            + "AND s.installment_id = i.id AND s.status <> 'Paid'), "
+            + "COALESCE((SELECT SUM(c.amount - c.released_amount) FROM installment_collections c "
+            + "WHERE c.company_id = @company AND c.installment_id = i.id "
+            + "AND c.allocation_target = 'DownPayment' AND c.status = 'Posted'), 0) "
+            + "FROM installments i WHERE i.company_id = @company AND i.id = @plan"))
+        {
+            Add(load, "@company", companyCode.Trim());
+            Add(load, "@plan", planId);
+            using var reader = load.ExecuteReader();
+            if (!reader.Read())
+                return;
+            status = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? "Active";
+            downPayment = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+            downCovered = !reader.IsDBNull(2)
+                && Convert.ToBoolean(reader.GetValue(2), CultureInfo.InvariantCulture);
+            unpaidRows = Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture);
+            downCoveredAmount = Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture);
+        }
+        if (status == "Cancelled")
+            return;
+        var complete = unpaidRows == 0
+            && (downCovered || downCoveredAmount >= downPayment);
+        var next = complete ? "Completed" : "Active";
+        if (next == status)
+            return;
+        using var update = Create(connection, transaction,
+            "UPDATE installments SET status = @status, updated_by = @actor, "
+            + "updated_at = CURRENT_TIMESTAMP WHERE company_id = @company AND id = @plan");
+        Add(update, "@status", next);
+        Add(update, "@actor", actor.Trim());
+        Add(update, "@company", companyCode.Trim());
+        Add(update, "@plan", planId);
+        update.ExecuteNonQuery();
     }
 
     /// <summary>Three-way-match gate for FIFO purchase allocation,

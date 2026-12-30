@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -33,6 +36,30 @@ namespace ShouTech.App.Views.Modules
         private bool _clockInitialized;
         private readonly FlipDigit[] _digits = new FlipDigit[4];
         private TextBlock? _ampm;
+        private string? _taxNoticeText;
+        private readonly List<string> _installmentAlertLines = new();
+        private bool _installmentAlertsChecked;
+
+        // CA1863: cache CompositeFormat instances for repeatedly used format strings.
+        private static readonly ConcurrentDictionary<string, CompositeFormat> CompositeFormats =
+            new(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Formats a localized pattern using a cached CompositeFormat
+        /// to avoid re-parsing the format string on every call (CA1863),
+        /// with the current UI culture applied explicitly (CA1305).
+        /// </summary>
+        private static string FormatLocalized(string pattern, params object?[] args)
+        {
+            if (string.IsNullOrEmpty(pattern))
+                return string.Empty;
+
+            var compositeFormat = CompositeFormats.GetOrAdd(
+                pattern,
+                static value => CompositeFormat.Parse(value));
+
+            return string.Format(CultureInfo.CurrentCulture, compositeFormat, args);
+        }
 
         public DashVw()
         {
@@ -74,6 +101,8 @@ namespace ShouTech.App.Views.Modules
             RefreshLocalizedContent();
             RefreshClock();
             _clockTimer.Start();
+            _ = RefreshTaxNoticeAsync();
+            _ = RefreshInstallmentAlertsAsync();
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -177,7 +206,7 @@ namespace ShouTech.App.Views.Modules
 
         private void RefreshDailyFacts()
         {
-            var day = ((DateTime.Today.DayOfYear - 1) % 7) + 1;
+            var day = ((AppClock.Today.DayOfYear - 1) % 7) + 1;
             var facts = new List<DailyFact>();
             // FactPrefix is the catalog key prefix, which differs
             // from the filter name for Finance/Markets/Standards
@@ -202,7 +231,7 @@ namespace ShouTech.App.Views.Modules
             var selected = classes.Where(item => LoadFactFilter(item.Key, true)).ToArray();
             if (selected.Length > 0)
             {
-                var startIndex = (DateTime.Today.DayOfYear - 1) % selected.Length;
+                var startIndex = (AppClock.Today.DayOfYear - 1) % selected.Length;
                 var visibleCount = Math.Min(3, selected.Length);
                 for (var i = 0; i < visibleCount; i++)
                 {
@@ -214,8 +243,93 @@ namespace ShouTech.App.Views.Modules
                 }
             }
 
+            foreach (var line in _installmentAlertLines)
+                facts.Insert(0, new DailyFact("!",
+                    Loc.Get("Installments.DueAlertTitle", "Installment due alert"),
+                    line));
+            if (!string.IsNullOrWhiteSpace(_taxNoticeText))
+                facts.Insert(0, new DailyFact("!",
+                    Loc.Get("MainDashboard.TaxLawNoticeTitle", "Tax law"),
+                    _taxNoticeText));
             FactsList.ItemsSource = facts;
-            _shownDate = DateTime.Today;
+            _shownDate = AppClock.Today;
+        }
+
+        // Permanent tax-law watch: once a day the official sources
+        // of the company country's own pack are checked in the
+        // background; a detected change appears here in the day
+        // information. Offline is silent and changes nothing.
+        private async System.Threading.Tasks.Task RefreshTaxNoticeAsync()
+        {
+            try
+            {
+                var settings = TaxSvc.LoadSettings();
+                if (settings is null || string.IsNullOrWhiteSpace(settings.CountryCode))
+                    return;
+                var notice = await TaxSvc.CheckTaxLawUpdatesAsync(settings.CountryCode)
+                    .ConfigureAwait(true);
+                if (notice is null) return;
+                _taxNoticeText = FormatLocalized(
+                    Loc.Get("MainDashboard.TaxLawNotice",
+                        "A change was detected on an official tax source ({0}) on {1}. Review the official law in Tax Configuration; no rate changes automatically."),
+                    new Uri(notice.SourceUrl).Host, notice.DetectedOn);
+                RefreshDailyFacts();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DashVw.RefreshTaxNotice");
+            }
+        }
+
+        // Installment due alerts (Man 2026-12-25): when an
+        // installment's alert day arrives (the lead the user entered
+        // on the plan: same day, 1, 2, a week...), a warning window
+        // names each account, its installment amount and due date,
+        // and the same lines appear in the day information. Rows are
+        // stamped alerted today so it never repeats the same day.
+        private async System.Threading.Tasks.Task RefreshInstallmentAlertsAsync()
+        {
+            if (_installmentAlertsChecked)
+                return;
+            _installmentAlertsChecked = true;
+            try
+            {
+                var service = AppHost.Definitions;
+                var company = AppState.CurrentCompanyCode;
+                if (service is null || string.IsNullOrWhiteSpace(company))
+                    return;
+                var today = DateOnly.FromDateTime(AppClock.Today);
+                var alerts = await service.ListInstallmentDueAlertsAsync(company, today)
+                    .ConfigureAwait(true);
+                if (alerts.Count == 0)
+                    return;
+                _installmentAlertLines.Clear();
+                foreach (var alert in alerts)
+                {
+                    var amount = alert.Remaining.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)
+                        + (string.IsNullOrWhiteSpace(alert.CurrencyCode) ? string.Empty : " " + alert.CurrencyCode);
+                    var key = string.Equals(alert.PartyType, "Employee", StringComparison.OrdinalIgnoreCase)
+                        ? "Installments.DueAlertEmployeeLine"
+                        : "Installments.DueAlertLine";
+                    _installmentAlertLines.Add(string.Format(
+                        System.Globalization.CultureInfo.CurrentCulture,
+                        Loc.Get(key, "Account {0} has an installment of {1} due on {2}."),
+                        alert.PartyName, amount,
+                        alert.DueDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)));
+                }
+                RefreshDailyFacts();
+                MessageBox.Show(
+                    string.Join(Environment.NewLine, _installmentAlertLines),
+                    Loc.Get("Installments.DueAlertTitle", "Installment due alert"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                await service.MarkInstallmentAlertsShownAsync(
+                    company, alerts.Select(a => a.ScheduleId).ToList(), today)
+                    .ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DashVw.RefreshInstallmentAlerts");
+            }
         }
 
         // ------------------------------------------------------------
@@ -407,7 +521,7 @@ namespace ShouTech.App.Views.Modules
 
         private void RefreshClock()
         {
-            var now = DateTime.Now;
+            var now = AppClock.LocalNow;
             var animate = _clockInitialized;
             var time = now.ToString(
                 "hhmm", System.Globalization.CultureInfo.InvariantCulture);
@@ -417,7 +531,7 @@ namespace ShouTech.App.Views.Modules
             for (var i = 0; i < _digits.Length; i++)
                 SetDigit(_digits[i], time[i].ToString(), animate);
             _clockInitialized = true;
-            if (_shownDate != DateTime.Today)
+            if (_shownDate != AppClock.Today)
                 RefreshDailyFacts();
         }
 

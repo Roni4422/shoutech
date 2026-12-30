@@ -242,7 +242,7 @@ public sealed class PeriodCloseWin : BaseWin
             year.PeriodEndActivation ? T("PeriodClose.ActivationOn") : T("PeriodClose.ActivationOff"));
         if (year.PeriodEndActivation && year.EndDate.Length >= 10 &&
             DateOnly.TryParse(year.EndDate[..10], CultureInfo.InvariantCulture, out var end) &&
-            DateOnly.FromDateTime(DateTime.Today) > end)
+            DateOnly.FromDateTime(AppClock.Today) > end)
             text += " " + T("PeriodClose.PeriodEnded");
         _yearInfo.Text = text;
     }

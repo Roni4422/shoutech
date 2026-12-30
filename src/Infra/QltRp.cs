@@ -493,7 +493,7 @@ public sealed class QualityRepository : IQualityRepository
                 inspection.InspectionType, inspection.RefDocKind, inspection.RefDocId, inspection.RefDocNo,
                 inspection.ItemId, inspection.BatchId, inspection.WarehouseId,
                 inspection.QuarantineWarehouseId, inspection.PartyId, inspection.TotalQty,
-                DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), RequireUser(userId));
+                AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), RequireUser(userId));
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return id;
         }
@@ -613,7 +613,7 @@ public sealed class QualityRepository : IQualityRepository
                 }
             }
 
-            var dateText = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var dateText = AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var alertId = QualityGate.CompleteInTransaction(connection, transaction, _provider,
                 companyId, inspectionId, acceptedQty, rejectedQty, disposition, actor, notes, dateText);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

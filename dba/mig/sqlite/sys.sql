@@ -2800,3 +2800,527 @@ CREATE TABLE IF NOT EXISTS sync_master_state (
     state_value TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- @shoutech-migration 213_messaging.sql E6266A886C6775054DEFCB2B393D29FF861A1CAB7FEAE09BE976D7F788514324 360737D8057B0C42C598714909BE8E3CD92B488FC1CB63F172268C27810A0B6B 360737D8057B0C42C598714909BE8E3CD92B488FC1CB63F172268C27810A0B6B 360737D8057B0C42C598714909BE8E3CD92B488FC1CB63F172268C27810A0B6B
+-- 213 - Messaging infrastructure (functional-gaps stage 2026-12-25):
+-- Email/SMS/WhatsApp sending on the existing outbound_messages queue.
+-- Settings hold NO secret values: only secret REFERENCES (names whose
+-- values live in DPAPI-protected files on the device, or in
+-- SHOUTECH_MSG_SECRET_<REF> environment variables for the svc worker).
+-- The channel CHECK gains WHATSAPP, so the queue table is rebuilt
+-- once, preserving every queued/sent row and id.
+CREATE TABLE outbound_messages_new (
+    outbound_message_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    company_id TEXT,
+    channel TEXT NOT NULL CHECK (channel IN ('WEBHOOK', 'EMAIL', 'SMS', 'WHATSAPP')),
+    recipient_address TEXT NOT NULL,
+    subject TEXT,
+    body TEXT NOT NULL,
+    body_format TEXT NOT NULL DEFAULT 'TEXT',
+    status TEXT NOT NULL DEFAULT 'QUEUED' CHECK (status IN ('QUEUED', 'SENDING', 'SENT', 'FAILED')),
+    attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
+    max_attempts INTEGER NOT NULL DEFAULT 6 CHECK (max_attempts > 0),
+    next_attempt_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_error TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    sent_at TEXT,
+    dedupe_key TEXT,
+    template_key TEXT,
+    language_code TEXT,
+    source_kind TEXT,
+    source_ref TEXT,
+    created_by TEXT,
+    error_code TEXT,
+    provider_ref TEXT,
+    attachment_name TEXT,
+    attachment_mime TEXT,
+    attachment_data BLOB
+);
+INSERT INTO outbound_messages_new
+    (outbound_message_id, company_id, channel, recipient_address, subject,
+     body, body_format, status, attempt_count, max_attempts, next_attempt_at,
+     last_error, created_at, updated_at, sent_at, dedupe_key)
+SELECT outbound_message_id, company_id, channel, recipient_address, subject,
+     body, body_format, status, attempt_count, max_attempts, next_attempt_at,
+     last_error, created_at, updated_at, sent_at, dedupe_key
+FROM outbound_messages;
+DROP TABLE outbound_messages;
+ALTER TABLE outbound_messages_new RENAME TO outbound_messages;
+CREATE INDEX IF NOT EXISTS ix_outbound_messages_due
+    ON outbound_messages(status, next_attempt_at, outbound_message_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_outbound_messages_dedupe
+    ON outbound_messages(dedupe_key) WHERE dedupe_key IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_outbound_messages_company
+    ON outbound_messages(company_id, status, created_at);
+
+CREATE TABLE IF NOT EXISTS msg_settings (
+    company_id TEXT PRIMARY KEY,
+    smtp_host TEXT,
+    smtp_port INTEGER NOT NULL DEFAULT 587,
+    smtp_tls TEXT NOT NULL DEFAULT 'StartTls',
+    smtp_user TEXT,
+    smtp_from TEXT,
+    smtp_secret_ref TEXT,
+    sms_endpoint TEXT,
+    sms_secret_ref TEXT,
+    sms_auth_header TEXT NOT NULL DEFAULT 'Authorization',
+    sms_payload TEXT,
+    wa_endpoint TEXT,
+    wa_secret_ref TEXT,
+    wa_auth_header TEXT NOT NULL DEFAULT 'Authorization',
+    wa_payload TEXT,
+    support_email TEXT,
+    alert_channel TEXT NOT NULL DEFAULT 'NONE',
+    alert_days_before INTEGER NOT NULL DEFAULT 3,
+    max_attempts INTEGER NOT NULL DEFAULT 6,
+    updated_by TEXT,
+    updated_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS msg_audit (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    company_id TEXT,
+    message_id INTEGER,
+    event TEXT NOT NULL,
+    error_code TEXT,
+    detail TEXT,
+    actor TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_msg_audit_message
+    ON msg_audit(message_id, id);
+CREATE INDEX IF NOT EXISTS ix_msg_audit_company
+    ON msg_audit(company_id, created_at);
+
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MSG.VIEW','Messaging - View','SYSTEM','MESSAGING','VIEW','Messaging - View','Messaging - View','View messaging settings and the outbound queue (migration 213)',380,0);
+UPDATE permissions SET group_code='SYSTEM',feature_code='MESSAGING',operation_code='VIEW',name_ar='Messaging - View',name_en='Messaging - View',display_order=380,is_sensitive=0 WHERE permission_code='MSG.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MSG.MANAGE','Messaging - Manage','SYSTEM','MESSAGING','MANAGE','Messaging - Manage','Messaging - Manage','Configure email/SMS/WhatsApp providers and secret references (migration 213)',381,1);
+UPDATE permissions SET group_code='SYSTEM',feature_code='MESSAGING',operation_code='MANAGE',name_ar='Messaging - Manage',name_en='Messaging - Manage',display_order=381,is_sensitive=1 WHERE permission_code='MSG.MANAGE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MSG.SEND','Messaging - Send','SYSTEM','MESSAGING','SEND','Messaging - Send','Messaging - Send','Queue and send email/SMS/WhatsApp messages to customers (migration 213)',382,0);
+UPDATE permissions SET group_code='SYSTEM',feature_code='MESSAGING',operation_code='SEND',name_ar='Messaging - Send',name_en='Messaging - Send',display_order=382,is_sensitive=0 WHERE permission_code='MSG.SEND';
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code IN ('MSG.VIEW','MSG.MANAGE','MSG.SEND');
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('MSG.VIEW','MSG.SEND');
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code IN ('MSG.VIEW');
+-- @shoutech-migration 215_clock_guard.sql 59FF4420AE922385E9F60179C6F7A446290AFA103D658F39898B2FA2CE5C6F58 96F0B41E38BD5D50716B96B119719BFBFF3049D4EA2BC9F792E44E6B9177500D 96F0B41E38BD5D50716B96B119719BFBFF3049D4EA2BC9F792E44E6B9177500D 96F0B41E38BD5D50716B96B119719BFBFF3049D4EA2BC9F792E44E6B9177500D
+-- 214 - Company time zone + clock guard (Man 2026-12-25):
+-- date, time and UTC are the same everywhere, protected from
+-- tampering. Instants are stored UTC; business dates are
+-- calendar dates in the company zone. time_zone holds the
+-- company IANA zone (empty derives from country). clock_guard
+-- is the in-database copy of the observed high-water UTC
+-- instant: effective time never moves backwards even if the
+-- device clock is rolled back or the guard files are deleted.
+ALTER TABLE companies ADD COLUMN time_zone TEXT NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS clock_guard (
+    company_code TEXT PRIMARY KEY,
+    high_water_utc TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- @shoutech-migration 218_user_preferences.sql 0E1730796A13D73AA9784A9D6F777CF213F4184D33912DBC054775D49D2A01A7 B0D563010B6D6582C01AC9F18848228962E2A0B5940A5C8242B16538299F8EB7 B0D563010B6D6582C01AC9F18848228962E2A0B5940A5C8242B16538299F8EB7 B0D563010B6D6582C01AC9F18848228962E2A0B5940A5C8242B16538299F8EB7
+-- 218 - User preferences in the company database (owner
+-- 2026-12-30): window geometry/size/state, grid and report
+-- column layouts, named window values and report options,
+-- scoped per user inside this company's database so they
+-- travel with the company backup and restore on a clean
+-- device. Bootstrap preferences (language/theme/last
+-- company) live in the system database with the same shape.
+-- No secrets: passwords and keys stay in protected stores.
+CREATE TABLE IF NOT EXISTS user_preferences (
+    scope TEXT NOT NULL,
+    owner_key TEXT NOT NULL,
+    pref_key TEXT NOT NULL,
+    value_json TEXT NOT NULL,
+    updated_utc TEXT NOT NULL,
+    PRIMARY KEY (scope, owner_key, pref_key)
+);
+CREATE INDEX IF NOT EXISTS ix_user_preferences_owner
+    ON user_preferences(scope, owner_key);
+-- @shoutech-migration 219_report_row_audit.sql B4AAC3A69A88EBEA4DDAB38C0653F8381CF9F9CAF09A6D70B8D7D5A4C81B26E8 DC42510ECD63B5493313C32A477FFE08DEAC63BEB64C25CBDF0F83E93566596F DC42510ECD63B5493313C32A477FFE08DEAC63BEB64C25CBDF0F83E93566596F DC42510ECD63B5493313C32A477FFE08DEAC63BEB64C25CBDF0F83E93566596F
+-- 219 - Report row audit marks (owner 2026-12-30): an auditor
+-- marks a report row as reviewed; the mark is stored against
+-- the SOURCE document identity (company + kind + doc id/doc no)
+-- so the same source shows as audited in every report. Editing
+-- the source document content or any of its lines clears the
+-- mark automatically (AUTO_CLEAR event) because the reviewed
+-- content changed; a payment touching only paid_amount is not
+-- a content edit and keeps the mark. MARK/CLEAR are separate
+-- permissions: clearing another auditor's mark is sensitive.
+-- company_id is TEXT here exactly as in sales_documents /
+-- purchase_documents (the company GUID in "D" form).
+CREATE TABLE IF NOT EXISTS report_row_audits (
+    company_id TEXT NOT NULL,
+    source_kind TEXT NOT NULL,
+    source_doc_id INTEGER NOT NULL DEFAULT 0,
+    source_doc_no TEXT NOT NULL DEFAULT '',
+    audited_by TEXT,
+    audited_by_name TEXT,
+    audited_utc TEXT NOT NULL,
+    PRIMARY KEY (company_id, source_kind, source_doc_id, source_doc_no)
+);
+CREATE INDEX IF NOT EXISTS ix_report_row_audits_doc_no
+    ON report_row_audits(company_id, source_kind, source_doc_no);
+CREATE TABLE IF NOT EXISTS report_row_audit_events (
+    event_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    company_id TEXT NOT NULL,
+    source_kind TEXT NOT NULL,
+    source_doc_id INTEGER NOT NULL DEFAULT 0,
+    source_doc_no TEXT NOT NULL DEFAULT '',
+    action TEXT NOT NULL CHECK (action IN ('MARK', 'CLEAR', 'AUTO_CLEAR')),
+    actor TEXT,
+    actor_name TEXT,
+    at_utc TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_report_row_audit_events_source
+    ON report_row_audit_events(company_id, source_kind, source_doc_id, source_doc_no);
+CREATE INDEX IF NOT EXISTS ix_report_row_audit_events_company_at
+    ON report_row_audit_events(company_id, at_utc);
+
+-- ---- Permissions (REPORTING group, REPORT.VIEW seed pattern) -------------
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORTS.AUDIT.MARK','Reports - Audit and review rows','REPORTING','AUDIT','MARK','التقارير - تدقيق ومراجعة الأسطر','Reports - Audit and review rows','Mark report rows as audited/reviewed against their source document (migration 219)',666,0);
+UPDATE permissions SET group_code='REPORTING',feature_code='AUDIT',operation_code='MARK',name_ar='التقارير - تدقيق ومراجعة الأسطر',name_en='Reports - Audit and review rows',display_order=666,is_sensitive=0 WHERE permission_code='REPORTS.AUDIT.MARK';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORTS.AUDIT.CLEAR','Reports - Clear row audit marks','REPORTING','AUDIT','CLEAR','التقارير - إلغاء تدقيق الأسطر','Reports - Clear row audit marks','Clear report row audit marks placed by an auditor (migration 219)',667,1);
+UPDATE permissions SET group_code='REPORTING',feature_code='AUDIT',operation_code='CLEAR',name_ar='التقارير - إلغاء تدقيق الأسطر',name_en='Reports - Clear row audit marks',display_order=667,is_sensitive=1 WHERE permission_code='REPORTS.AUDIT.CLEAR';
+-- Administrator receives every active permission (standing pattern).
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id)
+SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code='ROLE_ADMINISTRATOR' AND r.is_active=1 AND p.is_active=1
+  AND p.permission_code IN ('REPORTS.AUDIT.MARK','REPORTS.AUDIT.CLEAR');
+-- The accountant template audits rows; clearing stays administrator-only
+-- until a company grants REPORTS.AUDIT.CLEAR explicitly.
+INSERT OR IGNORE INTO permission_template_grants (template_id, permission_id)
+SELECT t.template_id, p.permission_id FROM permission_templates t CROSS JOIN permissions p
+WHERE t.company_id IS NULL AND t.template_code='SYS_ACCOUNTANT' AND p.is_active=1
+  AND p.permission_code='REPORTS.AUDIT.MARK';
+
+-- ---- Auto-clear triggers ---------------------------------------------------
+-- A mark matches a document when company and kind match and either the
+-- stored doc id (when non-zero) or the stored doc no (when non-empty)
+-- matches. Document triggers fire only on content-column changes, so
+-- paid_amount-only updates (payments) keep the mark. Line triggers fire
+-- on any line change. Journal marks use kind JV (and the voucher kinds
+-- VCH-RCV/VCH-PAY, whose source is the same journal entry) with
+-- doc_no = document_number and doc_id = 0.
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_sales_doc_upd
+AFTER UPDATE ON sales_documents
+WHEN OLD.doc_kind IS NOT NEW.doc_kind
+  OR OLD.doc_no IS NOT NEW.doc_no
+  OR OLD.doc_date IS NOT NEW.doc_date
+  OR OLD.party_id IS NOT NEW.party_id
+  OR OLD.warehouse_id IS NOT NEW.warehouse_id
+  OR OLD.currency_code IS NOT NEW.currency_code
+  OR OLD.grand_total IS NOT NEW.grand_total
+  OR OLD.subtotal IS NOT NEW.subtotal
+  OR OLD.discount_amount IS NOT NEW.discount_amount
+  OR OLD.tax_amount IS NOT NEW.tax_amount
+  OR OLD.notes IS NOT NEW.notes
+  OR OLD.status IS NOT NEW.status
+  OR OLD.is_deleted IS NOT NEW.is_deleted
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT company_id,source_kind,source_doc_id,source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits
+     WHERE (company_id=OLD.company_id AND source_kind=OLD.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=OLD.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=OLD.doc_no)))
+        OR (company_id=NEW.company_id AND source_kind=NEW.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=NEW.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=NEW.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE (company_id=OLD.company_id AND source_kind=OLD.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=OLD.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=OLD.doc_no)))
+        OR (company_id=NEW.company_id AND source_kind=NEW.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=NEW.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=NEW.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_purchase_doc_upd
+AFTER UPDATE ON purchase_documents
+WHEN OLD.doc_kind IS NOT NEW.doc_kind
+  OR OLD.doc_no IS NOT NEW.doc_no
+  OR OLD.doc_date IS NOT NEW.doc_date
+  OR OLD.party_id IS NOT NEW.party_id
+  OR OLD.warehouse_id IS NOT NEW.warehouse_id
+  OR OLD.currency_code IS NOT NEW.currency_code
+  OR OLD.grand_total IS NOT NEW.grand_total
+  OR OLD.subtotal IS NOT NEW.subtotal
+  OR OLD.discount_amount IS NOT NEW.discount_amount
+  OR OLD.tax_amount IS NOT NEW.tax_amount
+  OR OLD.notes IS NOT NEW.notes
+  OR OLD.status IS NOT NEW.status
+  OR OLD.is_deleted IS NOT NEW.is_deleted
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT company_id,source_kind,source_doc_id,source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits
+     WHERE (company_id=OLD.company_id AND source_kind=OLD.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=OLD.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=OLD.doc_no)))
+        OR (company_id=NEW.company_id AND source_kind=NEW.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=NEW.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=NEW.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE (company_id=OLD.company_id AND source_kind=OLD.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=OLD.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=OLD.doc_no)))
+        OR (company_id=NEW.company_id AND source_kind=NEW.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=NEW.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=NEW.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_journal_upd
+AFTER UPDATE ON journal_entries
+WHEN OLD.entry_date IS NOT NEW.entry_date
+  OR OLD.description IS NOT NEW.description
+  OR OLD.status IS NOT NEW.status
+  OR OLD.document_number IS NOT NEW.document_number
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT company_id,source_kind,source_doc_id,source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits
+     WHERE source_kind IN ('JV','VCH-RCV','VCH-PAY')
+       AND source_doc_no<>''
+       AND ((company_id=OLD.company_id AND source_doc_no=OLD.document_number)
+            OR (company_id=NEW.company_id AND source_doc_no=NEW.document_number));
+    DELETE FROM report_row_audits
+     WHERE source_kind IN ('JV','VCH-RCV','VCH-PAY')
+       AND source_doc_no<>''
+       AND ((company_id=OLD.company_id AND source_doc_no=OLD.document_number)
+            OR (company_id=NEW.company_id AND source_doc_no=NEW.document_number));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_sales_line_ins
+AFTER INSERT ON sales_document_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE EXISTS (SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id=NEW.doc_id AND a.company_id=d.company_id
+                      AND a.source_kind=d.doc_kind
+                      AND ((a.source_doc_id<>0 AND a.source_doc_id=d.doc_id)
+                           OR (a.source_doc_no<>'' AND a.source_doc_no=d.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE EXISTS (SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id=NEW.doc_id AND report_row_audits.company_id=d.company_id
+                      AND report_row_audits.source_kind=d.doc_kind
+                      AND ((report_row_audits.source_doc_id<>0 AND report_row_audits.source_doc_id=d.doc_id)
+                           OR (report_row_audits.source_doc_no<>'' AND report_row_audits.source_doc_no=d.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_sales_line_upd
+AFTER UPDATE ON sales_document_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE EXISTS (SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id IN (OLD.doc_id,NEW.doc_id) AND a.company_id=d.company_id
+                      AND a.source_kind=d.doc_kind
+                      AND ((a.source_doc_id<>0 AND a.source_doc_id=d.doc_id)
+                           OR (a.source_doc_no<>'' AND a.source_doc_no=d.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE EXISTS (SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id IN (OLD.doc_id,NEW.doc_id) AND report_row_audits.company_id=d.company_id
+                      AND report_row_audits.source_kind=d.doc_kind
+                      AND ((report_row_audits.source_doc_id<>0 AND report_row_audits.source_doc_id=d.doc_id)
+                           OR (report_row_audits.source_doc_no<>'' AND report_row_audits.source_doc_no=d.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_sales_line_del
+AFTER DELETE ON sales_document_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE EXISTS (SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id=OLD.doc_id AND a.company_id=d.company_id
+                      AND a.source_kind=d.doc_kind
+                      AND ((a.source_doc_id<>0 AND a.source_doc_id=d.doc_id)
+                           OR (a.source_doc_no<>'' AND a.source_doc_no=d.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE EXISTS (SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id=OLD.doc_id AND report_row_audits.company_id=d.company_id
+                      AND report_row_audits.source_kind=d.doc_kind
+                      AND ((report_row_audits.source_doc_id<>0 AND report_row_audits.source_doc_id=d.doc_id)
+                           OR (report_row_audits.source_doc_no<>'' AND report_row_audits.source_doc_no=d.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_purchase_line_ins
+AFTER INSERT ON purchase_document_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE EXISTS (SELECT 1 FROM purchase_documents d
+                    WHERE d.doc_id=NEW.doc_id AND a.company_id=d.company_id
+                      AND a.source_kind=d.doc_kind
+                      AND ((a.source_doc_id<>0 AND a.source_doc_id=d.doc_id)
+                           OR (a.source_doc_no<>'' AND a.source_doc_no=d.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE EXISTS (SELECT 1 FROM purchase_documents d
+                    WHERE d.doc_id=NEW.doc_id AND report_row_audits.company_id=d.company_id
+                      AND report_row_audits.source_kind=d.doc_kind
+                      AND ((report_row_audits.source_doc_id<>0 AND report_row_audits.source_doc_id=d.doc_id)
+                           OR (report_row_audits.source_doc_no<>'' AND report_row_audits.source_doc_no=d.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_purchase_line_upd
+AFTER UPDATE ON purchase_document_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE EXISTS (SELECT 1 FROM purchase_documents d
+                    WHERE d.doc_id IN (OLD.doc_id,NEW.doc_id) AND a.company_id=d.company_id
+                      AND a.source_kind=d.doc_kind
+                      AND ((a.source_doc_id<>0 AND a.source_doc_id=d.doc_id)
+                           OR (a.source_doc_no<>'' AND a.source_doc_no=d.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE EXISTS (SELECT 1 FROM purchase_documents d
+                    WHERE d.doc_id IN (OLD.doc_id,NEW.doc_id) AND report_row_audits.company_id=d.company_id
+                      AND report_row_audits.source_kind=d.doc_kind
+                      AND ((report_row_audits.source_doc_id<>0 AND report_row_audits.source_doc_id=d.doc_id)
+                           OR (report_row_audits.source_doc_no<>'' AND report_row_audits.source_doc_no=d.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_purchase_line_del
+AFTER DELETE ON purchase_document_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE EXISTS (SELECT 1 FROM purchase_documents d
+                    WHERE d.doc_id=OLD.doc_id AND a.company_id=d.company_id
+                      AND a.source_kind=d.doc_kind
+                      AND ((a.source_doc_id<>0 AND a.source_doc_id=d.doc_id)
+                           OR (a.source_doc_no<>'' AND a.source_doc_no=d.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE EXISTS (SELECT 1 FROM purchase_documents d
+                    WHERE d.doc_id=OLD.doc_id AND report_row_audits.company_id=d.company_id
+                      AND report_row_audits.source_kind=d.doc_kind
+                      AND ((report_row_audits.source_doc_id<>0 AND report_row_audits.source_doc_id=d.doc_id)
+                           OR (report_row_audits.source_doc_no<>'' AND report_row_audits.source_doc_no=d.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_journal_line_ins
+AFTER INSERT ON journal_entry_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE a.source_kind IN ('JV','VCH-RCV','VCH-PAY') AND a.source_doc_no<>''
+       AND EXISTS (SELECT 1 FROM journal_entries e
+                    WHERE e.journal_entry_id=NEW.journal_entry_id
+                      AND a.company_id=e.company_id
+                      AND a.source_doc_no=e.document_number);
+    DELETE FROM report_row_audits
+     WHERE source_kind IN ('JV','VCH-RCV','VCH-PAY') AND source_doc_no<>''
+       AND EXISTS (SELECT 1 FROM journal_entries e
+                    WHERE e.journal_entry_id=NEW.journal_entry_id
+                      AND report_row_audits.company_id=e.company_id
+                      AND report_row_audits.source_doc_no=e.document_number);
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_journal_line_upd
+AFTER UPDATE ON journal_entry_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE a.source_kind IN ('JV','VCH-RCV','VCH-PAY') AND a.source_doc_no<>''
+       AND EXISTS (SELECT 1 FROM journal_entries e
+                    WHERE e.journal_entry_id IN (OLD.journal_entry_id,NEW.journal_entry_id)
+                      AND a.company_id=e.company_id
+                      AND a.source_doc_no=e.document_number);
+    DELETE FROM report_row_audits
+     WHERE source_kind IN ('JV','VCH-RCV','VCH-PAY') AND source_doc_no<>''
+       AND EXISTS (SELECT 1 FROM journal_entries e
+                    WHERE e.journal_entry_id IN (OLD.journal_entry_id,NEW.journal_entry_id)
+                      AND report_row_audits.company_id=e.company_id
+                      AND report_row_audits.source_doc_no=e.document_number);
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_journal_line_del
+AFTER DELETE ON journal_entry_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE a.source_kind IN ('JV','VCH-RCV','VCH-PAY') AND a.source_doc_no<>''
+       AND EXISTS (SELECT 1 FROM journal_entries e
+                    WHERE e.journal_entry_id=OLD.journal_entry_id
+                      AND a.company_id=e.company_id
+                      AND a.source_doc_no=e.document_number);
+    DELETE FROM report_row_audits
+     WHERE source_kind IN ('JV','VCH-RCV','VCH-PAY') AND source_doc_no<>''
+       AND EXISTS (SELECT 1 FROM journal_entries e
+                    WHERE e.journal_entry_id=OLD.journal_entry_id
+                      AND report_row_audits.company_id=e.company_id
+                      AND report_row_audits.source_doc_no=e.document_number);
+END;
+-- @shoutech-migration 221_fk_index_parity.sql 480E71BA4AE1679E4DFF99F5AD99E9E1531A1A16E7515ED17FE8AA067CA30DC9 C3C2E9B9C7756D282DE1FFEED7F905839408A52CF2A0B56FAB0B9BF7E294F2FC C3C2E9B9C7756D282DE1FFEED7F905839408A52CF2A0B56FAB0B9BF7E294F2FC C3C2E9B9C7756D282DE1FFEED7F905839408A52CF2A0B56FAB0B9BF7E294F2FC
+-- 221 - FK (renumbered at merge: 220 is POS activity audit) leading-index parity (stage 5, issue 38, 2026-12-30):
+-- 59 foreign keys had no leading index on either engine, so joins,
+-- parent deletes and FK checks scanned child tables. Index-only,
+-- idempotent, identical on SQLite and PostgreSQL.
+CREATE INDEX IF NOT EXISTS ix_chart_of_accounts_parent_account_id ON chart_of_accounts (parent_account_id);
+CREATE INDEX IF NOT EXISTS ix_cost_center_allocation_lines_cost_center_id ON cost_center_allocation_lines (cost_center_id);
+CREATE INDEX IF NOT EXISTS ix_cost_center_allocations_main_cost_center_id ON cost_center_allocations (main_cost_center_id);
+CREATE INDEX IF NOT EXISTS ix_cost_centers_parent_id ON cost_centers (parent_id);
+CREATE INDEX IF NOT EXISTS ix_fiscal_periods_fiscal_year_id ON fiscal_periods (fiscal_year_id);
+CREATE INDEX IF NOT EXISTS ix_hr_attendance_employee_id ON hr_attendance (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_departments_parent_id ON hr_departments (parent_id);
+CREATE INDEX IF NOT EXISTS ix_hr_designations_department_id ON hr_designations (department_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employee_loans_employee_id ON hr_employee_loans (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employee_salary_designation_id ON hr_employee_salary (designation_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employee_salary_employee_id ON hr_employee_salary (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employee_salary_structure_id ON hr_employee_salary (structure_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employees_department_id ON hr_employees (department_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employees_designation_id ON hr_employees (designation_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employees_reports_to_id ON hr_employees (reports_to_id);
+CREATE INDEX IF NOT EXISTS ix_hr_final_settlements_employee_id ON hr_final_settlements (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_leave_applications_employee_id ON hr_leave_applications (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_leave_applications_leave_type_id ON hr_leave_applications (leave_type_id);
+CREATE INDEX IF NOT EXISTS ix_hr_leave_balances_employee_id ON hr_leave_balances (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_leave_balances_leave_type_id ON hr_leave_balances (leave_type_id);
+CREATE INDEX IF NOT EXISTS ix_hr_loan_recoveries_payslip_id ON hr_loan_recoveries (payslip_id);
+CREATE INDEX IF NOT EXISTS ix_hr_loan_recoveries_run_id ON hr_loan_recoveries (run_id);
+CREATE INDEX IF NOT EXISTS ix_hr_payslips_employee_id ON hr_payslips (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_salary_structure_lines_component_id ON hr_salary_structure_lines (component_id);
+CREATE INDEX IF NOT EXISTS ix_hr_settlement_leave_lines_leave_type_id ON hr_settlement_leave_lines (leave_type_id);
+CREATE INDEX IF NOT EXISTS ix_item_classes_parent_class_id ON item_classes (parent_class_id);
+CREATE INDEX IF NOT EXISTS ix_item_group_items_group_id_company_id ON item_group_items (group_id, company_id);
+CREATE INDEX IF NOT EXISTS ix_item_group_items_item_id_company_id ON item_group_items (item_id, company_id);
+CREATE INDEX IF NOT EXISTS ix_manufacturing_order_lines_order_id ON manufacturing_order_lines (order_id);
+CREATE INDEX IF NOT EXISTS ix_mfg_bom_operations_work_center_id ON mfg_bom_operations (work_center_id);
+CREATE INDEX IF NOT EXISTS ix_mfg_job_cards_bom_operation_id ON mfg_job_cards (bom_operation_id);
+CREATE INDEX IF NOT EXISTS ix_mfg_job_cards_work_center_id ON mfg_job_cards (work_center_id);
+CREATE INDEX IF NOT EXISTS ix_mfg_planned_orders_run_id ON mfg_planned_orders (run_id);
+CREATE INDEX IF NOT EXISTS ix_mfg_production_events_order_id ON mfg_production_events (order_id);
+CREATE INDEX IF NOT EXISTS ix_mfg_purchase_suggestions_run_id ON mfg_purchase_suggestions (run_id);
+CREATE INDEX IF NOT EXISTS ix_parties_party_group_id ON parties (party_group_id);
+CREATE INDEX IF NOT EXISTS ix_party_addresses_party_id ON party_addresses (party_id);
+CREATE INDEX IF NOT EXISTS ix_party_branches_party_id ON party_branches (party_id);
+CREATE INDEX IF NOT EXISTS ix_party_contacts_party_id ON party_contacts (party_id);
+CREATE INDEX IF NOT EXISTS ix_party_groups_parent_id ON party_groups (parent_id);
+CREATE INDEX IF NOT EXISTS ix_permission_template_grants_permission_id ON permission_template_grants (permission_id);
+CREATE INDEX IF NOT EXISTS ix_pos_held_bills_session_id ON pos_held_bills (session_id);
+CREATE INDEX IF NOT EXISTS ix_pos_sale_tenders_session_id ON pos_sale_tenders (session_id);
+CREATE INDEX IF NOT EXISTS ix_pos_session_denominations_session_id ON pos_session_denominations (session_id);
+CREATE INDEX IF NOT EXISTS ix_pos_session_expenses_session_id ON pos_session_expenses (session_id);
+CREATE INDEX IF NOT EXISTS ix_products_primary_uom_id ON products (primary_uom_id);
+CREATE INDEX IF NOT EXISTS ix_project_tasks_project_id ON project_tasks (project_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_landed_cost_allocations_landed_cost_id ON purchase_landed_cost_allocations (landed_cost_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_landed_cost_stock_adjustments_allocation_id ON purchase_landed_cost_stock_adjustments (allocation_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_landed_cost_stock_adjustments_landed_cost_id ON purchase_landed_cost_stock_adjustments (landed_cost_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_landed_costs_receipt_doc_id ON purchase_landed_costs (receipt_doc_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_match_overrides_evaluation_id ON purchase_match_overrides (evaluation_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_requisition_workflow_requisition_doc_id ON purchase_requisition_workflow (requisition_doc_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_return_match_unwinds_return_doc_id ON purchase_return_match_unwinds (return_doc_id);
+CREATE INDEX IF NOT EXISTS ix_rfq_invitations_rfq_doc_id ON rfq_invitations (rfq_doc_id);
+CREATE INDEX IF NOT EXISTS ix_role_permissions_permission_id ON role_permissions (permission_id);
+CREATE INDEX IF NOT EXISTS ix_sales_picking_sales_order_id ON sales_picking (sales_order_id);
+CREATE INDEX IF NOT EXISTS ix_sales_reps_group_id ON sales_reps (group_id);
+CREATE INDEX IF NOT EXISTS ix_user_roles_role_id ON user_roles (role_id);

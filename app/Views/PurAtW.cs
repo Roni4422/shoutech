@@ -19,8 +19,11 @@ namespace ShouTech.App.Views;
 /// constructor takes the owner kind/ref, the first keeps the legacy
 /// purchase-document behavior.
 /// </summary>
-public sealed class PurchaseAttachmentsWin : BaseWin
+public sealed class PurchaseAttachmentsWin : BaseWin, IWindowMode
 {
+    /// <summary>One attachments window per owner document/party;
+    /// a different document opens its own (Man 2026-12-30).</summary>
+    public string ModeKey => $"{_ownerKind}:{_ownerRef}";
     protected override string? ScheduleTintName => "Larkspur";
     private readonly Guid _companyId;
     private readonly long _documentId;

@@ -60,7 +60,7 @@ public class DataExchangeStep10Tests : IDisposable
         {
             var catalogField = typeof(DataExportSvc).GetField("Catalog", BindingFlags.Static | BindingFlags.NonPublic)!;
             var seeds = ((IEnumerable)catalogField.GetValue(null)!).Cast<object>().ToList();
-            Assert.Equal(37, seeds.Count);
+            Assert.Equal(40, seeds.Count);
 
             foreach (var seed in seeds)
             {

@@ -364,6 +364,12 @@ internal static class DatabaseRuntime
     {
         var builder = new NpgsqlConnectionStringBuilder(connectionString);
         builder.SslMode = GetPostgresSslMode();
+        // Session timezone pinned to UTC centrally: timestamptz
+        // text and now() defaults then match SQLite UTC text for
+        // the same instant on any server/device zone.
+        var options = builder.Options ?? string.Empty;
+        if (!options.Contains("timezone", StringComparison.OrdinalIgnoreCase))
+            builder.Options = (options + " -c timezone=UTC").Trim();
         return builder.ToString();
     }
 
@@ -425,6 +431,16 @@ internal static class DatabaseRuntime
             return builder.ToString();
 
         builder.DataSource = Path.GetFullPath(builder.DataSource);
+        // Database encryption (stage 5): when a key exists for this
+        // company database file, every centrally prepared connection
+        // carries it. No key = plaintext/temp/test database, left
+        // exactly as before; key creation is DbEnc's explicit job.
+        if (string.IsNullOrEmpty(builder.Password))
+        {
+            var dbPassword = DbEnc.PasswordFor(builder.DataSource);
+            if (dbPassword is not null)
+                builder.Password = dbPassword;
+        }
         if (builder.Mode == SqliteOpenMode.ReadOnly)
             return builder.ToString();
 
@@ -453,13 +469,17 @@ internal static class DatabaseRuntime
         var fullPath = Path.GetFullPath(Path.HasExtension(path)
             ? path
             : Path.Combine(path, DefaultSqliteFileName));
-        return new SqliteConnectionStringBuilder
+        var builder = new SqliteConnectionStringBuilder
         {
             DataSource = fullPath,
             Mode = SqliteOpenMode.ReadWriteCreate,
             Cache = SqliteCacheMode.Shared,
             ForeignKeys = true
-        }.ToString();
+        };
+        var dbPassword = DbEnc.PasswordFor(fullPath);
+        if (dbPassword is not null)
+            builder.Password = dbPassword;
+        return builder.ToString();
     }
 
     private static string CoerceSupportedProvider(string? provider)
@@ -803,7 +823,7 @@ private readonly ILogServ _logger;
                 Environment.NewLine +
                 $"ShouTech ERP - {title}" +
                 Environment.NewLine +
-                $"Started at: {DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}" +
+                $"Started at: {AppClock.LocalNow:yyyy-MM-dd HH:mm:ss.fff}" +
                 Environment.NewLine +
                 $"Machine: {Environment.MachineName}" +
                 Environment.NewLine +
@@ -900,7 +920,7 @@ private readonly ILogServ _logger;
                 exception?.Message ?? requestedCode ?? "UnknownError");
             var fingerprint = Convert.ToHexString(
                 SHA256.HashData(Encoding.UTF8.GetBytes(fingerprintInput)));
-            var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+            var now = AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture);
 
             try
             {
@@ -1001,7 +1021,7 @@ private readonly ILogServ _logger;
             catch (JsonException corruptIndex)
             {
                 var quarantinePath = _errorIndexPath + ".corrupt-" +
-                    DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture);
+                    AppClock.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture);
                 File.Move(_errorIndexPath, quarantinePath, overwrite: false);
                 Debug.WriteLine($"Corrupt error index preserved at {quarantinePath}: {corruptIndex.Message}");
             }
@@ -1012,7 +1032,7 @@ private readonly ILogServ _logger;
         {
             var document = new ErrorIndexDocument
             {
-                GeneratedUtc = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
+                GeneratedUtc = AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture),
                 Catalog = new Dictionary<string, ErrorCatalogSvc.CatalogIndexEntry>(
                     ErrorCatalogSvc.BuildCatalogIndex(), StringComparer.OrdinalIgnoreCase),
                 AutoRegistered = entries
@@ -1281,7 +1301,7 @@ private readonly ILogServ _logger;
                 }
 
                 var line =
-                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] " +
+                    $"[{AppClock.LocalNow:yyyy-MM-dd HH:mm:ss.fff}] " +
                     $"[{level}] " +
                     $"[{logClass}] " +
                     $"[Company={company}] " +
@@ -1383,7 +1403,7 @@ private readonly ILogServ _logger;
                     lines.Skip(dropCount);
 
                 var marker =
-                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] " +
+                    $"[{AppClock.LocalNow:yyyy-MM-dd HH:mm:ss.fff}] " +
                     "[SYSTEM] " +
                     "[LogRotation] " +
                     "[Company=-] " +
@@ -1408,7 +1428,24 @@ private readonly ILogServ _logger;
     // ========== SqliteSchemaBootstrapper.cs ==========
 internal static class SqliteSchemaBootstrapper
 {
+    // Schema/permission validation is synchronous SQLite work (hundreds of
+    // seed checks on first pass). Callers on the UI thread must use this
+    // wrapper so a company save/open never freezes the window.
+    private static readonly object EnsureGate = new();
+
+    public static Task EnsureDatabaseAsync(string connectionString)
+        => Task.Run(() => EnsureDatabase(connectionString));
+
     public static void EnsureDatabase(string connectionString)
+    {
+        // Concurrent schema/permission seeding from company open,
+        // edit-save and badge paths collided as "database schema
+        // is locked" (Man log 2026-12-25). Serialize in-process.
+        lock (EnsureGate)
+            EnsureDatabaseCore(connectionString);
+    }
+
+    private static void EnsureDatabaseCore(string connectionString)
     {
         // Startup schema/seed provisioning: must run so an
         // existing company can open read-only (slice E allowlist).

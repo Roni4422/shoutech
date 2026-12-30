@@ -1,3 +1,4 @@
+using ShouTech.Domain;
 namespace ShouTech.Domain.Entities;
 
 /// <summary>Value kind of a definition-set column (drives editor control, validation and SQL binding).</summary>
@@ -105,17 +106,46 @@ public static class DefSets
     private static DefColumn B(string name) => new(name, DefColumnType.Bool);
     private static DefColumn D(string name, bool required = false) => new(name, DefColumnType.Date, required);
 
-    private static DefSet DocTypes(string key, string kind, string view, string manage) => new()
+    private static DefSet DocTypes(string key, string kind, string view, string manage, bool includeGlobalRows = false) => new()
     {
         Key = key,
         Table = "doc_type_definitions",
-        Columns = new[] { T("code", required: true), T("name_en", required: true), T("name_ar"), T("gl_account_code", lookup: true) },
+        // name_en is NOT NULL in the schema but not required in the
+        // editor: an Arabic name alone saves (the service mirrors it
+        // into name_en), like every other card in the program.
+        Columns = new[] { T("code", required: true), T("name_en"), T("name_ar"), T("gl_account_code", lookup: true) },
         UniqueKeys = new[] { "code" },
         FixedValues = new Dictionary<string, string> { ["set_kind"] = kind },
         PermissionView = view,
         PermissionManage = manage,
+        IncludeGlobalRows = includeGlobalRows,
         OrderByColumn = "code"
     };
+
+    /// <summary>
+    /// Built-in voucher types (Man 2026-12-25): every voucher family
+    /// the program posts, seeded as shared global rows by migration
+    /// 210 so the Voucher Types window opens showing all of them
+    /// instead of an empty table. The code is the document series
+    /// prefix movements carry (JV-1, RCV-1, ...), which is how the
+    /// delete guard counts a type's movements. Core types are never
+    /// deleted; company-added types may be deleted only while they
+    /// have no movements.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Code, string NameEn)> BuiltInVoucherTypes = new[]
+    {
+        ("JV", "General Journal Voucher"),
+        ("DJV", "Daily Journal Voucher"),
+        ("RCV", "Receipt Voucher"),
+        ("PAY", "Payment Voucher"),
+        ("CHQ", "Cheque Voucher"),
+        ("CSH", "Cash Journal Voucher"),
+        ("AST-DEP", "Depreciation Voucher"),
+    };
+
+    public static bool IsBuiltInVoucherType(string? code)
+        => code is not null && BuiltInVoucherTypes.Any(
+            t => string.Equals(t.Code, code.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private static DefSet Targets(string key, string ownerKind, string view, string manage) => new()
     {
@@ -151,7 +181,7 @@ public static class DefSets
 
     public static readonly IReadOnlyDictionary<string, DefSet> All = new Dictionary<string, DefSet>(StringComparer.OrdinalIgnoreCase)
     {
-        [VoucherTypes] = DocTypes(VoucherTypes, "VOUCHER", "VCH.VOUCHER.VIEW", "VCH.VOUCHER.UPDATE"),
+        [VoucherTypes] = DocTypes(VoucherTypes, "VOUCHER", "VCH.VOUCHER.VIEW", "VCH.VOUCHER.UPDATE", includeGlobalRows: true),
         [SecurityTypes] = DocTypes(SecurityTypes, "SECURITY", "VCH.SECURITY.VIEW", "VCH.SECURITY.MANAGE"),
         [PaymentTypes] = DocTypes(PaymentTypes, "PAYMENT", "VCH.VOUCHER.VIEW", "VCH.VOUCHER.UPDATE"),
         [InvoiceDefinitions] = DocTypes(InvoiceDefinitions, "INVOICE", "SALES.INVOICE.VIEW", "SALES.INVOICE.UPDATE"),
@@ -344,12 +374,138 @@ public static class ScheduleStatuses
     public static readonly IReadOnlyList<string> All = new[] { Due, Partial, Paid };
 }
 
+/// <summary>Man 2026-12-30: an installment plan is either independent
+/// tracking (schedule + alerts only, never linked to an invoice or a
+/// later voucher and never posting money) or advanced/source-linked
+/// (one active plan on a posted invoice, settled only through the
+/// receipt/payment voucher cycle). The manual down payment is kept
+/// in both modes and may be zero.</summary>
+public static class InstallmentModes
+{
+    public const string Independent = "Independent";
+    public const string Advanced = "Advanced";
+    public static readonly IReadOnlyList<string> All = new[] { Independent, Advanced };
+    public static bool IsAdvanced(string? mode) =>
+        string.Equals(mode, Advanced, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>How one installment collection row came to exist.
+/// Tracking rows are manual marks on an independent plan and carry
+/// no journal/ledger money. AdvancedVoucher rows were opened from a
+/// schedule row into a receipt/payment voucher; ExternalVoucher rows
+/// are reflections of a voucher allocated to the source invoice.
+/// Legacy rows predate migration 217 and keep their posted journal.</summary>
+public static class InstallmentCollectionKinds
+{
+    public const string Tracking = "Tracking";
+    public const string AdvancedVoucher = "AdvancedVoucher";
+    public const string ExternalVoucher = "ExternalVoucher";
+    public const string Legacy = "Legacy";
+    public static readonly IReadOnlyList<string> All =
+        new[] { Tracking, AdvancedVoucher, ExternalVoucher, Legacy };
+}
+
+/// <summary>Stable identity of the invoice an advanced plan is bound
+/// to. DocTable is SALES or PURCHASE (the payment_allocations
+/// vocabulary); DocId is the document row id, never free text.</summary>
+public sealed record InstallmentSourceRef(string DocTable, long DocId, string? DocKind = null);
+
+/// <summary>Authoritative source-invoice facts queried when the
+/// Installments window opens from an invoice (Man 2026-12-30):
+/// identity, party, currency, totals, live remaining amount, due
+/// date and the active advanced plan already bound to it, if any.</summary>
+public sealed record InstallmentSourceDocument(
+    string DocTable,
+    long DocId,
+    string DocKind,
+    string DocNo,
+    DateOnly DocDate,
+    DateOnly? DueDate,
+    string Status,
+    long? PartyId,
+    string PartyCode,
+    string PartyName,
+    string PartyType,
+    string CurrencyCode,
+    decimal GrandTotal,
+    decimal PaidAmount,
+    decimal RemainingAmount,
+    string? ActivePlanId);
+
+/// <summary>Whose amount is being installmented (Man 2026-12-25):
+/// a customer, a supplier, an employee who took a large advance, or
+/// any chart account. The type drives the collection posting
+/// direction and the party-ledger kind.</summary>
+public static class InstallmentPartyTypes
+{
+    public const string Customer = "Customer";
+    public const string Supplier = "Supplier";
+    public const string Employee = "Employee";
+    public const string Account = "Account";
+    public static readonly IReadOnlyList<string> All = new[] { Customer, Supplier, Employee, Account };
+
+    /// <summary>Money direction of a schedule payment: customers and
+    /// employee advances are collected in; suppliers are paid out;
+    /// a plain account defaults to collected in.</summary>
+    public static bool CollectsIn(string? partyType) =>
+        !string.Equals(partyType, Supplier, StringComparison.OrdinalIgnoreCase);
+}
+
+public static class InstallmentFrequencies
+{
+    public const string Weekly = "Weekly";
+    public const string Monthly = "Monthly";
+    public const string Quarterly = "Quarterly";
+    public static readonly IReadOnlyList<string> All = new[] { Weekly, Monthly, Quarterly };
+
+    public static DateOnly Advance(DateOnly date, string? frequency, int steps) =>
+        string.Equals(frequency, Weekly, StringComparison.OrdinalIgnoreCase) ? date.AddDays(7 * steps)
+        : string.Equals(frequency, Quarterly, StringComparison.OrdinalIgnoreCase) ? date.AddMonths(3 * steps)
+        : date.AddMonths(steps);
+}
+
 /// <summary>An installment plan header; its schedule rows sum to TotalAmount - DownPayment.</summary>
 public sealed class InstallmentPlan
 {
     public string Id { get; set; } = string.Empty;
     public string PartyCode { get; set; } = string.Empty;
+    /// <summary>Customer / Supplier / Employee / Account (migration 211).</summary>
+    public string PartyType { get; set; } = InstallmentPartyTypes.Customer;
+    /// <summary>Account name snapshot shown in alerts (migration 211).</summary>
+    public string? PartyName { get; set; }
+    /// <summary>GL contra account for Employee/Account plans and an
+    /// optional override for parties (migration 211).</summary>
+    public string? AccountCode { get; set; }
+    public string? CurrencyCode { get; set; }
+    public string Frequency { get; set; } = InstallmentFrequencies.Monthly;
+    /// <summary>Alert lead: warn this many days before the due date
+    /// (0 = same day, 1, 2, 7 = a week; Man 2026-12-25).</summary>
+    public int AlertDaysBefore { get; set; } = 1;
+    /// <summary>Legacy/free reference text. It is never the source
+    /// identity of a new advanced plan (migration 217).</summary>
     public string? DocRef { get; set; }
+    /// <summary>Independent (tracking only) or Advanced
+    /// (source-linked), migration 217. Old plans default to
+    /// Independent and keep every amount/status they had.</summary>
+    public string Mode { get; set; } = InstallmentModes.Independent;
+    public string? SourceDocTable { get; set; }
+    public string? SourceDocKind { get; set; }
+    public long? SourceDocId { get; set; }
+    public string? SourceDocNo { get; set; }
+    public long? SourcePartyId { get; set; }
+    public decimal? SourceTotalAmount { get; set; }
+    public decimal? SourcePaidAtCreation { get; set; }
+    public DateOnly? SourceDueDate { get; set; }
+    /// <summary>True when the manual down payment was already paid
+    /// before the plan was activated (its money is therefore already
+    /// inside the invoice paid_amount). False means the down payment
+    /// is still to be collected/paid through a voucher and the first
+    /// voucher allocation covers it before the schedule rows. Zero
+    /// down payment needs neither.</summary>
+    public bool DownPaymentCovered { get; set; }
+    /// <summary>Part of an uncovered down payment already covered by
+    /// voucher allocations (posted minus released).</summary>
+    public decimal DownPaymentCoveredAmount { get; set; }
     public decimal TotalAmount { get; set; }
     public decimal DownPayment { get; set; }
     public int InstallmentCount { get; set; }
@@ -358,7 +514,29 @@ public sealed class InstallmentPlan
     public string? Notes { get; set; }
     public decimal PaidTotal { get; set; }
     public decimal Remaining => TotalAmount - DownPayment - PaidTotal;
+    /// <summary>Down payment still owed through a voucher (zero when
+    /// it was already paid, fully covered, or there is none).</summary>
+    public decimal DownPaymentRemaining => DownPaymentCovered
+        ? 0m
+        : Math.Max(0m, DownPayment - DownPaymentCoveredAmount);
+    public bool IsAdvanced => InstallmentModes.IsAdvanced(Mode);
+    public string DisplayName => string.IsNullOrWhiteSpace(PartyName) ? PartyCode : PartyName!;
+    public string SourceDisplay => IsAdvanced
+        ? $"{SourceDocKind} {SourceDocNo}".Trim()
+        : DocRef ?? string.Empty;
 }
+
+/// <summary>One due-installment alert: the account, the amount still
+/// owed on the row and its due date (Man 2026-12-25).</summary>
+public sealed record InstallmentDueAlert(
+    string PlanId, string ScheduleId, string PartyType, string PartyCode,
+    string PartyName, int Seq, DateOnly DueDate, decimal Remaining,
+    string? CurrencyCode, int AlertDaysBefore, bool Overdue,
+    string Mode = InstallmentModes.Independent, string? SourceDocNo = null);
+
+/// <summary>A party/account resolved from a typed name fragment.</summary>
+public sealed record InstallmentPartyMatch(
+    string PartyType, string PartyCode, string PartyName, string? AccountCode);
 
 public sealed class InstallmentScheduleRow
 {
@@ -370,7 +548,15 @@ public sealed class InstallmentScheduleRow
     public decimal PaidAmount { get; set; }
     public DateOnly? PaidDate { get; set; }
     public string Status { get; set; } = ScheduleStatuses.Due;
+    /// <summary>Last day the due alert was shown, so it never
+    /// repeats within the same day (migration 211).</summary>
+    public DateOnly? LastAlertDate { get; set; }
     public decimal Remaining => Amount - PaidAmount;
+    public bool IsOverdue(DateOnly today) => Remaining > 0 && DueDate < today;
+    /// <summary>Grid status: an unpaid row past its due date reads
+    /// Overdue instead of Due (display only, never persisted).</summary>
+    public string DisplayStatus =>
+        IsOverdue(DateOnly.FromDateTime(AppClock.Today)) ? "Overdue" : Status;
 }
 
 /// <summary>One installment collection (migration 196): the money
@@ -390,6 +576,27 @@ public sealed class InstallmentCollection
     public long? PartyLedgerId { get; set; }
     public Guid? JournalEntryId { get; set; }
     public string Status { get; set; } = "Posted";
+    /// <summary>Caller-supplied duplicate guard (migration 214):
+    /// one key posts at most once per company; a retry with the
+    /// same key returns the original collection.</summary>
+    public string? IdempotencyKey { get; set; }
+    /// <summary>Tracking / AdvancedVoucher / ExternalVoucher /
+    /// Legacy (migration 217).</summary>
+    public string CollectionKind { get; set; } = InstallmentCollectionKinds.Legacy;
+    /// <summary>Schedule row, or DownPayment when a voucher first
+    /// covers an uncovered manual down payment.</summary>
+    public string AllocationTarget { get; set; } = "Schedule";
+    public string? SourceDocTable { get; set; }
+    public long? SourceDocId { get; set; }
+    public string? SourceDocNo { get; set; }
+    public string? PaymentAllocationId { get; set; }
+    public string? VoucherDocKind { get; set; }
+    public string? VoucherDocNo { get; set; }
+    /// <summary>Amount released back by a voucher reversal or
+    /// unallocation. Every allocation total subtracts it, so no
+    /// phantom amount can remain (migration 217).</summary>
+    public decimal ReleasedAmount { get; set; }
+    public decimal NetAmount => Status == "Posted" ? Amount - ReleasedAmount : 0m;
 }
 
 /// <summary>Result of collecting an installment: the updated schedule
@@ -400,7 +607,7 @@ public sealed record InstallmentCollectionResult(
     string CollectionId,
     Guid JournalEntryId,
     string JournalDocumentNumber,
-    long PartyLedgerId,
+    long? PartyLedgerId,
     decimal AllocatedAmount);
 
 public sealed class LoyaltyAccount

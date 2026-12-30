@@ -183,7 +183,7 @@ public sealed class HrDeptWin : BaseWin
         F2Ui.OnEnter(_code, () => F2Ui.JumpToMatch(_grid, _rows, _code.Text,
             d => $"{d.Code} {d.NameEn} {d.NameAr}"));
         AddFormField(_labels, form, 1, 0, "Hr.NameEn", _nameEn);
-        AddFormField(_labels, form, 2, 0, "Hr.NameAr", _nameAr);
+        AddFormField(_labels, form, 2, 0, "Hr.Name", _nameAr);
         AddFormField(_labels, form, 3, 0, "Hr.ParentDepartment", _parent);
         AddFormField(_labels, form, 4, 0, "Hr.Manager", _manager);
         AddFormField(_labels, form, 5, 0, "Hr.CostCenter", _costCenter);
@@ -370,7 +370,7 @@ public sealed class HrDesigWin : BaseWin
         F2Ui.OnEnter(_code, () => F2Ui.JumpToMatch(_grid, _rows, _code.Text,
             d => $"{d.Code} {d.NameEn} {d.NameAr}"));
         AddFormField(_labels, form, 1, 0, "Hr.NameEn", _nameEn);
-        AddFormField(_labels, form, 2, 0, "Hr.NameAr", _nameAr);
+        AddFormField(_labels, form, 2, 0, "Hr.Name", _nameAr);
         AddFormField(_labels, form, 3, 0, "Hr.Department", _department);
         AddFormField(_labels, form, 4, 0, "Hr.Description", _description);
         AddFormField(_labels, form, 5, 0, "Hr.Active", _active);

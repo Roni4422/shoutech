@@ -399,8 +399,8 @@ public sealed class ApprWin : BaseWin
     {
         try
         {
-            var from = (_delegateFrom.SelectedDate ?? DateTime.Today).ToUniversalTime();
-            var to = ((_delegateTo.SelectedDate ?? DateTime.Today.AddDays(7)).AddDays(1)).ToUniversalTime();
+            var from = (_delegateFrom.SelectedDate ?? AppClock.Today).ToUniversalTime();
+            var to = ((_delegateTo.SelectedDate ?? AppClock.Today.AddDays(7)).AddDays(1)).ToUniversalTime();
             var kind = _delegateKindBox.SelectedItem as string;
             await ApprSvc.InTransactionAsync(Provider, ConnectionString(),
                 (connection, transaction) => ApprSvc.SaveDelegationAsync(

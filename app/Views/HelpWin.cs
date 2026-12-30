@@ -82,6 +82,7 @@ public sealed class HelpWin : BaseWin
             ["FinAnW"] = "Financial analysis",
             ["BkpWin"] = "Safe daily checklist",
             ["HelpWin"] = "Help content governance",
+            ["GlossaryWin"] = "Glossary",
             ["InvoiceWin"] = "Sales cycle in detail",
             ["OrdWin"] = "Sales cycle in detail",
             ["SalesDeliveryWin"] = "Sales cycle in detail",
@@ -148,7 +149,6 @@ public sealed class HelpWin : BaseWin
             ["LicenseWin"] = "Options, tools, and security in detail",
             ["UnlicensedWin"] = "Options, tools, and security in detail",
             ["TaxSetupWin"] = "Tax settings",
-            ["TaxProgWin"] = "Tax settings",
             ["TaxReportWin"] = "Reports in detail",
             ["TrialBalanceWin"] = "Reports in detail",
             ["BalSheetWin"] = "Reports in detail",
@@ -221,7 +221,10 @@ public sealed class HelpWin : BaseWin
         _searchBox.KeyDown += (_, e) =>
         {
             if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                e.Handled = true;
                 SearchManual();
+            }
         };
         DockPanel.SetDock(_searchButton, Dock.Right);
         searchRow.Children.Add(_searchButton);

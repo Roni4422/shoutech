@@ -15,12 +15,14 @@ using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
 using Microsoft.Data.Sqlite;
 using Npgsql;
+using ShouTech.App.Common;
 using ShouTech.App.Configuration;
 using System.Globalization;
 
@@ -167,8 +169,8 @@ internal sealed class SteiManifest
     public int FormatVersion { get; set; } = 1;
     public int SchemaVersion { get; set; } = 1;
     public string PackageId { get; set; } = Guid.NewGuid().ToString("D");
-    public string ExportedAtUtc { get; set; } = DateTimeOffset.UtcNow.ToString("O");
-    public string ExportedLocal { get; set; } = DateTimeOffset.Now.ToString("O");
+    public string ExportedAtUtc { get; set; } = AppClock.UtcNowOffset.ToString("O");
+    public string ExportedLocal { get; set; } = AppClock.LocalNowOffset.ToString("O");
     public string ExportedByUserId { get; set; } = "";
     public string ExportedByUserName { get; set; } = "";
     public string SourceCompanyId { get; set; } = "";
@@ -179,6 +181,15 @@ internal sealed class SteiManifest
     public string TargetDatabaseName { get; set; } = "";
     public string TargetDatabaseProvider { get; set; } = "";
     public string ApplicationVersion { get; set; } = "";
+    // Backup kind (owner 2026-12-30). "LocalPortable": the local
+    // backup the same program version opens on ANY device — not
+    // bound to a device or DPAPI. Null on legacy packages (device
+    // key + pinned fingerprint) and on data-exchange packages.
+    // The vendor daily backup is a different kind entirely: sealed
+    // to the vendor public key, developer private key only
+    // (VndBkp.cs). Omitted when null so legacy signatures verify.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BackupKind { get; set; }
     public string DataScope { get; set; } = "CompanyData";
     public int TableCount { get; set; }
     public long RowCount { get; set; }
@@ -201,6 +212,21 @@ internal sealed class SteiManifest
     public List<string> RedactedColumns { get; set; } = new();
     public int AttachmentCount { get; set; }
     public long AttachmentBytes { get; set; }
+    // Complete-backup inventory (DataScope=CompanyBackup): every
+    // classified table in the source schema, including empty ones,
+    // with its row count, plus the external stores carried as files
+    // and the declared exclusions. The signed manifest therefore
+    // proves what "complete" meant for this package; a table that
+    // appears in a future schema is classified by scope at export
+    // time, never silently omitted by a hand-maintained list.
+    public bool CompleteBackup { get; set; }
+    public List<string> IncludedTables { get; set; } = new();
+    public Dictionary<string, long> TableRowCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<string> IncludedStores { get; set; } = new();
+    public List<string> ExcludedStores { get; set; } = new();
+    public int FileCount { get; set; }
+    public long FileBytes { get; set; }
+    public string SourceSchemaTopMigration { get; set; } = "";
 }
 
 internal sealed class SteiPackage
@@ -208,6 +234,24 @@ internal sealed class SteiPackage
     public SteiManifest Manifest { get; set; } = new();
     public Dictionary<string, List<Dictionary<string, JsonElement>>> Tables { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<SteiAttachment> Attachments { get; set; } = new();
+    public List<SteiFile> Files { get; set; } = new();
+}
+
+/// <summary>One external store file inside a complete backup payload
+/// (company registry record, preferences, design files). The logical
+/// path is an allowlisted relative path under the app data roots;
+/// bytes are hash-checked before anything is written on restore.</summary>
+internal sealed class SteiFile
+{
+    public string Store { get; set; } = "";
+    public string RelativePath { get; set; } = "";
+    public string Sha256 { get; set; } = "";
+    public long ByteLength { get; set; }
+    public string ContentBase64 { get; set; } = "";
+    /// <summary>External item files only: the source machine path the
+    /// items row pointed at, so restore can rewrite it to the
+    /// restored copy. Empty for every other store.</summary>
+    public string OriginalPath { get; set; } = "";
 }
 
 /// <summary>One attachment file inside the encrypted payload: bytes travel
@@ -370,6 +414,57 @@ internal static class SteiSvc
         "permission_groups", "user_permissions", "journal_audit_events", "role_center_profiles", "audit_chain_head"
     };
 
+    // A complete company BACKUP is not a data-exchange package. The
+    // exchange package above deliberately never carries identity, so
+    // importing it into another company cannot plant users or
+    // permissions there. A backup, by contrast, must restore the
+    // company on a clean device with the same users, password
+    // hashes/salts, roles, permission bindings, audit trail and
+    // settings — omitting them (the old behavior, because backup
+    // reused the exchange export) silently produced a backup that
+    // could not log its own users in. Only engine bookkeeping is
+    // excluded from a backup: sqlite_sequence is rebuilt by inserts
+    // and schema_migrations belongs to the target's migrator (the
+    // manifest records the source top migration and restore refuses
+    // a package from a newer schema than the target understands).
+    private static readonly HashSet<string> BackupExcluded = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "sqlite_sequence", "schema_migrations",
+        // Clock tamper guard: restoring an older high-water mark
+        // would weaken it; the target keeps its own.
+        "clock_guard"
+    };
+
+    internal const string BackupScope = "CompanyBackup";
+    internal const string ExchangeScope = "CompanyData";
+
+    internal static bool IsBackupScope(SteiManifest manifest) =>
+        manifest.CompleteBackup
+        || string.Equals(manifest.DataScope, BackupScope, StringComparison.Ordinal);
+
+    /// <summary>Declared classification of every table a backup can
+    /// meet. Scope-derived categories (company / child / global) are
+    /// computed from the live schema, so a future table is classified
+    /// automatically; only the small explicit sets below are named.</summary>
+    internal static string ClassifyTable(
+        string table, bool hasCompanyScope, bool hasCompanyParent)
+    {
+        if (BackupExcluded.Contains(table)) return "engine-excluded";
+        if (table is "companies" or "users" or "roles" or "user_roles"
+            or "role_permissions" or "user_permissions"
+            or "permission_templates" or "permission_template_grants"
+            or "user_permission_templates" or "user_role_center")
+            return "identity";
+        if (table is "permissions" or "permission_groups" or "role_center_profiles")
+            return "reference-catalog";
+        if (table is "security_audit_log" or "journal_audit_events"
+            or "audit_chain_head" or "sau_document_events")
+            return "audit";
+        if (hasCompanyScope) return "company";
+        if (hasCompanyParent) return "child";
+        return "global-reference";
+    }
+
     /// <summary>Secret-bearing columns never exported with values
     /// (see SteiManifest.RedactedColumns). Name-based so a future
     /// credential column is redacted by default; the must-change
@@ -388,10 +483,36 @@ internal static class SteiSvc
             || name.Contains("credential", StringComparison.Ordinal);
     }
 
+    /// <summary>Secret columns a complete backup must carry (inside
+    /// the AES-256-GCM package only) for restored users/terminals to
+    /// log in with their existing passwords, plus secret *references*
+    /// whose DPAPI-bound secret files are declared exclusions and are
+    /// re-entered on the target. Any other secret-bearing column is
+    /// unclassified: backup creation fails closed instead of silently
+    /// redacting data the restore would then lack.</summary>
+    internal static bool IsBackupSecretColumn(string column)
+    {
+        var name = column.Trim().ToLowerInvariant();
+        return name is "password_hash" or "password_salt"
+            or "entry_password_hash" or "entry_password_salt"
+            or "cert_ref"
+            || name.EndsWith("_secret_ref", StringComparison.Ordinal);
+    }
+
     private static readonly JsonElement RedactedValue =
         JsonSerializer.SerializeToElement(string.Empty);
 
-    public static async Task<SteiResult> ExportAsync(string outputPath, string password, IProgress<(long done, long total)>? progress = null, CancellationToken ct = default)
+    /// <summary>Complete company backup entry point: identity, audit,
+    /// empty tables, secret hashes and external stores all travel
+    /// inside the encrypted package. Restore is the only consumer;
+    /// ordinary data-exchange import refuses this scope.</summary>
+    internal static Task<SteiResult> ExportBackupAsync(
+        string outputPath, string password,
+        IProgress<(long done, long total)>? progress = null,
+        CancellationToken ct = default)
+        => ExportAsync(outputPath, password, progress, completeBackup: true, ct);
+
+    public static async Task<SteiResult> ExportAsync(string outputPath, string password, IProgress<(long done, long total)>? progress = null, bool completeBackup = false, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(password))
             throw new ArgumentException("A package password is required.", nameof(password));
@@ -404,6 +525,12 @@ internal static class SteiSvc
         await db.OpenAsync(ct);
 
         var manifest = BuildManifest(provider);
+        if (completeBackup)
+        {
+            manifest.DataScope = BackupScope;
+            manifest.CompleteBackup = true;
+            manifest.BackupKind = LocalBackupKey.Kind;
+        }
         var package = new SteiPackage { Manifest = manifest };
         var total = 0L;
         var errors = new List<string>();
@@ -428,10 +555,11 @@ internal static class SteiSvc
         }
         var tables = await GetTablesAsync(db, provider, ct, snapshot);
 
+        var excluded = completeBackup ? BackupExcluded : Excluded;
         foreach (var table in tables)
         {
             ct.ThrowIfCancellationRequested();
-            if (Excluded.Contains(table))
+            if (excluded.Contains(table))
                 continue;
             // Step 10: a database that still carries a dropped legacy
             // table (pre-059/061/063, not yet migrated) must not export
@@ -444,17 +572,70 @@ internal static class SteiSvc
             if (columns.Count == 0)
                 continue;
             foreach (var column in columns.Where(IsSecretColumn))
-                redacted.Add(table + "." + column);
-            var rows = await ReadRowsAsync(db, provider, table, columns, progress, total, ct, snapshot);
-            if (rows.Count == 0)
+            {
+                if (!completeBackup)
+                    redacted.Add(table + "." + column);
+                else if (!IsBackupSecretColumn(column))
+                    throw new InvalidDataException(
+                        $"Backup refused: column {table}.{column} is secret-bearing and not classified for complete backup. " +
+                        "Classify it explicitly instead of silently omitting it.");
+            }
+            var rows = await ReadRowsAsync(
+                db, provider, table, columns, progress, total, ct, snapshot,
+                includeSecrets: completeBackup);
+            // A complete backup records empty tables too: restore must
+            // clear target rows in a table that was empty at backup
+            // time, not merge yesterday's rows back in.
+            if (rows.Count == 0 && !completeBackup)
                 continue;
             package.Tables[table] = rows;
             total += rows.Count;
         }
 
+        if (completeBackup)
+        {
+            // The company row and at least one user must be present,
+            // or the package cannot restore a loginnable company.
+            if (!package.Tables.TryGetValue("companies", out var companyRows)
+                || companyRows.Count == 0
+                || !package.Tables.TryGetValue("users", out var userRows)
+                || userRows.Count == 0)
+                throw new InvalidDataException(
+                    "Backup refused: the active company or its users were not found in the database snapshot.");
+            manifest.IncludedTables = package.Tables.Keys
+                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+            manifest.TableRowCounts = package.Tables.ToDictionary(
+                pair => pair.Key, pair => (long)pair.Value.Count,
+                StringComparer.OrdinalIgnoreCase);
+            manifest.SourceSchemaTopMigration =
+                await ReadTopMigrationAsync(db, provider, ct, snapshot);
+            package.Files = CollectExternalFiles(manifest, package.Tables,
+                out var externalExclusions);
+            manifest.FileCount = package.Files.Count;
+            manifest.FileBytes = package.Files.Sum(f => f.ByteLength);
+            manifest.IncludedStores = new List<string>
+            {
+                "company-database", "users-and-permissions", "audit-trail",
+                "attachments", "company-registry-record", "preferences",
+                "design-files", "external-item-files"
+            };
+            manifest.ExcludedStores = new List<string>
+            {
+                "schema_migrations (target migrator state)",
+                "sqlite_sequence (rebuilt by restore)",
+                "license-and-trial-device-state (re-activate on target)",
+                "local-backup-portable (same program version opens it on any device; new database key generated on restore)",
+                "signing-private-key (signature verified from package; tamper refused)",
+                "dpapi-secret-files (re-enter messaging/certificate secrets)",
+                "clock-guard (target keeps its own high-water mark)",
+                "device-identity-and-logs"
+            };
+            manifest.ExcludedStores.AddRange(externalExclusions);
+        }
+
         manifest.TableCount = package.Tables.Count;
         manifest.RowCount = total;
-        manifest.ExcludedTables = Excluded.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+        manifest.ExcludedTables = excluded.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
         manifest.RedactedColumns = redacted.ToList();
         package.Attachments = CollectAttachments(package.Tables);
         // Snapshot fully materialized in memory; release it before
@@ -462,7 +643,12 @@ internal static class SteiSvc
         await snapshot.CommitAsync(ct);
         manifest.AttachmentCount = package.Attachments.Count;
         manifest.AttachmentBytes = package.Attachments.Sum(a => a.ByteLength);
-        var payload = SteiCrypto.Serialize(new { tables = package.Tables, attachments = package.Attachments });
+        var payload = SteiCrypto.Serialize(new
+        {
+            tables = package.Tables,
+            attachments = package.Attachments,
+            files = package.Files
+        });
         manifest.PayloadHash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
 
         using var signingKey = SteiCrypto.LoadSigningKey();
@@ -491,7 +677,9 @@ internal static class SteiSvc
             AppState.CurrentCompanyCode, AppState.CurrentUser?.Id,
             DataExchangeGuard.CurrentUserName(), SecurityAuditLog.DataExport,
             $"operation=STEI full package | company={manifest.SourceCompanyCode} | tables={package.Tables.Count} | rows={total} | attachments={package.Attachments.Count} | redactedColumns={manifest.RedactedColumns.Count}");
-        return new SteiResult(true, false, total, 0, package.Tables.Count, 0, errors, $"Export completed successfully. Signing key fingerprint: {manifest.SigningKeyFingerprint} (pin this fingerprint on another installation before importing there).");
+        return new SteiResult(true, false, total, 0, package.Tables.Count, 0, errors, completeBackup
+                ? $"Local backup completed successfully. The same program version ({manifest.ApplicationVersion}) opens it on any device."
+                : $"Export completed successfully. Signing key fingerprint: {manifest.SigningKeyFingerprint}.");
     }
 
     public static async Task<SteiResult> ExportDatasetAsync(
@@ -738,7 +926,7 @@ internal static class SteiSvc
             ["language_code"] = "en",
             ["is_active"] = 1,
             ["is_deleted"] = 0,
-            ["created_at"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)
+            ["created_at"] = AppClock.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)
         };
         var selected = columns.Where(values.ContainsKey).ToList();
         var prefix = DatabaseRuntime.IsSqlite(provider) ? "INSERT OR IGNORE" : "INSERT";
@@ -887,7 +1075,8 @@ internal static class SteiSvc
         string targetProvider,
         string targetCompanyCode)
     {
-        if (!string.Equals(manifest.DataScope, "CompanyData", StringComparison.Ordinal))
+        if (!string.Equals(manifest.DataScope, ExchangeScope, StringComparison.Ordinal)
+            && !IsBackupScope(manifest))
             throw new InvalidDataException("Only a full company backup can be restored.");
 
         if (string.IsNullOrWhiteSpace(manifest.SourceDatabaseProvider))
@@ -952,6 +1141,19 @@ internal static class SteiSvc
         return (manifest, tables);
     }
 
+    /// <summary>Reads a backup package's signed manifest for display
+    /// (company, date, version, completeness, included/excluded
+    /// stores) without decrypting company data. Legacy packages that
+    /// excluded users report CompleteBackup=false — never "complete".</summary>
+    internal static async Task<SteiManifest> ReadManifestAsync(
+        string path, bool allowTemporaryExtension = false,
+        CancellationToken ct = default)
+    {
+        var container = await ReadContainerAsync(path, ct, allowTemporaryExtension);
+        ValidateManifest(container.Manifest);
+        return container.Manifest;
+    }
+
     private static async Task<SteiResult> ImportCoreAsync(
         string inputPath,
         string password,
@@ -1008,8 +1210,20 @@ internal static class SteiSvc
         // the active company) keeps the stricter trust anchor:
         // its fingerprint must be this installation's own or pinned
         // out-of-band, checked before decryption.
-        if (replaceExisting)
+        if (replaceExisting && LocalBackupKey.IsPortable(manifest))
+        {
+            // Local portable backup (owner 2026-12-30): the same
+            // program version opens it on any device — no device
+            // key, no DPAPI, no pinned fingerprint. Integrity is
+            // the signature + payload hash verified below; a
+            // different program version is refused.
+            LocalBackupKey.RequireSameProgramVersion(manifest);
+        }
+        else if (replaceExisting)
+        {
+            // Legacy device-bound backup: stricter trust anchor.
             RequireTrustedSigningKey(fingerprint);
+        }
 
         var payload = SteiCrypto.Decrypt(container.Cipher, password, Convert.FromBase64String(manifest.Salt), Convert.FromBase64String(manifest.Nonce), container.Tag);
         var hash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
@@ -1021,6 +1235,7 @@ internal static class SteiSvc
 
         Dictionary<string, List<Dictionary<string, JsonElement>>> tables;
         var packageAttachments = new List<SteiAttachment>();
+        var packageFiles = new List<SteiFile>();
         using (var payloadDoc = JsonDocument.Parse(payload))
         {
             if (payloadDoc.RootElement.ValueKind == JsonValueKind.Object
@@ -1030,6 +1245,8 @@ internal static class SteiSvc
                          ?? throw new InvalidDataException("The STEI payload is empty or invalid.");
                 if (payloadDoc.RootElement.TryGetProperty("attachments", out var attElement))
                     packageAttachments = attElement.Deserialize<List<SteiAttachment>>(WebJsonOptions) ?? new();
+                if (payloadDoc.RootElement.TryGetProperty("files", out var filesElement))
+                    packageFiles = filesElement.Deserialize<List<SteiFile>>(WebJsonOptions) ?? new();
             }
             else
             {
@@ -1038,6 +1255,10 @@ internal static class SteiSvc
                          ?? throw new InvalidDataException("The STEI payload is empty or invalid.");
             }
         }
+        var completeBackup = IsBackupScope(manifest);
+        if (completeBackup && !replaceExisting)
+            throw new InvalidDataException(
+                "This is a complete company backup containing users and permissions. Restore it from the Backup window; ordinary data import cannot land it.");
         if (expectedDatasetKey == null)
         {
             if (manifest.DataScope.StartsWith("Dataset:", StringComparison.Ordinal))
@@ -1060,7 +1281,8 @@ internal static class SteiSvc
         var payloadRows = tables.Values.Sum(rows => (long)rows.Count);
         if ((manifest.TableCount > 0 && manifest.TableCount != tables.Count)
             || (manifest.RowCount > 0 && manifest.RowCount != payloadRows)
-            || (manifest.AttachmentCount > 0 && manifest.AttachmentCount != packageAttachments.Count))
+            || (manifest.AttachmentCount > 0 && manifest.AttachmentCount != packageAttachments.Count)
+            || (manifest.FileCount > 0 && manifest.FileCount != packageFiles.Count))
             throw new InvalidDataException(
                 $"The STEI payload does not match its signed manifest (manifest: {manifest.TableCount} tables, {manifest.RowCount} rows, {manifest.AttachmentCount} attachments; payload: {tables.Count} tables, {payloadRows} rows, {packageAttachments.Count} attachments). The package was refused.");
 
@@ -1077,12 +1299,14 @@ internal static class SteiSvc
             skippedLegacyTables.Add($"{legacyName} ({tables[legacyName].Count} rows)");
             tables.Remove(legacyName);
         }
-        // Identity/engine tables never travel (see Excluded): a package
-        // written before a table joined that set — or hand-assembled —
-        // must not land users, permissions or a foreign audit-chain
-        // head in the target. Skipped and named, never imported.
+        // Identity/engine tables never travel in an EXCHANGE package
+        // (see Excluded): a hand-assembled exchange package must not
+        // land users or permissions in another company. A complete
+        // backup is the opposite contract — identity must travel —
+        // and only engine bookkeeping is skipped there.
         var skippedExcludedTables = new List<string>();
-        foreach (var excludedName in tables.Keys.Where(Excluded.Contains).ToList())
+        var importExcluded = completeBackup ? BackupExcluded : Excluded;
+        foreach (var excludedName in tables.Keys.Where(importExcluded.Contains).ToList())
         {
             skippedExcludedTables.Add($"{excludedName} ({tables[excludedName].Count} rows)");
             tables.Remove(excludedName);
@@ -1097,6 +1321,21 @@ internal static class SteiSvc
 
         if (seedDrillCompany)
             await SeedDrillCompanyAsync(db, provider, manifest, ct);
+
+        if (replaceExisting && completeBackup
+            && !string.IsNullOrWhiteSpace(manifest.SourceSchemaTopMigration))
+        {
+            var targetTop = await ReadTopMigrationAsync(db, provider, ct);
+            static long MigrationNumber(string id)
+            {
+                var digits = new string(id.TakeWhile(char.IsDigit).ToArray());
+                return long.TryParse(digits, out var n) ? n : 0;
+            }
+            if (MigrationNumber(manifest.SourceSchemaTopMigration)
+                > MigrationNumber(targetTop))
+                throw new InvalidDataException(
+                    $"The backup was taken on a newer database schema ({manifest.SourceSchemaTopMigration}) than this program understands ({targetTop}). Update ShouTech, then restore.");
+        }
 
         // Defense in depth for packages written before the
         // company_code scoping / secret redaction fixes: a full
@@ -1124,8 +1363,9 @@ internal static class SteiSvc
                 var kept = new List<Dictionary<string, JsonElement>>(pair.Value.Count);
                 foreach (var row in pair.Value)
                 {
-                    foreach (var column in row.Keys.Where(IsSecretColumn).ToList())
-                        row[column] = RedactedValue;
+                    if (!completeBackup)
+                        foreach (var column in row.Keys.Where(IsSecretColumn).ToList())
+                            row[column] = RedactedValue;
                     var foreign = false;
                     foreach (var scopeColumn in new[] { "company_code", "company_id" })
                     {
@@ -1279,6 +1519,21 @@ internal static class SteiSvc
                     errors.Add($"attachments: {ex.Message}");
                 }
             }
+            if (packageFiles.Count > 0)
+            {
+                try { ValidateSteiFiles(packageFiles); }
+                catch (Exception ex) when (ex is InvalidDataException or FormatException)
+                {
+                    failedRows++;
+                    errors.Add($"files: {ex.Message}");
+                }
+            }
+            if (completeBackup
+                && (!tables.TryGetValue("users", out var simUsers) || simUsers.Count == 0))
+            {
+                failedRows++;
+                errors.Add("Complete backup carries no users; restored company could not log in.");
+            }
             var partialSim = failedRows > 0 || failedTables > 0;
             var simMessage = partialSim ? "Simulation found issues." : "Simulation completed successfully.";
             if (skippedLegacyTables.Count > 0)
@@ -1300,6 +1555,7 @@ internal static class SteiSvc
 
         await using var tx = await db.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         AttachmentStage? attachmentStage = null;
+        AttachmentStage? fileStage = null;
         try
         {
             // The journal posting triggers are workflow guards for
@@ -1331,6 +1587,13 @@ internal static class SteiSvc
                     {
                         ct.ThrowIfCancellationRequested();
                         if (!targetTables.Contains(tableName))
+                            continue;
+                        // Complete backup: the company row is updated
+                        // in place (its id anchors every FK), and the
+                        // seeded reference catalogs are preserved and
+                        // mapped by code, never cleared for one company.
+                        if (completeBackup && tableName is "companies" or "permissions"
+                            or "permission_groups" or "role_center_profiles")
                             continue;
                         var columns = await GetColumnsAsync(db, provider, tableName, ct, tx);
                         await using var delete = db.CreateCommand();
@@ -1382,16 +1645,37 @@ internal static class SteiSvc
                             var childScope = await BuildChildScopeWhereAsync(
                                 db, provider, tableName, targetCompanyId, targetCompanyCode, ct, tx);
                             if (childScope is null)
-                                continue;
+                            {
+                                // The audit chain head belongs to this
+                                // company database and travels with its
+                                // audit rows; replace it whole.
+                                if (completeBackup && tableName is "audit_chain_head"
+                                    // Preferences live in this company's
+                                    // database keyed by scope/owner, not
+                                    // company_id: replace whole so stale
+                                    // preferences never survive a restore.
+                                    or "user_preferences")
+                                    delete.CommandText = $"DELETE FROM {Quote(tableName)}";
+                                else
+                                    continue;
+                            }
+                            else
+                            {
 
-                            delete.CommandText = $"DELETE FROM {Quote(tableName)}{childScope}";
-                            if (childScope.Contains("@companyGuid", StringComparison.Ordinal))
-                                AddParameter(delete, "@companyGuid", targetCompanyId);
-                            if (childScope.Contains("@companyCode", StringComparison.Ordinal))
-                                AddParameter(delete, "@companyCode", targetCompanyCode);
+                                delete.CommandText = $"DELETE FROM {Quote(tableName)}{childScope}";
+                                if (childScope.Contains("@companyGuid", StringComparison.Ordinal))
+                                    AddParameter(delete, "@companyGuid", targetCompanyId);
+                                if (childScope.Contains("@companyCode", StringComparison.Ordinal))
+                                    AddParameter(delete, "@companyCode", targetCompanyCode);
+                            }
                         }
                         await delete.ExecuteNonQueryAsync(ct);
                     }
+                }
+                if (completeBackup && replaceExisting)
+                {
+                    await ApplyCompanyRowAsync(db, tx, provider, tables, manifest, ct);
+                    await RemapIdentityIdsAsync(db, tx, provider, tables, ct);
                 }
                 var pending = new List<PendingRow>();
                 foreach (var tableName in orderedTables)
@@ -1412,6 +1696,13 @@ internal static class SteiSvc
                         continue;
                     }
 
+                    if (completeBackup && tableName is "companies" or "permissions"
+                        or "permission_groups" or "role_center_profiles")
+                    {
+                        done += rows.Count;
+                        progress?.Report((done, total));
+                        continue;
+                    }
                     foreach (var row in rows)
                     {
                         try
@@ -1527,8 +1818,25 @@ internal static class SteiSvc
                         attachmentStage.Apply();
                     }
                 }
+                if (packageFiles.Count > 0)
+                {
+                    if (seedDrillCompany)
+                        ValidateSteiFiles(packageFiles);
+                    else
+                    {
+                        fileStage = StageSteiFiles(packageFiles);
+                        fileStage.Apply();
+                        // External item files landed under
+                        // Settings/ExternalFiles; point the restored
+                        // items rows at the copies, inside the same
+                        // transaction, so no row keeps a source-machine
+                        // path. The drill never rewrites live rows.
+                        await RewriteExternalItemPathsAsync(
+                            db, tx, packageFiles, ct);
+                    }
+                }
                 await tx.CommitAsync(ct);
-                try { attachmentStage?.Commit(); }
+                try { attachmentStage?.Commit(); fileStage?.Commit(); }
                 catch (Exception ex)
                 {
                     // Database is committed; a leftover .bak/.tmp
@@ -1541,6 +1849,7 @@ internal static class SteiSvc
         catch
         {
             attachmentStage?.Rollback();
+            fileStage?.Rollback();
             await tx.RollbackAsync(CancellationToken.None);
             throw;
         }
@@ -1569,9 +1878,486 @@ internal static class SteiSvc
         return new SteiResult(!partial, partial, partial ? 0 : insertedRows, failedRows, tables.Count, failedTables, errors, message, skippedDuplicates);
     }
 
+    /// <summary>Complete-backup company row: update the target row
+    /// (matched by code, keeping its company_id anchor) with the
+    /// backup profile. A clean-device shell company therefore becomes
+    /// the backed-up company without breaking foreign keys.</summary>
+    private static async Task ApplyCompanyRowAsync(
+        DbConnection db, DbTransaction tx, string provider,
+        Dictionary<string, List<Dictionary<string, JsonElement>>> tables,
+        SteiManifest manifest, CancellationToken ct)
+    {
+        if (!tables.TryGetValue("companies", out var rows) || rows.Count == 0)
+            return;
+        var row = rows[0];
+        var columns = await GetColumnsAsync(db, provider, "companies", ct, tx);
+        var assignments = columns
+            .Where(c => row.ContainsKey(c)
+                && !string.Equals(c, "company_id", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(c, "company_code", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (assignments.Count == 0)
+            return;
+        await using var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText =
+            $"UPDATE {Quote("companies")} SET " +
+            string.Join(",", assignments.Select((c, i) => $"{Quote(c)}=@p{i}")) +
+            " WHERE company_code=@code;";
+        for (var i = 0; i < assignments.Count; i++)
+            AddParameter(cmd, "@p" + i, FromJson(row[assignments[i]]));
+        AddParameter(cmd, "@code", manifest.SourceCompanyCode);
+        var affected = await cmd.ExecuteNonQueryAsync(ct);
+        if (affected == 0)
+            throw new InvalidDataException(
+                "Restore target company row was not found; create/open the company first, then restore its backup.");
+    }
+
+    /// <summary>Identity id remapping for complete restore: permission
+    /// ids are mapped by permission_code into the target catalog
+    /// (inserting a missing catalog row), and role/template ids that
+    /// collide with another company's rows in the same database are
+    /// reallocated, rewriting every referencing row in the package.</summary>
+    private static async Task RemapIdentityIdsAsync(
+        DbConnection db, DbTransaction tx, string provider,
+        Dictionary<string, List<Dictionary<string, JsonElement>>> tables,
+        CancellationToken ct)
+    {
+        static string? Text(Dictionary<string, JsonElement> row, string column) =>
+            row.TryGetValue(column, out var v) && v.ValueKind == JsonValueKind.String
+                ? v.GetString() : v.ToString();
+        static long? Number(Dictionary<string, JsonElement> row, string column) =>
+            row.TryGetValue(column, out var v) && v.ValueKind == JsonValueKind.Number
+            && v.TryGetInt64(out var n) ? n : null;
+        void Rewrite(string table, string column, Dictionary<long, long> map)
+        {
+            if (!tables.TryGetValue(table, out var rows)) return;
+            foreach (var row in rows)
+                if (Number(row, column) is { } old && map.TryGetValue(old, out var mapped))
+                    row[column] = JsonSerializer.SerializeToElement(mapped);
+        }
+
+        // Permissions: map by code.
+        if (tables.TryGetValue("permissions", out var packagePermissions))
+        {
+            var targetByCode = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+            await using (var cmd = db.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = "SELECT permission_id, permission_code FROM permissions;";
+                await using var reader = await cmd.ExecuteReaderAsync(ct);
+                while (await reader.ReadAsync(ct))
+                    targetByCode[reader.GetString(1)] =
+                        Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+            }
+            var columns = await GetColumnsAsync(db, provider, "permissions", ct, tx);
+            foreach (var row in packagePermissions)
+            {
+                var code = Text(row, "permission_code");
+                if (string.IsNullOrWhiteSpace(code) || targetByCode.ContainsKey(code))
+                    continue;
+                var insertColumns = columns
+                    .Where(c => !string.Equals(c, "permission_id", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                await InsertIgnoreAsync(db, tx, provider, "permissions", row, insertColumns, ct);
+            }
+            await using (var cmd = db.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = "SELECT permission_id, permission_code FROM permissions;";
+                await using var reader = await cmd.ExecuteReaderAsync(ct);
+                while (await reader.ReadAsync(ct))
+                    targetByCode[reader.GetString(1)] =
+                        Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+            }
+            var map = new Dictionary<long, long>();
+            foreach (var row in packagePermissions)
+                if (Number(row, "permission_id") is { } old
+                    && Text(row, "permission_code") is { } code
+                    && targetByCode.TryGetValue(code, out var target))
+                    map[old] = target;
+            Rewrite("role_permissions", "permission_id", map);
+            Rewrite("user_permissions", "permission_id", map);
+            Rewrite("permission_template_grants", "permission_id", map);
+        }
+
+        // Roles and permission templates: reallocate colliding ids.
+        foreach (var (table, idColumn, references) in new[]
+        {
+            ("roles", "role_id", new[] { "user_roles", "role_permissions" }),
+            ("permission_templates", "template_id",
+                new[] { "permission_template_grants", "user_permission_templates" })
+        })
+        {
+            if (!tables.TryGetValue(table, out var rows) || rows.Count == 0)
+                continue;
+            var existing = new HashSet<long>();
+            long max = 0;
+            await using (var cmd = db.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = $"SELECT {Quote(idColumn)} FROM {Quote(table)};";
+                await using var reader = await cmd.ExecuteReaderAsync(ct);
+                while (await reader.ReadAsync(ct))
+                {
+                    var id = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+                    existing.Add(id);
+                    if (id > max) max = id;
+                }
+            }
+            var map = new Dictionary<long, long>();
+            foreach (var row in rows)
+            {
+                if (Number(row, idColumn) is not { } old || !existing.Contains(old))
+                    continue;
+                var allocated = ++max;
+                map[old] = allocated;
+                row[idColumn] = JsonSerializer.SerializeToElement(allocated);
+            }
+            foreach (var reference in references)
+                Rewrite(reference, idColumn, map);
+        }
+    }
+
     /// <summary>A row whose insert is deferred because a foreign-key parent has not landed yet.</summary>
     private sealed record PendingRow(string Table, Dictionary<string, JsonElement> Row, List<string> Columns, string LastError);
 
+
+    private static async Task<string> ReadTopMigrationAsync(
+        DbConnection db, string provider, CancellationToken ct, DbTransaction? tx = null)
+    {
+        try
+        {
+            await using var cmd = db.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = DatabaseRuntime.IsSqlite(provider)
+                ? "SELECT migration_id FROM schema_migrations ORDER BY migration_id DESC LIMIT 1;"
+                : "SELECT migration_id FROM schema_migrations ORDER BY migration_id DESC LIMIT 1;";
+            var value = await cmd.ExecuteScalarAsync(ct);
+            return value?.ToString() ?? string.Empty;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Logging?.LogError("SteiSvc.ReadTopMigration",
+                "Top migration could not be read for the backup manifest", ex);
+            return string.Empty;
+        }
+    }
+
+    /// <summary>External stores a complete backup carries as files:
+    /// the sanitized company registry record (profile + local admin
+    /// hash; never DPAPI blobs or machine paths), transitional
+    /// preference files until preferences live in the database (the
+    /// database preference tables themselves travel as tables), and
+    /// design files. License/trial/device state, backup/signing keys
+    /// and DPAPI secret files are declared exclusions in the manifest.</summary>
+    private static List<SteiFile> CollectExternalFiles(
+        SteiManifest manifest,
+        Dictionary<string, List<Dictionary<string, JsonElement>>> tables,
+        out List<string> exclusions)
+    {
+        exclusions = new List<string>();
+        var files = new List<SteiFile>();
+        void Add(string store, string relativePath, byte[] bytes,
+            string originalPath = "")
+        {
+            files.Add(new SteiFile
+            {
+                Store = store,
+                RelativePath = relativePath.Replace('\\', '/'),
+                Sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
+                ByteLength = bytes.LongLength,
+                ContentBase64 = Convert.ToBase64String(bytes),
+                OriginalPath = originalPath
+            });
+        }
+
+        // Company registry record for this company only.
+        try
+        {
+            if (File.Exists(AppPaths.CompaniesIndex))
+            {
+                var parsed = JsonSerializer.Deserialize<StoredCoFile>(
+                    File.ReadAllText(AppPaths.CompaniesIndex), JsonDefs.AppSetngRead);
+                var record = parsed?.Companies.FirstOrDefault(c =>
+                    string.Equals(c.Code, manifest.SourceCompanyCode,
+                        StringComparison.OrdinalIgnoreCase));
+                if (record is not null)
+                {
+                    record.PgPasswordProtected = string.Empty;
+                    record.DbPath = string.Empty;
+                    record.AltDbPath = string.Empty;
+                    record.License = string.Empty;
+                    record.AdminFailedLoginCount = 0;
+                    record.AdminLockedUntilUtc = null;
+                    Add("company-registry-record", "registry/company-record.json",
+                        JsonSerializer.SerializeToUtf8Bytes(record, JsonDefs.Indented));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidDataException(
+                "Backup refused: the company registry record could not be read.", ex);
+        }
+
+        // Transitional preference files (language/theme/window geometry
+        // still live here until the preferences-in-database work lands;
+        // database preference tables travel as tables above).
+        var settings = AppPaths.Settings;
+        if (Directory.Exists(settings))
+        {
+            foreach (var name in new[] { "userprefs.json", "serwin.json" })
+            {
+                var path = Path.Combine(settings, name);
+                if (File.Exists(path))
+                    Add("preferences", "preferences/" + name, File.ReadAllBytes(path));
+            }
+            var prefix = (manifest.SourceCompanyCode ?? string.Empty) + "_";
+            foreach (var path in Directory.EnumerateFiles(settings, "*.prefs.json"))
+            {
+                var name = Path.GetFileName(path);
+                if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    Add("preferences", "preferences/" + name, File.ReadAllBytes(path));
+            }
+            var designs = Path.Combine(settings, "Designs");
+            if (Directory.Exists(designs))
+                foreach (var path in Directory.EnumerateFiles(
+                             designs, "*", SearchOption.AllDirectories))
+                {
+                    var relative = Path.GetRelativePath(designs, path);
+                    Add("design-files", "designs/" + relative, File.ReadAllBytes(path));
+                }
+            // The barcode designer's working file lives in Settings
+            // itself, not under Designs (stage 5 residual): without
+            // it a clean-device restore loses the working label
+            // design. The legacy roaming copy is the fallback.
+            var barcodeCfg = Path.Combine(settings, "barcode-design.cfg");
+            if (!File.Exists(barcodeCfg))
+            {
+                var legacy = Path.Combine(
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.ApplicationData),
+                    "ShouTech", "barcode-design.cfg");
+                if (File.Exists(legacy))
+                    barcodeCfg = legacy;
+            }
+            if (File.Exists(barcodeCfg))
+                Add("design-files", "settings/barcode-design.cfg",
+                    File.ReadAllBytes(barcodeCfg));
+        }
+
+        // Legacy external item files (stage 5 residual): items rows
+        // whose image/attachment is a machine path outside the
+        // database (no image_data blob) would restore as dangling
+        // pointers. Embed each distinct existing file once, keyed
+        // by content hash; restore rewrites the row path to the
+        // restored copy. Missing or oversized files are declared
+        // exclusions in the signed manifest, never silent losses.
+        if (tables.TryGetValue("items", out var itemRows))
+        {
+            const long maxExternalBytes = 25L * 1024 * 1024;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var missing = 0;
+            var oversized = 0;
+            foreach (var row in itemRows)
+            {
+                foreach (var column in new[]
+                         { "image_path", "image_path2", "attachment_path" })
+                {
+                    if (!row.TryGetValue(column, out var cell)
+                        || cell.ValueKind != JsonValueKind.String)
+                        continue;
+                    var original = cell.GetString();
+                    if (string.IsNullOrWhiteSpace(original)
+                        || !seen.Add(original))
+                        continue;
+                    if (!File.Exists(original))
+                    {
+                        missing++;
+                        continue;
+                    }
+                    var info = new FileInfo(original);
+                    if (info.Length > maxExternalBytes)
+                    {
+                        oversized++;
+                        continue;
+                    }
+                    var bytes = File.ReadAllBytes(original);
+                    var hash = Convert.ToHexString(SHA256.HashData(bytes))
+                        .ToLowerInvariant();
+                    var ext = Path.GetExtension(original).ToLowerInvariant();
+                    if (ext.Length > 10
+                        || ext.Any(ch => !char.IsAsciiLetterOrDigit(ch)
+                                         && ch != '.'))
+                        ext = ".bin";
+                    Add("external-item-files",
+                        "external/" + hash + ext, bytes, original);
+                }
+            }
+            if (missing > 0)
+                exclusions.Add(
+                    $"external-item-files-missing ({missing} referenced " +
+                    "file(s) not found on the source machine)");
+            if (oversized > 0)
+                exclusions.Add(
+                    $"external-item-files-oversized ({oversized} file(s) " +
+                    "over 25 MB; copy manually)");
+        }
+        return files;
+    }
+
+    private static byte[] DecodeSteiFile(SteiFile file)
+    {
+        var relative = (file.RelativePath ?? string.Empty).Replace('\\', '/');
+        var allowed = relative.StartsWith("preferences/", StringComparison.Ordinal)
+            || relative.StartsWith("designs/", StringComparison.Ordinal)
+            || relative.StartsWith("external/", StringComparison.Ordinal)
+            || string.Equals(relative, "settings/barcode-design.cfg", StringComparison.Ordinal)
+            || string.Equals(relative, "registry/company-record.json", StringComparison.Ordinal);
+        if (!allowed || relative.Contains("..", StringComparison.Ordinal)
+            || Path.IsPathRooted(relative))
+            throw new InvalidDataException($"Invalid backup file entry '{file.RelativePath}'.");
+        var bytes = Convert.FromBase64String(file.ContentBase64);
+        var actual = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        if (bytes.LongLength != file.ByteLength
+            || !string.Equals(actual, file.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException(
+                $"Backup file '{file.RelativePath}' failed its integrity check on restore.");
+        return bytes;
+    }
+
+    private static void ValidateSteiFiles(List<SteiFile> files)
+    {
+        foreach (var file in files)
+            _ = DecodeSteiFile(file);
+    }
+
+    /// <summary>Stages external-store files for the restore boundary,
+    /// reusing the attachment compensating file transaction. The
+    /// registry record is merged into companies.json preserving the
+    /// target machine's database path/provider/connection fields.</summary>
+    private static AttachmentStage StageSteiFiles(List<SteiFile> files)
+    {
+        var stage = new AttachmentStage();
+        try
+        {
+            foreach (var file in files)
+            {
+                var bytes = DecodeSteiFile(file);
+                var relative = file.RelativePath.Replace('\\', '/');
+                string target;
+                if (relative.StartsWith("preferences/", StringComparison.Ordinal))
+                    target = Path.Combine(AppPaths.Settings,
+                        relative["preferences/".Length..]);
+                else if (relative.StartsWith("designs/", StringComparison.Ordinal))
+                    target = Path.Combine(AppPaths.Settings, "Designs",
+                        relative["designs/".Length..].Replace('/', Path.DirectorySeparatorChar));
+                else if (relative == "settings/barcode-design.cfg")
+                    target = Path.Combine(AppPaths.Settings, "barcode-design.cfg");
+                else if (relative.StartsWith("external/", StringComparison.Ordinal))
+                    target = Path.Combine(AppPaths.Settings, "ExternalFiles",
+                        Path.GetFileName(relative));
+                else if (relative == "registry/company-record.json")
+                {
+                    target = AppPaths.CompaniesIndex;
+                    bytes = MergeRegistryRecord(bytes);
+                }
+                else
+                    throw new InvalidDataException($"Invalid backup file entry '{file.RelativePath}'.");
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                if (File.Exists(target)
+                    && File.ReadAllBytes(target).AsSpan().SequenceEqual(bytes))
+                    continue;
+                var temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                File.WriteAllBytes(temp, bytes);
+                stage.Add(temp, target);
+            }
+            return stage;
+        }
+        catch
+        {
+            stage.Rollback();
+            throw;
+        }
+    }
+
+    /// <summary>Rewrites restored items image/attachment paths from
+    /// the source machine path to the embedded copy restored under
+    /// Settings/ExternalFiles. Exact-value match on the three path
+    /// columns; a path shared by several rows/companies points at
+    /// the same content-addressed copy, which is correct.</summary>
+    private static async Task RewriteExternalItemPathsAsync(
+        DbConnection db, DbTransaction tx, List<SteiFile> files,
+        CancellationToken ct)
+    {
+        foreach (var file in files)
+        {
+            var relative = file.RelativePath.Replace('\\', '/');
+            if (!relative.StartsWith("external/", StringComparison.Ordinal)
+                || string.IsNullOrWhiteSpace(file.OriginalPath))
+                continue;
+            var restored = Path.Combine(AppPaths.Settings, "ExternalFiles",
+                Path.GetFileName(relative));
+            foreach (var column in new[]
+                     { "image_path", "image_path2", "attachment_path" })
+            {
+                await using var cmd = db.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText =
+                    $"UPDATE items SET {column} = @restored " +
+                    $"WHERE {column} = @original";
+                AddParameter(cmd, "@restored", restored);
+                AddParameter(cmd, "@original", file.OriginalPath);
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+        }
+    }
+
+    private static byte[] MergeRegistryRecord(byte[] backupRecordJson)
+    {
+        var incoming = JsonSerializer.Deserialize<StoredCoRec>(
+            backupRecordJson, JsonDefs.AppSetngRead)
+            ?? throw new InvalidDataException("The backup company registry record is invalid.");
+        var file = new StoredCoFile();
+        if (File.Exists(AppPaths.CompaniesIndex))
+        {
+            try
+            {
+                file = JsonSerializer.Deserialize<StoredCoFile>(
+                    File.ReadAllText(AppPaths.CompaniesIndex), JsonDefs.AppSetngRead)
+                    ?? new StoredCoFile();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Logging?.LogError("SteiSvc.MergeRegistryRecord",
+                    "Existing company registry could not be read; it will be rebuilt with the restored company", ex);
+                file = new StoredCoFile();
+            }
+        }
+        var existing = file.Companies.FirstOrDefault(c =>
+            string.Equals(c.Code, incoming.Code, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
+        {
+            // Target machine facts survive: where its database lives
+            // and how it connects. Everything else (profile, local
+            // admin hash, backup schedule) returns to the backup.
+            incoming.CompanyId = existing.CompanyId;
+            incoming.DbPath = existing.DbPath;
+            incoming.AltDbPath = existing.AltDbPath;
+            incoming.DatabaseProvider = existing.DatabaseProvider;
+            incoming.PgHost = existing.PgHost;
+            incoming.PgPort = existing.PgPort;
+            incoming.PgDatabase = existing.PgDatabase;
+            incoming.PgUsername = existing.PgUsername;
+            incoming.PgPasswordProtected = existing.PgPasswordProtected;
+            incoming.PgBundled = existing.PgBundled;
+            incoming.Enabled = true;
+            file.Companies.Remove(existing);
+        }
+        file.Companies.Add(incoming);
+        return JsonSerializer.SerializeToUtf8Bytes(file, JsonDefs.Indented);
+    }
 
     private static string AttachmentRoot => Path.Combine(AppPaths.Database, "Attachments");
     private static string LegacyAttachmentRoot => Path.Combine(
@@ -1956,11 +2742,11 @@ internal static class SteiSvc
 
     internal static SteiManifest BuildManifest(string provider)
     {
-        var now = DateTimeOffset.Now;
+        var now = AppClock.LocalNowOffset;
         var user = AppState.CurrentUser;
         return new SteiManifest
         {
-            ExportedAtUtc = DateTimeOffset.UtcNow.ToString("O"),
+            ExportedAtUtc = AppClock.UtcNowOffset.ToString("O"),
             ExportedLocal = now.ToString("O"),
             ExportedByUserId = user?.Id ?? "",
             ExportedByUserName = !string.IsNullOrWhiteSpace(user?.FullName) ? user!.FullName : user?.Username ?? Environment.UserName,
@@ -2394,7 +3180,7 @@ internal static class SteiSvc
         return result;
     }
 
-    private static async Task<List<Dictionary<string, JsonElement>>> ReadRowsAsync(DbConnection db, string provider, string table, List<string> columns, IProgress<(long done, long total)>? progress, long done, CancellationToken ct, DbTransaction? tx = null)
+    private static async Task<List<Dictionary<string, JsonElement>>> ReadRowsAsync(DbConnection db, string provider, string table, List<string> columns, IProgress<(long done, long total)>? progress, long done, CancellationToken ct, DbTransaction? tx = null, bool includeSecrets = false)
     {
         var qtable = Quote(table);
         var hasCompanyId = columns.Contains("company_id", StringComparer.OrdinalIgnoreCase);
@@ -2474,7 +3260,7 @@ internal static class SteiSvc
             if (childWhere != null)
                 where = childWhere;
         }
-        return await ExecuteSelectRowsAsync(db, qtable, where, guidValue, codeValue, progress, done, ct, tx);
+        return await ExecuteSelectRowsAsync(db, qtable, where, guidValue, codeValue, progress, done, ct, tx, includeSecrets);
     }
 
     /// <summary>
@@ -2562,7 +3348,8 @@ internal static class SteiSvc
         IProgress<(long done, long total)>? progress,
         long done,
         CancellationToken ct,
-        DbTransaction? tx = null)
+        DbTransaction? tx = null,
+        bool includeSecrets = false)
     {
         await using var cmd = db.CreateCommand();
         cmd.Transaction = tx;
@@ -2578,7 +3365,7 @@ internal static class SteiSvc
         {
             var row = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
             for (var i = 0; i < reader.FieldCount; i++)
-                row[reader.GetName(i)] = IsSecretColumn(reader.GetName(i))
+                row[reader.GetName(i)] = IsSecretColumn(reader.GetName(i)) && !includeSecrets
                     ? RedactedValue
                     : ToJsonElement(reader.IsDBNull(i) ? null : reader.GetValue(i));
             rows.Add(row);
@@ -2758,6 +3545,77 @@ internal static class SteiSvc
     }
 }
 
+    // ========== LocalBackupKey.cs ==========
+
+    /// <summary>
+    /// LOCAL backup portability (owner correction 2026-12-30).
+    /// A local backup must open in the program on another device
+    /// provided the program version is the same. It is therefore
+    /// NOT bound to a device and NOT DPAPI-bound: its package key
+    /// is derived by the program itself, identically on every
+    /// installation of this version. After restore on a new device
+    /// a NEW database encryption key is generated for that device
+    /// (DbEnc.RotateKeyAfterRestore).
+    ///
+    /// Honest security limit: because any copy of the program can
+    /// open a local backup, this protects against casual reading
+    /// and — through the RSA-PSS signature and payload hash —
+    /// against tampering; it is NOT absolute secrecy against
+    /// someone who owns the program and decompiles it. That is the
+    /// owner's stated trade-off for portability.
+    ///
+    /// Contrast the VENDOR daily backup (VndBkp.cs): sealed to the
+    /// vendor company public key, openable only with the developer
+    /// private key. The two kinds must never be confused.
+    /// </summary>
+    internal static class LocalBackupKey
+    {
+        public const string Kind = "LocalPortable";
+
+        public static bool IsPortable(SteiManifest manifest) =>
+            string.Equals(manifest.BackupKind, Kind, StringComparison.Ordinal);
+
+        public static string CurrentProgramVersion =>
+            Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "";
+
+        /// <summary>Same-version rule: a local backup restores only
+        /// under the program version that created it.</summary>
+        public static void RequireSameProgramVersion(SteiManifest manifest)
+        {
+            if (!string.Equals(manifest.ApplicationVersion, CurrentProgramVersion,
+                    StringComparison.Ordinal))
+                throw new InvalidDataException(
+                    $"This local backup was created by ShouTech version {manifest.ApplicationVersion}, " +
+                    $"and this program is version {CurrentProgramVersion}. " +
+                    "A local backup opens only with the same program version; " +
+                    "install that version to restore it.");
+        }
+
+        /// <summary>The portable package password, derived by the
+        /// program identically everywhere. Split into parts so it
+        /// is not a single searchable literal; this is obfuscation
+        /// against casual extraction, not a secrecy claim (see the
+        /// class summary for the honest limit).</summary>
+        public static string PortablePassword()
+        {
+            var parts = new[]
+            {
+                "ShouTech", "Local", "Backup", "Portable",
+                "v1", "same-version", "any-device",
+            };
+            var material = string.Join("|", parts) + "|" + CurrentProgramVersion;
+            return Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(material))).ToLowerInvariant();
+        }
+
+        /// <summary>Password for opening a backup package: portable
+        /// key for LocalPortable, the legacy device key otherwise.</summary>
+        public static string PasswordFor(SteiManifest manifest) =>
+            IsPortable(manifest)
+                ? PortablePassword()
+                : BackupKeyProvider.GetPackagePassword();
+    }
+
     // ========== BackupKeyProvider.cs ==========
 
     /// <summary>
@@ -2852,7 +3710,7 @@ internal static class SteiSvc
                 BackupKeyStore.ExportRecoveryKey(password, exportPath, recoveryPassword);
                 Directory.CreateDirectory(AppPaths.Settings);
                 File.WriteAllText(EscrowMarkerPath,
-                    DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+                    AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture));
             }
         }
 
@@ -2876,7 +3734,7 @@ internal static class SteiSvc
                 // exists by construction.
                 Directory.CreateDirectory(AppPaths.Settings);
                 File.WriteAllText(EscrowMarkerPath,
-                    DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+                    AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture));
                 return true;
             }
         }
@@ -3039,7 +3897,7 @@ internal static class SteiSvc
                         // Corrupt/unreadable: preserve it for recovery
                         // before installing the imported key.
                         var preserved = existingPath + ".corrupt-" +
-                            DateTime.UtcNow.ToString("yyyyMMddHHmmss",
+                            AppClock.UtcNow.ToString("yyyyMMddHHmmss",
                                 CultureInfo.InvariantCulture);
                         File.Copy(existingPath, preserved, overwrite: false);
                     }
@@ -3052,7 +3910,7 @@ internal static class SteiSvc
                             if (!replaceDifferentKey)
                                 return false;
                             var preserved = existingPath + ".replaced-" +
-                                DateTime.UtcNow.ToString("yyyyMMddHHmmss",
+                                AppClock.UtcNow.ToString("yyyyMMddHHmmss",
                                     CultureInfo.InvariantCulture);
                             File.Copy(existingPath, preserved, overwrite: false);
                         }
@@ -3129,6 +3987,21 @@ internal static class SteiSvc
             _perm = perm;
         }
 
+
+        // Issue 41: backup lifecycle in the chained security log —
+        // who created/restored (or was refused, or failed), not only
+        // the file log. Best-effort inside SecurityAuditLog; the
+        // backup outcome never depends on the audit write. A restore
+        // audit row lands in the restored database (the import
+        // replaces company data, audit tables included by design of
+        // the package), which is exactly where the next reader looks.
+        private static Task AuditBackupAsync(string companyCode, string eventType, string details)
+            => SecurityAuditLog.WriteAsync(
+                string.IsNullOrWhiteSpace(companyCode)
+                    ? AppState.CurrentCompanyCode ?? string.Empty : companyCode,
+                AppState.CurrentUser?.Id,
+                DataExchangeGuard.CurrentUserName(), eventType, details);
+
         public Task<string> CreateBackupAsync(string companyCode, string notes)
             => CreateBackupCoreAsync(companyCode, notes, CancellationToken.None);
 
@@ -3147,7 +4020,11 @@ internal static class SteiSvc
                 await _lic.EnsureCanExportExistingDataAsync(ct);
 
             if (_perm != null && !_perm.Has(PermCat.Backup.Create))
+            {
+                await AuditBackupAsync(companyCode, SecurityAuditLog.BackupDenied,
+                    "operation=create | missing=BACKUP.CREATE");
                 throw new UnauthorizedAccessException("You do not have permission to create backups (BACKUP.CREATE).");
+            }
 
             if (string.IsNullOrWhiteSpace(companyCode))
                 throw new ArgumentException("Company code is required.");
@@ -3159,20 +4036,19 @@ internal static class SteiSvc
             var fileName = BuildBackupFileName(companyCode, notes);
             var fullPath = ResolveUniqueBackupPath(root, fileName);
 
-            var password = BackupKeyProvider.GetPackagePassword();
-            if (BackupKeyProvider.RecoveryExportPending)
-                _log.LogWarning("Backup",
-                    "No backup recovery key has been exported. Backups can only be " +
-                    "restored under this Windows user profile until the recovery key " +
-                    "is exported from the Backup window and kept somewhere safe.");
+            // Local backup = portable (owner 2026-12-30): same
+            // program version opens it on any device, no DPAPI.
+            var password = LocalBackupKey.PortablePassword();
             var tmpPath = fullPath + ".tmp";
 
             try
             {
-                var result = await SteiSvc.ExportAsync(tmpPath, password, progress: null, ct);
+                var result = await SteiSvc.ExportBackupAsync(tmpPath, password, progress: null, ct);
                 if (!result.Success)
                 {
                     _log.LogError("Backup", $"Export failed: {result.Message}");
+                    await AuditBackupAsync(companyCode, SecurityAuditLog.BackupCreateFailed,
+                        $"file={fileName} | {result.Message}");
                     throw new InvalidOperationException($"Backup export failed: {result.Message}");
                 }
 
@@ -3199,6 +4075,8 @@ internal static class SteiSvc
                         _log.LogError("Backup",
                             $"Created backup failed the restore drill: {drill.Message} " +
                             string.Join(" ; ", drill.Errors));
+                        await AuditBackupAsync(companyCode, SecurityAuditLog.BackupCreateFailed,
+                            $"file={fileName} | restore drill: {drill.Message}");
                         throw new InvalidOperationException(
                             $"Backup restore drill failed: {drill.Message}");
                     }
@@ -3214,6 +4092,8 @@ internal static class SteiSvc
                     if (!validation.Success)
                     {
                         _log.LogError("Backup", $"Created backup failed validation: {validation.Message}");
+                        await AuditBackupAsync(companyCode, SecurityAuditLog.BackupCreateFailed,
+                            $"file={fileName} | validation: {validation.Message}");
                         throw new InvalidOperationException(
                             $"Backup validation failed: {validation.Message}");
                     }
@@ -3225,6 +4105,8 @@ internal static class SteiSvc
                 _log.LogInfo("Backup",
                     $"Encrypted backup created: {fullPath} " +
                     $"({result.Tables} tables, {result.Rows} rows, AES-256-GCM, signed)");
+                await AuditBackupAsync(companyCode, SecurityAuditLog.BackupCreated,
+                    $"file={Path.GetFileName(fullPath)} | tables={result.Tables} | rows={result.Rows}");
                 return fullPath;
             }
             finally
@@ -3236,7 +4118,7 @@ internal static class SteiSvc
 
         private static string BuildBackupFileName(string companyCode, string notes)
         {
-            var now = DateTime.Now;
+            var now = AppClock.LocalNow;
 
             
             var stamp = now.ToString("dd-MM-yyyy_HH-mm-ss", CultureInfo.InvariantCulture);
@@ -3296,19 +4178,57 @@ internal static class SteiSvc
             return cleaned;
         }
 
+        private async Task<string> CreateSafetyBackupAsync(CancellationToken ct)
+        {
+            var companyCode = AppState.CurrentCompanyCode
+                ?? throw new InvalidOperationException("No active company to protect before restore.");
+            var root = Path.Combine(AppPaths.CompanyBackup(companyCode), "pre-restore");
+            Directory.CreateDirectory(root);
+            var fullPath = ResolveUniqueBackupPath(root,
+                BuildBackupFileName(companyCode, "before-restore"));
+            var tmpPath = fullPath + ".tmp";
+            try
+            {
+                var result = await SteiSvc.ExportBackupAsync(
+                    tmpPath, LocalBackupKey.PortablePassword(), progress: null, ct);
+                if (!result.Success)
+                    throw new InvalidOperationException(
+                        $"Pre-restore safety backup failed: {result.Message}");
+                File.Move(tmpPath, fullPath, overwrite: false);
+                return fullPath;
+            }
+            finally
+            {
+                try { if (File.Exists(tmpPath)) File.Delete(tmpPath); }
+                catch (Exception ex) { _log.LogError("Backup", "Safety backup temp cleanup failed", ex); }
+            }
+        }
+
         public async Task RestoreBackupAsync(string backupFilePath, CancellationToken ct = default)
         {
             if (_lic != null)
                 await _lic.EnsureCanWriteAsync(ct);
 
             if (_perm != null && !_perm.Has(PermCat.Backup.Restore))
+            {
+                await AuditBackupAsync(string.Empty, SecurityAuditLog.BackupDenied,
+                    $"operation=restore | missing=BACKUP.RESTORE | file={Path.GetFileName(backupFilePath)}");
                 throw new UnauthorizedAccessException("You do not have permission to restore backups (BACKUP.RESTORE).");
+            }
 
             if (!File.Exists(backupFilePath))
                 throw new FileNotFoundException("Backup file not found.", backupFilePath);
 
           
-            var password = BackupKeyProvider.GetPackagePassword();
+            var manifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct: ct);
+            var password = LocalBackupKey.PasswordFor(manifest);
+
+            // Safety copy of the current company before any row is
+            // replaced, in a pre-restore folder rotation never prunes.
+            // A restore that cannot first protect the current state
+            // does not run.
+            var safetyPath = await CreateSafetyBackupAsync(ct);
+            _log.LogInfo("Backup", $"Pre-restore safety backup: {safetyPath}");
 
             // Step 10: restore is governed by BACKUP.RESTORE (checked
             // above), not DATA.IMPORT — use the engine's restore entry.
@@ -3317,11 +4237,31 @@ internal static class SteiSvc
             {
                 _log.LogError("Backup",
                     $"Restore failed: {result.Message} ({result.FailedTables} tables, {result.FailedRows} rows)");
+                await AuditBackupAsync(string.Empty, SecurityAuditLog.BackupRestoreFailed,
+                    $"file={Path.GetFileName(backupFilePath)} | {result.Message}");
                 throw new InvalidOperationException($"Backup restore failed: {result.Message}");
+            }
+
+            // New device, new database key (owner 2026-12-30): the
+            // restored SQLite database is rekeyed to a fresh random
+            // key generated on THIS device, so no key relationship
+            // with the source device survives the restore.
+            if (DatabaseRuntime.IsSqlite(DatabaseRuntime.GetProvider()))
+            {
+                var ds = DatabaseRuntime.GetSqliteDataSource(
+                    DatabaseRuntime.GetConnectionString());
+                if (!string.IsNullOrWhiteSpace(ds) && ds != ":memory:")
+                {
+                    var preKey = DbEnc.RotateKeyAfterRestore(ds);
+                    _log.LogInfo("Backup",
+                        $"New database encryption key generated for this device after restore; pre-rotation copy: {preKey}");
+                }
             }
 
             _log.LogInfo("Backup",
                 $"Backup restored: {backupFilePath} ({result.Tables} tables, {result.Rows} rows)");
+            await AuditBackupAsync(string.Empty, SecurityAuditLog.BackupRestored,
+                $"file={Path.GetFileName(backupFilePath)} | tables={result.Tables} | rows={result.Rows}");
         }
 
         public async Task<bool> ValidateBackupAsync(string backupFilePath, CancellationToken ct = default)
@@ -3332,7 +4272,8 @@ internal static class SteiSvc
 
             try
             {
-                var password = BackupKeyProvider.GetPackagePassword();
+                var manifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct: ct);
+                var password = LocalBackupKey.PasswordFor(manifest);
                 var result = await SteiSvc.ValidateForRestoreAsync(backupFilePath, password, ct);
                 return result.Success;
             }
@@ -3348,8 +4289,12 @@ internal static class SteiSvc
             string backupFilePath, CancellationToken ct = default)
         {
             if (_perm != null && !_perm.Has(PermCat.Backup.Verify))
+            {
+                await AuditBackupAsync(string.Empty, SecurityAuditLog.BackupDenied,
+                    $"operation=verify | missing=BACKUP.VERIFY | file={Path.GetFileName(backupFilePath)}");
                 throw new UnauthorizedAccessException(
                     "You do not have permission to verify backups (BACKUP.VERIFY).");
+            }
             if (!File.Exists(backupFilePath))
                 throw new FileNotFoundException("Backup file not found.", backupFilePath);
 
@@ -3449,7 +4394,8 @@ internal static class SteiSvc
                 }
 
                 var source = await SteiSvc.MeasureSourceAsync(ct);
-                var password = BackupKeyProvider.GetPackagePassword();
+                var drillManifest = await SteiSvc.ReadManifestAsync(backupFilePath, allowTemporaryExtension, ct);
+                var password = LocalBackupKey.PasswordFor(drillManifest);
                 var outcome = await SteiSvc.DrillRestoreAsync(
                     backupFilePath, password, tempDbPath, allowTemporaryExtension, ct);
 
@@ -3618,7 +4564,7 @@ internal static class SteiSvc
                     return true;
 
                 var intervalHours = Math.Max(1, settings.BackupIntervalHours);
-                return DateTime.UtcNow - latest.LastWriteTimeUtc >= TimeSpan.FromHours(intervalHours);
+                return AppClock.UtcNow - latest.LastWriteTimeUtc >= TimeSpan.FromHours(intervalHours);
             }
             catch (Exception ex)
             {

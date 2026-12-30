@@ -2,7 +2,9 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Globalization;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Text;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -134,7 +136,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private bool _protectionEnabled = true;
     private int _protectionAutoLockMinutes;
     private bool _protectionRaised;
-    private DateTime _lastActivity = DateTime.Now;
+    // Monotonic idle tracking: changing the device clock
+    // can neither trigger nor defeat the protection screen.
+    private long _lastActivityMs = AppClock.MonotonicMs;
     private Button? _protectionButton;
     private Grid? _customerRow;
     private DockPanel? _discountRow;
@@ -146,6 +150,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     // F6 is the till Total key (owner screenshot), not region
     // cycling; BaseWin leaves the key to this window.
     protected override bool RegionCycleKeyEnabled => false;
+
+    // Man 2026-12-30: POS has its own operator shortcuts
+    // (+ price, * quantity, / unit); the left-hand program
+    // action map does not apply at the till.
+    protected override bool WindowActionShortcutsEnabled => false;
+
+    // Declared Enter-contract exception (Man 2026-12-30): at
+    // the till Enter adds the scanned item / confirms a
+    // +price, *quantity, /unit operator command; it never
+    // advances a form field.
+    protected override bool EnterContractEnabled => false;
 
 
     public PosWin(bool standalone = false, string? terminalCode = null)
@@ -168,7 +183,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         else
         {
-            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
         BuildUi();
         PreviewKeyDown += HandleHotkeys;
@@ -180,13 +195,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             _draftReady = true;
             _scan.Focus();
         };
-        PreviewKeyDown += (_, _) => _lastActivity = DateTime.Now;
-        PreviewMouseDown += (_, _) => _lastActivity = DateTime.Now;
+        PreviewKeyDown += (_, _) => _lastActivityMs = AppClock.MonotonicMs;
+        PreviewMouseDown += (_, _) => _lastActivityMs = AppClock.MonotonicMs;
         _clockTimer.Tick += (_, _) =>
         {
-            _statusClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+            _statusClock.Text = AppClock.LocalNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
             if (_protectionEnabled && _protectionAutoLockMinutes > 0 && !_protectionRaised
-                && DateTime.Now - _lastActivity >= TimeSpan.FromMinutes(_protectionAutoLockMinutes))
+                && AppClock.MonotonicMs - _lastActivityMs >= _protectionAutoLockMinutes * 60_000L)
                 ProtectionScreenCmd();
         };
         _clockTimer.Start();
@@ -248,14 +263,23 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 if (_shortcutDigits.Length > 0) _shortcutDigits = _shortcutDigits[..^1];
                 UpdateShortcutHint(); e.Handled = true; return;
             }
+            // Man 2026-12-30: "//number" selects the unit; the
+            // second slash is part of the command, not a digit.
+            // "/number" stays as an alias.
+            if (_shortcutCommand == '/' && _shortcutDigits.Length == 0
+                && (e.Key == Key.Oem2 || e.Key == Key.Divide))
+            { UpdateShortcutHint(); e.Handled = true; return; }
             var digit = KeyToDigit(e.Key);
             if (digit.HasValue) { _shortcutDigits += digit.Value; UpdateShortcutHint(); e.Handled = true; return; }
-            if (e.Key is Key.OemPeriod or Key.Decimal)
+            if (e.Key is Key.OemPeriod or Key.Decimal or Key.OemComma)
             {
                 if (!_shortcutDigits.Contains('.')) _shortcutDigits += '.';
                 UpdateShortcutHint(); e.Handled = true; return;
             }
-            // Do not let unrelated keys accidentally alter the selected line.
+            // While an operator command is being typed, every other
+            // key is swallowed: it must not fall through to another
+            // shortcut or into the scan box mid-command.
+            e.Handled = true;
             return;
         }
 
@@ -299,24 +323,32 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             {
                 editingText.Clear(); e.Handled = true; return;
             }
-            if (e.Key is Key.Delete or Key.Oem2 or Key.Multiply or Key.Add
+            if (e.Key is Key.Delete or Key.Oem2 or Key.Divide or Key.Multiply or Key.Add or Key.OemPlus
                 || (e.Key == Key.D8 && Keyboard.Modifiers == ModifierKeys.Shift)
                 || (e.Key == Key.OemPlus && Keyboard.Modifiers == ModifierKeys.Shift))
                 return;
         }
 
-        // Slash opens the unit chooser immediately. Asterisk and plus start numeric commands.
-        if (e.Key == Key.Oem2 && Keyboard.Modifiers == ModifierKeys.None)
+        // Operator commands (Man 2026-12-30): "+number" sets the
+        // current line's sale price, "*number" its quantity,
+        // "/number" selects its unit by number ("/" then Enter
+        // alone opens the unit list). Main keyboard and numeric
+        // pad alike; plain "=" counts as "+" because the till
+        // operator key must not need Shift, and the scan box is
+        // empty here so no typed text is stolen.
+        if ((e.Key == Key.Oem2 || e.Key == Key.Divide) &&
+            Keyboard.Modifiers == ModifierKeys.None &&
+            _grid.SelectedItem is PosLine)
         {
-            e.Handled = true; OpenUnitChooser(); return;
+            StartShortcutCommand('/'); e.Handled = true; return;
         }
         if ((e.Key == Key.Multiply || (e.Key == Key.D8 && Keyboard.Modifiers == ModifierKeys.Shift)) && _grid.SelectedItem is PosLine)
         {
             EditQtyCmd(); e.Handled = true; return;
         }
-        if ((e.Key == Key.Add || e.Key == Key.OemPlus && Keyboard.Modifiers == ModifierKeys.Shift) && _grid.SelectedItem is PosLine)
+        if ((e.Key == Key.Add || e.Key == Key.OemPlus) && _grid.SelectedItem is PosLine)
         {
-            StartShortcutCommand('+'); e.Handled = true; return;
+            EditPriceCmd(); e.Handled = true; return;
         }
 
         if (e.Key == Key.F2) { _scan.Focus(); _scan.SelectAll(); e.Handled = true; }
@@ -877,8 +909,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         if (!RequirePos(PermCat.Customers.Create, "StatusAddCustomerDenied",
                 "Adding a customer needs the customer-create permission."))
             return;
-        new CstCard { Owner = this }.ShowDialog();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new CstCard(), this, () => _scan.Focus());
     }
 
     private void PrintPreviousCmd()
@@ -887,8 +918,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         // bills, a manager (POS.INVOICE.CORRECT) all of them — the
         // scoping lives in PosSalesWin, preselected to the last
         // bill this till posted.
-        new PosSalesWin(_lastPostedDocId) { Owner = this }.ShowDialog();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new PosSalesWin(_lastPostedDocId), this, () => _scan.Focus());
     }
 
     private void InfoWindowCmd()
@@ -920,7 +950,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             Title = Local("CmdPriceCheck", "Price check"), Width = 520, Height = 340,
             MinWidth = 440, MinHeight = 280, Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             FlowDirection = FlowDirection,
             Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF")
         };
@@ -953,7 +983,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             try
             {
                 var (code, _, _) = TaxSvc.ParseScan(query);
-                var item = TaxSvc.ResolveItem(code, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+                var item = TaxSvc.ResolveItem(code, TaxSvc.GetDefaultProgramCode(), AppClock.Today);
                 if (item is null)
                 {
                     result.Text = Local("PriceCheckNotFound", "Item not found.");
@@ -961,7 +991,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 }
                 var resolution = TaxSvc.ResolveSalesPrice(_partyCode, item.Value.Id, code, 1m, item.Value.Unit);
                 var price = resolution is not null && resolution.Price > 0 ? resolution.Price : item.Value.Price;
-                var currency = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode;
+                var currency = CoCcy.Pick(_session?.CurrencyCode);
                 var lines = new List<string>
                 {
                     item.Value.Name,
@@ -999,11 +1029,24 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void EditQtyCmd()
     {
         if (_grid.SelectedItem is not PosLine)
-        { SetStatus("Select a item line first.", true); return; }
+        { SetStatus(Local("StatusSelectLine", "Select an item line first."), true); return; }
         if (!RequirePos(PermCat.Pos.QuantityOverride, "StatusQtyDenied",
                 "Changing quantity needs the POS quantity override permission."))
             return;
         StartShortcutCommand('*');
+    }
+
+    private void EditPriceCmd()
+    {
+        if (_grid.SelectedItem is not PosLine)
+        { SetStatus(Local("StatusSelectLine", "Select an item line first."), true); return; }
+        // Permission is checked BEFORE the number is typed, like
+        // quantity: a cashier without POS.PRICE.OVERRIDE never
+        // enters a price command that cannot apply.
+        if (!RequirePos(PermCat.Pos.PriceOverride, "StatusPriceDenied",
+                "Price changes need the POS price override permission."))
+            return;
+        StartShortcutCommand('+');
     }
 
     private bool _servicesOnly;
@@ -1041,26 +1084,24 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 "Finish or hold the current sale before closing the cashbox."), true);
             return;
         }
-        var win = new PosSessionWin { Owner = this };
-        win.ShowDialog();
-        _ = InitSessionAsync();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new PosSessionWin(), this, () =>
+        {
+            _ = InitSessionAsync();
+            _scan.Focus();
+        });
     }
 
     private void PrintBarcodeCmd()
     {
-        new BarWin
+        ShouTech.App.Services.WindowActivator.ShowModeless(new BarWin
         {
-            Owner = this,
             PreferredPrinter = PosTermRepo.FindByCode(_terminal)?.BarcodePrinterName
-        }.ShowDialog();
-        _scan.Focus();
+        }, this, () => _scan.Focus());
     }
 
     private void ItemMovementCmd()
     {
-        new ShouTech.App.Views.Reports.MatMoveWin { Owner = this }.ShowDialog();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new ShouTech.App.Views.Reports.MatMoveWin(), this, () => _scan.Focus());
     }
 
     private void ItemCardCmd()
@@ -1068,16 +1109,14 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var card = new MatCard { Owner = this };
         if (_grid.SelectedItem is PosLine { ItemId: long id } && id > 0)
             card.OpenItem(id);
-        card.ShowDialog();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(card, this, () => _scan.Focus());
     }
 
     private void ClassCardCmd()
     {
         // Class (class) card, modal and owned by the till so
         // standalone confinement is inherited.
-        new ClsWin { Owner = this }.ShowDialog();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new ClsWin(), this, () => _scan.Focus());
     }
 
     /// <summary>Protection screen (owner POS video): covers the
@@ -1090,7 +1129,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         if (!_protectionEnabled || _protectionRaised) return;
         _protectionRaised = true;
         try { ProtectionScreenCore(); }
-        finally { _protectionRaised = false; _lastActivity = DateTime.Now; }
+        finally { _protectionRaised = false; _lastActivityMs = AppClock.MonotonicMs; }
     }
 
     private void ProtectionScreenCore()
@@ -1208,7 +1247,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         if (percent > 100) percent = 100;
         var invoiceValue = _cart.Sum(x => x.Subtotal) + _cart.Sum(x => x.TaxAmount);
-        var currency = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode;
+        var currency = CoCcy.Pick(_session?.CurrencyCode);
         var amount = ShouTech.Domain.Entities.PosDiscountMath.AmountFromPercent(
             invoiceValue, percent,
             ShouTech.Domain.Entities.PosTenderMath.DecimalsForCurrency(currency));
@@ -1313,7 +1352,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             if (picked.Count == 0) return;
             var item = picked[0];
             var resolved = TaxSvc.ResolveItem(item.Code,
-                TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+                TaxSvc.GetDefaultProgramCode(), AppClock.Today);
             if (resolved is null)
             {
                 SetStatus(Local("PriceCheckNotFound", "Item not found."), true);
@@ -1330,7 +1369,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             line.ManualDiscountPct = 0m;
             line.AutoPromotionDiscountPct = 0m;
             var tax = TaxSvc.ResolveRateForItem(resolved.Value.TaxRate,
-                TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+                TaxSvc.GetDefaultProgramCode(), AppClock.Today);
             line.TaxRate = tax.Rate; line.TaxCode = tax.Code;
             line.TaxCalculationMode = tax.CalculationMode;
             line.AvailableQty = null;
@@ -1376,8 +1415,12 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             return;
         if (_grid.SelectedItem is PosLine line)
         {
+            var totalBefore = CartTotal();
+            var before = $"{line.Qty} x {line.Price} ({line.Unit})";
             _cart.Remove(line);
             UpdateTotals();
+            RecordActivity(ShouTech.Domain.Entities.PosActivityTypes.LineVoid,
+                line, before, null, totalBefore);
         }
         else
             SetStatus("Select a item line first.", true);
@@ -1633,7 +1676,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             case ShouTech.Domain.Entities.PosTaskOperations.Products: _ = ToggleProductsAsync(); break;
             case ShouTech.Domain.Entities.PosTaskOperations.Session:
-                var win = new PosSessionWin { Owner = this }; win.ShowDialog(); _ = InitSessionAsync(); break;
+                ShouTech.App.Services.WindowActivator.ShowModeless(new PosSessionWin(), this, () => _ = InitSessionAsync()); break;
             case ShouTech.Domain.Entities.PosTaskOperations.HoldBill: _ = HoldBillAsync(); break;
             case ShouTech.Domain.Entities.PosTaskOperations.RecallHeld: _ = RecallHeldAsync(); break;
             case ShouTech.Domain.Entities.PosTaskOperations.PosReturn: OpenReturn(); break;
@@ -1659,13 +1702,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var (code, scanQty, embeddedTotal) = TaxSvc.ParseScan(rawCode);
         var qtyDelta = scanQty ?? 1m;
         var taxProgram = TaxSvc.GetDefaultProgramCode();
-        var match = TaxSvc.MatchItem(code, taxProgram, DateTime.Today);
+        var match = TaxSvc.MatchItem(code, taxProgram, AppClock.Today);
         (long? Id, string Name, decimal Price, string Unit, decimal TaxRate)? item;
         try
         {
             item = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
                 ? (match.Id, match.Name, match.Price, match.Unit, match.TaxRate)
-                : TaxSvc.ResolveItem(code, taxProgram, DateTime.Today);
+                : TaxSvc.ResolveItem(code, taxProgram, AppClock.Today);
         }
         catch (Exception ex)
         {
@@ -1716,7 +1759,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var resolution = TaxSvc.ResolveSalesPrice(_partyCode, item.Value.Id, code, qtyDelta, item.Value.Unit);
             var tax = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
                 ? (Rate: match.TaxRate, Code: match.TaxCode, CalculationMode: match.TaxCalculationMode)
-                : TaxSvc.ResolveRateForItem(item.Value.TaxRate, taxProgram, DateTime.Today);
+                : TaxSvc.ResolveRateForItem(item.Value.TaxRate, taxProgram, AppClock.Today);
             existing = new PosLine { ItemId = item.Value.Id, Code = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial } ? match.Code : code, Name = item.Value.Name, Unit = item.Value.Unit, Price = embeddedTotal ?? (resolution is not null && resolution.Price > 0 ? resolution.Price : item.Value.Price), DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
             _cart.Add(existing);
             ApplyResolvedPricing(existing);
@@ -1763,7 +1806,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             return 0m;
         if (!percent) return value;
         var invoiceValue = _cart.Sum(x => x.Subtotal) + _cart.Sum(x => x.TaxAmount);
-        var currency = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode;
+        var currency = CoCcy.Pick(_session?.CurrencyCode);
         return ShouTech.Domain.Entities.PosDiscountMath.AmountFromPercent(
             invoiceValue, value,
             ShouTech.Domain.Entities.PosTenderMath.DecimalsForCurrency(currency));
@@ -1774,7 +1817,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void UpdateTotals()
     {
-        var currency = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode;
+        var currency = CoCcy.Pick(_session?.CurrencyCode);
         var subtotal = _cart.Sum(x => x.Subtotal);
         var tax = _cart.Sum(x => x.TaxAmount);
         var total = subtotal - BillDiscountValue() + tax;
@@ -1865,7 +1908,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             }
             PosCartDraftStore.Save(_terminal, CurrentUserId, new PosCartDraft(
                 _cartKey, _partyId, _partyCode, _partyName,
-                UsrPref.Load().CurrencyCode, BillDiscountValue(), _selectedPaymentMethod,
+                CoCcy.Code(), BillDiscountValue(), _selectedPaymentMethod,
                 _cart.Select(x => new PosCartDraftLine(
                     x.ItemId, x.Code, x.Name, x.Unit, x.Qty, x.Price,
                     x.DiscountPct, x.TaxRate, x.TaxCode, x.TaxCalculationMode)).ToList()));
@@ -2032,7 +2075,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             _protectionAutoLockMinutes = terminalDef?.ProtectionAutoLockMinutes ?? 0;
             if (_protectionButton is not null)
                 _protectionButton.Visibility = _protectionEnabled ? Visibility.Visible : Visibility.Collapsed;
-            _lastActivity = DateTime.Now;
+            _lastActivityMs = AppClock.MonotonicMs;
         }
         catch (Exception ex)
         {
@@ -2204,7 +2247,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             Title = Local("SupervisorTitle", "Supervisor approval"), Width = 460, Height = 300,
             MinWidth = 420, MinHeight = 280, Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, FlowDirection = FlowDirection,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen, FlowDirection = FlowDirection,
             Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF")
         };
         var layout = new StackPanel { Margin = new Thickness(16) };
@@ -2373,7 +2416,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             // W7a: same resolver consultation as the scan path.
             var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.ItemId, product.Code, 1, product.Unit);
-            var tax = TaxSvc.ResolveRateForItem(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+            var tax = TaxSvc.ResolveRateForItem(product.TaxRate, TaxSvc.GetDefaultProgramCode(), AppClock.Today);
             existing = new PosLine { ItemId = product.ItemId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty };
             _cart.Add(existing);
             ApplyResolvedPricing(existing);
@@ -2396,7 +2439,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 SessionId = _session?.Id,
                 Cashier = CurrentUserDisplay,
                 PartyId = _partyId, PartyCode = _partyCode, PartyName = _partyName,
-                CurrencyCode = UsrPref.Load().CurrencyCode,
+                CurrencyCode = CoCcy.Code(),
                 BillDiscount = BillDiscountValue(),
                 Lines = _cart.Select(x => new ShouTech.Domain.Entities.PosHeldLine
                 {
@@ -2427,7 +2470,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var service = AppHost.Pos ?? throw new InvalidOperationException(Local("ServiceUnavailable", "POS service unavailable."));
             var held = await service.GetHeldBillsAsync(CurrentCompanyCode);
             if (held.Count == 0) { SetStatus(Local("StatusNoHeldBills", "No held bills.")); return; }
-            var dlg = new Window { Title = Local("RecallTitle", "Recall held bill"), Width = 640, Height = 400, MinWidth = 480, MinHeight = 300, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, FlowDirection = FlowDirection, Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF") };
+            var dlg = new Window { Title = Local("RecallTitle", "Recall held bill"), Width = 640, Height = 400, MinWidth = 480, MinHeight = 300, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterScreen, FlowDirection = FlowDirection, Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF") };
             var layout = new DockPanel { Margin = new Thickness(12) };
             var grid = new DataGrid { AutoGenerateColumns = false, CanUserAddRows = false, IsReadOnly = true, ItemsSource = held, Margin = new Thickness(0, 0, 0, 10) };
             GridEngine.ApplyStandard(grid);
@@ -2455,7 +2498,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                     _cartKey = PosPosting.NewIdempotencyKey();
                     foreach (var line in recalled.Lines)
                     {
-                        var tax = TaxSvc.ResolveRateForItem(line.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+                        var tax = TaxSvc.ResolveRateForItem(line.TaxRate, TaxSvc.GetDefaultProgramCode(), AppClock.Today);
                         _cart.Add(new PosLine { ItemId = line.ItemId, Code = line.ItemCode ?? string.Empty, Name = line.Description, Unit = line.Unit ?? string.Empty, Qty = line.Qty, Price = line.UnitPrice, DiscountPct = line.DiscountPct, ManualDiscountPct = line.DiscountPct, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode });
                     }
                     ResetBillDiscount();
@@ -2487,9 +2530,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void OpenReturn()
     {
-        var win = new PosReturnWin(_session?.Id) { Owner = this };
-        win.ShowDialog();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new PosReturnWin(_session?.Id), this, () => _scan.Focus());
     }
 
     private static int? KeyToDigit(Key key)
@@ -2506,11 +2547,21 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         _shortcutCommand = command;
         _shortcutDigits = string.Empty;
-        _shortcutHint.Text = command == '*' ? "Quantity: type a number, then Enter (Esc to cancel)." : "Unit price: type a number, then Enter (Esc to cancel).";
+        _shortcutHint.Text = command switch
+        {
+            '*' => Local("HintQtyCommand",
+                "Quantity: type a number, then Enter (Esc to cancel)."),
+            '/' => Local("HintUnitCommand",
+                "Unit: type the unit number, then Enter — Enter alone opens the unit list (Esc to cancel)."),
+            _ => Local("HintPriceCommand",
+                "Unit price: type a number, then Enter (Esc to cancel).")
+        };
         _scan.Focus();
     }
 
-    private void UpdateShortcutHint() => _shortcutHint.Text = $"{_shortcutCommand}{_shortcutDigits}  — press Enter to apply, Esc to cancel";
+    private void UpdateShortcutHint() => _shortcutHint.Text =
+        $"{_shortcutCommand}{_shortcutDigits}  — " +
+        Local("HintOperatorApply", "press Enter to apply, Esc to cancel");
 
     private void ApplyShortcutCommand()
     {
@@ -2520,25 +2571,85 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _shortcutDigits = string.Empty;
         _shortcutHint.Text = string.Empty;
         if (_grid.SelectedItem is not PosLine line)
-        { SetStatus("Select a item line first.", true); return; }
-        if (!decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) || value < 0 || (command == '*' && value <= 0))
-        { SetStatus("Enter a valid positive quantity or non-negative price.", true); return; }
-        if (command == '*') line.Qty = value;
+        { SetStatus(Local("StatusSelectLine", "Select an item line first."), true); return; }
+        // "/" then Enter with no number opens the unit list.
+        if (command == '/' && raw.Length == 0)
+        { OpenUnitChooser(); return; }
+        if (command is not ('*' or '+' or '/') ||
+            !ShouTech.App.Interaction.PosOperator.TryValue(
+                command.Value, raw, out var value))
+        {
+            SetStatus(Local("StatusOperatorInvalid",
+                "Enter a valid positive quantity, non-negative price, or unit number."), true);
+            _scan.Focus();
+            return;
+        }
+        var totalBefore = CartTotal();
+        var qtyBefore = line.Qty;
+        var priceBefore = line.Price;
+        if (command == '*')
+        {
+            if (!AppHost.Permissions.Has(PermCat.Pos.QuantityOverride))
+            { SetStatus(Local("StatusQtyDenied", "Changing quantity needs the POS quantity override permission."), true); _scan.Focus(); return; }
+            line.Qty = value;
+        }
         else if (command == '+')
         {
-            // Price edits are an override (Build POS 066): the till's
-            // price comes from the item card unless the cashier
-            // holds POS.PRICE.OVERRIDE.
+            // Price edits are an override: the till's price comes
+            // from the item card unless the cashier holds
+            // POS.PRICE.OVERRIDE (checked again here in case the
+            // session changed while typing).
             if (!AppHost.Permissions.Has(PermCat.Pos.PriceOverride))
             { SetStatus(Local("StatusPriceDenied", "Price changes need the POS price override permission."), true); _scan.Focus(); return; }
             line.Price = value;
             line.PriceManual = true; // free (0) or paid service price stays
         }
+        else
+        {
+            // Unit by number in the item's own unit list.
+            var units = UnitsForLine(line);
+            var index = (int)value - 1;
+            if (index < 0 || index >= units.Count)
+            {
+                SetStatus(LocalF("StatusUnitNumberInvalid",
+                    "This item has {0} unit(s); choose a number between 1 and {0}.",
+                    units.Count), true);
+                _scan.Focus();
+                return;
+            }
+            ApplyChosenUnit(line, units[index]);
+            return;
+        }
         _grid.Items.Refresh();
+        ClampDiscountValues();
         UpdateTotals();
-        SetStatus(command == '*' ? $"Quantity set to {value} for {line.Name}." : $"Unit price set to {value:N2} for {line.Name}.");
+        RecordActivity(command == '*'
+                ? ShouTech.Domain.Entities.PosActivityTypes.QuantityChange
+                : ShouTech.Domain.Entities.PosActivityTypes.PriceChange,
+            line,
+            (command == '*' ? qtyBefore : priceBefore).ToString(CultureInfo.InvariantCulture),
+            value.ToString(CultureInfo.InvariantCulture), totalBefore);
+        SetStatus(command == '*'
+            ? LocalF("StatusQtySet", "Quantity set to {0} for {1}.", value, line.Name)
+            : LocalF("StatusPriceSet", "Unit price set to {0:N2} for {1}.", value, line.Name));
         _grid.SelectedItem = line;
         _scan.Focus();
+    }
+
+    /// <summary>The item's units from the one central list
+    /// (MatRepo.UnitsOf merges the mirror barcode/price columns
+    /// into units_json), so the till never misses a unit the
+    /// item card shows.</summary>
+    private static List<MatUnitRow> UnitsForLine(PosLine line)
+    {
+        if (line.ItemId is not long itemId)
+            return new List<MatUnitRow>();
+        var item = MatRepo.LoadById(itemId);
+        return item is null
+            ? new List<MatUnitRow>()
+            : MatRepo.UnitsOf(item)
+                .Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
+                .ToList();
     }
 
     // Default POS unit: the card sales unit, else its default
@@ -2568,34 +2679,19 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void OpenUnitChooser()
     {
         if (_grid.SelectedItem is not PosLine line)
-        { SetStatus("Select a item line first.", true); return; }
-        if (line.ItemId is not long itemId)
-        { SetStatus("The selected item has no valid identifier.", true); return; }
+        { SetStatus(Local("StatusSelectLine", "Select an item line first."), true); return; }
+        if (line.ItemId is not long)
+        { SetStatus(Local("StatusNoItemId", "The selected item has no valid identifier."), true); return; }
 
         try
         {
-            var item = MatRepo.LoadById(itemId);
-            var units = new System.Collections.Generic.List<MatUnitRow>();
-            if (!string.IsNullOrWhiteSpace(item?.UnitsJson))
-                units = JsonSerializer.Deserialize<System.Collections.Generic.List<MatUnitRow>>(item.UnitsJson) ?? new();
-            if (units.Count == 0 && item != null)
-            {
-                void AddLegacy(string? name, decimal factor, decimal price, string? barcode)
-                {
-                    if (!string.IsNullOrWhiteSpace(name)) units.Add(new MatUnitRow { LineNo = units.Count + 1, UnitName = name, Factor = factor > 0 ? factor : 1m, PriceSale = price > 0 ? price : null, Barcode = barcode ?? string.Empty });
-                }
-                AddLegacy(item.Unit1, item.Unit1Factor, item.PriceList, item.Unit1Barcode);
-                AddLegacy(item.Unit2, item.Unit2Factor, 0, item.Unit2Barcode);
-                AddLegacy(item.Unit3, item.Unit3Factor, 0, item.Unit3Barcode);
-                AddLegacy(item.Unit4, item.Unit4Factor, 0, item.Unit4Barcode);
-                AddLegacy(item.Unit5, item.Unit5Factor, 0, item.Unit5Barcode);
-            }
-            // Every unit stays choosable here.
-            units = units.Where(u => !string.IsNullOrWhiteSpace(u.UnitName)).ToList();
+            // Every unit stays choosable here, from the central
+            // unit list the item card itself reads.
+            var units = UnitsForLine(line);
             if (units.Count == 0)
-            { SetStatus("No units are configured for this item.", true); return; }
+            { SetStatus(Local("StatusNoUnits", "No units are configured for this item."), true); return; }
 
-            var dlg = new Window { Title = Local("UnitChooserTitle", "Choose item unit"), Width = 520, Height = 360, MinWidth = 420, MinHeight = 260, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.CanResize, Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), FlowDirection = FlowDirection };
+            var dlg = new Window { Title = Local("UnitChooserTitle", "Choose item unit"), Width = 520, Height = 360, MinWidth = 420, MinHeight = 260, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterScreen, ResizeMode = ResizeMode.CanResize, Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), FlowDirection = FlowDirection };
             var layout = new DockPanel { Margin = new Thickness(14) };
             var prompt = new TextBlock { Text = $"{Local("ChooseUnitFor", "Select a unit for")} {line.Name}", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(15), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) };
             DockPanel.SetDock(prompt, Dock.Top); layout.Children.Add(prompt);
@@ -2615,24 +2711,46 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             buttons.Children.Add(ok); buttons.Children.Add(cancel); DockPanel.SetDock(buttons, Dock.Bottom); layout.Children.Add(buttons);
             dlg.Content = layout;
             grid.SelectedIndex = Math.Max(0, units.FindIndex(u => string.Equals(u.UnitName, line.Unit, StringComparison.OrdinalIgnoreCase)));
-            dlg.PreviewKeyDown += (_, e) => { if (e.Key == Key.Enter && grid.SelectedItem is MatUnitRow chosen) { ApplyChosenUnit(line, chosen); dlg.DialogResult = true; dlg.Close(); e.Handled = true; } };
+            ok.IsDefault = true; cancel.IsCancel = true;
+            dlg.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Escape) { dlg.Close(); e.Handled = true; }
+                else if (e.Key == Key.Enter
+                    && Keyboard.FocusedElement is not Button
+                    && grid.SelectedItem is MatUnitRow chosen)
+                { ApplyChosenUnit(line, chosen); dlg.DialogResult = true; dlg.Close(); e.Handled = true; }
+            };
             dlg.ShowDialog();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.OpenUnitChooser");
             LogPosEvent($"Unit chooser failed for item '{line.Code}': {ex.GetType().Name}: {ex.Message}");
-            SetStatus("Unable to load units for the selected item. See application log.", true);
+            SetStatus(Local("StatusUnitsLoadFailed", "Unable to load units for the selected item. See application log."), true);
         }
     }
 
     private void ApplyChosenUnit(PosLine line, MatUnitRow unit)
     {
+        var totalBefore = CartTotal();
+        var unitBefore = line.Unit;
         line.Unit = unit.UnitName;
-        if (unit.PriceSale.HasValue && unit.PriceSale.Value >= 0) line.Price = unit.PriceSale.Value;
+        // Changing the unit takes that unit's own card price; a
+        // manual "+" price belonged to the previous unit, so it
+        // does not silently carry over.
+        if (unit.PriceSale.HasValue && unit.PriceSale.Value >= 0)
+        {
+            line.Price = unit.PriceSale.Value;
+            line.PriceManual = false;
+        }
         _grid.Items.Refresh();
+        ClampDiscountValues();
         UpdateTotals();
-        SetStatus($"Unit '{unit.UnitName}' selected for {line.Name}.");
+        RecordActivity(ShouTech.Domain.Entities.PosActivityTypes.UnitChange,
+            line, unitBefore, line.Unit, totalBefore);
+        SetStatus(LocalF("StatusUnitSelected",
+            "Unit '{0}' selected for {1}.", unit.UnitName, line.Name));
+        _grid.SelectedItem = line;
         _scan.Focus();
     }
 
@@ -2646,7 +2764,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                     LogServ.ResolveLogDirectory(),
                     LogServ.OperationalLogFileName);
             Directory.CreateDirectory(Path.GetDirectoryName(logFile)!);
-            File.AppendAllText(logFile, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [POS] {message}{Environment.NewLine}");
+            File.AppendAllText(logFile, $"[{AppClock.LocalNow:yyyy-MM-dd HH:mm:ss.fff}] [POS] {message}{Environment.NewLine}");
         }
         catch (Exception exL466)
         {
@@ -2695,6 +2813,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         return string.IsNullOrWhiteSpace(value) || value == "POS." + key ? fallback : value;
     }
 
+    private static readonly ConcurrentDictionary<string, CompositeFormat>
+        LocalFormats = new();
+
+    private static string LocalF(string key, string fallback,
+        params object?[] args)
+    {
+        var format = LocalFormats.GetOrAdd(Local(key, fallback),
+            static value => CompositeFormat.Parse(value));
+        return string.Format(CultureInfo.CurrentCulture, format, args);
+    }
+
     private void LocalizeTree(DependencyObject? node, Dictionary<string, string> map)
     {
         if (node == null) return;
@@ -2722,7 +2851,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _statusUser.Text = $"{Local("StatusUser", "User")}: {CurrentUserDisplay}";
         _statusCompany.Text = $"{Local("StatusCompany", "Company")}: {CurrentCompanyDisplay} ({AppState.CurrentCompanyCode ?? "-"})";
         _statusDatabase.Text = $"{Local("StatusDatabase", "Database")}: {GetDatabaseDisplayName()}";
-        _statusClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+        _statusClock.Text = AppClock.LocalNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
     }
 
     private static string GetDatabaseDisplayName()
@@ -2757,6 +2886,71 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     /// correction right) — an ordinary cashier holds the bill or
     /// calls a manager instead of silently voiding it. The reset
     /// clears lines, discount, customer, rep and tender together.</summary>
+    /// <summary>POS activity audit (migration 220): records one
+    /// sensitive till event with before/after values and the cart
+    /// totals around it. Recording never blocks selling; a failed
+    /// write is reported centrally, never silent.</summary>
+    private void RecordActivity(string eventType, PosLine? line,
+        string? before, string? after, decimal totalBefore, string? docNo = null)
+    {
+        var service = AppHost.Pos;
+        if (service is null) return;
+        var activity = new ShouTech.Domain.Entities.PosActivityEvent
+        {
+            SessionId = _session?.Id.ToString("D"),
+            SessionNo = _session?.SessionNo,
+            TerminalCode = _terminal,
+            UserId = CurrentUserId,
+            EventType = eventType,
+            CartKey = _cartKey,
+            DocNo = docNo,
+            ItemCode = line?.Code,
+            ItemName = line?.Name,
+            BeforeValue = before,
+            AfterValue = after,
+            TotalBefore = totalBefore,
+            TotalAfter = CartTotal()
+        };
+        _ = RecordActivityAsync(service, CurrentCompanyCode, activity);
+    }
+
+    private static async System.Threading.Tasks.Task RecordActivityAsync(
+        ShouTech.Application.Services.PosService service, string companyCode,
+        ShouTech.Domain.Entities.PosActivityEvent activity)
+    {
+        try
+        {
+            await service.RecordActivityAsync(companyCode, activity);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "PosWin.RecordActivity");
+        }
+    }
+
+    /// <summary>One reset for every sale end (posted or cleared):
+    /// cart, discount, tender, customer, sales rep, payment method
+    /// and customer balances all return to walk-in defaults, so
+    /// nothing of the previous customer leaks into the next sale.</summary>
+    private void ResetSaleState()
+    {
+        _cart.Clear();
+        _cartKey = PosPosting.NewIdempotencyKey();
+        _billDiscount.Text = "0";
+        _tenderBox.Text = "0";
+        _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
+        _customerCode.Text = string.Empty; _customerName.Text = string.Empty;
+        _customerMeta.Text = string.Empty;
+        _customerBalance = 0m; _pointsBalance = 0m;
+        _salesRepName = string.Empty; UpdateRepLabel();
+        _selectedPaymentMethod = _paymentMethods
+            .FirstOrDefault(m => m.TenderType == ShouTech.Domain.Entities.PosTenderTypes.Cash)?.Code
+            ?? "CASH";
+        BuildPaymentButtons(_paymentMethods.ToList());
+        UpdateTotals();
+    }
+
     private void ClearSale()
     {
         if (_cart.Count == 0 && BillDiscountValue() == 0) return;
@@ -2770,14 +2964,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
         {
-            _cart.Clear();
-            _cartKey = PosPosting.NewIdempotencyKey();
-            _billDiscount.Text = "0";
-            _tenderBox.Text = "0";
-            _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
-            _customerCode.Text = string.Empty; _customerName.Text = string.Empty;
-            _salesRepName = string.Empty; UpdateRepLabel();
-            UpdateTotals();
+            var totalBefore = CartTotal();
+            var linesBefore = _cart.Count;
+            ResetSaleState();
+            RecordActivity(ShouTech.Domain.Entities.PosActivityTypes.SaleCleared,
+                null, $"{linesBefore} line(s)", "0 line(s)", totalBefore);
             SetStatus(Local("StatusSaleCleared", "Sale cleared."));
         }
         _scan.Focus();
@@ -2872,7 +3063,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             terminalCode: _terminal)
         {
             Owner = Owner ?? this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
+            WindowStartupLocation = WindowStartupLocation.CenterScreen
         };
         if (checkout.ShowDialog() == true)
         {
@@ -2882,11 +3073,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 CashDrawerService.TryOpenDrawer(
                     termDef?.DrawerName ?? termDef?.PrinterName, out _);
             _lastPostedDocId = checkout.PostedDoc?.DocId;
-            _cart.Clear();
-            _cartKey = PosPosting.NewIdempotencyKey();
-            ResetBillDiscount();
-            _tenderBox.Text = "0";
-            UpdateTotals();
+            var postedTotal = CartTotal();
+            var postedDocNo = checkout.PostedDoc?.DocNo;
+            ResetSaleState();
+            RecordActivity(ShouTech.Domain.Entities.PosActivityTypes.SalePosted,
+                null, null, postedDocNo, postedTotal, postedDocNo);
             RefreshInvoiceNo();
             SetStatus(Local("StatusSalePosted", "POS sale posted."));
             if (_productCard.Visibility == Visibility.Visible)
@@ -2908,7 +3099,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             Kind = saleKind,
             DocNo = docNo,
-            DocDate = DateTime.Today,
+            DocDate = AppClock.Today,
             PartyId = _partyId,
             PartyCode = _partyCode,
             PartyName = _partyName,
@@ -2916,19 +3107,19 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             WarehouseId = warehouseId ?? _activeWarehouseId ?? 0,
             CurrencyCode = _session?.CurrencyCode
                 ?? PosTermRepo.FindByCode(_terminal)?.CurrencyCode
-                ?? UsrPref.Load().CurrencyCode,
+                ?? CoCcy.Code(),
             TaxProgramCode = taxProgram,
-            TaxCode = TaxSvc.GetDefaultCode(taxProgram, DateTime.Today),
-            DefaultTaxRate = TaxSvc.GetDefaultRate(taxProgram, DateTime.Today),
+            TaxCode = TaxSvc.GetDefaultCode(taxProgram, AppClock.Today),
+            DefaultTaxRate = TaxSvc.GetDefaultRate(taxProgram, AppClock.Today),
             LinesDiscountAmount = BillDiscountValue(),
             PosIdempotencyKey = _cartKey,
-            Notes = $"POS sale {DateTime.Now:yyyy-MM-dd HH:mm:ss}; user: {CurrentUserDisplay}; company: {CurrentCompanyDisplay} ({AppState.CurrentCompanyCode ?? ""}); session: {sessionNo ?? _session?.SessionNo ?? "session-less"}; terminal: {_terminal}.",
+            Notes = $"POS sale {AppClock.LocalNow:yyyy-MM-dd HH:mm:ss}; user: {CurrentUserDisplay}; company: {CurrentCompanyDisplay} ({AppState.CurrentCompanyCode ?? ""}); session: {sessionNo ?? _session?.SessionNo ?? "session-less"}; terminal: {_terminal}.",
             Lines = _cart.Select((x, i) => new InvLine
             {
                 LineNo = i + 1, ItemId = x.ItemId, ItemCode = x.Code, Description = x.Name,
                 Unit = x.Unit, Qty = x.Qty, UnitPrice = x.Price, DiscountPct = x.DiscountPct,
                 TaxRate = x.TaxRate,
-                TaxCode = !string.IsNullOrWhiteSpace(x.TaxCode) ? x.TaxCode : TaxSvc.GetCodeForRate(x.TaxRate, taxProgram, DateTime.Today),
+                TaxCode = !string.IsNullOrWhiteSpace(x.TaxCode) ? x.TaxCode : TaxSvc.GetCodeForRate(x.TaxRate, taxProgram, AppClock.Today),
                 TaxCalculationMode = x.TaxCalculationMode,
                 WarehouseId = warehouseId ?? _activeWarehouseId ?? 0
             }).ToList()

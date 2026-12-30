@@ -246,7 +246,14 @@ public static class DataExportSvc
         new("PosTerminals", "POS terminals", ["pos_terminals"]),
         new("JournalEntries", "Journal entries", ["journal_entries"], Policy: DatasetImportPolicy.PackageOnly),
         new("JournalEntryLines", "Journal entry details", ["journal_entry_lines"], DataExportFilter.JournalEntryLines, DatasetImportPolicy.PackageOnly),
-        new("Cheques", "Cheques", ["cheques"], Policy: DatasetImportPolicy.PackageOnly)
+        new("Cheques", "Cheques", ["cheques"], Policy: DatasetImportPolicy.PackageOnly),
+        // Source-linked installments (migration 217): plans, schedule
+        // and collections travel together in the full company package
+        // only — single-table import could orphan a plan from its
+        // source invoice or a collection from its voucher.
+        new("InstallmentPlans", "Installment plans", ["installments"], Policy: DatasetImportPolicy.PackageOnly),
+        new("InstallmentSchedule", "Installment schedule", ["installment_schedule"], Policy: DatasetImportPolicy.PackageOnly),
+        new("InstallmentCollections", "Installment collections", ["installment_collections"], Policy: DatasetImportPolicy.PackageOnly)
     ];
 
     /// <summary>
@@ -315,7 +322,7 @@ public static class DataExportSvc
         "has_serial", "has_batch", "is_taxable", "tax_rate", "tax_code", "acc_inventory",
         "acc_sales", "acc_sales_return", "acc_cogs", "acc_purchase", "acc_purchase_return",
         "acc_expense", "acc_wip", "allow_sale", "allow_purchase", "allow_return",
-        "allow_negative", "image_path", "description"
+        "allow_negative", "image_path", "image_data", "image_mime", "description"
     ];
 
     public static async Task<IReadOnlyList<DataExportOption>> GetAvailableOptionsAsync(CancellationToken ct = default)
@@ -428,7 +435,8 @@ public static class DataExportSvc
         await using var reader = await command.ExecuteReaderAsync(ct);
 
         var fields = Enumerable.Range(0, reader.FieldCount)
-            .Where(i => reader.GetFieldType(i) != typeof(byte[]))
+            .Where(i => reader.GetFieldType(i) != typeof(byte[]) ||
+                    reader.GetName(i).Equals("image_data", StringComparison.OrdinalIgnoreCase))
             .Select(i => new { Index = i, Name = reader.GetName(i), Type = reader.GetFieldType(i) })
             .ToList();
         var fieldsByName = fields.ToDictionary(field => field.Name, StringComparer.OrdinalIgnoreCase);
@@ -446,7 +454,9 @@ public static class DataExportSvc
         {
             Key = columnKeys[i],
             HeaderTextKey = field.Name,
-            Type = declaredColumnTypes.TryGetValue(field.Name, out var declaredType) &&
+            Type = field.Name.Equals("image_data", StringComparison.OrdinalIgnoreCase)
+                ? RptColType.Text
+                : declaredColumnTypes.TryGetValue(field.Name, out var declaredType) &&
                 Enum.TryParse<RptColType>(declaredType, out var schemaType)
                     ? schemaType
                     : GetColumnType(field.Name, field.Type),
@@ -466,7 +476,8 @@ public static class DataExportSvc
             for (var i = 0; i < fields.Count; i++)
             {
                 var value = reader.GetValue(fields[i].Index);
-                row[columnKeys[i]] = value is DBNull ? null : value;
+                row[columnKeys[i]] = value is DBNull ? null
+                    : value is byte[] blob ? Convert.ToBase64String(blob) : value;
             }
             // Item cards: show the class NAME, not the stored card code.
             if (classColumnKey != null && row[classColumnKey] is not null)
@@ -547,7 +558,7 @@ public static class DataExportSvc
             CompanyName = companyName,
             GeneratedBy = generatedBy,
             FilterSummary =
-                $"{rows.Count.ToString("N0", CultureInfo.CurrentCulture)} records | User: {generatedBy} | Company: {companyCode} | At: {DateTime.Now:yyyy-MM-dd HH:mm:ss}",
+                $"{rows.Count.ToString("N0", CultureInfo.CurrentCulture)} records | User: {generatedBy} | Company: {companyCode} | At: {AppClock.LocalNow:yyyy-MM-dd HH:mm:ss}",
             Columns = columns,
             Rows = rows,
             Rtl = false,
@@ -615,9 +626,13 @@ public static class DataExportSvc
                                 units.Add(unit);
                         }
                 }
-                catch (JsonException)
+                catch (JsonException ex)
                 {
-                    // Malformed units_json: legacy columns below.
+                    // Malformed units_json: report it (data defect),
+                    // then fall back to the legacy columns below.
+                    AppHost.Errors.Report(
+                        ErrorCodes.NonFatalInternalFailure, ex,
+                        "DataExportSvc.ExpandItemUnitColumns");
                 }
             }
             if (units.Count == 0)
@@ -1567,6 +1582,19 @@ public static class DataExportSvc
                     ApplyImportedItemUnits(values);
                     NormalizeImportedItemStock(values);
                 }
+                // Picture travels as base64 text (Image Data header)
+                // and is stored back as the item image blob.
+                if (values.TryGetValue("image_data", out var imageCell) &&
+                    imageCell is string imageText &&
+                    !string.IsNullOrWhiteSpace(imageText))
+                {
+                    try { values["image_data"] = Convert.FromBase64String(imageText.Trim()); }
+                    catch (FormatException ex)
+                    {
+                        throw new InvalidDataException(
+                            "Column 'image_data' does not contain valid base64 image data.", ex);
+                    }
+                }
 
                 // Blank cell + NOT NULL column: omit it (DEFAULT applies on insert,
                 // existing value kept on update) instead of writing NULL.
@@ -1856,7 +1884,7 @@ public static class DataExportSvc
                 {
                     var pAt = cmd.CreateParameter();
                     pAt.ParameterName = "@deletedAt";
-                    pAt.Value = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+                    pAt.Value = AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture);
                     cmd.Parameters.Add(pAt);
                 }
                 if (deletedByCol != null)
@@ -1997,7 +2025,7 @@ public static class DataExportSvc
             DatabaseRuntime.GetProvider(),
             backupCount,
             Environment.UserName,
-            DateTime.Now
+            AppClock.LocalNow
         };
         var fields = new[] { "CompanyCode", "CompanyName", "DatabaseName", "Provider", "BackupCount", "User", "GeneratedAt" };
         var columns = fields.Select((field, index) => new RptCol
@@ -2030,20 +2058,60 @@ public static class DataExportSvc
         };
     }
 
+    // Issue 41 — malformed/oversized workbook refusal. An .xlsx is a
+    // zip of XML: without bounds a crafted file (zip bomb, a cell
+    // reference at column ZZZZZZ allocating a giant row array, a
+    // million-row sheet) hangs or OOMs the import on the user's
+    // machine. Limits are far above any real dataset export (items
+    // with twenty units are ~150 columns) and refuse with a clear
+    // localized message instead of a freeze.
+    internal const long MaxWorkbookFileBytes = 128L * 1024 * 1024;
+    internal const long MaxWorkbookEntryBytes = 256L * 1024 * 1024;
+    internal const int MaxWorkbookRows = 1_000_000;
+    internal const int MaxWorkbookColumns = 1024;
+    internal const int MaxWorkbookCellChars = 100_000;
+
+    // Issue 41: imported workbook XML is untrusted — DTDs (entity
+    // expansion / external entities) are prohibited and no resolver
+    // may reach the filesystem or network.
+    private static XDocument LoadWorkbookXml(Stream stream)
+    {
+        var settings = new System.Xml.XmlReaderSettings
+        {
+            DtdProcessing = System.Xml.DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = MaxWorkbookEntryBytes
+        };
+        using var reader = System.Xml.XmlReader.Create(stream, settings);
+        return XDocument.Load(reader);
+    }
+
+    private static InvalidDataException WorkbookTooLarge(string detail)
+        => new(AppHost.Localization.GetString(
+            "DataExchange.ImportTooLarge",
+            "The workbook is too large or malformed to import safely.")
+            + " (" + detail + ")");
+
     private static ExcelSheet ReadExcelSheet(string path)
     {
         if (!string.Equals(Path.GetExtension(path), ".xlsx", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Only .xlsx workbooks can be imported as editable datasets.");
+        if (new FileInfo(path).Length > MaxWorkbookFileBytes)
+            throw WorkbookTooLarge("file");
 
         using var archive = ZipFile.OpenRead(path);
         var sheetEntry = archive.GetEntry("xl/worksheets/sheet1.xml")
             ?? throw new InvalidDataException("The workbook does not contain a first worksheet.");
+        if (sheetEntry.Length > MaxWorkbookEntryBytes)
+            throw WorkbookTooLarge("worksheet");
         var sharedStrings = ReadSharedStrings(archive);
         using var stream = sheetEntry.Open();
-        var document = XDocument.Load(stream);
+        var document = LoadWorkbookXml(stream);
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         var rows = document.Root?.Element(ns + "sheetData")?.Elements(ns + "row").ToArray()
             ?? throw new InvalidDataException("The workbook worksheet is empty.");
+        if (rows.Length > MaxWorkbookRows)
+            throw WorkbookTooLarge("rows");
         var matrix = new List<IReadOnlyList<string?>>();
         foreach (var row in rows)
         {
@@ -2053,6 +2121,8 @@ public static class DataExportSvc
                 var reference = (string?)cell.Attribute("r")
                     ?? throw new InvalidDataException("A workbook cell has no column reference.");
                 var index = ExcelColumnIndex(reference);
+                if (index >= MaxWorkbookColumns)
+                    throw WorkbookTooLarge("columns");
                 var type = (string?)cell.Attribute("t");
                 var value = type switch
                 {
@@ -2061,6 +2131,8 @@ public static class DataExportSvc
                     "b" => cell.Element(ns + "v")?.Value == "1" ? "true" : "false",
                     _ => cell.Element(ns + "v")?.Value
                 };
+                if (value is { Length: > MaxWorkbookCellChars })
+                    throw WorkbookTooLarge("cell");
                 cells[index] = value;
             }
 
@@ -2099,13 +2171,18 @@ public static class DataExportSvc
         var entry = archive.GetEntry("xl/sharedStrings.xml");
         if (entry == null)
             return Array.Empty<string>();
+        if (entry.Length > MaxWorkbookEntryBytes)
+            throw WorkbookTooLarge("shared strings");
 
         using var stream = entry.Open();
-        var document = XDocument.Load(stream);
+        var document = LoadWorkbookXml(stream);
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-        return document.Root?.Elements(ns + "si")
+        var strings = document.Root?.Elements(ns + "si")
             .Select(si => string.Concat(si.Descendants(ns + "t").Select(t => t.Value)))
             .ToArray() ?? [];
+        if (strings.Any(s => s.Length > MaxWorkbookCellChars))
+            throw WorkbookTooLarge("cell");
+        return strings;
     }
 
     private static string? SharedStringValue(string? indexText, string[] sharedStrings)
@@ -2122,10 +2199,15 @@ public static class DataExportSvc
         var foundColumn = false;
         foreach (var character in cellReference)
         {
-            if (!char.IsLetter(character))
+            var upper = char.ToUpperInvariant(character);
+            if (upper is < 'A' or > 'Z')
                 break;
             foundColumn = true;
-            value = checked(value * 26 + (char.ToUpperInvariant(character) - 'A' + 1));
+            value = value * 26 + (upper - 'A' + 1);
+            // Refuse far-out columns before the accumulator can
+            // overflow on a crafted reference like ZZZZZZZZZZ1.
+            if (value > MaxWorkbookColumns)
+                throw WorkbookTooLarge("columns");
         }
         if (!foundColumn)
             throw new InvalidDataException($"Invalid Excel cell reference: {cellReference}.");
@@ -2807,9 +2889,9 @@ public static class DataExportSvc
             ["is_deleted"] = 0,
             ["is_sales_class"] = 0,
             ["created_by"] = AppState.CurrentUser?.Username ?? "import",
-            ["created_at"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+            ["created_at"] = AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture),
             ["updated_by"] = AppState.CurrentUser?.Username ?? "import",
-            ["updated_at"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)
+            ["updated_at"] = AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture)
         };
         var insertColumns = groupColumns
             .Where(values.ContainsKey)

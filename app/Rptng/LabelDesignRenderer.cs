@@ -67,11 +67,15 @@ public static class LabelDesignRenderer
         {
             case "BARCODE":
             {
-                var value = Resolve(element.FieldKey.Length == 0 ? "BARCODE" : element.FieldKey, values);
-                if (string.IsNullOrWhiteSpace(value))
+                var fieldKey = element.FieldKey.Length == 0 ? "BARCODE" : element.FieldKey;
+                var value = Resolve(fieldKey, values);
+                // A GS1_LINK element with no valid GTIN must show
+                // invalid data, never silently print the raw barcode
+                // as if it were a Digital Link.
+                if (string.IsNullOrWhiteSpace(value) && fieldKey != "GS1_LINK")
                     value = Resolve("BARCODE", values);
-                if (string.IsNullOrWhiteSpace(value))
-                    value = "6281001234567";
+                if (string.IsNullOrWhiteSpace(value) && fieldKey != "GS1_LINK")
+                    value = "6281001234562";
                 try
                 {
                     return new Viewbox

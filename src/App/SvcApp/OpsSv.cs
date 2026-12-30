@@ -647,6 +647,23 @@ public sealed class OperationsService
     public Task CreateNextFiscalYearAsync(string companyId, string userId, CancellationToken ct = default)
         => _repository.CreateNextFiscalYearAsync(RequireCompany(companyId), RequireUser(userId), ct);
 
+    public Task<RolloverNewDbResult> RolloverToNewDatabaseAsync(
+        string companyId, string userId, string targetConnectionString,
+        DateOnly openingDate, string newCompanyCode, string newCompanyName,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(targetConnectionString))
+            throw new ArgumentException("A target database is required.", nameof(targetConnectionString));
+        if (string.IsNullOrWhiteSpace(newCompanyCode))
+            throw new ArgumentException("A new company code is required.", nameof(newCompanyCode));
+        if (string.IsNullOrWhiteSpace(newCompanyName))
+            throw new ArgumentException("A new company name is required.", nameof(newCompanyName));
+        return _repository.RolloverToNewDatabaseAsync(
+            RequireCompany(companyId), RequireUser(userId),
+            targetConnectionString.Trim(), openingDate,
+            newCompanyCode.Trim(), newCompanyName.Trim(), ct);
+    }
+
     public Task CloseFiscalYearAsync(string companyId, long fiscalYearId, string userId, CancellationToken ct = default)
     {
         if (fiscalYearId <= 0)

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Shared library for the standalone root tools (stages 14-16).
+       One copy ships beside ShouTech.ERP.exe; every tool exe and the
+       main program reference this same assembly, so tool logic can
+       never drift between entry points. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>StCore</AssemblyName>
+    <RootNamespace>ShouTech.Tools</RootNamespace>
+    <Version>10.6.0</Version>
+    <AssemblyVersion>10.6.0.0</AssemblyVersion>
+    <FileVersion>10.6.0.0</FileVersion>
+    <Company>ShouTech Software</Company>
+    <Product>ShouTech ERP</Product>
+    <EnableNETAnalyzers Condition="'$(Configuration)' == 'Release'">true</EnableNETAnalyzers>
+    <EnableNETAnalyzers Condition="'$(Configuration)' != 'Release'">false</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Infra\Infra.csproj" />
+  </ItemGroup>
+</Project>

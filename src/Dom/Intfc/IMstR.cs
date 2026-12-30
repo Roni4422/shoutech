@@ -117,20 +117,29 @@ public interface IDefinitionRepository
     Task SetActiveAsync(DefSet set, string companyId, string id, bool isActive, string actor, CancellationToken cancellationToken = default);
 
     // ------------------------------------------------------------ installments
+    /// <summary>Queries the posted invoice an advanced plan would
+    /// bind to, by stable document identity, with its live remaining
+    /// amount and active plan. Null when no such document exists in
+    /// this company.</summary>
+    Task<InstallmentSourceDocument?> GetInstallmentSourceAsync(string companyId, string docTable, long docId, CancellationToken cancellationToken = default);
     Task<string> CreateInstallmentAsync(string companyId, InstallmentPlan plan, IReadOnlyList<InstallmentScheduleRow> schedule, string actor, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<InstallmentPlan>> ListInstallmentsAsync(string companyId, string? partyCode, string? status, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<InstallmentScheduleRow>> ListScheduleAsync(string companyId, string installmentId, CancellationToken cancellationToken = default);
     Task SoftDeleteInstallmentAsync(string companyId, string installmentId, string actor, CancellationToken cancellationToken = default);
+    /// <summary>Replaces an uncollected plan's header and schedule in
+    /// one transaction. A plan with collections cannot be edited;
+    /// reverse the collections first (same guard as delete).</summary>
+    Task UpdateInstallmentAsync(string companyId, InstallmentPlan plan, IReadOnlyList<InstallmentScheduleRow> schedule, string actor, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Records a collection against one schedule row in ONE transaction:
-    /// schedule update, GL journal (Dr cash/bank account, Cr the
-    /// customer's receivable account), party_ledger credit (party_kind
-    /// 'C', doc_kind 'INS', journal-linked), FIFO allocation to the
-    /// customer's open invoices, and the installment_collections row
-    /// (migration 196). Plan amounts are company base currency.
+    /// Records a manual tracking mark against one INDEPENDENT plan
+    /// schedule row in ONE transaction. Independent plans never post
+    /// GL/party-ledger money and never allocate to an invoice
+    /// (Man 2026-12-30). Advanced plans are refused here: they settle
+    /// only through a receipt/payment voucher, whose posting reflects
+    /// into the schedule atomically.
     /// </summary>
-    Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, CancellationToken cancellationToken = default);
+    Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, string? idempotencyKey = null, CancellationToken cancellationToken = default);
 
     /// <summary>Collections recorded against one plan, newest first.</summary>
     Task<IReadOnlyList<InstallmentCollection>> ListInstallmentCollectionsAsync(string companyId, string installmentId, CancellationToken cancellationToken = default);
@@ -142,6 +151,20 @@ public interface IDefinitionRepository
     /// when it had completed.
     /// </summary>
     Task ReverseInstallmentCollectionAsync(string companyId, string collectionId, DateOnly reversalDate, string reason, string actor, CancellationToken cancellationToken = default);
+
+    /// <summary>Installments whose alert day has arrived (due date
+    /// minus the plan's alert lead) and that still owe money,
+    /// excluding rows already alerted today (Man 2026-12-25).</summary>
+    Task<IReadOnlyList<InstallmentDueAlert>> ListInstallmentDueAlertsAsync(string companyId, DateOnly today, CancellationToken cancellationToken = default);
+
+    /// <summary>Stamps the given schedule rows as alerted today so
+    /// the due alert never repeats within the same day.</summary>
+    Task MarkInstallmentAlertsShownAsync(string companyId, IReadOnlyList<string> scheduleIds, DateOnly today, CancellationToken cancellationToken = default);
+
+    /// <summary>Resolves a typed account-name fragment (multi-part,
+    /// any order) to a customer, supplier, employee or chart
+    /// account for the installment plan header.</summary>
+    Task<IReadOnlyList<InstallmentPartyMatch>> SearchInstallmentPartiesAsync(string companyId, string partyType, string text, CancellationToken cancellationToken = default);
 
     // ----------------------------------------------------------------- loyalty
     Task<IReadOnlyList<LoyaltyAccount>> ListLoyaltyAccountsAsync(string companyId, CancellationToken cancellationToken = default);
@@ -165,6 +188,12 @@ public interface IDefinitionRepository
 public interface IAssetRepository
 {
     Task<IReadOnlyList<FixedAsset>> GetAllAsync(string companyId, CancellationToken cancellationToken = default);
+
+    /// <summary>The persisted calendar depreciation schedule of every
+    /// live asset in the company, ordered by asset code then year.
+    /// Missing schedules (assets registered before migration 207)
+    /// are generated and stored on first read.</summary>
+    Task<IReadOnlyList<FixedAssetScheduleRow>> GetSchedulesAsync(string companyId, CancellationToken cancellationToken = default);
     Task SaveAsync(string companyId, FixedAsset asset, string userId, CancellationToken cancellationToken = default);
     Task SoftDeleteAsync(string companyId, Guid assetId, string userId, CancellationToken cancellationToken = default);
 

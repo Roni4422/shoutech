@@ -1,3 +1,6 @@
+// Journal repository (including cascade delete).
+// Merged 2026-12-25 (architecture/file-budget stage): JrnRp.cs, JrnCsD.cs.
+// Types, namespaces and behaviour are unchanged; sections keep their former file names.
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
@@ -7,9 +10,15 @@ using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
 using ShouTech.Infra;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
-namespace ShouTech.Infrastructure;
-
+// ========== JrnRp.cs ==========
+namespace ShouTech.Infrastructure
+{
 /// <summary>Provider-neutral journal persistence for the supported SQLite and PostgreSQL engines.</summary>
 public sealed partial class JournalRepository : IJournalRepository
 {
@@ -38,6 +47,13 @@ public sealed partial class JournalRepository : IJournalRepository
         if (value is null or DBNull || !Guid.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out var companyId) || companyId == Guid.Empty)
             throw new InvalidOperationException($"Active company '{companyCode.Trim()}' could not be resolved to a valid database company ID.");
         return companyId;
+    }
+
+    public async Task<string?> GetCompanyCurrencyAsync(Guid companyId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        return FxRates.ResolveBaseCurrency(connection, null, _provider, companyId);
     }
 
     public async Task<Guid> ResolveAccountIdAsync(Guid companyId, string accountCode, CancellationToken cancellationToken = default)
@@ -149,6 +165,8 @@ public sealed partial class JournalRepository : IJournalRepository
         string currencyCode;
         decimal exchangeRate;
         string? storedDocumentNumber;
+        string? sourceDocType = null;
+        string? sourceDocNo = null;
 
         await using (var header = connection.CreateCommand())
         {
@@ -158,7 +176,7 @@ public sealed partial class JournalRepository : IJournalRepository
             var notDeleted = _provider == "PostgreSQL" ? "is_deleted=false" : "is_deleted=0";
             header.CommandText = $"""
                 SELECT journal_entry_id, company_id, entry_date, description, status,
-                       reference_number, currency_code, exchange_rate, document_number, source_doc_no
+                       reference_number, currency_code, exchange_rate, document_number, source_doc_no, source_doc_type
                 FROM journal_entries
                 WHERE company_id = @company AND (document_number = @documentNumber OR (source_doc_no = @documentNumber AND reversal_of_entry_id IS NULL AND (document_number IS NULL OR document_number NOT LIKE 'BIN-%')))
                   AND (@period IS NULL OR fiscal_period_id = @period) AND {notDeleted}
@@ -187,6 +205,8 @@ public sealed partial class JournalRepository : IJournalRepository
             exchangeRate = Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture);
             var centralDocumentNumber = reader.IsDBNull(8) ? null : reader.GetString(8);
             var sourceDocumentNumber = reader.IsDBNull(9) ? null : reader.GetString(9);
+            sourceDocType = reader.IsDBNull(10) ? null : reader.GetString(10);
+            sourceDocNo = sourceDocumentNumber;
             storedDocumentNumber = documentNumber.Trim().StartsWith("JRN-", StringComparison.OrdinalIgnoreCase)
                 ? centralDocumentNumber
                 : sourceDocumentNumber ?? centralDocumentNumber;
@@ -272,7 +292,9 @@ public sealed partial class JournalRepository : IJournalRepository
             currencyCode,
             exchangeRate,
             (JournalEntryStatus)statusValue,
-            linesResult.AsReadOnly());
+            linesResult.AsReadOnly(),
+            sourceDocType,
+            sourceDocNo);
     }
 
     public async Task<string?> FindAdjacentDocumentNumberAsync(
@@ -344,7 +366,7 @@ public sealed partial class JournalRepository : IJournalRepository
         return ordered[targetIndex];
     }
 
-    public async Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null)
+    public async Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null, string? sourceSeries = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (partyLink is not null)
@@ -411,7 +433,9 @@ public sealed partial class JournalRepository : IJournalRepository
             // Allocate the source voucher number only when the draft is
             // actually saved. Opening/resetting a window uses a read-only
             // preview and never reserves a sequence value.
-            var sourceSeries = partyLink?.DocKind ?? "JV";
+            var series = partyLink?.DocKind ?? sourceSeries?.Trim().ToUpperInvariant() ?? "JV";
+            if (series is not ("JV" or "DJV" or "RCV" or "PAY"))
+                throw new ArgumentOutOfRangeException(nameof(sourceSeries), "Source series must be JV, DJV, RCV or PAY.");
             var sourceDocumentNumber = entry.DocumentNumber;
             if (string.IsNullOrWhiteSpace(sourceDocumentNumber))
             {
@@ -424,7 +448,7 @@ public sealed partial class JournalRepository : IJournalRepository
                 if (string.IsNullOrWhiteSpace(companyCode))
                     throw new InvalidOperationException("The company code is required to allocate the source voucher number.");
                 sourceDocumentNumber = SequenceAllocator.AllocateSeriesNumber(
-                    connection, transaction, _provider == "PostgreSQL", companyCode, sourceSeries);
+                    connection, transaction, _provider == "PostgreSQL", companyCode, series);
             }
 
             // Step 7 (J-5): resolve the effective rate ONCE (the entry's
@@ -510,7 +534,18 @@ public sealed partial class JournalRepository : IJournalRepository
                 if (partyLink.IsAdvance && !hasAdvanceCols)
                     throw new InvalidOperationException(
                         "Advance schema is missing. Apply database migrations 110/165 before saving an advance voucher.");
-                await using var link = CreateCommand(connection, transaction, hasAdvanceCols ? """
+                var hasSourceCols = PartyLedger.ColumnExists(connection, transaction, _provider, "voucher_party_links", "source_doc_id");
+                if (partyLink.SourceDocId is not null && !hasSourceCols)
+                    throw new InvalidOperationException(
+                        "Installment source schema is missing. Apply database migration 217 before saving a source-linked voucher.");
+                await using var link = CreateCommand(connection, transaction, hasSourceCols ? """
+                    INSERT INTO voucher_party_links
+                        (journal_entry_id, company_id, party_kind, party_id, party_code, doc_kind, doc_no, amount, currency_code, created_by, po_doc_id, is_advance,
+                         source_doc_table, source_doc_kind, source_doc_id, source_doc_no, installment_plan_id, installment_schedule_id)
+                    VALUES
+                        (@id, @company, @kind, @party, @code, @docKind, @docNo, @amount, @currency, @user, @poDoc, @isAdvance,
+                         @srcTable, @srcKind, @srcId, @srcNo, @planId, @scheduleId)
+                    """ : hasAdvanceCols ? """
                     INSERT INTO voucher_party_links
                         (journal_entry_id, company_id, party_kind, party_id, party_code, doc_kind, doc_no, amount, currency_code, created_by, po_doc_id, is_advance)
                     VALUES
@@ -529,12 +564,21 @@ public sealed partial class JournalRepository : IJournalRepository
                 Add(link, "@docKind", partyLink.DocKind);
                 Add(link, "@docNo", sourceDocumentNumber!.Trim());
                 Add(link, "@amount", partyLink.Amount);
-                Add(link, "@currency", string.IsNullOrWhiteSpace(partyLink.CurrencyCode) ? "SAR" : partyLink.CurrencyCode.Trim());
+                Add(link, "@currency", CoCur.Normalize(partyLink.CurrencyCode));
                 Add(link, "@user", userId.Trim());
-                if (hasAdvanceCols)
+                if (hasAdvanceCols || hasSourceCols)
                 {
                     Add(link, "@poDoc", (object?)partyLink.PoDocId ?? DBNull.Value);
                     Add(link, "@isAdvance", _provider == "PostgreSQL" ? (object)partyLink.IsAdvance : (partyLink.IsAdvance ? 1 : 0));
+                }
+                if (hasSourceCols)
+                {
+                    Add(link, "@srcTable", (object?)partyLink.SourceDocTable ?? DBNull.Value);
+                    Add(link, "@srcKind", (object?)partyLink.SourceDocKind ?? DBNull.Value);
+                    Add(link, "@srcId", (object?)partyLink.SourceDocId ?? DBNull.Value);
+                    Add(link, "@srcNo", (object?)partyLink.SourceDocNo ?? DBNull.Value);
+                    Add(link, "@planId", (object?)partyLink.InstallmentPlanId ?? DBNull.Value);
+                    Add(link, "@scheduleId", (object?)partyLink.InstallmentScheduleId ?? DBNull.Value);
                 }
                 await link.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -564,7 +608,7 @@ public sealed partial class JournalRepository : IJournalRepository
             int status;
             string? storedDocNo = null;
             await using (var header = CreateCommand(connection, transaction,
-                "SELECT company_id, status, document_number FROM journal_entries WHERE journal_entry_id = @id"))
+                "SELECT company_id, status, document_number, source_doc_type FROM journal_entries WHERE journal_entry_id = @id"))
             {
                 Add(header, "@id", FormatGuid(journalEntryId));
                 await using var reader = await header.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -576,6 +620,15 @@ public sealed partial class JournalRepository : IJournalRepository
                 if (!Guid.TryParse(storedCompany, out var storedCompanyId) || storedCompanyId != companyId)
                     throw new InvalidOperationException("The journal entry does not belong to the requested company.");
                 status = Convert.ToInt32(reader.GetValue(1), CultureInfo.InvariantCulture);
+                // Origin rule: a draft created by another window
+                // (invoice, POS, asset depreciation...) is edited
+                // only there, never through the journal voucher.
+                var draftSource = reader.IsDBNull(3) ? null
+                    : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture);
+                if (!string.IsNullOrWhiteSpace(draftSource) &&
+                    draftSource is not ("JV" or "RCV" or "PAY"))
+                    throw new AppError(ErrorCodes.JournalEntryNotEditable,
+                        $"This voucher was created by another window ({draftSource}); edit it there.");
             }
 
             // Drafts only: posted and reversed entries are immutable. The
@@ -726,7 +779,7 @@ public sealed partial class JournalRepository : IJournalRepository
         {
             DateOnly entryDate;
             decimal apprDebit = 0m;
-            string entryCurrency = "SAR";
+            string entryCurrency = string.Empty;
             decimal entryRate = 1m;
             string storedPeriodId;
             await using (var header = CreateCommand(connection, transaction,
@@ -862,8 +915,8 @@ public sealed partial class JournalRepository : IJournalRepository
             }
             var dash = sourceDocumentNumber.IndexOf('-');
             sourceSeries = dash > 0 ? sourceDocumentNumber[..dash] : null;
-            if (sourceSeries is not ("JV" or "RCV" or "PAY"))
-                throw new InvalidOperationException("A manual journal or cash voucher must have a valid JV, RCV, or PAY source number before posting.");
+            if (sourceSeries is not ("JV" or "DJV" or "RCV" or "PAY"))
+                throw new InvalidOperationException("A manual journal or cash voucher must have a valid JV, DJV, RCV, or PAY source number before posting.");
             // Unified approval gate (migration 176): JRN for manual
             // journals, PAY for payment vouchers, RCV for receipt
             // vouchers. No enabled policy tier = posting unchanged.
@@ -929,11 +982,18 @@ public sealed partial class JournalRepository : IJournalRepository
                 // voucher as an advance against one PO. Fixtures predating
                 // 095 have no advance columns and simply never advance.
                 var hasAdvanceCols = PartyLedger.ColumnExists(connection, transaction, _provider, "voucher_party_links", "po_doc_id");
+                var hasSourceCols = PartyLedger.ColumnExists(connection, transaction, _provider, "voucher_party_links", "source_doc_id");
                 long? linkPoDocId = null;
                 var linkIsAdvance = false;
+                string? linkSourceTable = null, linkSourceKind = null, linkSourceNo = null;
+                string? linkPlanId = null, linkScheduleId = null;
+                long? linkSourceId = null;
                 await using (var link = CreateCommand(connection, transaction,
                     "SELECT company_id, party_kind, party_id, doc_kind, doc_no, amount, currency_code"
-                    + (hasAdvanceCols ? ", po_doc_id, is_advance" : "")
+                    + (hasAdvanceCols ? ", po_doc_id, is_advance" : ", NULL, NULL")
+                    + (hasSourceCols
+                        ? ", source_doc_table, source_doc_kind, source_doc_id, source_doc_no, installment_plan_id, installment_schedule_id"
+                        : ", NULL, NULL, NULL, NULL, NULL, NULL")
                     + " FROM voucher_party_links WHERE journal_entry_id = @id"))
                 {
                     Add(link, "@id", FormatGuid(journalEntryId));
@@ -946,12 +1006,15 @@ public sealed partial class JournalRepository : IJournalRepository
                         linkDocKind = Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture);
                         linkDocNo = Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture);
                         linkAmount = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture);
-                        linkCurrency = reader.IsDBNull(6) ? "SAR" : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture);
-                        if (hasAdvanceCols)
-                        {
-                            linkPoDocId = reader.IsDBNull(7) ? null : Convert.ToInt64(reader.GetValue(7), CultureInfo.InvariantCulture);
-                            linkIsAdvance = !reader.IsDBNull(8) && Convert.ToBoolean(reader.GetValue(8), CultureInfo.InvariantCulture);
-                        }
+                        linkCurrency = reader.IsDBNull(6) ? string.Empty : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture);
+                        linkPoDocId = reader.IsDBNull(7) ? null : Convert.ToInt64(reader.GetValue(7), CultureInfo.InvariantCulture);
+                        linkIsAdvance = !reader.IsDBNull(8) && Convert.ToBoolean(reader.GetValue(8), CultureInfo.InvariantCulture);
+                        linkSourceTable = reader.IsDBNull(9) ? null : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture);
+                        linkSourceKind = reader.IsDBNull(10) ? null : Convert.ToString(reader.GetValue(10), CultureInfo.InvariantCulture);
+                        linkSourceId = reader.IsDBNull(11) ? null : Convert.ToInt64(reader.GetValue(11), CultureInfo.InvariantCulture);
+                        linkSourceNo = reader.IsDBNull(12) ? null : Convert.ToString(reader.GetValue(12), CultureInfo.InvariantCulture);
+                        linkPlanId = reader.IsDBNull(13) ? null : Convert.ToString(reader.GetValue(13), CultureInfo.InvariantCulture);
+                        linkScheduleId = reader.IsDBNull(14) ? null : Convert.ToString(reader.GetValue(14), CultureInfo.InvariantCulture);
                     }
                 }
 
@@ -1109,7 +1172,7 @@ public sealed partial class JournalRepository : IJournalRepository
                     // entry, the customer statement the credit
                     // (liability) entry, and PayRecWin offers either as
                     // an advance source — never as a normal payment.
-                    PartyLedger.WriteEntry(connection, transaction, _provider,
+                    var settlementLedgerId = PartyLedger.WriteEntry(connection, transaction, _provider,
                         linkCompany, linkKind, linkParty, linkIsAdvance ? "ADV" : linkDocKind, null, linkDocNo,
                         entryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         debit, credit, linkCurrency ?? entryCurrency,
@@ -1117,6 +1180,141 @@ public sealed partial class JournalRepository : IJournalRepository
                             : linkIsAdvance ? "Supplier advance" : "Cash voucher settlement",
                         journalEntryId.ToString("D"),
                         exchangeRate: entryRate);
+
+                    // Source-linked installments (migration 217,
+                    // Man 2026-12-30): a voucher naming its exact
+                    // source invoice allocates to that invoice and
+                    // reflects into its advanced plan in THIS posting
+                    // transaction — the money posts once above; only
+                    // allocation + schedule state follow. Excess over
+                    // the invoice remaining stays an unallocated party
+                    // balance. Cross-currency source settlement is
+                    // refused here rather than settled 1:1; PayRecWin
+                    // prices it with dated rates.
+                    if (!linkIsAdvance && linkSourceId is > 0
+                        && linkSourceTable is "SALES" or "PURCHASE")
+                    {
+                        var docTable = linkSourceTable == "SALES" ? "sales_documents" : "purchase_documents";
+                        var expectedKind = linkSourceTable == "SALES" ? "C" : "S";
+                        if (linkKind != expectedKind)
+                            throw new InvalidOperationException(
+                                "The voucher party does not match its source invoice type.");
+                        var hasWithholding = linkSourceTable == "PURCHASE"
+                            && PartyLedger.ColumnExists(connection, transaction, _provider, docTable, "withholding_amount");
+                        string docNo, docStatus, docCurrency, docCompanyKey;
+                        long docParty;
+                        decimal docRemaining;
+                        await using (var doc = CreateCommand(connection, transaction,
+                            $"SELECT doc_no, status, COALESCE(currency_code, ''), CAST(company_id AS TEXT), party_id, "
+                            + $"grand_total - {(hasWithholding ? "COALESCE(withholding_amount, 0)" : "0")} - paid_amount "
+                            + $"FROM {docTable} WHERE CAST(company_id AS TEXT) IN (@company, @guid) AND doc_id = @doc "
+                            + "AND CAST(is_deleted AS TEXT) IN ('0', 'false')"
+                            + (_provider == "PostgreSQL" ? " FOR UPDATE" : "")))
+                        {
+                            Add(doc, "@company", linkCompany.Trim());
+                            Add(doc, "@guid", FormatGuid(companyId));
+                            Add(doc, "@doc", linkSourceId.Value);
+                            await using var docReader = await doc.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                            if (!await docReader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                                throw new InvalidOperationException(
+                                    "The voucher source invoice was not found in this company.");
+                            docNo = Convert.ToString(docReader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
+                            docStatus = Convert.ToString(docReader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty;
+                            docCurrency = Convert.ToString(docReader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty;
+                            docCompanyKey = Convert.ToString(docReader.GetValue(3), CultureInfo.InvariantCulture) ?? linkCompany.Trim();
+                            docParty = docReader.IsDBNull(4) ? -1 : Convert.ToInt64(docReader.GetValue(4), CultureInfo.InvariantCulture);
+                            docRemaining = Convert.ToDecimal(docReader.GetValue(5), CultureInfo.InvariantCulture);
+                        }
+                        if (!string.Equals(docStatus, "Posted", StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidOperationException(
+                                $"Source invoice {docNo} is '{docStatus}'; only a posted invoice can be settled by this voucher.");
+                        if (docParty != linkParty)
+                            throw new InvalidOperationException(
+                                "The voucher party does not match the source invoice party.");
+                        var voucherCurrency = (linkCurrency ?? entryCurrency).Trim();
+                        if (!string.Equals(voucherCurrency, docCurrency.Trim(), StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidOperationException(
+                                $"Voucher currency {voucherCurrency} differs from source invoice currency {docCurrency}; allocate it in the reconciliation window so the dated exchange rate prices the settlement.");
+                        var allocate = Math.Min(linkAmount, Math.Max(0m, docRemaining));
+                        if (allocate > 0)
+                        {
+                            var allocationId = Guid.NewGuid();
+                            var optional = new[]
+                            {
+                                "document_company_id", "discount_amount", "doc_amount", "fx_amount",
+                                "source_kind", "advance_po_doc_id", "clearing_journal_id", "allocation_journal_id"
+                            }.Where(col => PartyLedger.ColumnExists(connection, transaction, _provider,
+                                "payment_allocations", col)).ToList();
+                            var columns = new List<string>
+                            {
+                                "allocation_id", "company_id", "party_kind", "party_id",
+                                "payment_ledger_id", "doc_table", "doc_id", "doc_no",
+                                "amount", "allocated_by", "note"
+                            };
+                            var values = new List<string>
+                            {
+                                "@id", "@company", "@kind", "@party", "@payment",
+                                "@docTable", "@doc", "@docNo", "@amount", "@user", "@note"
+                            };
+                            foreach (var col in optional)
+                            {
+                                columns.Add(col);
+                                values.Add("@" + col);
+                            }
+                            await using (var insert = CreateCommand(connection, transaction,
+                                $"INSERT INTO payment_allocations ({string.Join(", ", columns)}) VALUES ({string.Join(", ", values)})"))
+                            {
+                                Add(insert, "@id", FormatGuid(allocationId));
+                                Add(insert, "@company", linkCompany.Trim());
+                                Add(insert, "@kind", linkKind);
+                                Add(insert, "@party", linkParty);
+                                Add(insert, "@payment", settlementLedgerId);
+                                Add(insert, "@docTable", linkSourceTable);
+                                Add(insert, "@doc", linkSourceId.Value);
+                                Add(insert, "@docNo", docNo);
+                                Add(insert, "@amount", allocate);
+                                Add(insert, "@user", userId.Trim());
+                                Add(insert, "@note", $"Voucher {linkDocKind} {linkDocNo} source allocation");
+                                foreach (var col in optional)
+                                {
+                                    object value = col switch
+                                    {
+                                        "document_company_id" => docCompanyKey,
+                                        "discount_amount" => 0m,
+                                        "fx_amount" => 0m,
+                                        "source_kind" => "PAYMENT",
+                                        _ => DBNull.Value
+                                    };
+                                    Add(insert, "@" + col, value);
+                                }
+                                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                            }
+                            await using (var settle = CreateCommand(connection, transaction,
+                                $"UPDATE {docTable} SET paid_amount = paid_amount + @amount "
+                                + "WHERE CAST(company_id AS TEXT) = @docCompany AND doc_id = @doc "
+                                + "AND CAST(is_deleted AS TEXT) IN ('0', 'false')"))
+                            {
+                                Add(settle, "@amount", allocate);
+                                Add(settle, "@docCompany", docCompanyKey);
+                                Add(settle, "@doc", linkSourceId.Value);
+                                if (await settle.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                                    throw new InvalidOperationException(
+                                        $"Source invoice {docNo} could not be settled by this voucher.");
+                            }
+                            PartyLedger.ReflectInstallmentAllocation(connection, transaction, _provider,
+                                linkCompany.Trim(), allocationId.ToString("D"), linkSourceTable!,
+                                linkSourceId.Value, allocate, settlementLedgerId,
+                                journalEntryId.ToString("D"), linkDocKind, linkDocNo,
+                                entryDate, docCurrency.Trim(), entryRate, userId.Trim(),
+                                string.IsNullOrWhiteSpace(linkScheduleId)
+                                    ? "ExternalVoucher" : "AdvancedVoucher",
+                                linkScheduleId);
+                            DocEvents.Write(connection, transaction, _provider,
+                                companyId.ToString("D"), linkSourceTable!, linkSourceKind ?? string.Empty,
+                                linkSourceId.Value, docNo, DocEventTypes.Allocated, userId,
+                                $"payment_ledger_id={settlementLedgerId}; amount={allocate.ToString(CultureInfo.InvariantCulture)} {docCurrency.Trim()}; voucher={linkDocKind} {linkDocNo}");
+                        }
+                    }
                 }
             }
 
@@ -1192,6 +1390,31 @@ public sealed partial class JournalRepository : IJournalRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            // Origin rule: this entry point serves the voucher
+            // windows (JV/RCV/PAY) only. A voucher created by
+            // another window is reversed only there; document
+            // cancellations use GlPosting.ReverseInTransaction
+            // directly inside their own transaction. Exempt are the
+            // source types whose reversal semantics live in the
+            // shared core itself: ADV_REFUND (reversing the refund
+            // journal flips the refund row and restores the advance
+            // balance — the designed path), and PCL / INS / CHQ-*,
+            // which the core refuses with their domain errors
+            // (POS-1003 / ACC-5037) that must not be masked by the
+            // generic origin refusal.
+            await using (var origin = CreateCommand(connection, transaction,
+                "SELECT source_doc_type FROM journal_entries WHERE journal_entry_id = @id"))
+            {
+                Add(origin, "@id", FormatGuid(journalEntryId));
+                var originType = Convert.ToString(
+                    await origin.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture);
+                if (!string.IsNullOrWhiteSpace(originType) &&
+                    originType is not ("JV" or "RCV" or "PAY" or "ADV_REFUND" or "PCL" or "INS")
+                    && !originType.StartsWith("CHQ-", StringComparison.Ordinal))
+                    throw new AppError(ErrorCodes.JournalEntryNotEditable,
+                        $"This voucher was created by another window ({originType}); reverse it there.");
+            }
             // The reversal core is shared with document cancellations
             // (GlPosting.ReverseInTransaction): identical semantics —
             // mirrored lines, source-period check, source columns copied,
@@ -1320,8 +1543,8 @@ public sealed partial class JournalRepository : IJournalRepository
         if (string.IsNullOrWhiteSpace(companyCode))
             throw new ArgumentException("Company code is required.", nameof(companyCode));
         var key = seriesKey.Trim().ToUpperInvariant();
-        if (key is not ("JV" or "RCV" or "PAY"))
-            throw new ArgumentOutOfRangeException(nameof(seriesKey), "Only JV, RCV and PAY previews are supported.");
+        if (key is not ("JV" or "DJV" or "RCV" or "PAY"))
+            throw new ArgumentOutOfRangeException(nameof(seriesKey), "Only JV, DJV, RCV and PAY previews are supported.");
         using var connection = CreateConnection();
         connection.Open();
         using var transaction = connection.BeginTransaction();
@@ -1446,4 +1669,85 @@ public sealed partial class JournalRepository : IJournalRepository
         "postgres" or "postgresql" or "npgsql" => "PostgreSQL",
         _ => throw new NotSupportedException($"Unsupported database provider '{provider}'. Use SQLite or PostgreSQL.")
     };
+}
+}
+
+// ========== JrnCsD.cs ==========
+namespace ShouTech.Infrastructure
+{
+#nullable enable
+
+
+public sealed partial class JournalRepository
+{
+    public async Task<IReadOnlyList<CashMovementRow>> ListSourceVouchersForDateAsync(
+        Guid companyId,
+        DateOnly entryDate,
+        IReadOnlyList<string> seriesPrefixes,
+        CancellationToken cancellationToken = default)
+    {
+        if (companyId == Guid.Empty)
+            throw new ArgumentException("Company is required.", nameof(companyId));
+        if (seriesPrefixes is null || seriesPrefixes.Count == 0)
+            return Array.Empty<CashMovementRow>();
+
+        var prefixes = seriesPrefixes
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => p.Trim().ToUpperInvariant())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (prefixes.Count == 0)
+            return Array.Empty<CashMovementRow>();
+
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var notDeleted = _provider == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
+        var likeClauses = new List<string>();
+        for (var i = 0; i < prefixes.Count; i++)
+            likeClauses.Add($"(source_doc_no LIKE @p{i} OR document_number LIKE @p{i})");
+        var likeSql = string.Join(" OR ", likeClauses);
+        await using var command = CreateCommand(connection, null, $"""
+            SELECT CAST(journal_entry_id AS TEXT),
+                   COALESCE(NULLIF(source_doc_no, ''), document_number) AS source_no,
+                   CASE WHEN document_number LIKE 'JRN-%' THEN document_number ELSE NULL END AS central_no,
+                   entry_date,
+                   COALESCE(description, ''),
+                   status,
+                   (SELECT COALESCE(SUM(debit), 0) FROM journal_entry_lines l WHERE l.journal_entry_id = e.journal_entry_id),
+                   (SELECT COALESCE(SUM(credit), 0) FROM journal_entry_lines l WHERE l.journal_entry_id = e.journal_entry_id)
+            FROM journal_entries e
+            WHERE company_id = @company
+              AND {notDeleted}
+              AND entry_date = @entryDate
+              AND ({likeSql})
+            ORDER BY COALESCE(NULLIF(source_doc_no, ''), document_number)
+            """);
+        Add(command, "@company", FormatGuid(companyId));
+        Add(command, "@entryDate", entryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        for (var i = 0; i < prefixes.Count; i++)
+            Add(command, $"@p{i}", prefixes[i] + "-%");
+
+        var rows = new List<CashMovementRow>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var idText = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
+            if (!Guid.TryParse(idText, out var id))
+                continue;
+            var sourceNo = reader.IsDBNull(1) ? string.Empty : Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty;
+            var centralNo = reader.IsDBNull(2) ? null : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture);
+            DateOnly date;
+            if (reader.GetValue(3) is DateTime dt)
+                date = DateOnly.FromDateTime(dt);
+            else if (!DateOnly.TryParse(Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
+                date = entryDate;
+            var desc = reader.IsDBNull(4) ? string.Empty : Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture) ?? string.Empty;
+            var status = reader.IsDBNull(5) ? string.Empty : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture) ?? string.Empty;
+            var debit = reader.IsDBNull(6) ? 0m : Convert.ToDecimal(reader.GetValue(6), CultureInfo.InvariantCulture);
+            var credit = reader.IsDBNull(7) ? 0m : Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture);
+            rows.Add(new CashMovementRow(id, sourceNo, centralNo, date, desc, status, debit, credit));
+        }
+        return rows;
+    }
+}
 }

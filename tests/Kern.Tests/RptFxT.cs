@@ -92,6 +92,42 @@ public class ReportAuditFixTests
     }
 
     [Fact]
+    public async Task BranchMovement_KnowsCardsLinkedAccountsAndUnregisteredBranches()
+    {
+        using var db = await NewDbAsync();
+        SeedAccounts(db, "1151", "4101");
+        SeedGl(db, ("1151", 500m, 200m), ("4101", 0m, 300m));
+        await RptQuery.SaveBranchCardAsync(new BranchCard(
+            "", "BR1", "فرع الشعب", "Shaab Branch", false, "WH1", "CC1",
+            "1151", null, null, null, null, "4101", null,
+            "Kuwait City", "KW", null, true, null), "rpt-test", CancellationToken.None);
+        Exec(db, $"""
+            INSERT INTO sales_documents
+                (company_id, doc_kind, doc_no, doc_date, status, party_name, branch_name,
+                 subtotal, tax_amount, grand_total, currency_code, exchange_rate, is_deleted)
+            VALUES
+                ('{Company}', 'SAL', 'SAL-BR1', '2026-06-05', 'Posted', 'Cust', 'BR1',
+                 1000, 0, 1000, 'SAR', 1, 0),
+                ('{Company}', 'SAL', 'SAL-UNK', '2026-06-06', 'Posted', 'Cust', 'Ghost Branch',
+                 70, 0, 70, 'SAR', 1, 0);
+            """);
+        var rows = await RptQuery.BranchMovementAsync(
+            new DateTime(2026, 6, 1), new DateTime(2026, 6, 30), null, CancellationToken.None);
+        var current = rows.Single(r => (string)r["BranchCode"]! == "BR1"
+            && (string)r["AccountRole"]! == "Current");
+        Assert.Equal("Card", (string)current["CardState"]!);
+        Assert.Equal(500m, Dec(current, "Debit"));
+        Assert.Equal(200m, Dec(current, "Credit"));
+        Assert.Equal(300m, Dec(current, "Balance"));
+        Assert.Equal(1000m, Dec(current, "Sales"));
+        var ghost = rows.Single(r => (string)r["BranchCode"]! == "Ghost Branch");
+        Assert.Equal("Unregistered", (string)ghost["CardState"]!);
+        Assert.Equal(70m, Dec(ghost, "Sales"));
+        var cards = await RptQuery.BranchCardsAsync(CancellationToken.None);
+        Assert.Equal("1151", Assert.Single(cards).CurrentAccount);
+    }
+
+    [Fact]
     public async Task ArReconciliation_SplitsAdvancesAndCustomSettlementAccounts()
     {
         using var db = await NewDbAsync();
@@ -339,5 +375,56 @@ public class ReportAuditFixTests
         cmd.CommandText = sql;
         foreach (var (n, v) in ps) cmd.Parameters.AddWithValue(n, v);
         cmd.ExecuteNonQuery();
+    }
+}
+
+/// <summary>
+/// Currency bulletin guard (Man 2026-12-25): average currency rates is
+/// merged into the bulletin and its ribbon button/window are deleted;
+/// the bulletin carries from/to, currency, bulletin/history and scope
+/// filters, period average and voucher-weighted columns, and its labels
+/// exist in all four catalogs.
+/// </summary>
+public sealed class CurBulT
+{
+    private static string Read(params string[] parts)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        var root = dir?.FullName ?? throw new InvalidOperationException("repo root not found");
+        return File.ReadAllText(Path.Combine(new[] { root }.Concat(parts).ToArray()));
+    }
+
+    [Fact]
+    public void AverageRates_MergedIntoBulletin_RibbonButtonDeleted()
+    {
+        var mwin = Read("app", "Views", "MWin.xaml");
+        Assert.DoesNotContain("Accounts.AverageCurrencyRate", mwin);
+        Assert.Contains("Accounts.CurrencyRates", mwin);
+
+        var win = Read("app", "Views", "MatMoveWin.cs");
+        Assert.Contains("class CurBulWin", win);
+        Assert.DoesNotContain("class AvgRateWin", win);
+        foreach (var key in new[] { "\"From\"", "\"To\"", "\"Currency\"", "\"Mode\"", "\"Scope\"",
+                     "\"AvgRate\"", "\"WeightedRate\"", "\"InverseRate\"", "\"ChangePct\"",
+                     "\"VoucherAvgRate\"", "\"LastVoucherDate\"" })
+            Assert.Contains(key, win);
+
+        var query = Read("app", "SvcApp", "Rpt.cs");
+        Assert.Contains("CurrencyBulletinAsync", query);
+        Assert.DoesNotContain("AverageCurrencyRateAsync", query);
+
+        var nav = Read("app", "SvcApp", "RptNav.cs");
+        Assert.Contains("new CurBulWin()", nav);
+
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var catalog = Read("app", "Resources", "Lang", lang + ".json");
+            foreach (var key in new[] { "\"CurrencyGroup\"", "\"InverseRate\"", "\"RateChanges\"",
+                         "\"VoucherAvgRate\"", "\"Bulletin\"", "\"RateHistory\"",
+                         "\"NeighbourCurrencies\"", "\"UsedInVouchers\"" })
+                Assert.Contains(key, catalog);
+        }
     }
 }

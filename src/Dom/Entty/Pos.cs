@@ -49,6 +49,52 @@ public static class PosTaskOperations
         { Products, Session, HoldBill, RecallHeld, PosReturn, ClearSale, Checkout };
 }
 
+/// <summary>POS activity audit event kinds (migration 220): every
+/// sensitive till action is recorded append-only with its before
+/// and after values, so the history replays what changed, by whom,
+/// on which terminal/session/cart — not only the posted result.</summary>
+public static class PosActivityTypes
+{
+    public const string LineVoid = "LineVoid";
+    public const string PriceChange = "PriceChange";
+    public const string QuantityChange = "QuantityChange";
+    public const string UnitChange = "UnitChange";
+    public const string DiscountChange = "DiscountChange";
+    public const string SaleCleared = "SaleCleared";
+    public const string SalePosted = "SalePosted";
+    public const string SessionOpened = "SessionOpened";
+    public const string SessionClosed = "SessionClosed";
+    public const string SessionReopened = "SessionReopened";
+    public const string DrawerMovement = "DrawerMovement";
+    public static readonly IReadOnlyList<string> All = new[]
+    {
+        LineVoid, PriceChange, QuantityChange, UnitChange, DiscountChange,
+        SaleCleared, SalePosted, SessionOpened, SessionClosed,
+        SessionReopened, DrawerMovement
+    };
+}
+
+/// <summary>One append-only POS activity audit row (migration 220).</summary>
+public sealed class PosActivityEvent
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("D");
+    public string? SessionId { get; set; }
+    public string? SessionNo { get; set; }
+    public string TerminalCode { get; set; } = string.Empty;
+    public string UserId { get; set; } = string.Empty;
+    public string EventType { get; set; } = string.Empty;
+    public string? CartKey { get; set; }
+    public string? DocNo { get; set; }
+    public string? ItemCode { get; set; }
+    public string? ItemName { get; set; }
+    public string? BeforeValue { get; set; }
+    public string? AfterValue { get; set; }
+    public decimal? TotalBefore { get; set; }
+    public decimal? TotalAfter { get; set; }
+    public string? Reason { get; set; }
+    public string AtUtc { get; set; } = string.Empty;
+}
+
 /// <summary>Held-bill lifecycle (migration 066).</summary>
 public static class PosHeldStatuses
 {
@@ -69,7 +115,7 @@ public sealed class PosSession
     public string TerminalCode { get; set; } = string.Empty;
     public string Cashier { get; set; } = string.Empty;
     public int? WarehouseId { get; set; }
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public decimal OpeningCash { get; set; }
     public string Status { get; set; } = PosSessionStatuses.Open;
     public string? OpenedAt { get; set; }
@@ -157,7 +203,7 @@ public sealed class PosHeldBill
     public long? PartyId { get; set; }
     public string? PartyCode { get; set; }
     public string? PartyName { get; set; }
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public decimal BillDiscount { get; set; }
     public string? Notes { get; set; }
     public string Status { get; set; } = PosHeldStatuses.Held;
@@ -455,7 +501,7 @@ public sealed class PosOriginalBill
     public long? PartyId { get; set; }
     public string? PartyCode { get; set; }
     public string? PartyName { get; set; }
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public decimal ExchangeRate { get; set; } = 1m;
     public decimal DiscountAmount { get; set; }
     public decimal ExtraAmount { get; set; }

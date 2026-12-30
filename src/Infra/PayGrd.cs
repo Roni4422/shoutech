@@ -306,7 +306,7 @@ public static class PurchaseMatchPaymentGuard
               AND d.doc_kind = 'PUR' AND d.status = 'Posted'
               AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
               AND d.party_id = @supplier
-              AND COALESCE(d.currency_code, 'SAR') = @currency
+              AND COALESCE(NULLIF(d.currency_code, ''), @companyCurrency) = @currency
               AND d.grand_total - {withholding} - d.paid_amount > 0
               AND (e.decision IN ('Pass', 'Warning')
                    OR (e.decision = 'Blocked' AND EXISTS (
@@ -320,6 +320,7 @@ public static class PurchaseMatchPaymentGuard
         Add(command, "@policyVersion", policyVersion);
         Add(command, "@supplier", supplierLedgerId);
         Add(command, "@currency", currency);
+        Add(command, "@companyCurrency", CoCur.Resolve(connection, transaction, provider, companyCode) ?? string.Empty);
         return ScalarDecimal(command);
     }
 
@@ -339,13 +340,14 @@ public static class PurchaseMatchPaymentGuard
             SELECT COALESCE(SUM({side}), 0) FROM party_ledger l
             WHERE l.company_id = @company AND l.party_kind = 'S'
               AND l.party_id = @supplier AND l.doc_kind = @kind
-              AND COALESCE(l.currency_code, 'SAR') = @currency
+              AND COALESCE(NULLIF(l.currency_code, ''), @companyCurrency) = @currency
               {ActiveJournalPredicate(connection, transaction, provider)}
             """);
         Add(command, "@company", companyCode.Trim());
         Add(command, "@supplier", supplierLedgerId);
         Add(command, "@kind", docKind);
         Add(command, "@currency", currency);
+        Add(command, "@companyCurrency", CoCur.Resolve(connection, transaction, provider, companyCode) ?? string.Empty);
         return ScalarDecimal(command);
     }
 
@@ -371,12 +373,13 @@ public static class PurchaseMatchPaymentGuard
             WHERE l.company_id = @company AND l.party_kind = 'S'
               AND l.party_id = @supplier AND l.doc_kind IN ('PAY', 'INS')
               AND l.debit > 0
-              AND COALESCE(l.currency_code, 'SAR') = @currency
+              AND COALESCE(NULLIF(l.currency_code, ''), @companyCurrency) = @currency
               {ActiveJournalPredicate(connection, transaction, provider)}
             """);
         Add(command, "@company", companyCode.Trim());
         Add(command, "@supplier", supplierLedgerId);
         Add(command, "@currency", currency);
+        Add(command, "@companyCurrency", CoCur.Resolve(connection, transaction, provider, companyCode) ?? string.Empty);
         return ScalarDecimal(command);
     }
 
@@ -426,12 +429,13 @@ public static class PurchaseMatchPaymentGuard
             WHERE company_id = @company
               AND ((direction = 'OUT' AND status IN ('Issued', 'Cleared'))
                    OR (direction = 'IN' AND status = 'Endorsed'))
-              AND COALESCE(currency_code, 'SAR') = @currency
+              AND COALESCE(NULLIF(currency_code, ''), @companyCurrency) = @currency
               AND {PartyLedger.NotDeleted(provider)}
             """))
         {
             Add(command, "@company", companyCode.Trim());
             Add(command, "@currency", currency);
+        Add(command, "@companyCurrency", CoCur.Resolve(connection, transaction, provider, companyCode) ?? string.Empty);
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -469,7 +473,7 @@ public static class PurchaseMatchPaymentGuard
     }
 
     private static string NormalizeCurrency(string? currencyCode)
-        => string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim().ToUpperInvariant();
+        => CoCur.Normalize(currencyCode);
 
     private static decimal ScalarDecimal(DbCommand command)
     {

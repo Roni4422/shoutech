@@ -585,6 +585,13 @@ public sealed class MatAttrRow
     public string Value { get; set; } = "";
     public string Group { get; set; } = "";
     public int SortOrder { get; set; }
+    /// <summary>Measurement unit of the value (migration 206), e.g. mm/kg/V.</summary>
+    public string Unit { get; set; } = "";
+    /// <summary>Text / Number / Integer / Bool / Date / List (migration 206).</summary>
+    public string ValueType { get; set; } = "Text";
+    public bool IsRequired { get; set; }
+    /// <summary>Comma-separated allowed values when ValueType is List.</summary>
+    public string AllowedValues { get; set; } = "";
 }
 
 internal static class MatRepo
@@ -624,6 +631,8 @@ internal static class MatRepo
 		public string? UpdatedAt { get; set; }
 		public string? GeneralSpecs { get; set; }
 		public string? ImagePath { get; set; }
+		public byte[]? ImageData { get; set; }
+		public string? ImageMime { get; set; }
 
 		/// <summary>UI label: code - name, Western digits always.
 		/// ToString returns the same label so no combo/tree/list can
@@ -802,6 +811,8 @@ internal static class MatRepo
         public decimal MaxSaleQty { get; set; }
         public bool SalesBlocked { get; set; }
         public string? ImagePath { get; set; }
+        public byte[]? ImageData { get; set; }
+        public string? ImageMime { get; set; }
         public string? ImagePath2 { get; set; }
         public string? AttachmentPath { get; set; }
         public string Description { get; set; } = "";
@@ -911,9 +922,37 @@ internal static class MatRepo
                 var rows = System.Text.Json.JsonSerializer
                     .Deserialize<List<MatUnitRow>>(item.UnitsJson);
                 if (rows is { Count: > 0 })
-                    return rows
+                {
+                    var units = rows
                         .Where(r => !string.IsNullOrWhiteSpace(r.UnitName))
                         .ToList();
+                    // The unit1..unit5 columns mirror the first
+                    // five units_json rows, and narrow writes
+                    // (SaveBarcode) update the mirror. A blank
+                    // barcode in units_json must never hide the
+                    // barcode the mirror carries — owner defect
+                    // 2026-12-26: barcode generation showed only
+                    // the first item's barcode and counted the
+                    // rest missing although every card had one.
+                    var mirrors = new[]
+                    {
+                        (item.Unit1Barcode, item.Unit1DefaultUse),
+                        (item.Unit2Barcode, item.Unit2DefaultUse),
+                        (item.Unit3Barcode, item.Unit3DefaultUse),
+                        (item.Unit4Barcode, item.Unit4DefaultUse),
+                        (item.Unit5Barcode, item.Unit5DefaultUse)
+                    };
+                    for (var i = 0; i < units.Count && i < mirrors.Length; i++)
+                    {
+                        if (string.IsNullOrWhiteSpace(units[i].Barcode)
+                            && !string.IsNullOrWhiteSpace(mirrors[i].Item1))
+                            units[i].Barcode = mirrors[i].Item1!.Trim();
+                        if (string.IsNullOrWhiteSpace(units[i].DefaultUse)
+                            && !string.IsNullOrWhiteSpace(mirrors[i].Item2))
+                            units[i].DefaultUse = mirrors[i].Item2!;
+                    }
+                    return units;
+                }
             }
             catch (System.Text.Json.JsonException ex)
             {
@@ -1225,16 +1264,56 @@ internal static class MatRepo
         EnsureSchema();
         using var connection = Open(cs);
         using var tx = connection.BeginTransaction();
+        // units_json is authoritative for the unit list, so the
+        // first unit's barcode (and sale price) inside it must
+        // move with the unit1_barcode/price_list mirrors in the
+        // same transaction; updating the mirror alone left a
+        // stale blank in units_json that hid the saved barcode
+        // on reopen (owner defect 2026-12-26).
+        string? unitsJson = null;
+        using (var readUnits = connection.CreateCommand())
+        {
+            readUnits.Transaction = tx;
+            readUnits.CommandText = "SELECT units_json FROM items WHERE company_id=$company AND item_id=$id";
+            Add(readUnits, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+            Add(readUnits, "$id", itemId);
+            var storedUnits = readUnits.ExecuteScalar();
+            var unitsText = storedUnits is null or DBNull
+                ? string.Empty
+                : Convert.ToString(storedUnits, CultureInfo.InvariantCulture) ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(unitsText))
+            {
+                try
+                {
+                    var units = System.Text.Json.JsonSerializer
+                        .Deserialize<List<MatUnitRow>>(unitsText);
+                    if (units is { Count: > 0 })
+                    {
+                        units[0].Barcode = string.IsNullOrWhiteSpace(barcode)
+                            ? string.Empty : barcode.Trim();
+                        if (priceSale is not null)
+                            units[0].PriceSale = priceSale.Value;
+                        unitsJson = System.Text.Json.JsonSerializer.Serialize(units);
+                    }
+                }
+                catch (System.Text.Json.JsonException ex)
+                {
+                    AppHost.Errors.Report(
+                        ErrorCodes.InventoryOperationFailed, ex, "MatRepo.SaveBarcode.UnitsJson");
+                }
+            }
+        }
         using (var update = connection.CreateCommand())
         {
             update.Transaction = tx;
             update.CommandText = priceSale is null
-                ? "UPDATE items SET unit1_barcode=$barcode, updated_by=$user, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND CAST(is_deleted AS TEXT) IN ('0','false')"
-                : "UPDATE items SET unit1_barcode=$barcode, price_list=$price, updated_by=$user, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND CAST(is_deleted AS TEXT) IN ('0','false')";
+                ? "UPDATE items SET unit1_barcode=$barcode, units_json=COALESCE(CAST($units_json AS TEXT), units_json), updated_by=$user, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND CAST(is_deleted AS TEXT) IN ('0','false')"
+                : "UPDATE items SET unit1_barcode=$barcode, price_list=$price, units_json=COALESCE(CAST($units_json AS TEXT), units_json), updated_by=$user, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND CAST(is_deleted AS TEXT) IN ('0','false')";
             if (DatabaseRuntime.IsPostgreSql())
                 update.CommandText = update.CommandText.Replace(
                     "CAST(is_deleted AS TEXT) IN ('0','false')", "is_deleted = FALSE", StringComparison.Ordinal);
             Add(update, "$barcode", string.IsNullOrWhiteSpace(barcode) ? null : barcode.Trim());
+            Add(update, "$units_json", unitsJson);
             if (priceSale is not null) Add(update, "$price", priceSale.Value);
             Add(update, "$user", AppState.CurrentUser?.Username ?? string.Empty);
             Add(update, "$company", AppState.CurrentCompanyCode ?? string.Empty);
@@ -1396,7 +1475,7 @@ internal static class MatRepo
         EnsureSchema();
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT item_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, class_code, sub_class, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_wholesale, price_special, price_list, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_at, updated_at, created_by, updated_by, price_cost, unit1_default_use, unit2_default_use, unit3_default_use, unit4_default_use, unit5_default_use FROM items WHERE company_id=$company AND item_id=$id AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false'))";
+        command.CommandText = "SELECT item_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, class_code, sub_class, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_wholesale, price_special, price_list, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_at, updated_at, created_by, updated_by, price_cost, unit1_default_use, unit2_default_use, unit3_default_use, unit4_default_use, unit5_default_use, image_data, image_mime FROM items WHERE company_id=$company AND item_id=$id AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false'))";
         Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
         Add(command, "$id", id);
         using var reader = command.ExecuteReader();
@@ -1814,7 +1893,7 @@ internal static class MatRepo
             if (CodeExistsOn(connection, transaction, value.Code, null)) throw new InvalidOperationException("Item code already exists: " + value.Code);
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO items (company_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, class_code, sub_class, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_wholesale, price_special, price_list, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_by, updated_by, price_cost, unit1_default_use, unit2_default_use, unit3_default_use, unit4_default_use, unit5_default_use) VALUES ($company, $code, $name, $short_name, $search_name, $alt_code, $old_code, $supplier_code, $customer_code, $manufacturer_code, $hs_code, $gtin, $sku_external, $pos_name, $group_code, $class_code, $sub_class, $brand, $model, $color, $size_spec, $grade, $class1, $class2, $class3, $class4, $class5, $product_line, $abc_class, $season, $item_type, $status, $lifecycle_status, $make_or_buy, $stock_stage, $is_stocked, $is_purchased, $is_sold, $is_produced, $is_service, $weight_net, $weight_gross, $weight_unit, $volume, $volume_unit, $length, $width, $height, $dim_unit, $area, $area_unit, $pack_qty, $units_per_parcel, $origin_country, $manufacturer, $brand_owner, $source, $warranty_months, $catalogue_ref, $web_url, $tags, $unit1, $unit1_factor, $unit1_barcode, $unit2, $unit2_factor, $unit2_barcode, $unit3, $unit3_factor, $unit3_barcode, $unit4, $unit4_factor, $unit4_barcode, $unit5, $unit5_factor, $unit5_barcode, $default_unit, $purchase_unit, $sales_unit, $cost_method, $cost, $standard_cost, $last_purchase_cost, $avg_cost, $cost_currency, $overhead_pct, $landed_cost, $last_purchase_date, $price_wholesale, $price_special, $price_list, $price_currency, $margin_target_pct, $discount_max_pct, $allow_invoice_disc, $price_includes_tax, $qty_on_hand, $min_qty, $max_qty, $reorder_qty, $safety_stock, $default_warehouse, $shelf_bin, $lead_time_days, $lot_size, $order_multiple, $economic_order_qty, $replenishment_method, $has_expiry, $shelf_life_days, $alert_before_expiry_days, $has_serial, $has_batch, $has_lot, $track_location, $quality_check_required, $is_taxable, $tax_rate, $tax_code, $tax_account, $tax_type, $is_zero_rated, $acc_inventory, $acc_sales, $acc_sales_return, $acc_cogs, $acc_purchase, $acc_purchase_return, $acc_expense, $acc_wip, $allow_sale, $allow_purchase, $allow_return, $allow_negative, $commission_pct, $bonus_qty, $bonus_item_code, $min_sale_qty, $max_sale_qty, $sales_blocked, $image_path, $image_path2, $attachment_path, $description, $notes, $internal_notes, $spec_sheet, $label_text, $units_json, $prices_json, $attributes_json, $is_deleted, $created_by, $updated_by, $price_cost, $unit1_default_use, $unit2_default_use, $unit3_default_use, $unit4_default_use, $unit5_default_use)";
+            command.CommandText = "INSERT INTO items (company_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, class_code, sub_class, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_wholesale, price_special, price_list, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_by, updated_by, price_cost, unit1_default_use, unit2_default_use, unit3_default_use, unit4_default_use, unit5_default_use, image_data, image_mime) VALUES ($company, $code, $name, $short_name, $search_name, $alt_code, $old_code, $supplier_code, $customer_code, $manufacturer_code, $hs_code, $gtin, $sku_external, $pos_name, $group_code, $class_code, $sub_class, $brand, $model, $color, $size_spec, $grade, $class1, $class2, $class3, $class4, $class5, $product_line, $abc_class, $season, $item_type, $status, $lifecycle_status, $make_or_buy, $stock_stage, $is_stocked, $is_purchased, $is_sold, $is_produced, $is_service, $weight_net, $weight_gross, $weight_unit, $volume, $volume_unit, $length, $width, $height, $dim_unit, $area, $area_unit, $pack_qty, $units_per_parcel, $origin_country, $manufacturer, $brand_owner, $source, $warranty_months, $catalogue_ref, $web_url, $tags, $unit1, $unit1_factor, $unit1_barcode, $unit2, $unit2_factor, $unit2_barcode, $unit3, $unit3_factor, $unit3_barcode, $unit4, $unit4_factor, $unit4_barcode, $unit5, $unit5_factor, $unit5_barcode, $default_unit, $purchase_unit, $sales_unit, $cost_method, $cost, $standard_cost, $last_purchase_cost, $avg_cost, $cost_currency, $overhead_pct, $landed_cost, $last_purchase_date, $price_wholesale, $price_special, $price_list, $price_currency, $margin_target_pct, $discount_max_pct, $allow_invoice_disc, $price_includes_tax, $qty_on_hand, $min_qty, $max_qty, $reorder_qty, $safety_stock, $default_warehouse, $shelf_bin, $lead_time_days, $lot_size, $order_multiple, $economic_order_qty, $replenishment_method, $has_expiry, $shelf_life_days, $alert_before_expiry_days, $has_serial, $has_batch, $has_lot, $track_location, $quality_check_required, $is_taxable, $tax_rate, $tax_code, $tax_account, $tax_type, $is_zero_rated, $acc_inventory, $acc_sales, $acc_sales_return, $acc_cogs, $acc_purchase, $acc_purchase_return, $acc_expense, $acc_wip, $allow_sale, $allow_purchase, $allow_return, $allow_negative, $commission_pct, $bonus_qty, $bonus_item_code, $min_sale_qty, $max_sale_qty, $sales_blocked, $image_path, $image_path2, $attachment_path, $description, $notes, $internal_notes, $spec_sheet, $label_text, $units_json, $prices_json, $attributes_json, $is_deleted, $created_by, $updated_by, $price_cost, $unit1_default_use, $unit2_default_use, $unit3_default_use, $unit4_default_use, $unit5_default_use, $image_data, $image_mime)";
             Bind(command, value);
             command.ExecuteNonQuery();
             using var idCmd = connection.CreateCommand();
@@ -1876,7 +1955,7 @@ internal static class MatRepo
             // last_purchase_cost, last_purchase_date) are deliberately
             // absent: the stock engine owns them, and binding the card's
             // load-time snapshot reverted any movement since load.
-            command.CommandText = "UPDATE items SET name=$name, short_name=$short_name, search_name=$search_name, alt_code=$alt_code, old_code=$old_code, supplier_code=$supplier_code, customer_code=$customer_code, manufacturer_code=$manufacturer_code, hs_code=$hs_code, gtin=$gtin, sku_external=$sku_external, pos_name=$pos_name, group_code=$group_code, class_code=$class_code, sub_class=$sub_class, brand=$brand, model=$model, color=$color, size_spec=$size_spec, grade=$grade, class1=$class1, class2=$class2, class3=$class3, class4=$class4, class5=$class5, product_line=$product_line, abc_class=$abc_class, season=$season, item_type=$item_type, status=$status, lifecycle_status=$lifecycle_status, make_or_buy=$make_or_buy, stock_stage=$stock_stage, is_stocked=$is_stocked, is_purchased=$is_purchased, is_sold=$is_sold, is_produced=$is_produced, is_service=$is_service, weight_net=$weight_net, weight_gross=$weight_gross, weight_unit=$weight_unit, volume=$volume, volume_unit=$volume_unit, length=$length, width=$width, height=$height, dim_unit=$dim_unit, area=$area, area_unit=$area_unit, pack_qty=$pack_qty, units_per_parcel=$units_per_parcel, origin_country=$origin_country, manufacturer=$manufacturer, brand_owner=$brand_owner, source=$source, warranty_months=$warranty_months, catalogue_ref=$catalogue_ref, web_url=$web_url, tags=$tags, unit1=$unit1, unit1_factor=$unit1_factor, unit1_barcode=$unit1_barcode, unit2=$unit2, unit2_factor=$unit2_factor, unit2_barcode=$unit2_barcode, unit3=$unit3, unit3_factor=$unit3_factor, unit3_barcode=$unit3_barcode, unit4=$unit4, unit4_factor=$unit4_factor, unit4_barcode=$unit4_barcode, unit5=$unit5, unit5_factor=$unit5_factor, unit5_barcode=$unit5_barcode, default_unit=$default_unit, purchase_unit=$purchase_unit, sales_unit=$sales_unit, cost_method=$cost_method, cost=$cost, standard_cost=$standard_cost, cost_currency=$cost_currency, overhead_pct=$overhead_pct, landed_cost=$landed_cost, price_wholesale=$price_wholesale, price_special=$price_special, price_list=$price_list, price_currency=$price_currency, margin_target_pct=$margin_target_pct, discount_max_pct=$discount_max_pct, allow_invoice_disc=$allow_invoice_disc, price_includes_tax=$price_includes_tax, min_qty=$min_qty, max_qty=$max_qty, reorder_qty=$reorder_qty, safety_stock=$safety_stock, default_warehouse=$default_warehouse, shelf_bin=$shelf_bin, lead_time_days=$lead_time_days, lot_size=$lot_size, order_multiple=$order_multiple, economic_order_qty=$economic_order_qty, replenishment_method=$replenishment_method, has_expiry=$has_expiry, shelf_life_days=$shelf_life_days, alert_before_expiry_days=$alert_before_expiry_days, has_serial=$has_serial, has_batch=$has_batch, has_lot=$has_lot, track_location=$track_location, quality_check_required=$quality_check_required, is_taxable=$is_taxable, tax_rate=$tax_rate, tax_code=$tax_code, tax_account=$tax_account, tax_type=$tax_type, is_zero_rated=$is_zero_rated, acc_inventory=$acc_inventory, acc_sales=$acc_sales, acc_sales_return=$acc_sales_return, acc_cogs=$acc_cogs, acc_purchase=$acc_purchase, acc_purchase_return=$acc_purchase_return, acc_expense=$acc_expense, acc_wip=$acc_wip, allow_sale=$allow_sale, allow_purchase=$allow_purchase, allow_return=$allow_return, allow_negative=$allow_negative, commission_pct=$commission_pct, bonus_qty=$bonus_qty, bonus_item_code=$bonus_item_code, min_sale_qty=$min_sale_qty, max_sale_qty=$max_sale_qty, sales_blocked=$sales_blocked, image_path=$image_path, image_path2=$image_path2, attachment_path=$attachment_path, description=$description, notes=$notes, internal_notes=$internal_notes, spec_sheet=$spec_sheet, label_text=$label_text, units_json=$units_json, prices_json=$prices_json, attributes_json=$attributes_json, is_deleted=$is_deleted, updated_by=$updated_by, price_cost=$price_cost, unit1_default_use=$unit1_default_use, unit2_default_use=$unit2_default_use, unit3_default_use=$unit3_default_use, unit4_default_use=$unit4_default_use, unit5_default_use=$unit5_default_use, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND is_deleted=FALSE";
+            command.CommandText = "UPDATE items SET name=$name, short_name=$short_name, search_name=$search_name, alt_code=$alt_code, old_code=$old_code, supplier_code=$supplier_code, customer_code=$customer_code, manufacturer_code=$manufacturer_code, hs_code=$hs_code, gtin=$gtin, sku_external=$sku_external, pos_name=$pos_name, group_code=$group_code, class_code=$class_code, sub_class=$sub_class, brand=$brand, model=$model, color=$color, size_spec=$size_spec, grade=$grade, class1=$class1, class2=$class2, class3=$class3, class4=$class4, class5=$class5, product_line=$product_line, abc_class=$abc_class, season=$season, item_type=$item_type, status=$status, lifecycle_status=$lifecycle_status, make_or_buy=$make_or_buy, stock_stage=$stock_stage, is_stocked=$is_stocked, is_purchased=$is_purchased, is_sold=$is_sold, is_produced=$is_produced, is_service=$is_service, weight_net=$weight_net, weight_gross=$weight_gross, weight_unit=$weight_unit, volume=$volume, volume_unit=$volume_unit, length=$length, width=$width, height=$height, dim_unit=$dim_unit, area=$area, area_unit=$area_unit, pack_qty=$pack_qty, units_per_parcel=$units_per_parcel, origin_country=$origin_country, manufacturer=$manufacturer, brand_owner=$brand_owner, source=$source, warranty_months=$warranty_months, catalogue_ref=$catalogue_ref, web_url=$web_url, tags=$tags, unit1=$unit1, unit1_factor=$unit1_factor, unit1_barcode=$unit1_barcode, unit2=$unit2, unit2_factor=$unit2_factor, unit2_barcode=$unit2_barcode, unit3=$unit3, unit3_factor=$unit3_factor, unit3_barcode=$unit3_barcode, unit4=$unit4, unit4_factor=$unit4_factor, unit4_barcode=$unit4_barcode, unit5=$unit5, unit5_factor=$unit5_factor, unit5_barcode=$unit5_barcode, default_unit=$default_unit, purchase_unit=$purchase_unit, sales_unit=$sales_unit, cost_method=$cost_method, cost=$cost, standard_cost=$standard_cost, cost_currency=$cost_currency, overhead_pct=$overhead_pct, landed_cost=$landed_cost, price_wholesale=$price_wholesale, price_special=$price_special, price_list=$price_list, price_currency=$price_currency, margin_target_pct=$margin_target_pct, discount_max_pct=$discount_max_pct, allow_invoice_disc=$allow_invoice_disc, price_includes_tax=$price_includes_tax, min_qty=$min_qty, max_qty=$max_qty, reorder_qty=$reorder_qty, safety_stock=$safety_stock, default_warehouse=$default_warehouse, shelf_bin=$shelf_bin, lead_time_days=$lead_time_days, lot_size=$lot_size, order_multiple=$order_multiple, economic_order_qty=$economic_order_qty, replenishment_method=$replenishment_method, has_expiry=$has_expiry, shelf_life_days=$shelf_life_days, alert_before_expiry_days=$alert_before_expiry_days, has_serial=$has_serial, has_batch=$has_batch, has_lot=$has_lot, track_location=$track_location, quality_check_required=$quality_check_required, is_taxable=$is_taxable, tax_rate=$tax_rate, tax_code=$tax_code, tax_account=$tax_account, tax_type=$tax_type, is_zero_rated=$is_zero_rated, acc_inventory=$acc_inventory, acc_sales=$acc_sales, acc_sales_return=$acc_sales_return, acc_cogs=$acc_cogs, acc_purchase=$acc_purchase, acc_purchase_return=$acc_purchase_return, acc_expense=$acc_expense, acc_wip=$acc_wip, allow_sale=$allow_sale, allow_purchase=$allow_purchase, allow_return=$allow_return, allow_negative=$allow_negative, commission_pct=$commission_pct, bonus_qty=$bonus_qty, bonus_item_code=$bonus_item_code, min_sale_qty=$min_sale_qty, max_sale_qty=$max_sale_qty, sales_blocked=$sales_blocked, image_path=$image_path, image_path2=$image_path2, attachment_path=$attachment_path, description=$description, notes=$notes, internal_notes=$internal_notes, spec_sheet=$spec_sheet, label_text=$label_text, units_json=$units_json, prices_json=$prices_json, attributes_json=$attributes_json, is_deleted=$is_deleted, updated_by=$updated_by, price_cost=$price_cost, unit1_default_use=$unit1_default_use, unit2_default_use=$unit2_default_use, unit3_default_use=$unit3_default_use, unit4_default_use=$unit4_default_use, unit5_default_use=$unit5_default_use, image_data=$image_data, image_mime=$image_mime, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND is_deleted=FALSE";
             Bind(command, value);
             Add(command, "$id", value.Id);
             if (command.ExecuteNonQuery() != 1)
@@ -1999,7 +2078,7 @@ internal static class MatRepo
         command.CommandText = $"UPDATE items SET is_deleted={deletedValue}, deleted_at=$deletedAt, deleted_by=$deletedBy, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND COALESCE(is_deleted,{activeValue})={activeValue}";
         Add(command, "$company", companyCode);
         Add(command, "$id", id);
-        Add(command, "$deletedAt", DateTimeOffset.UtcNow);
+        Add(command, "$deletedAt", AppClock.UtcNowOffset);
         Add(command, "$deletedBy", AppState.CurrentUser?.Username);
         var affected = command.ExecuteNonQuery();
         if (affected == 0)
@@ -2019,10 +2098,15 @@ internal static class MatRepo
         return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
     }
 
+    // Imported/legacy rows may carry numbers as text (or
+    // blanks): mapping must never throw on one bad cell and
+    // take down every window that lists items (groups,
+    // directory, barcode, serials, price list). SafeDecimal/
+    // SafeLong/SafeBool read text numbers and default blanks.
     private static MatRec Map(DbDataReader r)
     {
         var m = new MatRec();
-        m.Id = Convert.ToInt64(r.GetValue(0), CultureInfo.InvariantCulture);
+        m.Id = SafeLong(r.GetValue(0));
         m.Code = r.IsDBNull(1) ? "" : (r.GetValue(1)?.ToString() ?? "");
         m.Name = r.IsDBNull(2) ? "" : (r.GetValue(2)?.ToString() ?? "");
         m.ShortName = r.IsDBNull(3) ? "" : (r.GetValue(3)?.ToString() ?? "");
@@ -2062,84 +2146,84 @@ internal static class MatRepo
         m.IsSold = ReadBool(r, 37);
         m.IsProduced = ReadBool(r, 38);
         m.IsService = ReadBool(r, 39);
-        m.WeightNet = r.IsDBNull(40) ? 0m : Convert.ToDecimal(r.GetValue(40), CultureInfo.InvariantCulture);
-        m.WeightGross = r.IsDBNull(41) ? 0m : Convert.ToDecimal(r.GetValue(41), CultureInfo.InvariantCulture);
+        m.WeightNet = r.IsDBNull(40) ? 0m : SafeDecimal(r.GetValue(40));
+        m.WeightGross = r.IsDBNull(41) ? 0m : SafeDecimal(r.GetValue(41));
         m.WeightUnit = r.IsDBNull(42) ? null : r.GetValue(42)?.ToString();
-        m.Volume = r.IsDBNull(43) ? 0m : Convert.ToDecimal(r.GetValue(43), CultureInfo.InvariantCulture);
+        m.Volume = r.IsDBNull(43) ? 0m : SafeDecimal(r.GetValue(43));
         m.VolumeUnit = r.IsDBNull(44) ? null : r.GetValue(44)?.ToString();
-        m.Length = r.IsDBNull(45) ? 0m : Convert.ToDecimal(r.GetValue(45), CultureInfo.InvariantCulture);
-        m.Width = r.IsDBNull(46) ? 0m : Convert.ToDecimal(r.GetValue(46), CultureInfo.InvariantCulture);
-        m.Height = r.IsDBNull(47) ? 0m : Convert.ToDecimal(r.GetValue(47), CultureInfo.InvariantCulture);
+        m.Length = r.IsDBNull(45) ? 0m : SafeDecimal(r.GetValue(45));
+        m.Width = r.IsDBNull(46) ? 0m : SafeDecimal(r.GetValue(46));
+        m.Height = r.IsDBNull(47) ? 0m : SafeDecimal(r.GetValue(47));
         m.DimUnit = r.IsDBNull(48) ? null : r.GetValue(48)?.ToString();
-        m.Area = r.IsDBNull(49) ? 0m : Convert.ToDecimal(r.GetValue(49), CultureInfo.InvariantCulture);
+        m.Area = r.IsDBNull(49) ? 0m : SafeDecimal(r.GetValue(49));
         m.AreaUnit = r.IsDBNull(50) ? null : r.GetValue(50)?.ToString();
-        m.PackQty = r.IsDBNull(51) ? 0m : Convert.ToDecimal(r.GetValue(51), CultureInfo.InvariantCulture);
-        m.UnitsPerParcel = r.IsDBNull(52) ? 0m : Convert.ToDecimal(r.GetValue(52), CultureInfo.InvariantCulture);
+        m.PackQty = r.IsDBNull(51) ? 0m : SafeDecimal(r.GetValue(51));
+        m.UnitsPerParcel = r.IsDBNull(52) ? 0m : SafeDecimal(r.GetValue(52));
         m.OriginCountry = r.IsDBNull(53) ? null : r.GetValue(53)?.ToString();
         m.Manufacturer = r.IsDBNull(54) ? null : r.GetValue(54)?.ToString();
         m.BrandOwner = r.IsDBNull(55) ? null : r.GetValue(55)?.ToString();
         m.Source = r.IsDBNull(56) ? null : r.GetValue(56)?.ToString();
-        m.WarrantyMonths = r.IsDBNull(57) ? 0 : Convert.ToInt32(r.GetValue(57), CultureInfo.InvariantCulture);
+        m.WarrantyMonths = r.IsDBNull(57) ? 0 : (int)SafeLong(r.GetValue(57));
         m.CatalogueRef = r.IsDBNull(58) ? null : r.GetValue(58)?.ToString();
         m.WebUrl = r.IsDBNull(59) ? null : r.GetValue(59)?.ToString();
         m.Tags = r.IsDBNull(60) ? "" : (r.GetValue(60)?.ToString() ?? "");
         m.Unit1 = r.IsDBNull(61) ? null : r.GetValue(61)?.ToString();
-        m.Unit1Factor = r.IsDBNull(62) ? 0m : Convert.ToDecimal(r.GetValue(62), CultureInfo.InvariantCulture);
+        m.Unit1Factor = r.IsDBNull(62) ? 0m : SafeDecimal(r.GetValue(62));
         m.Unit1Barcode = r.IsDBNull(63) ? null : r.GetValue(63)?.ToString();
         m.Unit2 = r.IsDBNull(64) ? null : r.GetValue(64)?.ToString();
-        m.Unit2Factor = r.IsDBNull(65) ? 0m : Convert.ToDecimal(r.GetValue(65), CultureInfo.InvariantCulture);
+        m.Unit2Factor = r.IsDBNull(65) ? 0m : SafeDecimal(r.GetValue(65));
         m.Unit2Barcode = r.IsDBNull(66) ? null : r.GetValue(66)?.ToString();
         m.Unit3 = r.IsDBNull(67) ? null : r.GetValue(67)?.ToString();
-        m.Unit3Factor = r.IsDBNull(68) ? 0m : Convert.ToDecimal(r.GetValue(68), CultureInfo.InvariantCulture);
+        m.Unit3Factor = r.IsDBNull(68) ? 0m : SafeDecimal(r.GetValue(68));
         m.Unit3Barcode = r.IsDBNull(69) ? null : r.GetValue(69)?.ToString();
         m.Unit4 = r.IsDBNull(70) ? null : r.GetValue(70)?.ToString();
-        m.Unit4Factor = r.IsDBNull(71) ? 0m : Convert.ToDecimal(r.GetValue(71), CultureInfo.InvariantCulture);
+        m.Unit4Factor = r.IsDBNull(71) ? 0m : SafeDecimal(r.GetValue(71));
         m.Unit4Barcode = r.IsDBNull(72) ? null : r.GetValue(72)?.ToString();
         m.Unit5 = r.IsDBNull(73) ? null : r.GetValue(73)?.ToString();
-        m.Unit5Factor = r.IsDBNull(74) ? 0m : Convert.ToDecimal(r.GetValue(74), CultureInfo.InvariantCulture);
+        m.Unit5Factor = r.IsDBNull(74) ? 0m : SafeDecimal(r.GetValue(74));
         m.Unit5Barcode = r.IsDBNull(75) ? null : r.GetValue(75)?.ToString();
         m.DefaultUnit = r.IsDBNull(76) ? null : r.GetValue(76)?.ToString();
         m.PurchaseUnit = r.IsDBNull(77) ? null : r.GetValue(77)?.ToString();
         m.SalesUnit = r.IsDBNull(78) ? null : r.GetValue(78)?.ToString();
         m.CostMethod = r.IsDBNull(79) ? "" : (r.GetValue(79)?.ToString() ?? "");
-        m.Cost = r.IsDBNull(80) ? 0m : Convert.ToDecimal(r.GetValue(80), CultureInfo.InvariantCulture);
-        m.StandardCost = r.IsDBNull(81) ? 0m : Convert.ToDecimal(r.GetValue(81), CultureInfo.InvariantCulture);
-        m.LastPurchaseCost = r.IsDBNull(82) ? 0m : Convert.ToDecimal(r.GetValue(82), CultureInfo.InvariantCulture);
-        m.AvgCost = r.IsDBNull(83) ? 0m : Convert.ToDecimal(r.GetValue(83), CultureInfo.InvariantCulture);
+        m.Cost = r.IsDBNull(80) ? 0m : SafeDecimal(r.GetValue(80));
+        m.StandardCost = r.IsDBNull(81) ? 0m : SafeDecimal(r.GetValue(81));
+        m.LastPurchaseCost = r.IsDBNull(82) ? 0m : SafeDecimal(r.GetValue(82));
+        m.AvgCost = r.IsDBNull(83) ? 0m : SafeDecimal(r.GetValue(83));
         m.CostCurrency = r.IsDBNull(84) ? "" : (r.GetValue(84)?.ToString() ?? "");
-        m.OverheadPct = r.IsDBNull(85) ? 0m : Convert.ToDecimal(r.GetValue(85), CultureInfo.InvariantCulture);
-        m.LandedCost = r.IsDBNull(86) ? 0m : Convert.ToDecimal(r.GetValue(86), CultureInfo.InvariantCulture);
+        m.OverheadPct = r.IsDBNull(85) ? 0m : SafeDecimal(r.GetValue(85));
+        m.LandedCost = r.IsDBNull(86) ? 0m : SafeDecimal(r.GetValue(86));
         m.LastPurchaseDate = r.IsDBNull(87) ? null : r.GetValue(87)?.ToString();
-        m.PriceWholesale = r.IsDBNull(88) ? 0m : Convert.ToDecimal(r.GetValue(88), CultureInfo.InvariantCulture);
-        m.PriceSpecial = r.IsDBNull(89) ? 0m : Convert.ToDecimal(r.GetValue(89), CultureInfo.InvariantCulture);
-        m.PriceList = r.IsDBNull(90) ? 0m : Convert.ToDecimal(r.GetValue(90), CultureInfo.InvariantCulture);
+        m.PriceWholesale = r.IsDBNull(88) ? 0m : SafeDecimal(r.GetValue(88));
+        m.PriceSpecial = r.IsDBNull(89) ? 0m : SafeDecimal(r.GetValue(89));
+        m.PriceList = r.IsDBNull(90) ? 0m : SafeDecimal(r.GetValue(90));
         m.PriceCurrency = r.IsDBNull(91) ? "" : (r.GetValue(91)?.ToString() ?? "");
-        m.MarginTargetPct = r.IsDBNull(92) ? 0m : Convert.ToDecimal(r.GetValue(92), CultureInfo.InvariantCulture);
-        m.DiscountMaxPct = r.IsDBNull(93) ? 0m : Convert.ToDecimal(r.GetValue(93), CultureInfo.InvariantCulture);
+        m.MarginTargetPct = r.IsDBNull(92) ? 0m : SafeDecimal(r.GetValue(92));
+        m.DiscountMaxPct = r.IsDBNull(93) ? 0m : SafeDecimal(r.GetValue(93));
         m.AllowInvoiceDisc = ReadBool(r, 94);
         m.PriceIncludesTax = ReadBool(r, 95);
-        m.QtyOnHand = r.IsDBNull(96) ? 0m : Convert.ToDecimal(r.GetValue(96), CultureInfo.InvariantCulture);
-        m.MinQty = r.IsDBNull(97) ? 0m : Convert.ToDecimal(r.GetValue(97), CultureInfo.InvariantCulture);
-        m.MaxQty = r.IsDBNull(98) ? 0m : Convert.ToDecimal(r.GetValue(98), CultureInfo.InvariantCulture);
-        m.ReorderQty = r.IsDBNull(99) ? 0m : Convert.ToDecimal(r.GetValue(99), CultureInfo.InvariantCulture);
-        m.SafetyStock = r.IsDBNull(100) ? 0m : Convert.ToDecimal(r.GetValue(100), CultureInfo.InvariantCulture);
+        m.QtyOnHand = r.IsDBNull(96) ? 0m : SafeDecimal(r.GetValue(96));
+        m.MinQty = r.IsDBNull(97) ? 0m : SafeDecimal(r.GetValue(97));
+        m.MaxQty = r.IsDBNull(98) ? 0m : SafeDecimal(r.GetValue(98));
+        m.ReorderQty = r.IsDBNull(99) ? 0m : SafeDecimal(r.GetValue(99));
+        m.SafetyStock = r.IsDBNull(100) ? 0m : SafeDecimal(r.GetValue(100));
         m.DefaultWarehouse = r.IsDBNull(101) ? null : r.GetValue(101)?.ToString();
         m.ShelfBin = r.IsDBNull(102) ? null : r.GetValue(102)?.ToString();
-        m.LeadTimeDays = r.IsDBNull(103) ? 0 : Convert.ToInt32(r.GetValue(103), CultureInfo.InvariantCulture);
-        m.LotSize = r.IsDBNull(104) ? 0m : Convert.ToDecimal(r.GetValue(104), CultureInfo.InvariantCulture);
-        m.OrderMultiple = r.IsDBNull(105) ? 0m : Convert.ToDecimal(r.GetValue(105), CultureInfo.InvariantCulture);
-        m.EconomicOrderQty = r.IsDBNull(106) ? 0m : Convert.ToDecimal(r.GetValue(106), CultureInfo.InvariantCulture);
+        m.LeadTimeDays = r.IsDBNull(103) ? 0 : (int)SafeLong(r.GetValue(103));
+        m.LotSize = r.IsDBNull(104) ? 0m : SafeDecimal(r.GetValue(104));
+        m.OrderMultiple = r.IsDBNull(105) ? 0m : SafeDecimal(r.GetValue(105));
+        m.EconomicOrderQty = r.IsDBNull(106) ? 0m : SafeDecimal(r.GetValue(106));
         m.ReplenishmentMethod = r.IsDBNull(107) ? "" : (r.GetValue(107)?.ToString() ?? "");
         m.HasExpiry = ReadBool(r, 108);
-        m.ShelfLifeDays = r.IsDBNull(109) ? 0 : Convert.ToInt32(r.GetValue(109), CultureInfo.InvariantCulture);
-        m.AlertBeforeExpiryDays = r.IsDBNull(110) ? 0 : Convert.ToInt32(r.GetValue(110), CultureInfo.InvariantCulture);
+        m.ShelfLifeDays = r.IsDBNull(109) ? 0 : (int)SafeLong(r.GetValue(109));
+        m.AlertBeforeExpiryDays = r.IsDBNull(110) ? 0 : (int)SafeLong(r.GetValue(110));
         m.HasSerial = ReadBool(r, 111);
         m.HasBatch = ReadBool(r, 112);
         m.HasLot = ReadBool(r, 113);
         m.TrackLocation = ReadBool(r, 114);
         m.QualityCheckRequired = ReadBool(r, 115);
         m.IsTaxable = ReadBool(r, 116);
-        m.TaxRate = r.IsDBNull(117) ? 0m : Convert.ToDecimal(r.GetValue(117), CultureInfo.InvariantCulture);
+        m.TaxRate = r.IsDBNull(117) ? 0m : SafeDecimal(r.GetValue(117));
         m.TaxCode = r.IsDBNull(118) ? null : r.GetValue(118)?.ToString();
         m.TaxAccount = r.IsDBNull(119) ? null : r.GetValue(119)?.ToString();
         m.TaxType = r.IsDBNull(120) ? null : r.GetValue(120)?.ToString();
@@ -2156,11 +2240,11 @@ internal static class MatRepo
         m.AllowPurchase = ReadBool(r, 131);
         m.AllowReturn = ReadBool(r, 132);
         m.AllowNegative = ReadBool(r, 133);
-        m.CommissionPct = r.IsDBNull(134) ? 0m : Convert.ToDecimal(r.GetValue(134), CultureInfo.InvariantCulture);
-        m.BonusQty = r.IsDBNull(135) ? 0m : Convert.ToDecimal(r.GetValue(135), CultureInfo.InvariantCulture);
+        m.CommissionPct = r.IsDBNull(134) ? 0m : SafeDecimal(r.GetValue(134));
+        m.BonusQty = r.IsDBNull(135) ? 0m : SafeDecimal(r.GetValue(135));
         m.BonusItemCode = r.IsDBNull(136) ? null : r.GetValue(136)?.ToString();
-        m.MinSaleQty = r.IsDBNull(137) ? 0m : Convert.ToDecimal(r.GetValue(137), CultureInfo.InvariantCulture);
-        m.MaxSaleQty = r.IsDBNull(138) ? 0m : Convert.ToDecimal(r.GetValue(138), CultureInfo.InvariantCulture);
+        m.MinSaleQty = r.IsDBNull(137) ? 0m : SafeDecimal(r.GetValue(137));
+        m.MaxSaleQty = r.IsDBNull(138) ? 0m : SafeDecimal(r.GetValue(138));
         m.SalesBlocked = ReadBool(r, 139);
         m.ImagePath = r.IsDBNull(140) ? null : r.GetValue(140)?.ToString();
         m.ImagePath2 = r.IsDBNull(141) ? null : r.GetValue(141)?.ToString();
@@ -2179,7 +2263,12 @@ internal static class MatRepo
         m.UpdatedBy = r.IsDBNull(155) ? null : r.GetValue(155)?.ToString();
         if (r.FieldCount > 156)
         {
-            m.PriceCost = r.IsDBNull(156) ? 0m : Convert.ToDecimal(r.GetValue(156), CultureInfo.InvariantCulture);
+            m.PriceCost = r.IsDBNull(156) ? 0m : SafeDecimal(r.GetValue(156));
+        }
+        if (r.FieldCount > 163)
+        {
+            m.ImageData = r.IsDBNull(162) ? null : r.GetValue(162) as byte[];
+            m.ImageMime = r.IsDBNull(163) ? null : r.GetValue(163)?.ToString();
         }
         if (r.FieldCount > 161)
         {
@@ -2199,7 +2288,7 @@ internal static class MatRepo
         if (v is bool b) return b;
         if (v is long l) return l != 0;
         if (v is int n) return n != 0;
-        return Convert.ToInt32(v, CultureInfo.InvariantCulture) != 0;
+        return SafeBool(v);
     }
 
     private static void Bind(DbCommand command, MatRec v)
@@ -2351,6 +2440,8 @@ internal static class MatRepo
         Add(command, "$max_sale_qty", v.MaxSaleQty);
         Add(command, "$sales_blocked", v.SalesBlocked);
         Add(command, "$image_path", (object?)v.ImagePath ?? DBNull.Value);
+        Add(command, "$image_data", (object?)v.ImageData ?? DBNull.Value);
+        Add(command, "$image_mime", (object?)v.ImageMime ?? DBNull.Value);
         Add(command, "$image_path2", (object?)v.ImagePath2 ?? DBNull.Value);
         Add(command, "$attachment_path", (object?)v.AttachmentPath ?? DBNull.Value);
         Add(command, "$description", v.Description);
@@ -2366,14 +2457,256 @@ internal static class MatRepo
         Add(command, "$updated_by", (object?)v.UpdatedBy ?? DBNull.Value);
     }
 
+
+    private static (string ConnectionString, bool Exists)? _attrColumnsExist;
+    /// <summary>Migration 206 columns; older trial databases that have
+    /// not migrated yet keep working with the five legacy columns.</summary>
+    private static bool AttrColumnsExist(DbConnection connection, DbTransaction? tx = null)
+    {
+        // Cached per connection string: companies live in separate
+        // databases, so one company's schema answer must never be
+        // reused for another. Callers inside a transaction pass it:
+        // a command on a connection with a pending local transaction
+        // must carry that transaction or Execute throws.
+        if (_attrColumnsExist is { } cached
+            && string.Equals(cached.ConnectionString, connection.ConnectionString, StringComparison.Ordinal))
+            return cached.Exists;
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = DatabaseRuntime.IsPostgreSql()
+            ? "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='item_attributes' AND column_name='attr_unit'"
+            : "SELECT COUNT(*) FROM pragma_table_info('item_attributes') WHERE name='attr_unit'";
+        var exists = Convert.ToInt32(cmd.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0;
+        _attrColumnsExist = (connection.ConnectionString, exists);
+        return exists;
+    }
+
+    private static MatAttrRow MapAttr(System.Data.Common.DbDataReader rd) => new()
+    {
+        Id = Convert.ToInt64(rd.GetValue(0), CultureInfo.InvariantCulture),
+        Key = rd.GetValue(1)?.ToString() ?? "",
+        Value = rd.GetValue(2)?.ToString() ?? "",
+        Group = rd.GetValue(3)?.ToString() ?? "",
+        SortOrder = rd.IsDBNull(4) ? 0 : Convert.ToInt32(rd.GetValue(4), CultureInfo.InvariantCulture),
+        Unit = rd.FieldCount > 5 && !rd.IsDBNull(5) ? rd.GetValue(5)?.ToString() ?? "" : "",
+        ValueType = rd.FieldCount > 6 && !rd.IsDBNull(6) && !string.IsNullOrWhiteSpace(rd.GetValue(6)?.ToString())
+            ? rd.GetValue(6)!.ToString()! : "Text",
+        IsRequired = rd.FieldCount > 7 && !rd.IsDBNull(7)
+            && Convert.ToString(rd.GetValue(7), CultureInfo.InvariantCulture) is "1" or "True" or "true",
+        AllowedValues = rd.FieldCount > 8 && !rd.IsDBNull(8) ? rd.GetValue(8)?.ToString() ?? "" : ""
+    };
+
+    private static void InsertAttr(DbCommand cmd, string company, long itemId, MatAttrRow a, bool extended)
+    {
+        cmd.CommandText = extended
+            ? "INSERT INTO item_attributes (company_id, item_id, attr_key, attr_value, attr_group, sort_order, attr_unit, attr_type, is_required, allowed_values) VALUES ($company,$id,$k,$v,$g,$s,$u,$t,$r,$av)"
+            : "INSERT INTO item_attributes (company_id, item_id, attr_key, attr_value, attr_group, sort_order) VALUES ($company,$id,$k,$v,$g,$s)";
+        Add(cmd, "$company", company); Add(cmd, "$id", itemId);
+        Add(cmd, "$k", a.Key.Trim()); Add(cmd, "$v", a.Value ?? ""); Add(cmd, "$g", a.Group ?? "");
+        Add(cmd, "$s", a.SortOrder);
+        if (extended)
+        {
+            Add(cmd, "$u", a.Unit ?? ""); Add(cmd, "$t", string.IsNullOrWhiteSpace(a.ValueType) ? "Text" : a.ValueType.Trim());
+            Add(cmd, "$r", DatabaseRuntime.IsPostgreSql() ? a.IsRequired : a.IsRequired ? 1 : 0);
+            Add(cmd, "$av", a.AllowedValues ?? "");
+        }
+    }
+
+    /// <summary>Specifications of one item (item_attributes rows).</summary>
+    public static List<MatAttrRow> LoadAttributes(long itemId)
+    {
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs)) return new();
+        EnsureSchema();
+        using var connection = Open(cs);
+        var rec = new MatRec { Id = itemId };
+        LoadChildren(connection, rec);
+        return rec.Attributes;
+    }
+
+    /// <summary>Attribute count + summary per item for the specs window table.</summary>
+    public static Dictionary<long, (int Count, string Summary)> SpecSummaryMap()
+    {
+        var result = new Dictionary<long, (int, string)>();
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs)) return result;
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT item_id, attr_key, attr_value FROM item_attributes WHERE company_id=$company ORDER BY item_id, sort_order, attr_key";
+        Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+        using var rd = cmd.ExecuteReader();
+        while (rd.Read())
+        {
+            var id = Convert.ToInt64(rd.GetValue(0), CultureInfo.InvariantCulture);
+            var part = $"{rd.GetValue(1)}: {rd.GetValue(2)}";
+            result[id] = result.TryGetValue(id, out var cur)
+                ? (cur.Item1 + 1, cur.Item2.Length > 160 ? cur.Item2 : cur.Item2 + " · " + part)
+                : (1, part);
+        }
+        return result;
+    }
+
+    /// <summary>Standard specification columns editable from the specs
+    /// window (allow-list; identifiers never come from user input).</summary>
+    public static readonly IReadOnlyDictionary<string, bool> SpecStandardColumns =
+        new Dictionary<string, bool>
+        {
+            ["brand"] = false, ["model"] = false, ["color"] = false,
+            ["size_spec"] = false, ["grade"] = false, ["origin_country"] = false,
+            ["manufacturer"] = false, ["description"] = false, ["spec_sheet"] = false,
+            ["tags"] = false, ["weight_unit"] = false, ["dim_unit"] = false,
+            ["volume_unit"] = false,
+            ["weight_net"] = true, ["weight_gross"] = true, ["length"] = true,
+            ["width"] = true, ["height"] = true, ["volume"] = true,
+            ["warranty_months"] = true
+        };
+
+    /// <summary>Validates specification rows; returns an error code or null.</summary>
+    public static string? ValidateAttrs(IReadOnlyList<MatAttrRow> attrs)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var a in attrs)
+        {
+            if (string.IsNullOrWhiteSpace(a.Key)) return "KeyRequired";
+            if (!seen.Add(a.Key.Trim())) return "DuplicateKey:" + a.Key.Trim();
+            var type = string.IsNullOrWhiteSpace(a.ValueType) ? "Text" : a.ValueType.Trim();
+            if (type is not ("Text" or "Number" or "Integer" or "Bool" or "Date" or "List"))
+                return "BadType:" + a.Key.Trim();
+            var value = (a.Value ?? "").Trim();
+            if (a.IsRequired && value.Length == 0) return "ValueRequired:" + a.Key.Trim();
+            if (value.Length == 0) continue;
+            var ok = type switch
+            {
+                "Number" => decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _),
+                "Integer" => long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _),
+                "Bool" => value is "1" or "0" or "True" or "False" or "true" or "false",
+                "Date" => DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out _),
+                "List" => (a.AllowedValues ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Any(v => string.Equals(v, value, StringComparison.OrdinalIgnoreCase)),
+                _ => true
+            };
+            if (!ok) return "BadValue:" + a.Key.Trim();
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Saves specifications for one or many items in ONE transaction
+    /// (Man 2026-12-25 specs window): standard fields present in
+    /// <paramref name="standard"/> are written to every selected item;
+    /// attribute rows replace the whole set for a single item, and are
+    /// upserted by key for many items (other specs of each item stay).
+    /// </summary>
+    public static void SaveSpecs(
+        IReadOnlyList<long> itemIds,
+        IReadOnlyDictionary<string, string?> standard,
+        IReadOnlyList<MatAttrRow> attrs,
+        bool replaceAttrs)
+    {
+        RequireCardPermission(PermCat.Inventory.ItemUpdate);
+        if (itemIds.Count == 0) throw new InvalidOperationException("No item selected.");
+        if (ValidateAttrs(attrs) is { } error)
+            throw new InvalidOperationException("Invalid specification: " + error);
+        foreach (var key in standard.Keys)
+            if (!SpecStandardColumns.ContainsKey(key))
+                throw new InvalidOperationException("Unknown specification field: " + key);
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs))
+            throw new InvalidOperationException("No connection to the current company database.");
+        EnsureSchema();
+        var company = AppState.CurrentCompanyCode ?? string.Empty;
+        var actor = AppState.CurrentUser?.Username ?? "system";
+        using var connection = Open(cs);
+        using var tx = connection.BeginTransaction();
+        var extended = AttrColumnsExist(connection, tx);
+        foreach (var itemId in itemIds)
+        {
+            if (standard.Count > 0)
+            {
+                using var update = connection.CreateCommand();
+                update.Transaction = tx;
+                var sets = new List<string>();
+                var i = 0;
+                foreach (var (column, raw) in standard)
+                {
+                    var param = "$p" + i++;
+                    sets.Add($"{column}={param}");
+                    if (SpecStandardColumns[column])
+                    {
+                        if (!decimal.TryParse((raw ?? "").Trim(), NumberStyles.Number,
+                                CultureInfo.InvariantCulture, out var number) || number < 0)
+                            throw new InvalidOperationException("Invalid number for " + column);
+                        Add(update, param, column == "warranty_months" ? (object)(int)number : number);
+                    }
+                    else Add(update, param, string.IsNullOrWhiteSpace(raw) ? DBNull.Value : raw.Trim());
+                }
+                sets.Add("updated_by=$actor");
+                sets.Add("updated_at=CURRENT_TIMESTAMP");
+                update.CommandText =
+                    $"UPDATE items SET {string.Join(", ", sets)} WHERE company_id=$company AND item_id=$id";
+                Add(update, "$actor", actor); Add(update, "$company", company); Add(update, "$id", itemId);
+                if (update.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException("Item no longer exists: " + itemId);
+            }
+            if (replaceAttrs)
+            {
+                using var del = connection.CreateCommand();
+                del.Transaction = tx;
+                del.CommandText = "DELETE FROM item_attributes WHERE company_id=$company AND item_id=$id";
+                Add(del, "$company", company); Add(del, "$id", itemId);
+                del.ExecuteNonQuery();
+            }
+            foreach (var attr in attrs)
+            {
+                if (!replaceAttrs)
+                {
+                    using var del = connection.CreateCommand();
+                    del.Transaction = tx;
+                    del.CommandText = "DELETE FROM item_attributes WHERE company_id=$company AND item_id=$id AND attr_key=$k";
+                    Add(del, "$company", company); Add(del, "$id", itemId); Add(del, "$k", attr.Key.Trim());
+                    del.ExecuteNonQuery();
+                }
+                using var insert = connection.CreateCommand();
+                insert.Transaction = tx;
+                InsertAttr(insert, company, itemId, attr, extended);
+                insert.ExecuteNonQuery();
+            }
+        }
+        tx.Commit();
+    }
+
+    /// <summary>Deletes one specification key from many items (bulk edit).</summary>
+    public static void DeleteSpecKey(IReadOnlyList<long> itemIds, string key)
+    {
+        RequireCardPermission(PermCat.Inventory.ItemUpdate);
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs) || itemIds.Count == 0 || string.IsNullOrWhiteSpace(key)) return;
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var tx = connection.BeginTransaction();
+        foreach (var itemId in itemIds)
+        {
+            using var del = connection.CreateCommand();
+            del.Transaction = tx;
+            del.CommandText = "DELETE FROM item_attributes WHERE company_id=$company AND item_id=$id AND attr_key=$k";
+            Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+            Add(del, "$id", itemId); Add(del, "$k", key.Trim());
+            del.ExecuteNonQuery();
+        }
+        tx.Commit();
+    }
+
     private static void LoadChildren(DbConnection connection, MatRec rec)
     {
         using (var cmd = connection.CreateCommand())
         {
-            cmd.CommandText = "SELECT attr_id, attr_key, attr_value, attr_group, sort_order FROM item_attributes WHERE company_id=$company AND item_id=$id ORDER BY sort_order, attr_key";
+            cmd.CommandText = AttrColumnsExist(connection)
+                ? "SELECT attr_id, attr_key, attr_value, attr_group, sort_order, attr_unit, attr_type, is_required, allowed_values FROM item_attributes WHERE company_id=$company AND item_id=$id ORDER BY sort_order, attr_key"
+                : "SELECT attr_id, attr_key, attr_value, attr_group, sort_order FROM item_attributes WHERE company_id=$company AND item_id=$id ORDER BY sort_order, attr_key";
             Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(cmd, "$id", rec.Id);
             using var rd = cmd.ExecuteReader();
-            while (rd.Read()) rec.Attributes.Add(new MatAttrRow { Id = Convert.ToInt64(rd.GetValue(0), CultureInfo.InvariantCulture), Key = rd.GetValue(1)?.ToString() ?? "", Value = rd.GetValue(2)?.ToString() ?? "", Group = rd.GetValue(3)?.ToString() ?? "", SortOrder = rd.IsDBNull(4) ? 0 : Convert.ToInt32(rd.GetValue(4), CultureInfo.InvariantCulture) });
+            while (rd.Read()) rec.Attributes.Add(MapAttr(rd));
         }
         using (var cmd = connection.CreateCommand())
         {
@@ -2403,8 +2736,7 @@ internal static class MatRepo
         foreach (var a in rec.Attributes)
         {
             using var cmd = connection.CreateCommand(); cmd.Transaction = tx;
-            cmd.CommandText = "INSERT INTO item_attributes (company_id, item_id, attr_key, attr_value, attr_group, sort_order) VALUES ($company,$id,$k,$v,$g,$s)";
-            Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(cmd, "$id", rec.Id); Add(cmd, "$k", a.Key); Add(cmd, "$v", a.Value); Add(cmd, "$g", a.Group); Add(cmd, "$s", a.SortOrder);
+            InsertAttr(cmd, AppState.CurrentCompanyCode ?? string.Empty, rec.Id, a, AttrColumnsExist(connection, tx));
             cmd.ExecuteNonQuery();
         }
         foreach (var b in rec.ExtraBarcodes)
@@ -2586,7 +2918,7 @@ internal static class MatRepo
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
 			var text =
-				$"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] " +
+				$"[{AppClock.LocalNow:yyyy-MM-dd HH:mm:ss}] " +
 				$"[Warehouse] [{operation}] " +
 				$"{ex}\r\n";
 
@@ -3308,8 +3640,13 @@ internal static class MatRepo
 		var company = AppState.CurrentCompanyCode ?? string.Empty;
 
 		using var conn = Open(cs);
+		var unitsCompany = ResolveUnitsCompanyId(conn, company);
 
-		// Source 1: the units master.
+		// Source 1: the units master. Skipped quietly when the
+		// company row is absent: units_of_measure.company_id is
+		// the internal companies.company_id, so binding the
+		// company code instead would error on PostgreSQL.
+		if (unitsCompany != null)
 		try
 		{
 			using var cmd = conn.CreateCommand();
@@ -3321,7 +3658,7 @@ internal static class MatRepo
 				WHERE company_id = $company
 				  AND is_active = {activeValue}
 				  AND is_deleted = {notDeletedValue};";
-			Add(cmd, "$company", company);
+			Add(cmd, "$company", unitsCompany);
 			using var reader = cmd.ExecuteReader();
 			while (reader.Read())
 			{
@@ -3386,6 +3723,25 @@ internal static class MatRepo
 		return names.OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList();
 	}
 
+	/// <summary>units_of_measure.company_id references
+	/// companies.company_id, while the app addresses companies by
+	/// company_code — inserting the code ('003') violated the FK on
+	/// every item-card save (owner log 2026-12-25, INV-6001).
+	/// Resolve code to id; null when the company row is absent, so
+	/// callers skip the master instead of crashing after a save.</summary>
+	private static string? ResolveUnitsCompanyId(
+		System.Data.Common.DbConnection conn, string companyCode)
+	{
+		using var cmd = conn.CreateCommand();
+		cmd.CommandText =
+			"SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = $company LIMIT 1;";
+		Add(cmd, "$company", companyCode);
+		var value = cmd.ExecuteScalar();
+		return value is null or DBNull
+			? null
+			: Convert.ToString(value, CultureInfo.InvariantCulture);
+	}
+
 	/// <summary>
 	/// Persists unit names typed on the item card into the units
 	/// master (units_of_measure) so a newly typed unit becomes a saved
@@ -3406,16 +3762,18 @@ internal static class MatRepo
 			if (string.IsNullOrWhiteSpace(cs)) return;
 			var company = AppState.CurrentCompanyCode ?? string.Empty;
 			using var conn = Open(cs);
+			var unitsCompany = ResolveUnitsCompanyId(conn, company);
+			if (unitsCompany == null) return;
 			foreach (var name in wanted)
 			{
 				using var check = conn.CreateCommand();
 				check.CommandText = "SELECT COUNT(*) FROM units_of_measure WHERE company_id = $company AND LOWER(uom_code) = LOWER($name);";
-				Add(check, "$company", company);
+				Add(check, "$company", unitsCompany);
 				Add(check, "$name", name);
 				if (Convert.ToInt64(check.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) > 0) continue;
 				using var insert = conn.CreateCommand();
 				insert.CommandText = "INSERT INTO units_of_measure (company_id, uom_code) VALUES ($company, $name);";
-				Add(insert, "$company", company);
+				Add(insert, "$company", unitsCompany);
 				Add(insert, "$name", name);
 				insert.ExecuteNonQuery();
 			}
@@ -3473,7 +3831,9 @@ internal static class MatRepo
 					created_at,
 					updated_by,
 					updated_at,
-					kind
+					kind,
+					image_data,
+					image_mime
 				FROM item_groups
 				WHERE company_id = $co
 				  AND ($kind = '' OR kind = $kind)
@@ -3550,6 +3910,14 @@ internal static class MatRepo
 
 					ImagePath = reader.FieldCount > 13 && !reader.IsDBNull(13)
 						? reader.GetValue(13)?.ToString()
+						: null,
+
+					ImageData = reader.FieldCount > 19 && !reader.IsDBNull(19)
+						? reader.GetValue(19) as byte[]
+						: null,
+
+					ImageMime = reader.FieldCount > 20 && !reader.IsDBNull(20)
+						? reader.GetValue(20)?.ToString()
 						: null,
 
 					CreatedBy = reader.FieldCount > 14 && !reader.IsDBNull(14)
@@ -3806,6 +4174,8 @@ internal static class MatRepo
 						notes,
 						general_specs,
 						image_path,
+						image_data,
+						image_mime,
 						is_sales_class,
 						kind,
 						is_deleted,
@@ -3825,6 +4195,8 @@ internal static class MatRepo
 						$no,
 						$gs,
 						$img,
+						$imgd,
+						$imgm,
 						$sc,
 						$kind,
 						0,
@@ -3833,7 +4205,7 @@ internal static class MatRepo
 						$uat
 					);";
 
-				var now = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+				var now = AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture);
 				var user = AppState.CurrentUser?.Username ?? "";
 
 				Add(cmd, "$co", company);
@@ -3846,6 +4218,8 @@ internal static class MatRepo
 				Add(cmd, "$no", rec.Notes ?? "");
 				Add(cmd, "$gs", rec.GeneralSpecs ?? "");
 				Add(cmd, "$img", (object?)rec.ImagePath ?? DBNull.Value);
+				Add(cmd, "$imgd", (object?)rec.ImageData ?? DBNull.Value);
+				Add(cmd, "$imgm", (object?)rec.ImageMime ?? DBNull.Value);
 				Add(cmd, "$sc", rec.IsSalesClass ? 1 : 0);
 				Add(cmd, "$kind", string.Equals(rec.Kind, "itemsGroup", StringComparison.OrdinalIgnoreCase) ? "itemsGroup" : "class");
 				Add(cmd, "$st", rec.Status ?? "Active");
@@ -3929,6 +4303,8 @@ internal static class MatRepo
 						notes = $no,
 						general_specs = $gs,
 						image_path = $img,
+						image_data = $imgd,
+						image_mime = $imgm,
 						is_sales_class = $sc,
 					kind = $kind,
 						status = $st,
@@ -3937,7 +4313,7 @@ internal static class MatRepo
 					WHERE company_id = $co
 					  AND group_id = $id;";
 
-				var now = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+				var now = AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture);
 				var user = AppState.CurrentUser?.Username ?? "";
 
 				Add(cmd, "$co", company);
@@ -3950,6 +4326,8 @@ internal static class MatRepo
 				Add(cmd, "$no", rec.Notes ?? "");
 				Add(cmd, "$gs", rec.GeneralSpecs ?? "");
 				Add(cmd, "$img", (object?)rec.ImagePath ?? DBNull.Value);
+				Add(cmd, "$imgd", (object?)rec.ImageData ?? DBNull.Value);
+				Add(cmd, "$imgm", (object?)rec.ImageMime ?? DBNull.Value);
 				Add(cmd, "$sc", rec.IsSalesClass ? 1 : 0);
 				Add(cmd, "$kind", storedKind);
 				Add(cmd, "$st", rec.Status ?? "Active");
@@ -4129,7 +4507,7 @@ internal static class MatRepo
 
 		Add(cmd, "$co", companyCode);
 		Add(cmd, "$id", id);
-		Add(cmd, "$deletedAt", DateTimeOffset.UtcNow);
+		Add(cmd, "$deletedAt", AppClock.UtcNowOffset);
 		Add(cmd, "$deletedBy", AppState.CurrentUser?.Username);
 
 		var affected = cmd.ExecuteNonQuery();

@@ -363,6 +363,27 @@ public sealed class FiscalYearRow
     public bool PeriodEndActivation { get; set; } = true;
 }
 
+/// <summary>Result of rolling a company into a NEW database
+/// (Man 2026-12-26): all cards/settings copied, account cards
+/// without balances, one opening journal voucher with every
+/// nonzero account balance, and opening-goods invoices at cost.
+/// StockValue vs InventoryAccountBalance are both preserved
+/// exactly; a difference is reported, never adjusted silently.</summary>
+public sealed class RolloverNewDbResult
+{
+    public string NewCompanyCode { get; set; } = string.Empty;
+    public string OpeningDate { get; set; } = string.Empty;
+    public int OpeningJournalLines { get; set; }
+    public decimal OpeningDebit { get; set; }
+    public decimal OpeningCredit { get; set; }
+    public int OpeningStockDocuments { get; set; }
+    public int OpeningStockLines { get; set; }
+    public decimal StockValue { get; set; }
+    public decimal InventoryAccountBalance { get; set; }
+    public decimal StockGlDifference => StockValue - InventoryAccountBalance;
+    public decimal ClosedProfitLoss { get; set; }
+}
+
 /// <summary>One fiscal_periods row for the period-close window
 /// (docs/PERIOD_CLOSE_STUDY.md).</summary>
 public sealed class FiscalPeriodRow

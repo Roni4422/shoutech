@@ -68,8 +68,8 @@ public sealed class HrPayrollWin : BaseWin
     {
         _service = AppHost.Hr;
         Width = 1180; Height = 700; MinWidth = 660; MinHeight = 360;
-        _year.Text = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture);
-        _month.Text = DateTime.Today.Month.ToString(CultureInfo.InvariantCulture);
+        _year.Text = AppClock.Today.Year.ToString(CultureInfo.InvariantCulture);
+        _month.Text = AppClock.Today.Month.ToString(CultureInfo.InvariantCulture);
         _lineKind.ItemsSource = HrComponentKinds.All;
         _lineKind.SelectedItem = HrComponentKinds.Earning;
         BuildUi();
@@ -113,8 +113,8 @@ public sealed class HrPayrollWin : BaseWin
         // Enter in year/month selects that period's run row.
         void SelectPeriodRun()
         {
-            var year = int.TryParse(_year.Text, out var y) ? y : DateTime.Today.Year;
-            var month = int.TryParse(_month.Text, out var m) ? Math.Clamp(m, 1, 12) : DateTime.Today.Month;
+            var year = int.TryParse(_year.Text, out var y) ? y : AppClock.Today.Year;
+            var month = int.TryParse(_month.Text, out var m) ? Math.Clamp(m, 1, 12) : AppClock.Today.Month;
             F2Ui.SelectRow(_runsGrid, _runs.FirstOrDefault(
                 r => r.PeriodYear == year && r.PeriodMonth == month));
         }
@@ -311,8 +311,8 @@ public sealed class HrPayrollWin : BaseWin
         {
             if (_service is null) throw new InvalidOperationException(T("Hr.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Hr.PayrollEdit)) throw new InvalidOperationException(T("Hr.PermissionDenied"));
-            var year = int.TryParse(_year.Text, out var y) ? y : DateTime.Today.Year;
-            var month = int.TryParse(_month.Text, out var m) ? Math.Clamp(m, 1, 12) : DateTime.Today.Month;
+            var year = int.TryParse(_year.Text, out var y) ? y : AppClock.Today.Year;
+            var month = int.TryParse(_month.Text, out var m) ? Math.Clamp(m, 1, 12) : AppClock.Today.Month;
             var run = await _service.GenerateRunAsync(CurrentCompanyCode, year, month, CurrentUserId);
             _statusBar.Text = Tf("Hr.GeneratedLine", run.EmployeeCount, run.RunNo);
             await RefreshAsync();

@@ -77,9 +77,9 @@ public sealed class HrLeaveWin : BaseWin
     {
         _service = AppHost.Hr;
         Width = 1180; Height = 680; MinWidth = 660; MinHeight = 360;
-        _allocYear.Text = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture);
-        _appFrom.SelectedDate = DateTime.Today;
-        _appTo.SelectedDate = DateTime.Today;
+        _allocYear.Text = AppClock.Today.Year.ToString(CultureInfo.InvariantCulture);
+        _appFrom.SelectedDate = AppClock.Today;
+        _appTo.SelectedDate = AppClock.Today;
         BuildUi();
         Loaded += OnLoaded;
     }
@@ -120,7 +120,7 @@ public sealed class HrLeaveWin : BaseWin
         {
             _selectedAppId = null; _appsGrid.SelectedItem = null;
             _appEmployee.SelectedItem = null; _appType.SelectedItem = null;
-            _appFrom.SelectedDate = DateTime.Today; _appTo.SelectedDate = DateTime.Today;
+            _appFrom.SelectedDate = AppClock.Today; _appTo.SelectedDate = AppClock.Today;
             _appHalfDay.IsChecked = false; _appReason.Text = string.Empty;
         };
         _typeSaveButton.Click += async (_, _) => await SaveTypeAsync();
@@ -267,7 +267,7 @@ public sealed class HrLeaveWin : BaseWin
             var employees = await _service.GetEmployeesAsync(CurrentCompanyCode);
             _employees.Clear(); _employees.AddRange(employees);
             _allocEmployee.ItemsSource = _employees; _appEmployee.ItemsSource = _employees;
-            var year = int.TryParse(_allocYear.Text, out var y) ? y : DateTime.Today.Year;
+            var year = int.TryParse(_allocYear.Text, out var y) ? y : AppClock.Today.Year;
             var balances = await _service.GetLeaveBalancesAsync(CurrentCompanyCode, year);
             _balancesGrid.ItemsSource = null; _balancesGrid.ItemsSource = balances;
             var apps = await _service.GetLeaveApplicationsAsync(CurrentCompanyCode);
@@ -318,7 +318,7 @@ public sealed class HrLeaveWin : BaseWin
             if (!AppHost.Permissions.Has(PermCat.Hr.LeaveEdit)) throw new InvalidOperationException(T("Hr.PermissionDenied"));
             if (_allocEmployee.SelectedItem is not HrEmployee employee) throw new InvalidOperationException(T("Hr.SelectEmployee"));
             if (_allocType.SelectedItem is not HrLeaveType type) throw new InvalidOperationException(T("Hr.SelectRecord"));
-            var year = int.TryParse(_allocYear.Text, out var y) ? y : DateTime.Today.Year;
+            var year = int.TryParse(_allocYear.Text, out var y) ? y : AppClock.Today.Year;
             if (!decimal.TryParse(_allocDays.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out var days))
                 throw new InvalidOperationException(T("Common.InvalidNumberFormat"));
             await _service.AllocateLeaveAsync(CurrentCompanyCode, employee.Id, type.Id, year, days, CurrentUserId);

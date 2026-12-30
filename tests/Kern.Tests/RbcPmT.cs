@@ -293,6 +293,16 @@ public class RbacPermissionTests
     public async Task PermAdmin_LoadByUsername_ResolvesRoleBaseline()
     {
         using var db = await SeededDbAsync();
+        // Issue 41: reading a permission matrix is privileged at the
+        // service boundary — sign in as the seeded administrator.
+        try
+        {
+        UsrSession.Apply(new UserInfo
+        {
+            Id = "U-ADMIN", Username = "boss",
+            AccessLevel = UsrAccLvl.Administrator, IsAuthenticated = true
+        });
+        await AppHost.Permissions.LoadForUserAsync("boss");
         var items = await PermAdminSvc.LoadForUserAsync("limited");
         var view = items.Single(i => i.Code == JournalView);
         var post = items.Single(i => i.Code == JournalPost);
@@ -303,6 +313,12 @@ public class RbacPermissionTests
         Assert.True(view.EffectiveAllowed);
         Assert.False(post.BaselineAllowed);
         Assert.False(post.EffectiveAllowed);
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+            UsrSession.Clear();
+        }
     }
 
     [Fact]
@@ -331,11 +347,65 @@ public class RbacPermissionTests
                 "SELECT COUNT(*) FROM user_permissions WHERE user_id='U-LIMITED' AND effect=1"));
             Assert.Equal(0, db.ScalarLong(
                 "SELECT COUNT(*) FROM user_permissions WHERE user_id='limited'"));
+            // Issue 41: the change is in the chained security log,
+            // naming actor, target and the changed code.
+            Assert.Equal(1, db.ScalarLong(
+                "SELECT COUNT(*) FROM security_audit_log WHERE event_type='PERMISSION_CHANGED' " +
+                "AND username='boss' AND details LIKE '%target=limited%' " +
+                $"AND details LIKE '%{JournalPost}=allow%'"));
         }
         finally
         {
             AppHost.Permissions.Clear();
             UsrSession.Clear();
+        }
+    }
+
+    [Fact]
+    public async Task ServiceBoundary_NonAdminDenied_PermissionReadsTemplatesVoucherMonitor()
+    {
+        // Issue 41: denial is proven at the service, not inferred
+        // from a hidden ribbon button. A signed-in limited user is
+        // refused by every privileged read, and the voucher-monitor
+        // refusal lands in the chained security log.
+        using var db = await SeededDbAsync();
+        var limited = new UserInfo
+        {
+            Id = "U-LIMITED", Username = "limited",
+            AccessLevel = UsrAccLvl.User, IsAuthenticated = true
+        };
+        var previousUser = AppState.CurrentUser;
+        var previousCompany = AppState.CurrentCompanyCode;
+        try
+        {
+            UsrSession.Apply(limited);
+            AppState.CurrentUser = limited;
+            AppState.CurrentCompanyCode = "C1";
+            await AppHost.Permissions.LoadForUserAsync("limited");
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => PermAdminSvc.LoadForUserAsync("boss"));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => PermAdminSvc.LoadGroupsAsync());
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => PermTplSvc.ListTemplatesAsync());
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => PermTplSvc.ListCompanyUsersAsync());
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => AppHost.Permissions.ExplainAsync("boss", JournalView));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => RptQuery.VoucherMonitorAsync(
+                    new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), 0m, default));
+            Assert.Equal(1, db.ScalarLong(
+                "SELECT COUNT(*) FROM security_audit_log WHERE event_type='ACCESS_DENIED' " +
+                "AND username='limited' AND details LIKE '%voucher-monitor%'"));
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+            UsrSession.Clear();
+            AppState.CurrentUser = previousUser;
+            AppState.CurrentCompanyCode = previousCompany;
         }
     }
 
@@ -353,6 +423,9 @@ public class RbacPermissionTests
             () => backup.CreateBackupAsync("C1", "test"));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
             () => backup.RestoreBackupAsync(Path.Combine(db.Root, "missing.stb")));
+        // Issue 41: both refusals are in the chained security log.
+        Assert.Equal(2, db.ScalarLong(
+            "SELECT COUNT(*) FROM security_audit_log WHERE event_type='BACKUP_DENIED'"));
     }
 
     [Fact]

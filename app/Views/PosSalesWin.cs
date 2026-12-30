@@ -46,6 +46,7 @@ public sealed class PosSalesWin : BaseWin
     private readonly Button _returnButton = new();
     private readonly Button _correctButton = new();
     private readonly Button _refreshButton = new();
+    private readonly Button _activityButton = new();
     private readonly Button _closeButton = new();
 
     private IReadOnlyList<PosSession> _sessions = new List<PosSession>();
@@ -97,13 +98,16 @@ public sealed class PosSalesWin : BaseWin
         // POS.INVOICE.CORRECT (service layer enforces it again).
         _correctButton.IsEnabled = AppHost.Permissions.Has(PermCat.Pos.InvoiceCorrect);
         _correctButton.Click += (_, _) => CorrectSelected();
+        F2Ui.StyleButton(_activityButton, "PosSales.Activity");
+        _activityButton.IsEnabled = AppHost.Permissions.Has(PermCat.Pos.ActivityView);
+        _activityButton.Click += async (_, _) => await ShowActivityAsync();
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _reprintButton.Click += (_, _) => ReprintSelected();
         _returnButton.Click += (_, _) => ReturnSelected();
         _refreshButton.Click += async (_, _) => await RefreshSessionsAsync();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_reprintButton, _returnButton, _correctButton, _refreshButton, _closeButton));
+        root.Children.Add(F2Ui.BottomBar(_reprintButton, _returnButton, _correctButton, _activityButton, _refreshButton, _closeButton));
 
         var content = new DockPanel();
 
@@ -142,7 +146,86 @@ public sealed class PosSalesWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("PosSales.Title");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _reprintButton, _returnButton, _correctButton, _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _reprintButton, _returnButton, _correctButton, _activityButton, _refreshButton, _closeButton }, T);
+    }
+
+    /// <summary>POS activity history (migration 220): the full
+    /// before/after trail for the selected session, newest first.
+    /// POS.ACTIVITY.VIEW gates the button and the service entry.</summary>
+    private async Task ShowActivityAsync()
+    {
+        try
+        {
+            var service = AppHost.Pos;
+            if (service is null) { _statusBar.Text = T("POS.ServiceUnavailable"); return; }
+            var rows = await service.ListActivityAsync(CurrentCompanyCode,
+                sessionId: SelectedSession?.Id.ToString("D"), limit: 1000);
+            var grid = new DataGrid { AutoGenerateColumns = false, IsReadOnly = true, ItemsSource = rows };
+            F2Ui.ConfigureGrid(grid);
+            DataGridTableBehavior.SetShowRowNumbers(grid, true);
+            void Col(string header, string path, double width)
+                => grid.Columns.Add(new DataGridTextColumn
+                {
+                    Header = header, Width = width,
+                    Binding = new System.Windows.Data.Binding(path)
+                });
+            // Purpose-built audit columns: when, what, who, where,
+            // which bill/item, and the before -> after pair with the
+            // cart totals around the change. Not the sales grid.
+            Col(T("PosSales.Time"), nameof(PosActivityEvent.AtUtc), 170);
+            Col(T("PosSales.Kind"), nameof(PosActivityEvent.EventType), 140);
+            Col(T("PosSales.ActivityUser"), nameof(PosActivityEvent.UserId), 120);
+            Col(T("PosSales.ActivityTerminal"), nameof(PosActivityEvent.TerminalCode), 90);
+            Col(T("PosSales.DocNo"), nameof(PosActivityEvent.DocNo), 110);
+            Col(T("PosSales.ActivityItem"), nameof(PosActivityEvent.ItemName), 180);
+            Col(T("PosSales.ActivityBefore"), nameof(PosActivityEvent.BeforeValue), 140);
+            Col(T("PosSales.ActivityAfter"), nameof(PosActivityEvent.AfterValue), 140);
+            Col(T("PosSales.ActivityTotalBefore"), nameof(PosActivityEvent.TotalBefore), 110);
+            Col(T("PosSales.ActivityTotalAfter"), nameof(PosActivityEvent.TotalAfter), 110);
+            // Small purpose summary on top; the audit grid is the
+            // largest section and fills the rest.
+            var summary = new TextBlock
+            {
+                Margin = new Thickness(10, 8, 10, 2),
+                FontWeight = FontWeights.SemiBold,
+                Text = T("PosSales.ActivitySummary")
+                    .Replace("{0}", rows.Count.ToString(CultureInfo.CurrentCulture))
+                    .Replace("{1}", rows.Count(r => r.EventType == PosActivityTypes.LineVoid).ToString(CultureInfo.CurrentCulture))
+                    .Replace("{2}", rows.Count(r => r.EventType == PosActivityTypes.PriceChange).ToString(CultureInfo.CurrentCulture))
+                    .Replace("{3}", rows.Count(r => r.EventType == PosActivityTypes.QuantityChange).ToString(CultureInfo.CurrentCulture))
+            };
+            var layout = new DockPanel();
+            DockPanel.SetDock(summary, Dock.Top);
+            layout.Children.Add(summary);
+            // Read-only audit view: Close is its only bottom
+            // action (no New/Edit/Delete on a history).
+            var closeBar = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(10, 2, 10, 10),
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            var close = new Button { Content = T("Common.Close"), MinWidth = 110, IsCancel = true, IsDefault = true };
+            closeBar.Children.Add(close);
+            DockPanel.SetDock(closeBar, Dock.Bottom);
+            layout.Children.Add(closeBar);
+            grid.Margin = new Thickness(10, 2, 10, 2);
+            layout.Children.Add(grid);
+            var dialog = new Window
+            {
+                Title = T("PosSales.Activity"), Width = 1180, Height = 600,
+                MinWidth = 660, MinHeight = 360, Owner = this,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                FlowDirection = FlowDirection, Content = layout
+            };
+            close.Click += (_, _) => dialog.Close();
+            dialog.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSalesWin.ShowActivityAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private async Task RefreshSessionsAsync()
@@ -248,9 +331,8 @@ public sealed class PosSalesWin : BaseWin
             return;
         }
         var session = SelectedSession;
-        var win = new PosReturnWin(session?.Id, row.DocNo) { Owner = this };
-        win.ShowDialog();
-        _ = RefreshSalesAsync();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new PosReturnWin(session?.Id, row.DocNo), this,
+            () => _ = RefreshSalesAsync());
     }
 
     private void CorrectSelected()
@@ -270,16 +352,16 @@ public sealed class PosSalesWin : BaseWin
             // Manager edits the draft in the invoice window (same
             // service guard); a posted bill is corrected by linked
             // return/exchange with a mandatory reason, never edited.
-            var edit = new InvoiceWin(row.DocId, InvDocKind.PosSale) { Owner = this };
-            edit.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new InvoiceWin(row.DocId, InvDocKind.PosSale), this,
+                () => _ = RefreshSalesAsync());
+            return;
         }
         else
         {
             var session = SelectedSession;
-            var win = new PosReturnWin(session?.Id, row.DocNo, managerCorrection: true) { Owner = this };
-            win.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PosReturnWin(session?.Id, row.DocNo, managerCorrection: true), this,
+                () => _ = RefreshSalesAsync());
         }
-        _ = RefreshSalesAsync();
     }
 
     // ----------------------------------------------------------------

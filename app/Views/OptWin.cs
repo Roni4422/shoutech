@@ -13,6 +13,7 @@ using ShouTech.App.Configuration;
 using ShouTech.App.Reporting.Invoices;
 using ShouTech.App.Services;
 using ShouTech.Domain;
+using ShouTech.Infra;
 
 namespace ShouTech.App.Views;
 
@@ -69,8 +70,7 @@ public sealed class OptWin : BaseWin
 
     private readonly ComboBox _cmbLang = new();
     private readonly TextBox _txtCurrency = new();
-    private readonly ComboBox _cmbAccent = new();
-    private readonly ComboBox _cmbTheme = new();
+    private readonly ComboBox _cmbAppearance = new();
     private readonly TextBox _txtFontSize = new();
     private readonly ComboBox _cmbDateFormat = new();
     private readonly TextBox _txtAutoSave = new();
@@ -80,8 +80,16 @@ public sealed class OptWin : BaseWin
     // live preview rendered in the chosen typography.
     private readonly ComboBox _cmbFontFamily = new();
     private readonly ComboBox _cmbFontScope = new();
+    // Dedicated menu-bar size (owner 2026-12-26): the ribbon tab
+    // captions alone, reducible below the 14 default. Stored in
+    // FontSizes.Menus; unset means the ribbon+3 default.
+    private readonly TextBox _txtMenuFontSize = new();
+    private double _loadedMenuFontSize;
+    private bool _menuFontExplicit;
+    private readonly TextBlock _fontPreviewMenu = new();
     private UiFontScope _activeFontScope = UiFontScope.Application;
     private bool _loadingFontScope;
+    private bool _loadingAppearance;
     private readonly ComboBoxItem _fontDefaultItem = new();
     private readonly TextBlock _fontPreviewHead = new();
     private readonly TextBlock _fontPreviewBody = new();
@@ -196,6 +204,23 @@ public sealed class OptWin : BaseWin
     private int _fiscalSection = -1;
     private bool _fiscalBinding;
 
+    // Taxes section (Ultimate 11.18): the Options door to company
+    // taxation. It edits the same company_tax_settings row the one
+    // Tax Settings window (TaxSetupWin) manages — enable/disable,
+    // country/system and registration number — and opens that window
+    // for tax definitions and rates. No second settings store, no
+    // %local% copy; disabling never deletes posted tax data.
+    private readonly CheckBox _chkTaxEnabled = new();
+    private readonly TextBox _txtTaxCountry = new();
+    private readonly TextBox _txtTaxScheme = new();
+    private readonly TextBox _txtTaxRegistration = new();
+    private readonly TextBlock _lblTaxNote = new();
+    private readonly Button _btnTaxSetup = new();
+    private int _taxSection = -1;
+    private bool _taxLoaded;
+    private bool _taxCanManage;
+    private TaxSvc.TaxSettingsRec? _taxLoadedSettings;
+
     // Warnings section (ALAMEEN_OPTIONS_STUDY): per-user confirm
     // toggles evaluated by WarnEval at the entry windows.
     private readonly CheckBox _chkWarnSave = new();
@@ -256,7 +281,7 @@ public sealed class OptWin : BaseWin
     // Document retention policy (migration 170): days, 0 = off.
     private readonly TextBox _txtDocRetentionDays = new();
     private readonly TextBox _txtDocArchiveAfterDays = new();
-    private readonly TextBox _txtDefCurrency = new();
+    private readonly TextBox _txtDefCurrency = new() { IsReadOnly = true }; // company currency, not an option (2.11)
     private readonly ComboBox _cmbDefPayment = new();
     private readonly TextBox _txtDefDueDays = new();
     private readonly TextBox _txtDefSalesRep = new();
@@ -312,12 +337,20 @@ public sealed class OptWin : BaseWin
 
         // ---- Appearance ---------------------------------------------
         var appearance = BeginSection("Options.Appearance", "Options.ScopePersonal");
-        AddField(appearance, "Options.Theme", _cmbTheme);
-        foreach (var theme in VisuId.AvailableThemes)
-            _cmbTheme.Items.Add(new ComboBoxItem { Tag = theme });
-        AddField(appearance, "Options.Accent", _cmbAccent);
+        // One appearance combo (owner 2026-12-30): the default
+        // appearance (the current light blue-gray slate), Dark
+        // (multi-level, VS Code style), and the seven color themes.
+        // Choosing one previews instantly on every open window
+        // through the central VisuId resources and persists as the
+        // user preference in the database. Themes live here in
+        // Options/Appearance only: never on the main window, never
+        // on the item card.
+        AddField(appearance, "Options.Appearance", _cmbAppearance);
+        _cmbAppearance.Items.Add(new ComboBoxItem { Tag = "default" });
+        _cmbAppearance.Items.Add(new ComboBoxItem { Tag = "dark" });
         foreach (var accent in VisuId.AvailableAccents)
-            _cmbAccent.Items.Add(new ComboBoxItem { Content = accent.Display, Tag = accent.Key });
+            _cmbAppearance.Items.Add(new ComboBoxItem { Tag = accent.Key });
+        _cmbAppearance.SelectionChanged += (_, _) => ApplyAppearanceChoice();
         AddCheck(appearance, _chkCompact, "Options.CompactMode");
         AddCheck(appearance, _chkToolBar, "Options.ShowToolBar");
         AddCheck(appearance, _chkStatusBar, "Options.ShowStatusBar");
@@ -331,12 +364,14 @@ public sealed class OptWin : BaseWin
         AddCheck(appearance, _chkCardCodeIncrement, "Options.CardCodeIncrement");
         AddCheck(appearance, _chkCardBarcodeIncrement, "Options.CardBarcodeIncrement");
 
-        // ---- Font (§3.1) ---------------------------------------------
+        // ---- Fonts, inside the same Appearance section (owner
+        // 2026-12-30: dark + colors + themes + fonts under the one
+        // "Appearance" item; no separate Font section) --------------
         // The family/size pair is consumed by the ONE central point
         // (VisuId.ApplyShellVisualProperties) for every window; the
         // preview card renders the sample lines in the edited
         // typography before anything is saved.
-        var font = BeginSection("Options.FontSection", "Options.ScopePersonal");
+        var font = appearance;
         _fontDefaultItem.Tag = string.Empty;
         _cmbFontFamily.Items.Add(_fontDefaultItem);
         foreach (var family in Fonts.SystemFontFamilies
@@ -345,10 +380,15 @@ public sealed class OptWin : BaseWin
                      .OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase))
             _cmbFontFamily.Items.Add(new ComboBoxItem { Content = family, Tag = family });
         AddField(font, "Options.FontFamily", _cmbFontFamily);
+        // Menus is excluded from the scope list: it has its own
+        // dedicated menu-bar field below, so one value never has
+        // two competing controls.
         foreach (var scope in Enum.GetValues<UiFontScope>())
-            _cmbFontScope.Items.Add(new ComboBoxItem { Tag = scope.ToString() });
-        AddField(font, "Options.FontScope", _cmbFontScope);
+            if (scope != UiFontScope.Menus)
+                _cmbFontScope.Items.Add(new ComboBoxItem { Tag = scope.ToString() });
+        AddField(font, "Options.FontScopeLabel", _cmbFontScope);
         AddField(font, "Options.FontSize", _txtFontSize);
+        AddField(font, "Options.MenuFontSize", _txtMenuFontSize);
         _cmbFontScope.SelectionChanged += (_, _) => OnFontScopeChanged();
         var fontPreview = new Border
         {
@@ -363,6 +403,9 @@ public sealed class OptWin : BaseWin
         _fontPreviewBody.Margin = new Thickness(0, 4, 0, 0);
         _fontPreviewSmall.Margin = new Thickness(0, 2, 0, 0);
         _fontPreviewSmall.Opacity = 0.75;
+        _fontPreviewMenu.FontWeight = FontWeights.SemiBold;
+        _fontPreviewMenu.Margin = new Thickness(0);
+        fontPreviewStack.Children.Add(_fontPreviewMenu);
         fontPreviewStack.Children.Add(_fontPreviewHead);
         fontPreviewStack.Children.Add(_fontPreviewBody);
         fontPreviewStack.Children.Add(_fontPreviewSmall);
@@ -374,6 +417,7 @@ public sealed class OptWin : BaseWin
         font.Children.Add(fontPreview);
         _cmbFontFamily.SelectionChanged += (_, _) => RefreshFontPreview();
         _txtFontSize.TextChanged += (_, _) => RefreshFontPreview();
+        _txtMenuFontSize.TextChanged += (_, _) => RefreshFontPreview();
 
         // ---- Numbers, date & time (§3.2) ------------------------------
         var numbers = BeginSection("Options.NumbersSection", "Options.ScopePersonal");
@@ -478,8 +522,7 @@ public sealed class OptWin : BaseWin
         F2Ui.StyleButton(_approvalButton, "Options.ApprovalPolicies");
         _approvalButton.Click += (_, _) =>
         {
-            var approval = new ApprWin { Owner = this };
-            approval.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new ApprWin(), this);
         };
         AddField(company, "Options.ApprovalPolicies", _approvalButton);
 
@@ -512,16 +555,14 @@ public sealed class OptWin : BaseWin
         FlowAlign.Start(_posButton);
         _posButton.Click += (_, _) =>
         {
-            var drawer = new CashDrawerOptionsWin { Owner = this };
-            drawer.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new CashDrawerOptionsWin(), this);
         };
         pos.Children.Add(_posButton);
         F2Ui.StyleButton(_posDefineButton, "Options.PosDefineTerminal");
         FlowAlign.Start(_posDefineButton);
         _posDefineButton.Click += (_, _) =>
         {
-            var define = new PosTermWin { Owner = this };
-            define.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PosTermWin(), this);
         };
         pos.Children.Add(_posDefineButton);
 
@@ -633,8 +674,9 @@ public sealed class OptWin : BaseWin
         FlowAlign.Start(_btnBackup);
         _btnBackup.Click += (_, _) =>
         {
-            new BkpWin { Owner = this }.ShowDialog();
-            RefreshBackupInfo();
+            // Exclusive (Man 2026-12-30): backup closes other
+            // windows and blocks new ones while it works.
+            ShouTech.App.Services.WindowActivator.ShowModeless(new BkpWin(), this, RefreshBackupInfo);
         };
         var backupRow = backup.RowDefinitions.Count;
         backup.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -663,6 +705,25 @@ public sealed class OptWin : BaseWin
         AddField(fiscal, "Options.FiscalStart", _txtFiscalStart);
         AddField(fiscal, "Options.FiscalEnd", _txtFiscalEnd);
         _chkFiscalActivation.Unchecked += async (_, _) => await OnFiscalDeactivatedAsync();
+
+        // ---- Taxes (Ultimate 11.18) --------------------------------
+        var taxes = BeginSection("Options.TaxesSection", "Options.ScopeCompany");
+        _taxSection = _sectionPanels.Count - 1;
+        AddReadout(taxes, _lblTaxNote);
+        AddCheck(taxes, _chkTaxEnabled, "Options.TaxEnabled");
+        AddField(taxes, "Options.TaxCountry", _txtTaxCountry);
+        AddField(taxes, "Options.TaxScheme", _txtTaxScheme);
+        AddField(taxes, "Options.TaxRegistration", _txtTaxRegistration);
+        F2Ui.StyleButton(_btnTaxSetup, "Options.OpenTaxSettings");
+        FlowAlign.Start(_btnTaxSetup);
+        _btnTaxSetup.Click += (_, _) =>
+            ShouTech.App.Services.WindowActivator.ShowModeless(new TaxSetupWin(), this, LoadTaxes);
+        var taxRow = taxes.RowDefinitions.Count;
+        taxes.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(_btnTaxSetup, taxRow);
+        Grid.SetColumn(_btnTaxSetup, 1);
+        taxes.Children.Add(_btnTaxSetup);
+        _txtTaxCountry.TextChanged += (_, _) => RefreshTaxNote();
 
         // Windows Settings / Visual Studio pattern (Microsoft phase
         // 2026-12-09): search settings by section or field label in
@@ -769,6 +830,8 @@ public sealed class OptWin : BaseWin
             LoadBarcode();
         if (index == _fiscalSection)
             LoadFiscal();
+        if (index == _taxSection)
+            LoadTaxes();
         if (index == _posSection)
             LoadPos();
         if (index == _companySection)
@@ -1066,6 +1129,74 @@ public sealed class OptWin : BaseWin
             MessageBoxButton.OK, MessageBoxImage.Warning);
         box.Focus();
         return false;
+    }
+
+    private void LoadTaxes()
+    {
+        _taxLoaded = true;
+        _taxCanManage = AppHost.Permissions.Has(PermCat.Accounting.TaxManage);
+        try
+        {
+            _taxLoadedSettings = TaxSvc.LoadSettings();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.LoadTaxes");
+            _taxLoadedSettings = null;
+        }
+        _chkTaxEnabled.IsChecked = _taxLoadedSettings?.Enabled == true;
+        _txtTaxCountry.Text = _taxLoadedSettings?.CountryCode ?? string.Empty;
+        _txtTaxScheme.Text = _taxLoadedSettings?.Scheme ?? string.Empty;
+        _txtTaxRegistration.Text = _taxLoadedSettings?.RegistrationNumber ?? string.Empty;
+        foreach (var control in new Control[] { _chkTaxEnabled, _txtTaxCountry, _txtTaxScheme, _txtTaxRegistration })
+            control.IsEnabled = _taxCanManage;
+        RefreshTaxNote();
+    }
+
+    /// <summary>Country pack summary from the reviewed Gulf catalog:
+    /// a Kuwait/Qatar company is told plainly no VAT is in force, so
+    /// no Saudi zakat/ZATCA concept can appear as its own (11.3).</summary>
+    private void RefreshTaxNote()
+    {
+        var code = _txtTaxCountry.Text.Trim().ToUpperInvariant();
+        _lblTaxNote.Text = GulfTaxLawCatalog.TryGet(code, out var profile)
+            ? $"{profile.Authority} — {profile.VatReturnPeriod} {profile.EInvoicing}"
+            : T("Options.TaxNote");
+    }
+
+    private bool SaveTaxes()
+    {
+        if (!_taxLoaded || !_taxCanManage) return true;
+        var country = _txtTaxCountry.Text.Trim().ToUpperInvariant();
+        var enabled = _chkTaxEnabled.IsChecked == true;
+        var scheme = _txtTaxScheme.Text.Trim();
+        var registration = _txtTaxRegistration.Text.Trim();
+        var loaded = _taxLoadedSettings;
+        if (loaded is not null
+            && string.Equals(loaded.CountryCode, country, StringComparison.OrdinalIgnoreCase)
+            && loaded.Enabled == enabled
+            && string.Equals(loaded.Scheme, scheme, StringComparison.Ordinal)
+            && string.Equals(loaded.RegistrationNumber, registration, StringComparison.Ordinal))
+            return true;
+        if (country.Length == 0)
+        {
+            if (!enabled && loaded is null) return true;
+            MessageBox.Show(this, T("Options.TaxCountryRequired"), Title,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+        try
+        {
+            TaxSvc.SetTaxEnabled(country, enabled, scheme, registration);
+            _taxLoadedSettings = new TaxSvc.TaxSettingsRec(country, enabled, scheme, registration);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.SaveTaxes");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
+        }
     }
 
     private async void LoadFiscal()
@@ -1430,7 +1561,7 @@ public sealed class OptWin : BaseWin
             {
                 Kind = InvDocKind.SalesInvoice,
                 DocNo = "TEST-0001",
-                DocDate = DateTime.Today,
+                DocDate = AppClock.Today,
                 CurrencyCode = _pref.CurrencyCode,
                 PartyCode = "TEST",
                 PartyName = T("Options.PrintTestParty"),
@@ -1486,7 +1617,7 @@ public sealed class OptWin : BaseWin
         _numRows.Clear();
         try
         {
-            foreach (var row in SeqSvc.LoadSeries())
+            foreach (var row in AppHost.Numbering?.LoadSeries(AppState.CurrentCompanyCode ?? string.Empty) ?? new List<SeqSvc.SeriesRow>())
                 _numRows.Add(new NumRowVm
                 {
                     Key = row.Key,
@@ -1509,9 +1640,12 @@ public sealed class OptWin : BaseWin
         try
         {
             var actor = AppState.CurrentUser?.Username ?? "anonymous";
-            SeqSvc.SaveSeries(
+            var numbering = AppHost.Numbering
+                ?? throw new AppError(ErrorCodes.NumberingAllocationFailed,
+                    "A company database must be connected before saving numbering configuration.");
+            numbering.SaveSeries(
                 _numRows.Select(r => new SeqSvc.SeriesRow(r.Key, string.Empty, r.Prefix, 1, false, r.StartValue, r.CurrentValue)),
-                actor);
+                actor, AppState.CurrentCompanyCode ?? string.Empty);
             return true;
         }
         catch (AppError ex)
@@ -1547,7 +1681,7 @@ public sealed class OptWin : BaseWin
             foreach (var f in files)
                 if (f.LastWriteUtc > newest)
                     newest = f.LastWriteUtc;
-            var days = (int)Math.Floor((DateTime.UtcNow - newest).TotalDays);
+            var days = (int)Math.Floor((AppClock.UtcNow - newest).TotalDays);
             _lblLastBackup.Text = Tf("Options.BackupLastDays",
                 newest.ToLocalTime().ToString("d", CultureInfo.CurrentCulture),
                 days.ToString(CultureInfo.InvariantCulture));
@@ -1604,7 +1738,7 @@ public sealed class OptWin : BaseWin
         return grid;
     }
 
-    private void AddField(Grid grid, string key, Control control)
+    private void AddField(Grid grid, string key, FrameworkElement control)
     {
         var row = grid.RowDefinitions.Count;
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1642,20 +1776,60 @@ public sealed class OptWin : BaseWin
 
     private readonly Dictionary<CheckBox, string> _checkKeys = new();
 
+    private string CurrentAppearanceChoice() =>
+        string.Equals(VisuId.NormalizeTheme(_pref.Theme), VisuId.ThemeDark,
+            StringComparison.OrdinalIgnoreCase)
+            ? "dark"
+            : string.IsNullOrWhiteSpace(_pref.AccentColor) ||
+              string.Equals(_pref.AccentColor, "slate", StringComparison.OrdinalIgnoreCase)
+                ? "default"
+                : _pref.AccentColor.ToLowerInvariant();
+
+    private void ApplyAppearanceChoice()
+    {
+        // Loading the stored choice must not re-apply or persist
+        // it: opening Options changes nothing by itself.
+        if (_loadingAppearance)
+            return;
+        var choice = SelectedTag(_cmbAppearance);
+        if (string.IsNullOrWhiteSpace(choice))
+            return;
+        if (choice == "dark")
+        {
+            AppHost.Visual.SetTheme(VisuId.ThemeDark);
+            _pref.Theme = VisuId.ThemeDark;
+        }
+        else
+        {
+            var accent = choice == "default" ? "slate" : choice;
+            AppHost.Visual.SetTheme(VisuId.ThemeLight);
+            AppHost.Visual.SetAccent(accent);
+            _pref.Theme = VisuId.ThemeLight;
+            _pref.AccentColor = accent;
+        }
+    }
+
     private void LoadFields()
     {
         _pref = UsrPref.Load();
         SelectByTag(_cmbLang, string.IsNullOrWhiteSpace(_pref.Lang) ? "en" : _pref.Lang);
         _txtCurrency.Text = _pref.CurrencyCode;
-        SelectByTag(_cmbTheme, VisuId.NormalizeTheme(_pref.Theme));
-        SelectByTag(_cmbAccent,
-            string.IsNullOrWhiteSpace(_pref.AccentColor) ? "slate" : _pref.AccentColor.ToLowerInvariant());
+        _loadingAppearance = true;
+        SelectByTag(_cmbAppearance, CurrentAppearanceChoice());
+        _loadingAppearance = false;
         SelectByTag(_cmbFontFamily, _pref.FontFamily ?? string.Empty);
         _loadingFontScope = true;
         SelectByTag(_cmbFontScope, UiFontScope.Application.ToString());
         _activeFontScope = UiFontScope.Application;
         _txtFontSize.Text = _pref.FontSize.ToString("0", CultureInfo.InvariantCulture);
         _loadingFontScope = false;
+        _menuFontExplicit = _pref.FontSizes?.Menus.HasValue == true;
+        _loadedMenuFontSize = UiScaleMetrics.MenuBarFontSize(
+            _pref.FontSizes?.GetValue(UiFontScope.Ribbon, _pref.FontSize)
+                ?? _pref.FontSize,
+            _pref.FontSizes?.Menus);
+        _txtMenuFontSize.Text =
+            _loadedMenuFontSize.ToString("0", CultureInfo.InvariantCulture);
         _txtQtyDecimals.Text = _pref.QtyDecimalPlaces.ToString(CultureInfo.InvariantCulture);
         _txtPriceDecimals.Text = _pref.PriceDecimalPlaces.ToString(CultureInfo.InvariantCulture);
         _chkGroupThousands.IsChecked = _pref.GroupThousands;
@@ -1773,8 +1947,13 @@ public sealed class OptWin : BaseWin
             CultureInfo.InvariantCulture, out var parsed)
             ? Math.Clamp(parsed, 10, 20)
             : _pref.FontSize;
-        foreach (var block in new[] { _fontPreviewHead, _fontPreviewBody, _fontPreviewSmall })
+        foreach (var block in new[] { _fontPreviewMenu, _fontPreviewHead, _fontPreviewBody, _fontPreviewSmall })
             block.FontFamily = family;
+        _fontPreviewMenu.FontSize =
+            double.TryParse(_txtMenuFontSize.Text, NumberStyles.Float,
+                CultureInfo.InvariantCulture, out var menuParsed)
+                ? Math.Clamp(menuParsed, 10, 20)
+                : _loadedMenuFontSize;
         _fontPreviewHead.FontSize = size + 5;
         _fontPreviewBody.FontSize = size;
         _fontPreviewSmall.FontSize = Math.Max(size - 2, 8);
@@ -1833,6 +2012,7 @@ public sealed class OptWin : BaseWin
     private async void Save()
     {
         if (!TryInt(_txtFontSize, "Options.FontSize", out var fontSize) ||
+            !TryInt(_txtMenuFontSize, "Options.MenuFontSize", out var menuFontSize) ||
             !TryInt(_txtQtyDecimals, "Options.QtyDecimals", out var qtyDecimals) ||
             !TryInt(_txtPriceDecimals, "Options.PriceDecimals", out var priceDecimals) ||
             !TryInt(_txtAutoSave, "Options.AutoSaveInterval", out var autoSave) ||
@@ -1858,6 +2038,8 @@ public sealed class OptWin : BaseWin
             return;
         if (!SaveCompanyOptions())
             return;
+        if (!SaveTaxes())
+            return;
         if (!await SavePosAsync())
             return;
         if (!await SaveApprovalAsync())
@@ -1873,8 +2055,16 @@ public sealed class OptWin : BaseWin
         _pref.LangSet = true;
         _pref.CurrencyCode = string.IsNullOrWhiteSpace(_txtCurrency.Text)
             ? _pref.CurrencyCode : _txtCurrency.Text.Trim().ToUpperInvariant();
-        _pref.AccentColor = SelectedTag(_cmbAccent);
-        _pref.Theme = VisuId.NormalizeTheme(SelectedTag(_cmbTheme));
+        // Appearance was already applied and persisted instantly by
+        // ApplyAppearanceChoice; keep _pref in step with the combo.
+        var appearanceChoice = SelectedTag(_cmbAppearance);
+        if (appearanceChoice == "dark")
+            _pref.Theme = VisuId.ThemeDark;
+        else if (!string.IsNullOrWhiteSpace(appearanceChoice))
+        {
+            _pref.Theme = VisuId.ThemeLight;
+            _pref.AccentColor = appearanceChoice == "default" ? "slate" : appearanceChoice;
+        }
         _pref.FontFamily = SelectedTag(_cmbFontFamily);
         _pref.FontSizes ??= new UiFontSizes();
         if (_activeFontScope == UiFontScope.Application)
@@ -1886,6 +2076,17 @@ public sealed class OptWin : BaseWin
         }
         else
             _pref.FontSizes.SetValue(_activeFontScope, fontSize);
+        // Menu-bar size: persist when the user changed it or had
+        // already chosen one explicitly (an application-size reset
+        // above must not silently drop that choice); untouched
+        // default stays unset so it keeps following ribbon + 3.
+        if (_menuFontExplicit ||
+            Math.Abs(menuFontSize - _loadedMenuFontSize) > 0.01)
+        {
+            _pref.FontSizes.SetValue(UiFontScope.Menus, menuFontSize);
+            _menuFontExplicit = true;
+            _loadedMenuFontSize = Math.Clamp(menuFontSize, 10, 20);
+        }
         _pref.QtyDecimalPlaces = Math.Clamp(qtyDecimals, 0, 4);
         _pref.PriceDecimalPlaces = Math.Clamp(priceDecimals, 0, 4);
         _pref.GroupThousands = _chkGroupThousands.IsChecked == true;
@@ -2013,10 +2214,11 @@ public sealed class OptWin : BaseWin
         foreach (var (label, key, scopeKey) in _sectionLabels)
             label.Text = $"{T(key)}  ·  {T(scopeKey)}";
         _fontDefaultItem.Content = T("Options.FontThemeDefault");
-        foreach (var item in _cmbTheme.Items.OfType<ComboBoxItem>())
-            item.Content = T("Options.Theme." + item.Tag);
+        foreach (var item in _cmbAppearance.Items.OfType<ComboBoxItem>())
+            item.Content = T("Options.AppearanceChoice." + item.Tag);
         foreach (var item in _cmbFontScope.Items.OfType<ComboBoxItem>())
             item.Content = T("Options.FontScope." + item.Tag);
+        _fontPreviewMenu.Text = T("Options.FontPreviewText");
         _fontPreviewHead.Text = T("Options.FontPreviewText");
         _fontPreviewBody.Text = T("Options.FontPreviewText");
         _fontPreviewSmall.Text = T("Options.FontPreviewText");

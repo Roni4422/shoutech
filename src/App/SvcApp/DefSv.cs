@@ -13,10 +13,41 @@ namespace ShouTech.Application.Services;
 /// </summary>
 public sealed class DefinitionService
 {
-    private readonly IDefinitionRepository _repository;
+    /// <summary>RBAC codes gating installment reads/writes at this
+    /// service entry (stage 3 residual): the window check alone is
+    /// not authority — every caller through the composition root
+    /// carries the session predicate.</summary>
+    public const string InstallmentViewPermission = "VCH.INSTALLMENT.VIEW";
+    public const string InstallmentManagePermission = "VCH.INSTALLMENT.MANAGE";
 
-    public DefinitionService(IDefinitionRepository repository)
-        => _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+    private readonly IDefinitionRepository _repository;
+    private readonly Func<string, bool>? _hasPermission;
+
+    /// <param name="hasPermission">Session predicate from the
+    /// composition root; when supplied, installment writes require
+    /// MANAGE and reads require VIEW or MANAGE here, not only in
+    /// InsW. Null only for trusted internal/test hosts.</param>
+    public DefinitionService(IDefinitionRepository repository, Func<string, bool>? hasPermission = null)
+    {
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _hasPermission = hasPermission;
+    }
+
+    private void RequireInstallmentManage()
+    {
+        if (_hasPermission is not null && !_hasPermission(InstallmentManagePermission))
+            throw new InvalidOperationException(
+                $"This operation requires the '{InstallmentManagePermission}' permission.");
+    }
+
+    private void RequireInstallmentView()
+    {
+        if (_hasPermission is not null
+            && !_hasPermission(InstallmentViewPermission)
+            && !_hasPermission(InstallmentManagePermission))
+            throw new InvalidOperationException(
+                $"This operation requires the '{InstallmentViewPermission}' permission.");
+    }
 
     internal IDefinitionRepository Repository => _repository;
 
@@ -81,6 +112,24 @@ public sealed class DefinitionService
             result["is_active"] = ToBool(active);
         if (string.Equals(set.Key, DefSets.PaymentMethods, StringComparison.OrdinalIgnoreCase))
             ValidatePaymentMethod(result);
+        // Doc-type sets (voucher/security/payment/invoice/order types):
+        // the code is a document series prefix, stored upper-case so
+        // movement matching (JV-1, RCV-1) is exact, and a name in
+        // either language suffices — name_en is NOT NULL in the
+        // schema, so an Arabic-only name mirrors into it.
+        if (result.ContainsKey("name_en") && result.ContainsKey("name_ar"))
+        {
+            var nameEn = result["name_en"] as string;
+            var nameAr = result["name_ar"] as string;
+            if (string.IsNullOrWhiteSpace(nameEn) && string.IsNullOrWhiteSpace(nameAr))
+                throw new InvalidOperationException(
+                    $"A name (Arabic or English) is required in set '{set.Key}'.");
+            if (string.IsNullOrWhiteSpace(nameEn))
+                result["name_en"] = nameAr;
+        }
+        if (string.Equals(set.Key, DefSets.VoucherTypes, StringComparison.OrdinalIgnoreCase)
+            && result.TryGetValue("code", out var codeRaw) && codeRaw is string voucherCode)
+            result["code"] = voucherCode.Trim().ToUpperInvariant();
         return result;
     }
 
@@ -238,7 +287,7 @@ public sealed class DefinitionService
     /// always sums exactly to the financed amount. Due dates advance monthly
     /// from the start date.
     /// </summary>
-    public static IReadOnlyList<InstallmentScheduleRow> BuildSchedule(decimal totalAmount, decimal downPayment, int installmentCount, DateOnly startDate)
+    public static IReadOnlyList<InstallmentScheduleRow> BuildSchedule(decimal totalAmount, decimal downPayment, int installmentCount, DateOnly startDate, string? frequency = null)
     {
         if (totalAmount <= 0)
             throw new InvalidOperationException("Installment total must be positive.");
@@ -246,7 +295,18 @@ public sealed class DefinitionService
             throw new InvalidOperationException("Down payment must be at least 0 and less than the total amount.");
         if (installmentCount <= 0)
             throw new InvalidOperationException("Installment count must be positive.");
+        // Money is cent-exact (ERPNext/Odoo currency precision): a
+        // sub-cent total could never sum to collectable rows.
+        if (decimal.Round(totalAmount, 2) != totalAmount
+            || decimal.Round(downPayment, 2) != downPayment)
+            throw new InvalidOperationException(
+                "Installment total and down payment must be exact to the cent.");
         var financed = totalAmount - downPayment;
+        // Every row must carry at least one cent: a zero/negative row
+        // could never be collected and the plan could never complete.
+        if (financed < installmentCount * 0.01m)
+            throw new InvalidOperationException(
+                "The financed amount is too small for that many installments; each installment must be at least 0.01.");
         var baseAmount = Math.Round(financed / installmentCount, 2, MidpointRounding.AwayFromZero);
         var rows = new List<InstallmentScheduleRow>(installmentCount);
         for (var i = 0; i < installmentCount; i++)
@@ -258,7 +318,7 @@ public sealed class DefinitionService
             {
                 Id = Guid.NewGuid().ToString(),
                 Seq = i + 1,
-                DueDate = startDate.AddMonths(i),
+                DueDate = InstallmentFrequencies.Advance(startDate, frequency, i),
                 Amount = amount,
                 PaidAmount = 0m,
                 Status = ScheduleStatuses.Due
@@ -267,27 +327,110 @@ public sealed class DefinitionService
         return rows;
     }
 
+    /// <summary>Source-invoice query behind the invoice Installments
+    /// button: stable identity in, authoritative remaining amount,
+    /// party, currency, due date and active plan out. Opening the
+    /// window never creates a plan by itself (Man 2026-12-30).</summary>
+    public Task<InstallmentSourceDocument?> GetInstallmentSourceAsync(
+        string companyId, string docTable, long docId, CancellationToken cancellationToken = default)
+    {
+        if (docTable is not ("SALES" or "PURCHASE"))
+            throw new ArgumentException("Source document table must be SALES or PURCHASE.", nameof(docTable));
+        if (docId <= 0)
+            throw new ArgumentException("A saved source invoice is required.", nameof(docId));
+        return _repository.GetInstallmentSourceAsync(RequireCompany(companyId), docTable, docId, cancellationToken);
+    }
+
     public async Task<string> CreateInstallmentAsync(string companyId, InstallmentPlan plan, string actor, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
+        RequireInstallmentManage();
         RequireActor(actor);
         ArgumentNullException.ThrowIfNull(plan);
-        if (string.IsNullOrWhiteSpace(plan.PartyCode))
-            throw new InvalidOperationException("Party code is required for an installment plan.");
-        var schedule = BuildSchedule(plan.TotalAmount, plan.DownPayment, plan.InstallmentCount, plan.StartDate);
-        plan.PartyCode = plan.PartyCode.Trim();
+        var schedule = ValidateInstallmentPlan(plan);
         if (string.IsNullOrWhiteSpace(plan.Id))
             plan.Id = Guid.NewGuid().ToString();
-        if (!InstallmentStatuses.All.Contains(plan.Status))
-            plan.Status = InstallmentStatuses.Active;
         return await _repository.CreateInstallmentAsync(companyId, plan, schedule, actor, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Edits an existing plan (the window's Edit/Save). Only
+    /// a plan with no collections may change; the repository enforces
+    /// that inside the transaction.</summary>
+    public async Task UpdateInstallmentAsync(string companyId, InstallmentPlan plan, string actor, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        RequireInstallmentManage();
+        RequireActor(actor);
+        ArgumentNullException.ThrowIfNull(plan);
+        if (string.IsNullOrWhiteSpace(plan.Id))
+            throw new InvalidOperationException("Select an installment plan to edit.");
+        var schedule = ValidateInstallmentPlan(plan);
+        await _repository.UpdateInstallmentAsync(companyId, plan, schedule, actor, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static IReadOnlyList<InstallmentScheduleRow> ValidateInstallmentPlan(InstallmentPlan plan)
+    {
+        if (string.IsNullOrWhiteSpace(plan.PartyCode))
+            throw new InvalidOperationException("Party code is required for an installment plan.");
+        if (!InstallmentPartyTypes.All.Contains(plan.PartyType))
+            plan.PartyType = InstallmentPartyTypes.Customer;
+        if (!InstallmentFrequencies.All.Contains(plan.Frequency))
+            plan.Frequency = InstallmentFrequencies.Monthly;
+        if (plan.AlertDaysBefore is < 0 or > 365)
+            throw new InvalidOperationException("Alert lead must be between 0 (same day) and 365 days.");
+        if ((plan.PartyType is InstallmentPartyTypes.Employee or InstallmentPartyTypes.Account)
+            && string.IsNullOrWhiteSpace(plan.AccountCode))
+            throw new InvalidOperationException("A GL account is required for an employee-advance or account installment plan.");
+        // Man 2026-12-30: exactly two modes. Independent tracking
+        // must carry no source identity at all, so it can never be
+        // mistaken for (or silently become) a linked plan. Advanced
+        // requires the stable source identity; the repository then
+        // re-reads the invoice inside the creation transaction and
+        // validates party, currency and live remaining amount.
+        if (!InstallmentModes.All.Contains(plan.Mode))
+            throw new InvalidOperationException("Installment mode must be Independent or Advanced.");
+        if (plan.IsAdvanced)
+        {
+            if (plan.SourceDocTable is not ("SALES" or "PURCHASE") || plan.SourceDocId is not > 0)
+                throw new InvalidOperationException(
+                    "An advanced installment plan requires a saved source invoice.");
+            // The source invoice is authoritative for party type:
+            // a sales source is a customer plan, a purchase source
+            // a supplier plan, whatever default the caller carried.
+            plan.PartyType = plan.SourceDocTable == "SALES"
+                ? InstallmentPartyTypes.Customer
+                : InstallmentPartyTypes.Supplier;
+        }
+        else
+        {
+            plan.SourceDocTable = null;
+            plan.SourceDocKind = null;
+            plan.SourceDocId = null;
+            plan.SourceDocNo = null;
+            plan.SourcePartyId = null;
+            plan.SourceTotalAmount = null;
+            plan.SourcePaidAtCreation = null;
+            plan.SourceDueDate = null;
+            // An independent down payment is a manual calculation
+            // input only; it posts nothing and is owed to no voucher.
+            plan.DownPaymentCovered = true;
+        }
+        var schedule = BuildSchedule(plan.TotalAmount, plan.DownPayment, plan.InstallmentCount, plan.StartDate, plan.Frequency);
+        plan.PartyCode = plan.PartyCode.Trim();
+        if (!InstallmentStatuses.All.Contains(plan.Status))
+            plan.Status = InstallmentStatuses.Active;
+        return schedule;
+    }
+
     public Task<IReadOnlyList<InstallmentPlan>> ListInstallmentsAsync(string companyId, string? partyCode = null, string? status = null, CancellationToken cancellationToken = default)
-        => _repository.ListInstallmentsAsync(RequireCompany(companyId), partyCode, status, cancellationToken);
+    {
+        RequireInstallmentView();
+        return _repository.ListInstallmentsAsync(RequireCompany(companyId), partyCode, status, cancellationToken);
+    }
 
     public Task<IReadOnlyList<InstallmentScheduleRow>> ListScheduleAsync(string companyId, string installmentId, CancellationToken cancellationToken = default)
     {
+        RequireInstallmentView();
         if (string.IsNullOrWhiteSpace(installmentId))
             throw new ArgumentException("Installment plan is required.", nameof(installmentId));
         return _repository.ListScheduleAsync(RequireCompany(companyId), installmentId, cancellationToken);
@@ -296,29 +439,32 @@ public sealed class DefinitionService
     public Task DeleteInstallmentAsync(string companyId, string installmentId, string actor, CancellationToken cancellationToken = default)
     {
         RequireActor(actor);
+        RequireInstallmentManage();
         if (string.IsNullOrWhiteSpace(installmentId))
             throw new ArgumentException("Installment plan is required.", nameof(installmentId));
         return _repository.SoftDeleteInstallmentAsync(RequireCompany(companyId), installmentId, actor, cancellationToken);
     }
 
-    /// <summary>Collects against one schedule row into the selected
-    /// cash/bank account; the repository posts GL + party ledger +
-    /// allocation in the same transaction.</summary>
-    public Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, CancellationToken cancellationToken = default)
+    /// <summary>Marks one independent schedule row as tracked-paid.
+    /// No cash account, journal, party ledger or invoice allocation
+    /// is involved; advanced rows settle through vouchers only.</summary>
+    public Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, string? idempotencyKey = null, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
+        RequireInstallmentManage();
         RequireActor(actor);
         if (string.IsNullOrWhiteSpace(scheduleId))
             throw new ArgumentException("Schedule row is required.", nameof(scheduleId));
         if (amount <= 0)
             throw new InvalidOperationException("Collection amount must be positive.");
-        if (string.IsNullOrWhiteSpace(cashAccountCode))
-            throw new InvalidOperationException("A cash / bank account is required to collect an installment.");
-        return _repository.CollectInstallmentAsync(companyId, scheduleId, amount, paidDate, cashAccountCode.Trim(), actor, cancellationToken);
+        if (decimal.Round(amount, 2) != amount)
+            throw new InvalidOperationException("Collection amount must be exact to the cent.");
+        return _repository.CollectInstallmentAsync(companyId, scheduleId, amount, paidDate, cashAccountCode?.Trim() ?? string.Empty, actor, string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim(), cancellationToken);
     }
 
     public Task<IReadOnlyList<InstallmentCollection>> ListInstallmentCollectionsAsync(string companyId, string installmentId, CancellationToken cancellationToken = default)
     {
+        RequireInstallmentView();
         if (string.IsNullOrWhiteSpace(installmentId))
             throw new ArgumentException("Installment plan is required.", nameof(installmentId));
         return _repository.ListInstallmentCollectionsAsync(RequireCompany(companyId), installmentId, cancellationToken);
@@ -327,6 +473,7 @@ public sealed class DefinitionService
     public Task ReverseInstallmentCollectionAsync(string companyId, string collectionId, DateOnly reversalDate, string reason, string actor, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
+        RequireInstallmentManage();
         RequireActor(actor);
         if (string.IsNullOrWhiteSpace(collectionId))
             throw new ArgumentException("Collection is required.", nameof(collectionId));
@@ -334,6 +481,22 @@ public sealed class DefinitionService
             throw new InvalidOperationException("A reason is required to reverse an installment collection.");
         return _repository.ReverseInstallmentCollectionAsync(companyId, collectionId, reversalDate, reason.Trim(), actor, cancellationToken);
     }
+
+    /// <summary>Due-installment alerts for today: every active plan
+    /// row whose alert day (due date minus the user-entered lead:
+    /// same day, 1, 2, a week...) has arrived and that still owes
+    /// money, not already alerted today.</summary>
+    public Task<IReadOnlyList<InstallmentDueAlert>> ListInstallmentDueAlertsAsync(string companyId, DateOnly today, CancellationToken cancellationToken = default)
+        => _repository.ListInstallmentDueAlertsAsync(RequireCompany(companyId), today, cancellationToken);
+
+    public Task MarkInstallmentAlertsShownAsync(string companyId, IReadOnlyList<string> scheduleIds, DateOnly today, CancellationToken cancellationToken = default)
+        => _repository.MarkInstallmentAlertsShownAsync(RequireCompany(companyId), scheduleIds, today, cancellationToken);
+
+    /// <summary>Account-name search for the plan header: typing part
+    /// of a customer / supplier / employee / account name resolves
+    /// it (multi-part, any order).</summary>
+    public Task<IReadOnlyList<InstallmentPartyMatch>> SearchInstallmentPartiesAsync(string companyId, string partyType, string text, CancellationToken cancellationToken = default)
+        => _repository.SearchInstallmentPartiesAsync(RequireCompany(companyId), partyType, text?.Trim() ?? string.Empty, cancellationToken);
 
     // ----------------------------------------------------------------- loyalty
 

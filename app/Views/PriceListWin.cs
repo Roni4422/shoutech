@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views.Reports;
 
@@ -191,15 +192,15 @@ public sealed class PosCashRptWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today }
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var raw = await RptQuery.PosCashReportAsync(from, to, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
@@ -250,8 +251,8 @@ public sealed class PosPerfRptWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, AppClock.Today.Month, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
             new() { Key = "Terminal", LabelTextKey = "POS.Terminal", Kind = RptFltKind.Text },
             new() { Key = "Cashier", LabelTextKey = "POS.Cashier", Kind = RptFltKind.Text }
         }
@@ -259,8 +260,8 @@ public sealed class PosPerfRptWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, AppClock.Today.Month, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var raw = await RptQuery.PosPerformanceAsync(from, to,
             filters.GetString("Terminal"), filters.GetString("Cashier"), ct);
         var def = BuildDefinition();
@@ -557,15 +558,15 @@ public sealed class TargetsRptWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var raw = await RptQuery.TargetsAsync(from, to, ct);
         var def = BuildDefinition();
         var rows = new List<IReadOnlyDictionary<string, object?>>();

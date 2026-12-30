@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Services;
 
@@ -127,7 +128,7 @@ public static class XlsxWrt
                            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
           <dc:creator>ShouTech ERP</dc:creator>
           <cp:lastModifiedBy>ShouTech ERP</cp:lastModifiedBy>
-          <dcterms:created xsi:type="dcterms:W3CDTF">{DateTime.UtcNow:yyyy-MM-ddTHH:mm:ssZ}</dcterms:created>
+          <dcterms:created xsi:type="dcterms:W3CDTF">{AppClock.UtcNow:yyyy-MM-ddTHH:mm:ssZ}</dcterms:created>
         </cp:coreProperties>
         """;
 

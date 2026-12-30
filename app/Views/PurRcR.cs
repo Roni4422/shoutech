@@ -278,7 +278,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
         }
         try
         {
-            new PurchaseAttachmentsWin(_companyId, id, CurrentUserId) { Owner = this }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseAttachmentsWin(_companyId, id, CurrentUserId), this);
         }
         catch (Exception ex)
         {
@@ -311,7 +311,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
                 ParseBatchAllocations(x.BatchAllocationsText),
                 ParseSerials(x.SerialsText))).ToArray();
             var result = await AppHost.Orders.CreatePurchaseReceiptReturnAsync(
-                _companyId, receiptId, DateOnly.FromDateTime(DateTime.Today), drafts, CurrentUserId, _reason.Text.Trim());
+                _companyId, receiptId, DateOnly.FromDateTime(AppClock.Today), drafts, CurrentUserId, _reason.Text.Trim());
             _returnId = result.ReturnId;
             _loadedReturnNo = result.ReturnDocNo;
             _returnAttachments.IsEnabled = true;

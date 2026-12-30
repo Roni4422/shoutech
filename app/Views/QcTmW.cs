@@ -176,7 +176,7 @@ public sealed class QcTemplateWin : BaseWin
         var paramForm = CreateFormGrid(1);
         AddFormField(_labels, paramForm, 0, 0, "Quality.Col.Code", _paramCode);
         AddFormField(_labels, paramForm, 1, 0, "Quality.NameEn", _paramNameEn);
-        AddFormField(_labels, paramForm, 2, 0, "Quality.NameAr", _paramNameAr);
+        AddFormField(_labels, paramForm, 2, 0, "Quality.Name", _paramNameAr);
         AddFormField(_labels, paramForm, 3, 0, "Quality.Col.ParamType", _paramType);
         AddFormField(_labels, paramForm, 4, 0, "Quality.Col.Unit", _paramUnit);
         AddFormField(_labels, paramForm, 5, 0, "Quality.Col.Group", _paramGroup);
@@ -223,7 +223,7 @@ public sealed class QcTemplateWin : BaseWin
         var templateForm = CreateFormGrid(1);
         AddFormField(_labels, templateForm, 0, 0, "Quality.Col.Code", _templateCode);
         AddFormField(_labels, templateForm, 1, 0, "Quality.NameEn", _templateNameEn);
-        AddFormField(_labels, templateForm, 2, 0, "Quality.NameAr", _templateNameAr);
+        AddFormField(_labels, templateForm, 2, 0, "Quality.Name", _templateNameAr);
         AddFormField(_labels, templateForm, 3, 0, "Quality.Col.Type", _templateType);
         AddFormElement(templateForm, 4, 0, _templateActive);
         _templateActive.Content = T("Quality.Active");

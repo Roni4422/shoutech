@@ -1,29 +1,40 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using ShouTech.App.Configuration;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 using ShouTech.Application.Services;
 using ShouTech.Domain.Entities;
 
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// Fiscal roll-over window over the fiscal_years table. The src/
-/// FYearSvc exists but has no repository implementation and is not wired in
-/// AppHost, so the real operations run through OperationsService over the
-/// same fiscal_years table the app itself writes: list years, create the
-/// next year (day after the latest end date, same length), and close a year
-/// (roll forward). Closing runs through the checked year-end engine
-/// (OperationsRepository -> AccountingStructureRepository): all 12 periods
-/// closed, no drafts, posted journals balanced, and revenue/expense
-/// balances cleared by a posted closing entry — otherwise the close is
-/// refused and the year stays open. The ledger is continuous, so balance-
-/// sheet balances carry forward automatically once the year locks.
+/// Data rollover window (Man 2026-12-26): roll over to a NEW
+/// database — every card with its full data, account cards
+/// without balances, one opening journal voucher with every
+/// account balance, opening-goods invoices at cost, source
+/// database unchanged (docs/OPENING_ROLLOVER_RESEARCH_2026-12-26.md).
+/// The same window lists fiscal years and keeps the continuous-
+/// ledger year tools (create next year, checked close, reopen).
 /// </summary>
 public sealed class RolloverWin : BaseWin
 {
+    private static readonly ConcurrentDictionary<string, CompositeFormat> CompositeFormats =
+        new(StringComparer.Ordinal);
+
+    private static string FormatLocalized(string pattern, params object?[] args) =>
+        string.Format(CultureInfo.CurrentCulture,
+            CompositeFormats.GetOrAdd(pattern, static v => CompositeFormat.Parse(v)), args);
+
     protected override string? ScheduleTintName => "Cedar";
     private readonly OperationsService? _service;
     private readonly List<FiscalYearRow> _years = new();
@@ -36,6 +47,7 @@ public sealed class RolloverWin : BaseWin
     private readonly Button _createButton = new();
     private readonly Button _closeYearButton = new();
     private readonly Button _reopenYearButton = new();
+    private readonly Button _newDbButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -69,14 +81,16 @@ public sealed class RolloverWin : BaseWin
         F2Ui.StyleButton(_createButton, "Rollover.CreateNext");
         F2Ui.StyleButton(_closeYearButton, "Rollover.CloseYear");
         F2Ui.StyleButton(_reopenYearButton, "Rollover.ReopenYear");
+        F2Ui.StyleButton(_newDbButton, "Rollover.NewDb");
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _createButton.Click += async (_, _) => await CreateNextAsync();
         _closeYearButton.Click += async (_, _) => await CloseYearAsync();
         _reopenYearButton.Click += async (_, _) => await ReopenYearAsync();
+        _newDbButton.Click += async (_, _) => await RolloverNewDbAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_createButton, _closeYearButton, _reopenYearButton, _refreshButton, _closeButton));
+        root.Children.Add(F2Ui.BottomBar(_newDbButton, _createButton, _closeYearButton, _reopenYearButton, _refreshButton, _closeButton));
 
         var content = new DockPanel();
         _note.Margin = new Thickness(0, 0, 0, 8);
@@ -103,7 +117,7 @@ public sealed class RolloverWin : BaseWin
     {
         Title = T("Rollover.Title");
         _note.Text = T("Rollover.BalancesNote");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _createButton, _closeYearButton, _reopenYearButton, _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _newDbButton, _createButton, _closeYearButton, _reopenYearButton, _refreshButton, _closeButton }, T);
         _statusBar.Text = $"{_years.Count}";
     }
 
@@ -122,6 +136,100 @@ public sealed class RolloverWin : BaseWin
             _grid.ItemsSource = null;
             _grid.ItemsSource = _years;
             _statusBar.Text = $"{_years.Count}";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task RolloverNewDbAsync()
+    {
+        try
+        {
+            if (_service is null)
+                throw new InvalidOperationException(T("Rollover.ServiceUnavailable"));
+            var all = await CoLocalStore.LoadAllAsync();
+            var source = all.FirstOrDefault(c => string.Equals(
+                c.Code, CurrentCompanyCode, StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException(T("Rollover.ServiceUnavailable"));
+
+            var code = DlgSvc.PromptText(this, T("Rollover.NewDb"), T("Rollover.NewCode"));
+            if (string.IsNullOrWhiteSpace(code)) return;
+            code = code.Trim();
+            if (all.Any(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException(T("Rollover.CodeExists"));
+            var name = DlgSvc.PromptText(this, T("Rollover.NewDb"), T("Rollover.NewName"));
+            if (string.IsNullOrWhiteSpace(name)) return;
+            var defaultOpening = _years.Count > 0
+                ? DateOnly.Parse(_years.Max(y => y.EndDate)!, CultureInfo.InvariantCulture).AddDays(1)
+                : new DateOnly(AppClock.Today.Year + 1, 1, 1);
+            var dateText = DlgSvc.PromptText(this, T("Rollover.NewDb"),
+                $"{T("Rollover.OpeningDate")} [{defaultOpening:yyyy-MM-dd}]");
+            if (dateText is null) return;
+            var opening = string.IsNullOrWhiteSpace(dateText)
+                ? defaultOpening
+                : DateOnly.TryParseExact(dateText.Trim(), "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+                    ? parsed
+                    : throw new InvalidOperationException(T("Rollover.BadDate"));
+            if (!DlgSvc.ConfirmWarning(this, T("Rollover.ConfirmNewDb"), Title))
+                return;
+
+            var clone = JsonSerializer.Deserialize<StoredCoRec>(
+                JsonSerializer.Serialize(source))!;
+            clone.Code = code;
+            clone.Name = name.Trim();
+            clone.FiscalYearStart = opening.ToDateTime(TimeOnly.MinValue);
+            clone.FiscalYearEnd = opening.AddYears(1).AddDays(-1).ToDateTime(TimeOnly.MinValue);
+            clone.CreatedAt = AppClock.UtcNow;
+            clone.LastOpenedAt = null;
+            clone.Enabled = true;
+
+            string target;
+            if (string.Equals(source.DatabaseProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase)
+                || !string.IsNullOrWhiteSpace(source.PgDatabase))
+            {
+                var dbName = new string(code.ToLowerInvariant()
+                    .Select(ch => char.IsAsciiLetterOrDigit(ch) || ch == '_' ? ch : '_').ToArray());
+                if (dbName.Length == 0 || char.IsDigit(dbName[0])) dbName = "co_" + dbName;
+                clone.PgDatabase = dbName;
+                clone.DbPath = dbName;
+                target = PgConn.BuildRecordConnectionString(clone)
+                    ?? throw new InvalidOperationException(T("Rollover.ServiceUnavailable"));
+            }
+            else
+            {
+                var sourcePath = source.DbPath.Trim();
+                var dir = Path.GetDirectoryName(Path.GetFullPath(sourcePath)) ?? AppPaths.Database;
+                var safe = string.Concat(code.Select(ch =>
+                    Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch));
+                var targetPath = Path.Combine(dir, safe + ".db");
+                clone.DbPath = targetPath;
+                clone.AltDbPath = string.Empty;
+                target = $"Data Source={targetPath}";
+            }
+
+            _newDbButton.IsEnabled = false;
+            RolloverNewDbResult result;
+            try
+            {
+                result = await _service.RolloverToNewDatabaseAsync(
+                    CurrentCompanyCode, CurrentUserId, target, opening, code, name.Trim());
+            }
+            finally
+            {
+                _newDbButton.IsEnabled = true;
+            }
+            // Register only after the new database exists complete.
+            await CoLocalStore.SaveCompanyAsync(clone);
+            MessageBox.Show(this, FormatLocalized(
+                T("Rollover.DoneNewDb"), result.NewCompanyCode, result.OpeningDate,
+                result.OpeningJournalLines, result.OpeningDebit, result.OpeningCredit,
+                result.OpeningStockDocuments, result.OpeningStockLines,
+                result.StockValue, result.InventoryAccountBalance,
+                result.StockGlDifference),
+                Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {

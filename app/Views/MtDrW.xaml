@@ -7,7 +7,7 @@
      Title="Item Directory"
      Width="620" Height="860"
      MinWidth="420" MinHeight="360"
-     WindowStartupLocation="CenterOwner"
+     WindowStartupLocation="CenterScreen"
      Background="{DynamicResource BackgroundBrush}"
      Foreground="{DynamicResource TextBrush}"
      FontFamily="{DynamicResource ApplicationFontFamily}"

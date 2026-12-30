@@ -142,8 +142,10 @@ public static class FxRates
         DbConnection connection, DbTransaction? transaction, string provider,
         Guid companyId, string currencyCode, DateOnly entryDate, decimal documentRate)
     {
-        var currency = NormalizeCurrency(currencyCode);
         var baseCurrency = ResolveBaseCurrency(connection, transaction, provider, companyId);
+        // Blank currency means the company currency (2.11); with no
+        // company currency known it fails closed below, never SAR.
+        var currency = CoCur.OrCompany(currencyCode, baseCurrency);
         if (baseCurrency is not null && currency == baseCurrency)
             return new FxResolution(1m, FxRateSource.BaseCurrency, baseCurrency);
         if (documentRate > 0)
@@ -165,8 +167,8 @@ public static class FxRates
         DbConnection connection, DbTransaction? transaction, string provider,
         string companyCode, string currencyCode, DateOnly entryDate, decimal documentRate)
     {
-        var currency = NormalizeCurrency(currencyCode);
         var baseCurrency = ResolveBaseCurrencyByCode(connection, transaction, provider, companyCode);
+        var currency = CoCur.OrCompany(currencyCode, baseCurrency);
         if (baseCurrency is not null && currency == baseCurrency)
             return new FxResolution(1m, FxRateSource.BaseCurrency, baseCurrency);
         if (documentRate > 0)
@@ -216,6 +218,35 @@ public static class FxRates
         return null;
     }
 
+    /// <summary>Strict dated master lookup: latest rate on or BEFORE
+    /// the entry date only, never a future rate. Installment
+    /// collection uses this so a payment is never valued at a rate
+    /// that did not exist on its paid date (issue 37).</summary>
+    public static decimal? LookupDatedRate(
+        DbConnection connection, DbTransaction? transaction, string provider,
+        IReadOnlyList<string> companyKeys, string currencyCode, DateOnly entryDate)
+    {
+        if (!PartyLedger.TableExists(connection, transaction, provider, "currency_rates"))
+            return null;
+        if (!PartyLedger.ColumnExists(connection, transaction, provider, "currency_rates", "rate"))
+            return null;
+        var keys = companyKeys.Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim()).Distinct().ToList();
+        if (keys.Count == 0)
+            return null;
+        var inList = string.Join(", ", keys.Select((_, i) => $"@k{i}"));
+        using var command = GlPosting.CreateCommand(connection, transaction,
+            $"SELECT rate FROM currency_rates WHERE company_id IN ({inList}) AND currency_code = @cur AND rate > 0 AND rate_date <= @date ORDER BY rate_date DESC LIMIT 1");
+        for (var i = 0; i < keys.Count; i++)
+            GlPosting.Add(command, $"@k{i}", keys[i]);
+        GlPosting.Add(command, "@cur", NormalizeCurrency(currencyCode));
+        GlPosting.Add(command, "@date", entryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        var value = command.ExecuteScalar();
+        if (value is null or DBNull)
+            return null;
+        var rate = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+        return rate > 0 ? rate : null;
+    }
+
     private static string? ResolveCompanyCode(
         DbConnection connection, DbTransaction? transaction, string provider, Guid companyId)
     {
@@ -230,7 +261,7 @@ public static class FxRates
     }
 
     private static string NormalizeCurrency(string? currencyCode)
-        => string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim().ToUpperInvariant();
+        => CoCur.Normalize(currencyCode); // blank stays blank = company currency
 
     private static AppError Missing(string currency, DateOnly entryDate)
         => new(ErrorCodes.ExchangeRateMissing,

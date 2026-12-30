@@ -248,7 +248,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
 
         // Top wide rows.
         var top = CreateFormGrid(2);
-        AddFormField(top, 0, 0, "CustCard.NameAr", _txtNameAr, spanPairs: 2);
+        AddFormField(top, 0, 0, "CustCard.Name", _txtNameAr, spanPairs: 2);
         AddFormField(top, 1, 0, "CustCard.NameEn", _txtNameEn, spanPairs: 2);
         AddFormField(top, 2, 0, "CustCard.Type", _cbType);
         AddFormField(top, 2, 1, "CustCard.RiskClass", _cbRisk);
@@ -429,7 +429,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         grid.AutoGenerateColumns = false;
         grid.CanUserAddRows = false;
         grid.MinHeight = 64;
-        grid.MaxHeight = 140;
+        grid.MinHeight = 140;
         grid.ItemsSource = items;
         grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
         buildColumns(grid);
@@ -669,7 +669,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
                 IsBlacklisted = _chkBlacklisted.IsChecked == true || SelectedRisk == PartyRiskClasses.Blacklist,
                 BlacklistReason = NullIfBlank(_txtBlacklistReason.Text),
                 BlacklistedAt = _chkBlacklisted.IsChecked == true
-                    ? _loadedBlacklistedAt ?? DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+                    ? _loadedBlacklistedAt ?? AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
                     : null,
                 BlacklistedBy = _chkBlacklisted.IsChecked == true
                     ? _loadedBlacklistedBy ?? CurrentUserId
@@ -760,8 +760,8 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         try
         {
             var companyId = await AppHost.JournalStore.ResolveCompanyIdAsync(CurrentCompanyCode);
-            new PurchaseAttachmentsWin(companyId, AttachmentOwnerKind.Party,
-                partyId.ToString("D"), CurrentUserId) { Owner = this }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseAttachmentsWin(companyId, AttachmentOwnerKind.Party,
+                partyId.ToString("D"), CurrentUserId), this);
         }
         catch (Exception ex)
         {
@@ -800,7 +800,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
                 throw new InvalidOperationException(T("CustCard.OpeningAlreadyPosted"));
 
             var amountBox = new TextBox { Text = "0.00", Margin = new Thickness(0, 4, 0, 8) };
-            var datePicker = new DatePicker { SelectedDate = DateTime.Today, Margin = new Thickness(0, 4, 0, 8) };
+            var datePicker = new DatePicker { SelectedDate = AppClock.Today, Margin = new Thickness(0, 4, 0, 8) };
             var ok = new Button { Content = T("Common.Save"), MinWidth = VisuId.ButtonMinWidth, IsDefault = true };
             var panel = new StackPanel { Margin = new Thickness(16) };
             panel.Children.Add(new TextBlock { Text = T("CustCard.OpeningAmount") });
@@ -814,7 +814,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
                 Content = panel,
                 Width = 320,
                 Height = 230,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Owner = this,
                 FlowDirection = FlowDirection
             };
@@ -822,7 +822,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             if (dialog.ShowDialog() != true)
                 return;
             var amount = ParseDecimal(amountBox.Text);
-            var date = DateOnly.FromDateTime(datePicker.SelectedDate ?? DateTime.Today);
+            var date = DateOnly.FromDateTime(datePicker.SelectedDate ?? AppClock.Today);
             await service.PostPartyOpeningBalanceAsync(CurrentCompanyCode, PartyKind, party.Code, amount, date, party.DefaultCurrency, CurrentUserId);
             MessageBox.Show(this, T("CustCard.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             ShowParty(party);

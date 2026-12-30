@@ -32,8 +32,8 @@ namespace ShouTech.App.ViewModels
 
         private object? _currentContent;
         private string _statusMessage = string.Empty;
-        private string _currentTime = AppFormat.FormatTime(DateTime.Now);
-        private string _currentDate = AppFormat.FormatDate(DateTime.Now);
+        private string _currentTime = AppFormat.FormatTime(AppClock.LocalNow);
+        private string _currentDate = AppFormat.FormatDate(AppClock.LocalNow);
         private string _currentUser = string.Empty;
         private string _currentUsername = string.Empty;
         private string _userRoleLabel = string.Empty;
@@ -289,7 +289,7 @@ namespace ShouTech.App.ViewModels
 
             _clockTimer.Tick += (_, _) =>
             {
-                var now = DateTime.Now;
+                var now = AppClock.LocalNow;
                 CurrentTime = AppFormat.FormatTime(now);
                 CurrentDate = AppFormat.FormatDate(now);
             };
@@ -551,8 +551,8 @@ namespace ShouTech.App.ViewModels
                 "sqlite" => "SQLite",
                 _ => string.Empty
             };
-            CurrentDate = AppFormat.FormatDate(DateTime.Now);
-            CurrentTime = AppFormat.FormatTime(DateTime.Now);
+            CurrentDate = AppFormat.FormatDate(AppClock.LocalNow);
+            CurrentTime = AppFormat.FormatTime(AppClock.LocalNow);
 
 			if (!string.IsNullOrWhiteSpace(CurrentUsername))
 			{
@@ -873,20 +873,12 @@ namespace ShouTech.App.ViewModels
                     return;
                 }
 
-                var win =
-                    new Views.ComWin(
-                        Views.ComWinMode.Management)
-                    {
-                        Owner =
-                            System.Windows.Application.Current
-                                .MainWindow,
-
-                        WindowStartupLocation =
-                            WindowStartupLocation.CenterOwner
-                    };
-
-                win.Show();
-                win.Activate();
+                // Exclusive (Man 2026-12-30): the companies window
+                // closes other work windows and blocks new ones
+                // while it works; centred on the screen.
+                ShouTech.App.Services.WindowActivator.ShowModeless(
+                    new Views.ComWin(Views.ComWinMode.Management),
+                    System.Windows.Application.Current.MainWindow);
             }
             catch (Exception ex)
             {

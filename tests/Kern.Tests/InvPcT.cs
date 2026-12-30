@@ -2091,7 +2091,12 @@ public sealed class InvPostCorrectnessTests
         Assert.False(InvPostingPolicy.For(InvDocKind.StockOut).Gl);
         Assert.True(InvPostingPolicy.For(InvDocKind.StockOut).Stock);
         Assert.False(InvPostingPolicy.For(InvDocKind.StockOut).PartyLedger);
+        // Opening goods (Man 2026-12-26): stock ONLY at cost, no
+        // journal voucher — the inventory balance already sits in
+        // the opening journal among every account balance.
         Assert.False(InvPostingPolicy.For(InvDocKind.OpeningStock).Gl);
+        Assert.True(InvPostingPolicy.For(InvDocKind.OpeningStock).Stock);
+        Assert.False(InvPostingPolicy.For(InvDocKind.OpeningStock).PartyLedger);
         // Step 9: TRN/CNT are routed to their dedicated engines — no
         // generic effects, and no longer blocked.
         Assert.False(InvPostingPolicy.For(InvDocKind.StockTransfer).Blocked);
@@ -2911,7 +2916,8 @@ public sealed class InvPostCorrectnessTests
         {
             ("131", "Cash"), ("132", "Bank"), ("1201", "Receivable"), ("1203", "Inventory"),
             ("1205", "Input VAT"), ("2201", "Payable"), ("2205", "Output VAT"), ("301", "Sales"), ("302", "Sales Returns"), ("401", "COGS"),
-            ("402", "Purchases"), ("403", "Purchase Returns")
+            ("402", "Purchases"), ("403", "Purchase Returns"),
+            ("2104", "Retained Earnings")
         })
         {
             AccRepo.Save(null, new AccRepo.AccRec(

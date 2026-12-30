@@ -22,7 +22,14 @@ public static class StkPost
     public sealed record StockTransferLine(
         long ItemId,
         string ItemCode,
-        decimal Quantity);
+        decimal Quantity,
+        // Batch/serial capture at the source warehouse (2026-12-30),
+        // quantities already in BASE units like Quantity. Null for a
+        // tracked item fails honestly in the engine (INV-6005)
+        // instead of silently auto-picking serials.
+        IReadOnlyList<BatchAllocationRequest>? BatchAllocations = null,
+        IReadOnlyList<SerialSelection>? Serials = null,
+        bool AllowExpiredBatchIssue = false);
 
     public sealed record StockCountLine(
         long ItemId,
@@ -1202,6 +1209,9 @@ public static class StkPost
                         "TRANSFER_OUT", documentNo,
                         QtyIn: 0m, QtyOut: line.Quantity,
                         Note: $"{reason.Trim()} → {targetWarehouseId.ToString(CultureInfo.InvariantCulture)}",
+                        BatchAllocations: line.BatchAllocations,
+                        Serials: line.Serials,
+                        AllowExpiredBatchIssue: line.AllowExpiredBatchIssue,
                         Actor: AppState.CurrentUser?.Username));
                 // Batch/serial (054): the in-leg re-creates the out-leg's
                 // allocations at the destination (SourceMovementId), so

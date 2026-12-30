@@ -1051,10 +1051,14 @@ namespace ShouTech.App.Views
             OpenStockCount(this, rec.Id, isAdjustment: true);
         }
 
-        public static bool OpenStockCount(
+        /// <summary>Modeless stock count (Man 2026-12-30):
+        /// <paramref name="onClosed"/> receives true when a
+        /// settlement was saved from the count.</summary>
+        public static void OpenStockCount(
             Window? owner,
             long? warehouseId = null,
-            bool isAdjustment = false)
+            bool isAdjustment = false,
+            Action<bool>? onClosed = null)
         {
             try
             {
@@ -1122,12 +1126,12 @@ namespace ShouTech.App.Views
                 costCenterFilter.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
                 var dateFrom = new DatePicker
                 {
-                    SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1),
+                    SelectedDate = new DateTime(AppClock.Today.Year, AppClock.Today.Month, 1),
                     MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium
                 };
                 var dateTo = new DatePicker
                 {
-                    SelectedDate = DateTime.Today,
+                    SelectedDate = AppClock.Today,
                     MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium
                 };
                 // Counting unit (owner 2026-12-18): first/second/
@@ -1381,9 +1385,10 @@ namespace ShouTech.App.Views
                     Height = 560,
                     MinWidth = 660,
                     MinHeight = 360,
-                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen,
                     ResizeMode = ResizeMode.CanResize
                 };
+                var settlementSaved = false;
 
                 long? priorWarehouseId = loadedWarehouseId;
                 var changingWarehouse = false;
@@ -1457,8 +1462,9 @@ namespace ShouTech.App.Views
                     Margin = new Thickness(12, 0, 8, 0)
                 };
 
-                Grid.SetRow(warehouseRow, 0);
-                layout.Children.Add(warehouseRow);
+                // warehouseRow joins headerGrid below; never add
+                // it to layout first (reparenting a logical child
+                // throws INV-CNT-002, owner run 2026-12-25).
 
                 var instruction = new TextBlock
                 {
@@ -1479,8 +1485,6 @@ namespace ShouTech.App.Views
                 Grid.SetColumn(itemFilter, 1);
                 itemSearchRow.Children.Add(itemSearchLabel);
                 itemSearchRow.Children.Add(itemFilter);
-                Grid.SetRow(itemSearchRow, 1);
-                layout.Children.Add(itemSearchRow);
 
                 var classSearchRow = new Grid { Margin = new Thickness(0, 4, 0, 0) };
                 classSearchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1521,11 +1525,13 @@ namespace ShouTech.App.Views
                 dateRow.Children.Add(dateToLabel);
                 dateRow.Children.Add(dateTo);
                 advPanel.Children.Add(dateRow);
-                advPanel.Children.Add(costCenterRow);
+                // costCenterRow joins searchStack below, not
+                // Advanced: adding it here then to searchStack
+                // threw 'already the logical child of another
+                // element' (INV-CNT-002, owner run 2026-12-25).
                 advPanel.Children.Add(instruction);
                 advanced.Content = advPanel;
                 var information = new StackPanel();
-                information.Children.Add(classSearchRow);
                 information.Children.Add(advanced);
                 information.Children.Add(summary);
                 Grid.SetRow(information, 2);
@@ -1896,15 +1902,20 @@ namespace ShouTech.App.Views
                             ?? string.Empty;
                         var settlement = new SetlWin(new SetlWin.Input(
                             warehouseId, warehouseName,
-                            dateTo.SelectedDate ?? DateTime.Today,
+                            dateTo.SelectedDate ?? AppClock.Today,
                             dateFrom.SelectedDate, dateTo.SelectedDate,
                             selectedCostCenter, reasonText, inputRows))
                         {
                             Owner = dialog
                         };
-                        settlement.ShowDialog();
-                        if (settlement.SavedSettlement)
-                            dialog.DialogResult = true;
+                        ShouTech.App.Services.WindowActivator.ShowModeless(settlement, dialog, () =>
+                        {
+                            if (settlement.SavedSettlement)
+                            {
+                                settlementSaved = true;
+                                dialog.Close();
+                            }
+                        });
                     }
                     catch (Exception ex)
                     {
@@ -2078,13 +2089,9 @@ namespace ShouTech.App.Views
                 headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 var searchStack = new StackPanel { Margin = new Thickness(16, 0, 0, 0) };
-                layout.Children.Remove(itemSearchRow);
-                information.Children.Remove(classSearchRow);
-                information.Children.Remove(costCenterRow);
                 searchStack.Children.Add(itemSearchRow);
                 searchStack.Children.Add(classSearchRow);
                 searchStack.Children.Add(costCenterRow);
-                layout.Children.Remove(warehouseRow);
                 Grid.SetColumn(warehouseRow, 0);
                 Grid.SetColumn(searchStack, 1);
                 headerGrid.Children.Add(warehouseRow);
@@ -2128,7 +2135,7 @@ namespace ShouTech.App.Views
                     cancel.Content = T("WhsWin.Close");
                 });
 
-                return dialog.ShowDialog() == true;
+                ShouTech.App.Services.WindowActivator.ShowModeless(dialog, owner, () => onClosed?.Invoke(settlementSaved));
             }
             catch (Exception ex)
             {
@@ -2138,7 +2145,6 @@ namespace ShouTech.App.Views
                     ex);
                 MessageBox.Show(owner, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002] {ex.Message}", T("Common.Error"),
                     MessageBoxButton.OK, MessageBoxImage.Error);
-                return false;
             }
         }
 
@@ -2190,11 +2196,14 @@ namespace ShouTech.App.Views
             var style = new Style(
                 typeof(TextBox),
                 System.Windows.Application.Current?.TryFindResource("VisuTextBoxStyle") as Style);
-            // Central FieldHeight: Arabic 24, otherwise 22.
-            var fieldHeight = System.Windows.Application.Current?
-                .TryFindResource("FieldHeight") as double? ?? 24d;
-            style.Setters.Add(new Setter(FrameworkElement.HeightProperty, fieldHeight));
+            // Grid editors follow the dynamic table-row token
+            // (Arabic 24, otherwise 20, re-measured per font).
+            style.Setters.Add(new Setter(FrameworkElement.HeightProperty,
+                new DynamicResourceExtension("TableRowHeight")));
             style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(1, 0, 1, 0)));
+            style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
+            style.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
+            style.Setters.Add(new Setter(Control.FocusVisualStyleProperty, null));
             return style;
         }
 
@@ -2234,7 +2243,7 @@ namespace ShouTech.App.Views
         private void Bins_Click(object sender, RoutedEventArgs e)
         {
             if (_current == null || _isNew) return;
-            new WhBinWin(_current.Id, _current.Name ?? string.Empty) { Owner = this }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new WhBinWin(_current.Id, _current.Name ?? string.Empty), this);
         }
 
         // -----------------------------------------------------------------
@@ -2455,7 +2464,7 @@ namespace ShouTech.App.Views
                     public MatMergeWin(Window? owner)
                     {
                         Owner = owner ?? System.Windows.Application.Current?.MainWindow;
-                        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                        WindowStartupLocation = WindowStartupLocation.CenterScreen;
                         Width = 560;
                         Height = 220;
                         MinWidth = 480;
@@ -2561,8 +2570,8 @@ namespace ShouTech.App.Views
                         Grid.SetColumn(label, 0);
                         line.Children.Add(label);
                         input.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
-                        // Comfortable field height: Arabic 24 /
-                        // non-Arabic 22 via the central token.
+                        // Dynamic field minimum: Arabic 24 /
+                        // non-Arabic 25 via the central token.
                         input.SetResourceReference(MinHeightProperty, "FieldHeight");
                         Grid.SetColumn(input, 1);
                         line.Children.Add(input);
@@ -2851,6 +2860,9 @@ namespace ShouTech.App.Views
                             TryFindResource("VisuTextBoxStyle") as Style);
                         style.Setters.Add(new Setter(FrameworkElement.HeightProperty, 24d));
                         style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(1, 0, 1, 0)));
+                        style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
+                        style.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
+                        style.Setters.Add(new Setter(Control.FocusVisualStyleProperty, null));
                         return style;
                     }
 
@@ -2936,7 +2948,7 @@ namespace ShouTech.App.Views
                             var documentNo = StkPost.PostTransfer(
                                 source.Id,
                                 target.Id,
-                                DateTime.Today,
+                                AppClock.Today,
                                 _reason.Text,
                                 lines);
                             AppHost.Logging?.LogInfo("InventoryTransfer", $"[INV-TRF-000] Transfer {documentNo} posted for company '{AppState.CurrentCompanyCode}'.");

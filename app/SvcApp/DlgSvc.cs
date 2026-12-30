@@ -93,14 +93,13 @@ public static class DlgSvc
     /// every central dialog; OK is the Enter default, Esc cancels.</summary>
     public static string? PromptText(Window? owner, string title, string label)
     {
-        var box = new TextBox { Margin = new Thickness(0, 0, 0, 12), MinWidth = 320 };
+        var box = new TextBox { Margin = new Thickness(0, 0, 0, 8), MinWidth = 320 };
         var window = new Window
         {
             Title = title,
             Owner = owner is { IsVisible: true } ? owner : null,
-            WindowStartupLocation = owner is { IsVisible: true }
-                ? WindowStartupLocation.CenterOwner
-                : WindowStartupLocation.CenterScreen,
+            // Man 2026-12-30: centred on the screen, not on the owner.
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ResizeMode = ResizeMode.NoResize,
             ShowInTaskbar = false,
             SizeToContent = SizeToContent.WidthAndHeight,
@@ -109,8 +108,8 @@ public static class DlgSvc
         AutomationProperties.SetName(window, title);
         window.SetResourceReference(Control.BackgroundProperty, "DialogSurfaceBrush");
         window.SetResourceReference(Control.ForegroundProperty, "TextBrush");
-        var panel = new StackPanel { Margin = new Thickness(16) };
-        panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 0, 0, 6), TextWrapping = TextWrapping.Wrap });
+        var panel = new StackPanel { Margin = new Thickness(8) };
+        panel.Children.Add(new TextBlock { Text = FldLbl.WithColon(label, ShellContext.LanguageCode), Margin = new Thickness(0, 0, 0, FldLbl.FormRowGap), TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(box);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         Views.FlowAlign.End(buttons);
@@ -150,9 +149,7 @@ public static class DlgSvc
             {
                 Title = title,
                 Owner = owner is { IsVisible: true } ? owner : null,
-                WindowStartupLocation = owner is { IsVisible: true }
-                    ? WindowStartupLocation.CenterOwner
-                    : WindowStartupLocation.CenterScreen,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false,
                 SizeToContent = SizeToContent.WidthAndHeight,

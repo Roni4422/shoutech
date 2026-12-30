@@ -33,7 +33,7 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10,2"/>
             <Setter Property="FontSize" Value="{DynamicResource StartupDialogFontSize}"/>
-            <Setter Property="Height" Value="{StaticResource StartupFieldHeight}"/>
+            <Setter Property="MinHeight" Value="{DynamicResource StartupFieldHeight}"/>
             <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Style.Triggers>
@@ -59,7 +59,7 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10,2"/>
             <Setter Property="FontSize" Value="{DynamicResource StartupDialogFontSize}"/>
-            <Setter Property="Height" Value="{StaticResource StartupFieldHeight}"/>
+            <Setter Property="MinHeight" Value="{DynamicResource StartupFieldHeight}"/>
             <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Style.Triggers>
@@ -169,7 +169,7 @@
                              columns mirror with FlowDirection, so the
                              eye sits opposite the text start (right in
                              LTR, left in RTL) and never covers dots. -->
-                        <Grid Height="{StaticResource StartupFieldHeight}">
+                        <Grid Height="{DynamicResource StartupFieldHeight}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="2"/>
@@ -195,8 +195,8 @@
                                          TabIndex="2"
                                          AutomationProperties.Name="Password visible"/>
                             <ToggleButton Grid.Column="2"
-                                          Width="{StaticResource StartupFieldHeight}"
-                                          Height="{StaticResource StartupFieldHeight}"
+                                          Width="{DynamicResource StartupFieldHeight}"
+                                          Height="{DynamicResource StartupFieldHeight}"
                                           Style="{DynamicResource VisuPasswordEyeToggleStyle}"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding IsPasswordVisible, Mode=TwoWay}"

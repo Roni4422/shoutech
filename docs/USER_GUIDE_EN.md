@@ -111,6 +111,19 @@ Before recording a stock receipt, issue, transfer, or adjustment:
 
 A warehouse transfer is not the same as a purchase or sale. Use the correct transaction type so stock quantities and accounting effects are recorded correctly. Never use a stock adjustment to conceal an unexplained difference; investigate and document the reason.
 
+### Item specifications
+
+**Inventory → Edit item specifications** (also **Other tools → Define item
+specifications**) lists every item. Type part of an item name and press
+Enter to insert/tick it, or tick several items for a bulk edit. Below the
+table are the standard specification fields (brand, model, colour,
+size/spec, grade, origin, manufacturer, weights, dimensions, volume,
+warranty, description, spec sheet, tags) and free specification rows
+(group, name, value, unit, type Text/Number/Integer/Bool/Date/List,
+required, allowed values). For one item the rows replace its whole set;
+for many items only the filled fields and rows are applied to every
+ticked item in one save, leaving their other specifications untouched.
+
 ## 9. Point of Sale
 
 ### Define the terminal first
@@ -935,6 +948,15 @@ items below; a item may belong to more than one group.
   sign-in requires unique passwords, because the password alone
   then identifies the user. The last-company option opens the
   previous company directly when enabled.
+- Branch connections follow strict security rules. A VPN gateway
+  requires MFA/2FA with a strong, unique password for each branch,
+  with rate limiting and lockout turned on; only Windows built-in
+  VPN or the router's built-in VPN Server is used, never PPTP, and
+  L2TP is not a default (prefer IKEv2 with certificates or SSTP with
+  SSL). If the main-branch Windows device shares files, SMB
+  encryption and signing are required and guest/unauthenticated SMB
+  is forbidden. Each branch also has its own unique sync key, so one
+  branch can be revoked without touching the others.
 - Activation uses the license file or dongle for the device. When
   neither is found the program offers its trial limits and a way to
   contact the vendor; an activation file is accepted only when its
@@ -942,9 +964,48 @@ items below; a item may belong to more than one group.
 
 ## 41. Keyboard, schedules, and everyday habits
 
+- Arrows and Enter behave the same in every window. In an
+  ordinary field Enter confirms the value and moves to the next
+  field (Down does the same; Shift+Enter and Up move back); an
+  invalid value keeps you in the field, and Enter by itself
+  never saves or closes a document — Ctrl+S saves. In a search
+  field Enter places a unique match in place (several or no
+  matches open that field's search), Down opens the suggestions
+  and the arrows choose from them, and after choosing, focus
+  continues to the next field. In a date field the arrows step
+  the day, month, or year part you are on and Enter moves on.
+  Space toggles a check box; Enter moves on. The only
+  exceptions: multi-line notes (Enter starts a new line), short
+  confirmation dialogs and the login/company windows (Enter is
+  the safe default button, Esc cancels), reports (Enter runs
+  the report), and the POS till keys below.
 - Enter moves across the editable cells of an entry schedule and
   wraps to the next row; Shift+Enter moves back. In Arabic the
   whole window mirrors right-to-left and movement mirrors with it.
+- Tab moves from field to field at window level. When Tab reaches
+  a schedule it stops on the first cell only; the next Tab leaves
+  the schedule for the fields or buttons below it, and Shift+Tab
+  reverses. Inside a schedule, move with the arrow keys and Enter.
+- Program action shortcuts are Alt + an Arabic letter on the
+  left side of the keyboard (ShouTech's own map) and press the
+  window's own button (same permission and enabled state as a
+  click; the shortcut is shown in the button tooltip). The chord
+  is the same physical key in an Arabic or an English keyboard
+  layout: Alt+ص New (W), Alt+ت Edit (J), Alt+ف Save (T),
+  Alt+ذ Delete (grave key), Alt+غ Cancel (Y), Alt+ق Close (R),
+  Alt+ب Search (F), Alt+ش Preview (A), Alt+ط Print (quote key),
+  Alt+ث Refresh (E), Alt+س Installments (S), Alt+ل Payment (G),
+  Alt+خ Discount (O). Clipboard and undo chords (Ctrl+A/C/V/X/Z)
+  keep their text meaning, Ctrl+D stays Excel fill-down inside a
+  schedule, and Ctrl+F/F3 still open the schedule search.
+- At the POS till the operator keys differ: with a line selected
+  and the scan box empty, `+` then a number and Enter sets the
+  line's unit price, `*` then a number and Enter sets its
+  quantity, and `/` then a number and Enter selects the unit by
+  its number in the item's unit list (`/` then Enter alone opens
+  the unit list). Esc cancels the command. Price and quantity
+  changes need their POS override permissions. Typing `3*code`
+  in the scan box still adds three of an item.
 - Arrow keys adjust date fields by day, month, and year depending
   on the part of the date you are editing. Invoice numbers step
   with their arrow buttons and cannot be typed over.

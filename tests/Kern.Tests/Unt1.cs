@@ -489,7 +489,7 @@ namespace Kern.Tests
         [Fact]
         public void JournalEntry_ShouldAcceptBalancedLines()
         {
-            var entry = new JournalEntry(new DateOnly(2026, 8, 21), "Opening balance");
+            var entry = new JournalEntry(new DateOnly(2026, 8, 21), "Opening balance", currencyCode: "KWD");
             entry.AddLine(Guid.NewGuid(), debit: 1_000m, credit: 0m);
             entry.AddLine(Guid.NewGuid(), debit: 0m, credit: 1_000m);
 
@@ -499,7 +499,7 @@ namespace Kern.Tests
         [Fact]
         public void JournalEntry_ShouldRejectUnbalancedLines()
         {
-            var entry = new JournalEntry(new DateOnly(2026, 8, 21), "Unbalanced entry");
+            var entry = new JournalEntry(new DateOnly(2026, 8, 21), "Unbalanced entry", currencyCode: "KWD");
             entry.AddLine(Guid.NewGuid(), debit: 1_000m, credit: 0m);
             entry.AddLine(Guid.NewGuid(), debit: 0m, credit: 900m);
 
@@ -517,7 +517,7 @@ namespace Kern.Tests
         [Fact]
         public void JournalEntry_ShouldExposeExplicitPostingAndReversalStates()
         {
-            var entry = new JournalEntry(new DateOnly(2026, 8, 21), "Reversible entry");
+            var entry = new JournalEntry(new DateOnly(2026, 8, 21), "Reversible entry", currencyCode: "KWD");
             entry.AddLine(Guid.NewGuid(), debit: 100m, credit: 0m);
             entry.AddLine(Guid.NewGuid(), debit: 0m, credit: 100m);
 
@@ -547,7 +547,7 @@ namespace Kern.Tests
 
             Assert.Equal(LangDirSv.DefaultLanguageCode, preferences.Lang);
             Assert.Equal("Dark", preferences.Theme);
-            Assert.Equal("SAR", preferences.CurrencyCode);
+            Assert.Equal("", preferences.CurrencyCode); // blank = company currency, never SAR (2.11)
             Assert.Equal("dd/MM/yyyy", preferences.DateFormat);
             Assert.Equal(3, preferences.DecimalDigits);
             Assert.Equal(800, preferences.WinW);
@@ -572,8 +572,8 @@ namespace Kern.Tests
                     await connection.OpenAsync();
                     using var insertCompany = connection.CreateCommand();
                     insertCompany.CommandText = """
-                        INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en)
-                        VALUES ($id, $code, 'Test Company', 'Test Company');
+                        INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code)
+                        VALUES ($id, $code, 'Test Company', 'Test Company', 'KWD');
                         """;
                     insertCompany.Parameters.AddWithValue("$id", companyId.ToString("D"));
                     insertCompany.Parameters.AddWithValue("$code", companyCode);
@@ -983,7 +983,8 @@ namespace Kern.Tests
             public Task<IReadOnlyList<CashMovementRow>> ListSourceVouchersForDateAsync(Guid companyId, DateOnly entryDate, IReadOnlyList<string> seriesPrefixes, CancellationToken cancellationToken = default)
                 => Task.FromResult<IReadOnlyList<CashMovementRow>>(Array.Empty<CashMovementRow>());
 
-            public Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null)
+            public Task<string?> GetCompanyCurrencyAsync(Guid companyId, CancellationToken cancellationToken = default) => Task.FromResult<string?>("KWD");
+            public Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null, string? sourceSeries = null)
             {
                 SavedEntry = entry;
                 return Task.CompletedTask;

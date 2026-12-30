@@ -410,7 +410,7 @@ public sealed class CommRepository : ICommRepository
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
         Guid companyGuid;
-        string currency = "SAR";
+        string currency = string.Empty;
         await using (var company = CreateCommand(connection, null,
             "SELECT CAST(company_id AS TEXT), currency_code FROM companies WHERE company_code = @c"))
         {
@@ -420,7 +420,7 @@ public sealed class CommRepository : ICommRepository
                 return null;
             if (!Guid.TryParse(ReadString(reader, 0), out companyGuid))
                 return null;
-            currency = ReadString(reader, 1) ?? "SAR";
+            currency = ReadString(reader, 1) ?? string.Empty;
         }
 
         var expense = await ResolveAccountByNameAsync(connection, companyGuid, "commission", cancellationToken).ConfigureAwait(false);
@@ -1164,7 +1164,7 @@ public sealed class CommRepository : ICommRepository
                     ReadDecimalOrNull(reader, 7) ?? 0m,
                     ReadDecimalOrNull(reader, 8) ?? 0m));
         }
-        var periodDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var periodDate = DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var created = 0;
         foreach (var entry in originals)
         {
@@ -1237,9 +1237,9 @@ public sealed class CommRepository : ICommRepository
                 Guid.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out companyGuid);
         }
         var date = DateOnly.TryParse(DatePart(docDate), CultureInfo.InvariantCulture, out var parsed)
-            ? parsed : DateOnly.FromDateTime(DateTime.Today);
+            ? parsed : DateOnly.FromDateTime(AppClock.Today);
         return FxRates.Resolve(connection, transaction, _provider, companyGuid,
-            string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode, date, exchangeRate).Rate;
+            CoCur.Normalize(currencyCode), date, exchangeRate).Rate;
     }
 
     private async Task<DocHead?> ReadSalesDocAsync(DbConnection connection, DbTransaction transaction, long docId, CancellationToken cancellationToken)

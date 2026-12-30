@@ -8,12 +8,14 @@ namespace ShouTech.Application.Services;
 public sealed record DepreciationYearRow(int Year, decimal Depreciation, decimal Accumulated, decimal BookValue);
 
 /// <summary>
-/// Fixed Assets application service: register validation plus the depreciation
-/// engine. Schedules are computed deterministically from the register fields:
-/// - StraightLine: (cost - salvage) / life, spread evenly by month.
-/// - DecliningBalance: double-declining rate (2 / life) on the opening book
-///   value of each year, spread by month, never depreciating below salvage.
-/// Accumulated depreciation is pro-rated by whole elapsed months.
+/// Fixed Assets application service: register validation plus the
+/// depreciation engine (AssetDepreciation in the domain, shared with
+/// the repository that persists the calendar schedule):
+/// - StraightLine: the asset rate on (cost - salvage), by month.
+/// - DecliningBalance: the asset rate on the opening book value of
+///   each year, by month, never depreciating below salvage.
+/// A blank rate derives from useful life. Accumulated depreciation
+/// is pro-rated by whole elapsed months and stops at cost.
 /// </summary>
 public sealed class AssetService
 {
@@ -56,6 +58,12 @@ public sealed class AssetService
     public Task<IReadOnlyList<FixedAsset>> GetAllAsync(string companyId, CancellationToken cancellationToken = default)
         => _repository.GetAllAsync(RequireCompany(companyId), cancellationToken);
 
+    /// <summary>The persisted calendar depreciation schedule of every
+    /// asset (all future years), for the lower pivot table:
+    /// asset | cost | year-3 | year-2 | year-1 | year | accumulated.</summary>
+    public Task<IReadOnlyList<FixedAssetScheduleRow>> GetSchedulesAsync(string companyId, CancellationToken cancellationToken = default)
+        => _repository.GetSchedulesAsync(RequireCompany(companyId), cancellationToken);
+
     public async Task<Guid> SaveAsync(string companyId, FixedAsset asset, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
@@ -65,6 +73,11 @@ public sealed class AssetService
                 "An asset cannot be saved as Disposed; use Dispose so the disposal journal posts.");
         asset.Code = asset.Code.Trim();
         asset.Name = asset.Name.Trim();
+        // Blank side fields take the canonical accounts and are then
+        // stored explicitly per asset (migration 207).
+        asset.AssetAccountCode = AssetDepreciation.AssetAccount(asset);
+        asset.AccumulatedAccountCode = AssetDepreciation.AccumulatedAccount(asset);
+        asset.ExpenseAccountCode = AssetDepreciation.ExpenseAccount(asset);
         await _repository.SaveAsync(companyId, asset, RequireUser(userId), cancellationToken).ConfigureAwait(false);
         return asset.Id;
     }
@@ -210,82 +223,30 @@ public sealed class AssetService
         return _repository.SoftDeleteAsync(RequireCompany(companyId), assetId, RequireUser(userId), cancellationToken);
     }
 
-    /// <summary>Full yearly schedule over the asset's useful life.</summary>
+    /// <summary>Full calendar-year schedule over the asset's life:
+    /// purchase year first, each row that year's depreciation, the
+    /// accumulated total at 31 December and the closing book value.
+    /// The same rows are persisted on save for future years.</summary>
     public static IReadOnlyList<DepreciationYearRow> BuildSchedule(FixedAsset asset)
     {
         Validate(asset);
-        var rows = new List<DepreciationYearRow>();
-        var book = asset.Cost;
-        var accumulated = 0m;
-        for (var year = 1; year <= asset.UsefulLifeYears; year++)
-        {
-            var depreciation = YearlyDepreciation(asset, book, year);
-            accumulated += depreciation;
-            book -= depreciation;
-            rows.Add(new DepreciationYearRow(year, Round(depreciation), Round(accumulated), Round(book)));
-        }
-        return rows;
+        return AssetDepreciation.BuildCalendarSchedule(asset)
+            .Select(r => new DepreciationYearRow(r.CalendarYear, r.Depreciation, r.Accumulated, r.BookValue))
+            .ToList();
     }
 
     /// <summary>Accumulated depreciation at a date, pro-rated by whole months.</summary>
     public static decimal AccumulatedDepreciation(FixedAsset asset, DateOnly asOf)
     {
         Validate(asset);
-        var months = WholeMonthsBetween(asset.PurchaseDate, asOf);
-        if (months <= 0)
-            return 0m;
-        var maxMonths = asset.UsefulLifeYears * 12;
-        if (months > maxMonths)
-            months = maxMonths;
-
-        var accumulated = 0m;
-        var book = asset.Cost;
-        var month = 0;
-        while (month < months)
-        {
-            var yearIndex = month / 12 + 1;
-            var monthly = YearlyDepreciation(asset, book, yearIndex) / 12m;
-            var monthsThisYear = Math.Min(12, months - month);
-            var dep = monthly * monthsThisYear;
-            // The final month absorbs rounding so the book value lands exactly on salvage.
-            if (month + monthsThisYear >= maxMonths)
-                dep = book - asset.SalvageValue;
-            accumulated += dep;
-            book -= dep;
-            month += monthsThisYear;
-        }
-        return Round(accumulated);
+        return AssetDepreciation.Accumulated(asset, asOf);
     }
 
     public static decimal BookValue(FixedAsset asset, DateOnly asOf)
-        => Round(asset.Cost - AccumulatedDepreciation(asset, asOf));
-
-    private static decimal YearlyDepreciation(FixedAsset asset, decimal openingBook, int year)
     {
-        var depreciable = openingBook - asset.SalvageValue;
-        if (depreciable <= 0)
-            return 0m;
-        if (year >= asset.UsefulLifeYears)
-            return depreciable; // final year: land exactly on salvage value
-        return asset.DepreciationMethod switch
-        {
-            DepreciationMethods.StraightLine => (asset.Cost - asset.SalvageValue) / asset.UsefulLifeYears,
-            DepreciationMethods.DecliningBalance => Math.Min(openingBook * (2m / asset.UsefulLifeYears), depreciable),
-            _ => throw new InvalidOperationException($"Unknown depreciation method '{asset.DepreciationMethod}'.")
-        };
+        Validate(asset);
+        return AssetDepreciation.BookValue(asset, asOf);
     }
-
-    private static int WholeMonthsBetween(DateOnly from, DateOnly to)
-    {
-        if (to <= from)
-            return 0;
-        var months = (to.Year - from.Year) * 12 + (to.Month - from.Month);
-        if (to.Day < from.Day)
-            months--;
-        return Math.Max(0, months);
-    }
-
-    private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
     private static void Validate(FixedAsset asset)
     {
@@ -304,8 +265,21 @@ public sealed class AssetService
             throw new InvalidOperationException("Useful life must be at least one year.");
         if (!DepreciationMethods.All.Contains(asset.DepreciationMethod))
             throw new InvalidOperationException($"Unknown depreciation method '{asset.DepreciationMethod}'.");
+        if (!AssetKinds.All.Contains(asset.Kind))
+            throw new InvalidOperationException($"Unknown asset kind '{asset.Kind}'.");
         if (!AssetStatuses.All.Contains(asset.Status))
             throw new InvalidOperationException($"Unknown asset status '{asset.Status}'.");
+        if (asset.DepreciationRatePercent is decimal rate && (rate <= 0 || rate > 100))
+            throw new InvalidOperationException("Depreciation rate must be greater than 0 and at most 100 percent.");
+        var accounts = new[]
+        {
+            AssetDepreciation.AssetAccount(asset),
+            AssetDepreciation.AccumulatedAccount(asset),
+            AssetDepreciation.ExpenseAccount(asset)
+        };
+        if (accounts.Distinct(StringComparer.OrdinalIgnoreCase).Count() != accounts.Length)
+            throw new InvalidOperationException(
+                "The asset, accumulated-depreciation and depreciation-expense accounts must be three different accounts.");
     }
 
     private static string RequireCompany(string companyId)

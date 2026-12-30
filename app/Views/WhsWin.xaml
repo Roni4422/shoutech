@@ -6,7 +6,7 @@
         Title="Warehouse Card"
         Width="640" Height="440"
         MinWidth="560" MinHeight="340"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
@@ -444,7 +444,7 @@
                                        VerticalAlignment="Top" Margin="0,2,2,0"/>
                             <TextBox x:Name="TxtNotes" Grid.Row="6" Grid.Column="1"
                                      Style="{DynamicResource VisuTextBoxStyle}"
-                                     Height="{StaticResource MultilineFieldHeight}"
+                                     Height="{DynamicResource MultilineFieldHeight}"
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      VerticalContentAlignment="Top"

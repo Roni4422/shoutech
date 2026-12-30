@@ -88,7 +88,7 @@ public static class CardStore
             if (!reader.Read()) return null;
             orderId = GetLong(reader, 0);
             rec = new MfgOrderRec(orderId, GetText(reader, 1),
-                DateTime.TryParse(GetText(reader, 2), CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : DateTime.Today,
+                DateTime.TryParse(GetText(reader, 2), CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : AppClock.Today,
                 GetNullableLong(reader, 3), GetText(reader, 4), GetText(reader, 5), GetDec(reader, 6),
                 GetText(reader, 7), GetNullableLong(reader, 8), GetText(reader, 9), GetDec(reader, 10),
                 GetDec(reader, 11), GetDec(reader, 12), GetText(reader, 13), Array.Empty<MfgLineRec>());

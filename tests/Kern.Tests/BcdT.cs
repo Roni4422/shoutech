@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using ShouTech.App.Common;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Domain;
@@ -184,6 +185,58 @@ namespace Kern.Tests
         }
 
         [Fact]
+        public void TemplateVariables_CompanyItemAndAllPrices()
+        {
+            var keys = LabelDesign.Variables.Select(v => v.Key).ToList();
+            foreach (var required in new[]
+                     {
+                         "COMPANY_NAME", "COMPANY_ADDRESS", "COMPANY_PHONE",
+                         "COMPANY_TAX_NUMBER", "COMPANY_EMAIL", "COMPANY_WEBSITE",
+                         "ITEM_NAME", "BARCODE", "UNIT", "COLOR", "SIZE", "MODEL",
+                         "SALE_PRICE", "HALF_WHOLESALE_PRICE", "WHOLESALE_PRICE",
+                         "PURCHASE_PRICE", "COST_PRICE", "SPECIAL_PRICE"
+                     })
+                Assert.Contains(required, keys);
+
+            var design = new LabelDesign
+            {
+                Name = "Prices", WidthMm = 58, HeightMm = 80,
+                ShowHalfWholesalePrice = true, ShowPurchasePrice = true,
+                ShowCostPrice = true, ShowSpecialPrice = true,
+                ShowColor = true, ShowSize = true, ShowModel = true
+            };
+            design.EnsureStarterElements();
+            var fields = design.Elements.Select(e => e.FieldKey).ToList();
+            foreach (var key in new[]
+                     {
+                         "HALF_WHOLESALE_PRICE", "PURCHASE_PRICE", "COST_PRICE",
+                         "SPECIAL_PRICE", "COLOR", "SIZE", "MODEL"
+                     })
+                Assert.Contains(key, fields);
+            var loaded = LabelDesign.FromJson(design.ToJson());
+            Assert.True(loaded!.ShowHalfWholesalePrice);
+            Assert.True(loaded.ShowModel);
+        }
+
+        [Fact]
+        public void Ean13_CheckDigitAndModulesAreStandard()
+        {
+            // 5901234123457 is the canonical GS1 example.
+            Assert.Equal("5901234123457", Ean13.Normalize("590123412345"));
+            Assert.Equal("5901234123457", Ean13.Normalize("5901234123457"));
+            var modules = Ean13.EncodeToModules("5901234123457");
+            Assert.Equal(95, modules.Length);
+            Assert.StartsWith("101", modules);
+            Assert.EndsWith("101", modules);
+            Assert.Equal("01010", modules.Substring(45, 5));
+            Assert.Throws<ArgumentException>(() => Ean13.Normalize("5901234123458"));
+            Assert.Throws<ArgumentException>(() => Ean13.Normalize("12345"));
+            var design = LabelDesign.FromJson(
+                "{\"Version\":4,\"Name\":\"EAN\",\"Symbology\":\"EAN13\",\"WidthMm\":38,\"HeightMm\":25}");
+            Assert.Equal(LabelDesign.SymbologyEan13, design!.Symbology);
+        }
+
+        [Fact]
         public void ResolveVariable_ValuesWinAndPrintDateFallsBackToToday()
         {
             var values = new Dictionary<string, string>
@@ -228,7 +281,7 @@ namespace Kern.Tests
                         new Dictionary<string, string>
                         {
                             ["ITEM_NAME"] = "Sample",
-                            ["BARCODE"] = "6281001234567",
+                            ["BARCODE"] = "6281001234562",
                             ["SALE_PRICE"] = "25.00",
                             ["COMPANY_NAME"] = "Company",
                             ["CLASS"] = "General"
@@ -390,11 +443,13 @@ namespace Kern.Tests
             var gen = Read("app", "Views", "BcdGenWin.cs");
             Assert.Contains("Elements = labelStyle.Elements", gen);
             // Unlimited units: both barcode windows read every
-            // unit from units_json with per-unit barcode/price.
+            // unit through the central merged unit list
+            // (units_json + barcode mirrors, owner 2026-12-26)
+            // with per-unit barcode/price.
             var bar = Read("app", "Views", "BarWin.cs");
-            Assert.Contains("UnitsJson", bar);
+            Assert.Contains("MatRepo.UnitsOf(m)", bar);
             Assert.Contains("u.PriceSale", bar);
-            Assert.Contains("UnitsJson", gen);
+            Assert.Contains("MatRepo.UnitsOf(item)", gen);
             Assert.Contains("ItemUnits(item)", gen);
             // Designs folder scheme alignment.
             var repo = Read("app", "Rptng", "LabelDesign.cs");
@@ -461,6 +516,78 @@ namespace Kern.Tests
             }
         }
 
+        [Fact]
+        public void PrintBarcode_SearchInsertFieldsNeverCombos()
+        {
+            // Owner 2026-12-25: Print Barcode columns are
+            // search-and-insert fields, not combos; inserting an
+            // item fills every visible field from its card.
+            var bar = File.ReadAllText(Path.Combine(FindRepoRoot(),
+                "app", "Views", "BarWin.cs"));
+            Assert.DoesNotContain("DataGridComboBoxColumn", bar);
+            Assert.DoesNotContain("ComboColumn", bar);
+            Assert.Contains("SearchColumn(\"Invoice.Col.Unit\"", bar);
+            Assert.Contains("SearchColumn(\"MatCard.Color\"", bar);
+            Assert.Contains("SearchColumn(\"MatCard.SizeSpec\"", bar);
+            Assert.Contains("SearchColumn(\"Inventory.Barcode\"", bar);
+            Assert.Contains("SearchInsertCell", bar);
+            Assert.Contains("SrchTok.MatchScore", bar);
+            Assert.Contains("SetShowRowNumbers(_scheduleGrid, true)", bar);
+            // Man 2026-12-26: header fields + basic buttons, not
+            // a bare table with only Close; entering an item in
+            // the name cell collapsed the program because the
+            // central inference double-wired BarWin's own
+            // search-and-insert — BarWin is own-wiring now and
+            // its Enter handler is guarded.
+            Assert.Contains("WindowButtonKind.PrintableEntry", bar);
+            foreach (var key in new[]
+                     {
+                         "Common.New", "Common.Edit", "Common.Delete",
+                         "Common.Cancel", "Common.Preview",
+                         "BarcodeTool.Print", "Common.Close"
+                     })
+                Assert.Contains($"\"{key}\"", bar);
+            Assert.Contains("BuildHeader()", bar);
+            Assert.Contains("_txtItemName", bar);
+            Assert.Contains("_cbDesign", bar);
+            Assert.Contains("PreviewLabelsAsync", bar);
+            Assert.Contains("BarWin.ScheduleGridEnter", bar);
+            var lookup = File.ReadAllText(Path.Combine(FindRepoRoot(),
+                "app", "Views", "LookupSuggest.cs"));
+            Assert.Contains("\"BarWin\"", lookup);
+            // FillRow writes every visible column.
+            foreach (var field in new[]
+                     {
+                         "row.Name = m.Name", "row.Unit =", "row.Color =",
+                         "row.Size =", "row.Price =", "row.Barcode =",
+                         "row.Copies"
+                     })
+                Assert.Contains(field, bar);
+        }
+
+        [Fact]
+        public void DesignLists_MapThroughLongRowDb1005()
+        {
+            // DB-1005: SQLite INTEGER arrives as Int64, so Dapper
+            // cannot build the (int, string, bool) list records
+            // directly; both design lists map via a long row.
+            var root = FindRepoRoot();
+            var label = File.ReadAllText(Path.Combine(root,
+                "app", "Rptng", "LabelDesign.cs"));
+            var doc = File.ReadAllText(Path.Combine(root,
+                "app", "DocDesign.cs"));
+            Assert.DoesNotContain("QueryAsync<LabelDesignListItem>", label);
+            Assert.DoesNotContain("QueryAsync<DocDesignListItem>", doc);
+            foreach (var text in new[] { label, doc })
+            {
+                Assert.Contains("QueryAsync<ListRow>", text);
+                Assert.Contains("public long DesignID { get; set; }", text);
+                Assert.Contains("public long IsDefault { get; set; }", text);
+                Assert.Contains("checked((int)r.DesignID)", text);
+                Assert.Contains("r.IsDefault != 0", text);
+            }
+        }
+
         private static string FindRepoRoot()
         {
             var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -482,6 +609,150 @@ namespace Kern.Tests
             var price = weight with { Mode = "Price" };
             Assert.True(price.TryParse("2101230125001", out code, out var total));
             Assert.Equal(1.250m, total); // printed total stays exact
+        }
+
+
+        // ---- QR (Ultimate stage 4.4): byte mode, ECC M, v1-10 ----
+
+        // Independent matrix reader for version 1: reads the format
+        // bits to learn the mask, unmasks, and walks the zigzag to
+        // recover the 26 codewords. This proves placement, masking
+        // and format placement against published codeword vectors,
+        // not against the encoder's own internals.
+        private static byte[] ExtractV1Codewords(bool[,] m)
+        {
+            Assert.Equal(21, m.GetLength(0));
+            var format = 0;
+            for (var i = 0; i <= 5; i++) if (m[i, 8]) format |= 1 << i;
+            if (m[7, 8]) format |= 1 << 6;
+            if (m[8, 8]) format |= 1 << 7;
+            if (m[8, 7]) format |= 1 << 8;
+            for (var i = 9; i < 15; i++) if (m[8, 14 - i]) format |= 1 << i;
+            var data5 = (format ^ 0x5412) >> 10;
+            Assert.Equal(0, data5 >> 3);          // level M format bits
+            var mask = data5 & 7;
+
+            var function = new bool[21, 21];
+            for (var i = 0; i < 21; i++) { function[6, i] = true; function[i, 6] = true; }
+            for (var y = 0; y < 9; y++)
+                for (var x = 0; x < 9; x++) function[y, x] = true;
+            for (var y = 0; y < 9; y++)
+                for (var x = 13; x < 21; x++) function[y, x] = true;
+            for (var y = 13; y < 21; y++)
+                for (var x = 0; x < 9; x++) function[y, x] = true;
+
+            bool MaskBit(int x, int y) => mask switch
+            {
+                0 => (x + y) % 2 == 0,
+                1 => y % 2 == 0,
+                2 => x % 3 == 0,
+                3 => (x + y) % 3 == 0,
+                4 => (y / 2 + x / 3) % 2 == 0,
+                5 => (x * y) % 2 + (x * y) % 3 == 0,
+                6 => ((x * y) % 2 + (x * y) % 3) % 2 == 0,
+                _ => ((x + y) % 2 + (x * y) % 3) % 2 == 0
+            };
+            var bits = new List<bool>();
+            for (var right = 20; right >= 1; right -= 2)
+            {
+                if (right == 6) right = 5;
+                for (var vert = 0; vert < 21; vert++)
+                    for (var j = 0; j < 2; j++)
+                    {
+                        var x = right - j;
+                        var y = ((right + 1) & 2) == 0 ? 20 - vert : vert;
+                        if (function[y, x]) continue;
+                        bits.Add(m[y, x] ^ MaskBit(x, y));
+                    }
+            }
+            Assert.Equal(26 * 8, bits.Count);
+            var codewords = new byte[26];
+            for (var i = 0; i < bits.Count; i++)
+                if (bits[i]) codewords[i / 8] |= (byte)(0x80 >> (i % 8));
+            return codewords;
+        }
+
+        [Fact]
+        public void Qr_HiMatchesPublishedByteModeVector()
+        {
+            var matrix = QrCode.Encode("Hi", out var version);
+            Assert.Equal(1, version);
+            // Finder pattern corners and dark module.
+            Assert.True(matrix[0, 0] && matrix[0, 6] && matrix[6, 0]);
+            Assert.True(matrix[3, 3]);
+            Assert.False(matrix[1, 1]);
+            Assert.True(matrix[13, 8]);
+            // Byte-mode data codewords for "Hi" at v1-M and their
+            // Reed-Solomon ECC (algorithm cross-checked against the
+            // published HELLO WORLD v1-M vector: data
+            // 32 91 11 120 ... -> ECC 196 35 39 119 ...).
+            Assert.Equal(
+                new byte[]
+                {
+                    0x40, 0x24, 0x86, 0x90, 236, 17, 236, 17,
+                    236, 17, 236, 17, 236, 17, 236, 17,
+                    134, 112, 158, 123, 184, 138, 38, 225, 174, 58
+                },
+                ExtractV1Codewords(matrix));
+        }
+
+        [Fact]
+        public void Qr_ArabicCarriesEciUtf8Header()
+        {
+            var matrix = QrCode.Encode("مادة", out var version);
+            Assert.Equal(1, version);
+            var codewords = ExtractV1Codewords(matrix);
+            var bits = string.Concat(codewords.Select(
+                b => Convert.ToString(b, 2).PadLeft(8, '0')));
+            // ECI mode 0111, designator 26, byte mode 0100,
+            // length 8 (UTF-8 bytes), then the UTF-8 payload.
+            Assert.StartsWith("011100011010010000001000", bits);
+            var payload = new byte[8];
+            for (var i = 0; i < 8; i++)
+                payload[i] = Convert.ToByte(bits.Substring(24 + i * 8, 8), 2);
+            Assert.Equal("مادة", Encoding.UTF8.GetString(payload));
+        }
+
+        [Fact]
+        public void Qr_VersionBoundariesAndCapacityRefusal()
+        {
+            Assert.Equal(1, VersionOf(new string('A', 14)));
+            Assert.Equal(2, VersionOf(new string('A', 15)));
+            Assert.Equal(10, VersionOf(new string('A', QrCode.MaxBytes)));
+            var matrix = QrCode.Encode(new string('A', QrCode.MaxBytes), out _);
+            Assert.Equal(57, matrix.GetLength(0));
+            Assert.Throws<ArgumentException>(
+                () => QrCode.Encode(new string('A', QrCode.MaxBytes + 1), out _));
+            Assert.Throws<ArgumentException>(() => QrCode.Encode("", out _));
+            static int VersionOf(string s) { QrCode.Encode(s, out var v); return v; }
+        }
+
+        [Fact]
+        public void Qr_DesignSymbologyRoundTripsAndVariableExists()
+        {
+            var design = LabelDesign.FromJson(
+                "{\"Version\":4,\"Name\":\"QR\",\"Symbology\":\"QR\",\"WidthMm\":38,\"HeightMm\":38}");
+            Assert.Equal(LabelDesign.SymbologyQr, design!.Symbology);
+            Assert.Contains(LabelDesign.Variables, v => v.Key == "GS1_LINK");
+            Assert.Contains(LabelDesign.Variables, v => v.Key == "CLASS");
+            Assert.Contains(LabelDesign.Variables, v => v.Key == "ITEMS_GROUP");
+        }
+
+        [Fact]
+        public void Gs1Link_BuildsCanonicalDigitalLinkOnlyForValidGtin()
+        {
+            Assert.Equal(
+                "https://id.gs1.org/01/05901234123457",
+                Gs1Link.TryBuild("5901234123457"));
+            Assert.Equal(
+                "https://id.gs1.org/01/05901234123457/10/LOT-9/21/SN%2F42?17=271231",
+                Gs1Link.TryBuild("5901234123457", "LOT-9", "SN/42",
+                    new DateOnly(2027, 12, 31)));
+            Assert.Null(Gs1Link.TryBuild("5901234123458"));   // bad check digit
+            Assert.Null(Gs1Link.TryBuild("ABC-123"));         // not a GTIN
+            Assert.Null(Gs1Link.TryBuild("5901234123457", new string('L', 21)));
+            Assert.Null(Gs1Link.TryBuild("5901234123457", "lot with space"));
+            Assert.Null(Gs1Link.TryBuild(null));
         }
 
     }

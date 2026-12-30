@@ -45,10 +45,10 @@ internal static class F2Ui
         // Read-only schedules get the same central Excel contract as
         // entry grids (navigation, range selection, copy) through
         // GridEngine — never a weaker local configuration.
+        grid.IsReadOnly = true;
         GridEngine.ApplyStandard(grid);
         grid.CanUserAddRows = false;
         grid.CanUserDeleteRows = false;
-        grid.IsReadOnly = true;
         grid.CanUserSortColumns = true;
         grid.CanUserReorderColumns = true;
         grid.CanUserResizeColumns = true;
@@ -61,7 +61,12 @@ internal static class F2Ui
         var column = new DataGridTextColumn
         {
             Binding = new Binding(path),
-            Width = new DataGridLength(width)
+            // A declared width of 2-3 was the generated-window
+            // convention for "fill"; as pixels it made the name
+            // column invisible (audit 2026-12-25).
+            Width = width <= 3
+                ? new DataGridLength(1, DataGridLengthUnitType.Star)
+                : new DataGridLength(width)
         };
         if (numeric || center)
             column.ElementStyle = CenterAlignStyle;
@@ -83,7 +88,9 @@ internal static class F2Ui
     /// <summary>Creates the one shared column grid of a form (label + field pairs).</summary>
     public static Grid CreateFormGrid(int pairs)
     {
-        var grid = new Grid();
+        // Same tag as BaseWin.CreateFormGrid: one form engine,
+        // one measured label column and proportion pass.
+        var grid = new Grid { Tag = "SharedFormGrid" };
         for (var i = 0; i < pairs; i++)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(VisuId.FormLabelWidth) });
@@ -104,7 +111,7 @@ internal static class F2Ui
             Tag = key,
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 1)
+            Margin = new Thickness(0, 0, FldLbl.FormLabelGap, FldLbl.FormRowGap)
         };
         label.SetResourceReference(FrameworkElement.StyleProperty, "VisuTextBlockLabelStyle");
         label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
@@ -126,7 +133,7 @@ internal static class F2Ui
     private static void PlaceControl(Grid grid, int row, int pair, Control control, int spanPairs)
     {
         ApplyFieldStyle(control);
-        control.Margin = new Thickness(0, 0, 0, 1);
+        control.Margin = new Thickness(0, 0, FldLbl.FormLabelGap, FldLbl.FormRowGap);
         if (control is CheckBox or RadioButton)
             control.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetRow(control, row);
@@ -159,7 +166,12 @@ internal static class F2Ui
     public static void StyleButton(Button button, string key)
     {
         button.Tag = key;
-        button.MinWidth = VisuId.ButtonMinWidth;
+        // Width fits the label centrally (average of the row);
+        // only Delete carries the near-red style.
+        button.SetResourceReference(FrameworkElement.StyleProperty,
+            key.EndsWith(".Delete", StringComparison.Ordinal)
+                ? "VisuDangerButtonStyle"
+                : "VisuButtonStyle");
         button.MinHeight = VisuId.ControlHeight;
         button.Margin = new Thickness(8, 0, 0, 0);
     }
@@ -242,7 +254,9 @@ internal static class F2Ui
     {
         control.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key is not (Key.Enter or Key.Return) || e.IsRepeat)
+            if (e.Key is not (Key.Enter or Key.Return) || e.IsRepeat
+                || Keyboard.Modifiers != ModifierKeys.None
+                || control is ComboBox { IsDropDownOpen: true })
                 return;
             e.Handled = true;
             action();

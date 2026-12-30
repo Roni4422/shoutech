@@ -23,9 +23,31 @@ namespace ShouTech.App.Views;
 /// <summary>
 /// Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8).
 /// </summary>
-public sealed class JrnWin : BaseWin
+public enum JrnKind
 {
-    protected override string? ScheduleTintName => "Blue";
+    General,
+    Daily
+}
+
+/// <summary>
+/// General journal voucher: the main entry every
+/// financial/accounting operation posts to and every report reads.
+/// Daily journal voucher: the same balanced entry
+/// for one day's movements, its own DJV series and table tint,
+/// sitting right after the general voucher in the ribbon (Man
+/// 2026-12-25).
+/// </summary>
+public sealed class JrnWin : BaseWin, IWindowMode
+{
+    private readonly JrnKind _kind;
+    public JrnKind Kind => _kind;
+    public string ModeKey => _kind.ToString();
+    private string SeriesKey => _kind == JrnKind.Daily ? "DJV" : "JV";
+    private string TitleKey => _kind == JrnKind.Daily
+        ? "Vouchers.DailyJournalTitle" : "Vouchers.JournalTitle";
+
+    protected override string? ScheduleTintName =>
+        _kind == JrnKind.Daily ? "Green" : "Blue";
 
     // Voucher family: purpose verbs stay visible, the rest overflow.
     protected override string[]? EssentialActionKeys => new[]
@@ -43,9 +65,9 @@ public sealed class JrnWin : BaseWin
         new(StringComparer.Ordinal);
 
     private readonly TextBox _txtDocNo = new();
-    private readonly DatePicker _dtDate = new() { SelectedDate = DateTime.Today };
+    private readonly DatePicker _dtDate = new() { SelectedDate = AppClock.Today };
     private readonly TextBox _txtRefNo = new();
-    private readonly TextBox _txtCur = new() { Text = UsrPref.Load().CurrencyCode };
+    private readonly TextBox _txtCur = new() { Text = CoCcy.Code() };
     private readonly TextBox _txtRate = new() { Text = "1.00" };
     private readonly TextBox _txtCc = new();
     private readonly TextBox _txtMemo = new();
@@ -88,6 +110,10 @@ public sealed class JrnWin : BaseWin
     private string _editSnapshot = string.Empty;
     private bool _journalPosted;
     private bool _journalReversed;
+    // Origin rule (Man 2026-12-25): a voucher created by another
+    // window (invoice/POS/asset/...) loads here view-only; it is
+    // edited, deleted, or reversed only in its origin window.
+    private bool _foreignOrigin;
 
     /// <summary>
     /// True while the window shows a loaded DRAFT that may still be edited
@@ -97,7 +123,11 @@ public sealed class JrnWin : BaseWin
     private bool _loadedDraft;
 
     public JrnWin(JournalService journal, JournalRepository store)
+        : this(JrnKind.General, journal, store) { }
+
+    public JrnWin(JrnKind kind, JournalService journal, JournalRepository store)
     {
+        _kind = kind;
         _journal = journal ?? throw new ArgumentNullException(nameof(journal));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         Width = 920;
@@ -238,10 +268,11 @@ public sealed class JrnWin : BaseWin
         body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        // Header = one shared column grid (4 pairs), side labels, edges
-        // aligned across both rows; the memo spans the last two pairs
-        // (Phenix rule).
-        var headerForm = CreateFormGrid(4);
+        // Header = one shared proportional column grid (3 pairs):
+        // date/ref/cost-center medium, memo widest,
+        // memo widest. No empty fourth pair stretching the fields
+        // out of proportion (Man 2026-12-25 screenshot).
+        var headerForm = CreateFormGrid(1.2, 1.1, 1.4);
         headerForm.Margin = new Thickness(0, 0, 0, 3);
         // Serial group lives in the central record bar above, pinned
         // to the reading-direction end; no duplicate number field here.
@@ -250,7 +281,7 @@ public sealed class JrnWin : BaseWin
         AddFormField(headerForm, 0, 2, "Vouchers.Currency", _txtCur);
         AddFormField(headerForm, 1, 0, "Vouchers.ExchangeRate", _txtRate);
         AddFormField(headerForm, 1, 1, "Vouchers.CostCenter", _txtCc);
-        AddFormField(headerForm, 1, 2, "Vouchers.Memo", _txtMemo, spanPairs: 2);
+        AddFormField(headerForm, 1, 2, "Vouchers.Memo", _txtMemo);
 
         var recordBar = CreateRecordNumberBar(
             _txtDocNo,
@@ -287,7 +318,7 @@ public sealed class JrnWin : BaseWin
         // maintained in code and persisted exactly as before).
         // Account first (item 5), then amounts, then the optional
         // columns managed by the chooser (item 4).
-        GridEngine.ApplyDocumentTint(_grid, "Journal");
+        GridEngine.ApplyDocumentTint(_grid, _kind == JrnKind.Daily ? "DailyJournal" : "Journal");
         // Audit mark on a SAVED line writes straight to the stored
         // line (posted included); an unsaved line's mark rides the
         // model and persists on Save. Central row actions change
@@ -375,14 +406,14 @@ public sealed class JrnWin : BaseWin
                this, T("RecordNavigation.DiscardChanges"),
                T("RecordNavigation.Title"), "Common.Discard", "Discard");
 
-    private static IEnumerable<string> TypedNumberCandidates(string typed)
+    private IEnumerable<string> TypedNumberCandidates(string typed)
     {
         yield return typed;
         if (long.TryParse(typed, NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out var number))
         {
-            yield return $"JV-{number.ToString(CultureInfo.InvariantCulture)}";
-            yield return $"JV-{number.ToString("D4", CultureInfo.InvariantCulture)}";
+            yield return $"{SeriesKey}-{number.ToString(CultureInfo.InvariantCulture)}";
+            yield return $"{SeriesKey}-{number.ToString("D4", CultureInfo.InvariantCulture)}";
         }
     }
 
@@ -406,14 +437,14 @@ public sealed class JrnWin : BaseWin
     /// independent of the central GL journal sequence. A failure is reported through the
     /// error catalog and leaves the field empty rather than falling
     /// back to a fabricated timestamp number.</summary>
-    private string AllocateVoucherNumber()
+    private string AllocateVoucherNumber(DateTime workingDate)
     {
         try
         {
             if (_store is not { } store)
                 throw new InvalidOperationException("The journal store is not initialized.");
             var companyCode = AppState.CurrentCompanyCode ?? string.Empty;
-            return store.PreviewDocumentNumber(companyCode, "JV", DateOnly.FromDateTime(DateTime.Today));
+            return store.PreviewDocumentNumber(companyCode, SeriesKey, DateOnly.FromDateTime(workingDate));
         }
         catch (Exception ex)
         {
@@ -424,14 +455,19 @@ public sealed class JrnWin : BaseWin
 
     private void ResetVoucher()
     {
-        _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber());
+        // Opening starts on today (the picker's initial value);
+        // New/Save keep the user's chosen working date.
+        var workingDate = PreservedDocumentDate(_dtDate);
+        _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber(workingDate));
         _txtDocNo.Text = _storedDocNo;
         _currentJournalId = null;
         _btnDelete.IsEnabled = false;
         _loadedDraft = false;
         _journalPosted = false;
         _journalReversed = false;
-        _dtDate.SelectedDate = DateTime.Today;
+        _foreignOrigin = false;
+        _lblStatus.Text = string.Empty;
+        _dtDate.SelectedDate = workingDate;
         _txtRefNo.Text = string.Empty;
         _txtCc.Text = string.Empty;
         _txtMemo.Text = string.Empty;
@@ -465,7 +501,7 @@ public sealed class JrnWin : BaseWin
         else
         {
             _badgeDiff.Background = ShouTech.App.Services.VisuId.ResolveBrushResource("ErrorBrush", "#C0392B");
-            _lblDiff.Text = $"{T("Vouchers.Difference")}: {Math.Abs(diff):N2} {_txtCur.Text}";
+            _lblDiff.Text = $"{T("Vouchers.NotBalanced")}: {Math.Abs(diff):N2} {_txtCur.Text}";
         }
     }
 
@@ -510,7 +546,7 @@ public sealed class JrnWin : BaseWin
 
             var companyId = await store.ResolveCompanyIdAsync(companyCode);
             var target = await journal.FindAdjacentDocumentNumberAsync(
-                companyId, _storedDocNo, "JV", offset);
+                companyId, _storedDocNo, SeriesKey, offset);
             if (string.IsNullOrWhiteSpace(target)
                 || string.Equals(target, _storedDocNo, StringComparison.OrdinalIgnoreCase))
             {
@@ -553,7 +589,7 @@ public sealed class JrnWin : BaseWin
                 throw new InvalidOperationException("The journal service is not initialized; check the database connection setup.");
 
             var companyId = await store.ResolveCompanyIdAsync(companyCode);
-            var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today));
+            var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? AppClock.Today));
             if (snapshot is null)
             {
                 if (suppressNotFound) return false;
@@ -608,12 +644,20 @@ public sealed class JrnWin : BaseWin
             // A loaded draft stays editable and can be saved back; posted
             // and reversed entries are immutable and load read-only.
             var isDraft = snapshot.Status == ShouTech.Domain.Entities.JournalEntryStatus.Draft;
-            _loadedDraft = isDraft;
-            _btnSave.IsEnabled = isDraft;
-            _btnPost.IsEnabled = isDraft;
-            _btnReverse.IsEnabled = snapshot.Status == ShouTech.Domain.Entities.JournalEntryStatus.Posted;
-            _btnDelete.IsEnabled = snapshot.Status != ShouTech.Domain.Entities.JournalEntryStatus.Reversed;
-            SetVoucherReadOnly(!isDraft);
+            _foreignOrigin = !snapshot.IsGeneralJournalVoucher;
+            _loadedDraft = isDraft && !_foreignOrigin;
+            _btnSave.IsEnabled = _loadedDraft;
+            _btnPost.IsEnabled = _loadedDraft;
+            _btnReverse.IsEnabled = !_foreignOrigin &&
+                snapshot.Status == ShouTech.Domain.Entities.JournalEntryStatus.Posted;
+            _btnDelete.IsEnabled = !_foreignOrigin &&
+                snapshot.Status != ShouTech.Domain.Entities.JournalEntryStatus.Reversed;
+            SetVoucherReadOnly(!_loadedDraft);
+            _lblStatus.Text = _foreignOrigin
+                ? FormatLocalized(T("Vouchers.OriginOnly"),
+                    snapshot.SourceDocType ?? string.Empty,
+                    snapshot.SourceDocNo ?? _storedDocNo)
+                : string.Empty;
             RefreshBalances();
 
             WarnDirty = false;
@@ -672,7 +716,7 @@ public sealed class JrnWin : BaseWin
         return string.Format(CultureInfo.CurrentCulture, compositeFormat, args);
     }
 
-    private async Task SaveVoucherAsync()
+    private async Task SaveVoucherAsync(bool openNewAfterSave = true)
     {
         if (!ShouTech.App.Services.AppHost.Permissions.Has(
                 _currentJournalId.HasValue
@@ -779,6 +823,7 @@ public sealed class JrnWin : BaseWin
                 _btnReverse.IsEnabled = false;
                 SetVoucherReadOnly(true);
                 MessageBox.Show(this, FormatLocalized(T("Vouchers.EntryDraftUpdated"), _currentJournalId.Value.ToString("D")), T("Vouchers.Saved"), MessageBoxButton.OK, MessageBoxImage.Information);
+                if (openNewAfterSave) ResetVoucher();
                 return;
             }
 
@@ -791,7 +836,8 @@ public sealed class JrnWin : BaseWin
                 referenceNumber: _txtRefNo.Text,
                 currencyCode: currency,
                 exchangeRate: rate,
-                documentNumber: null);
+                documentNumber: null,
+                sourceSeries: SeriesKey);
             WarnDirty = false;
             _currentJournalId = id;
             // Show the number the allocator actually assigned.
@@ -807,6 +853,10 @@ public sealed class JrnWin : BaseWin
             _btnReverse.IsEnabled = false;
             SetVoucherReadOnly(true);
             MessageBox.Show(this, FormatLocalized(T("Vouchers.EntryDraftSaved"), id.ToString("D")), T("Vouchers.Saved"), MessageBoxButton.OK, MessageBoxImage.Information);
+            // Save opens the next voucher on the same working date,
+            // as if New were pressed after saving (Man 2026-12-26).
+            // Posting passes false: it must act on this saved draft.
+            if (openNewAfterSave) ResetVoucher();
         }
         catch (Exception ex)
         {
@@ -833,7 +883,7 @@ public sealed class JrnWin : BaseWin
             {
                 // New entry, or a loaded draft with unsaved edits: persist
                 // first so posting always acts on what the user sees.
-                await SaveVoucherAsync();
+                await SaveVoucherAsync(openNewAfterSave: false);
                 if (!_currentJournalId.HasValue || _loadedDraft)
                     return;
             }
@@ -881,7 +931,7 @@ public sealed class JrnWin : BaseWin
     /// entry no longer exists in working lists.</summary>
     private void DeleteVoucher()
     {
-        if (!_currentJournalId.HasValue || _journalReversed)
+        if (!_currentJournalId.HasValue || _journalReversed || _foreignOrigin)
             return;
         if (!ShouTech.App.Services.AppHost.Permissions.Has(
                 ShouTech.App.Services.PermCat.Accounting.JournalReverse))
@@ -909,7 +959,7 @@ public sealed class JrnWin : BaseWin
 
     private async Task ReverseVoucherAsync()
     {
-        if (_journalReversed || !_currentJournalId.HasValue)
+        if (_journalReversed || _foreignOrigin || !_currentJournalId.HasValue)
             return;
         if (!AskConfirm("Vouchers.ConfirmReverse"))
             return;
@@ -984,7 +1034,7 @@ public sealed class JrnWin : BaseWin
 
     protected override void ApplyLocalizedText()
     {
-        Title = T("Vouchers.JournalTitle");
+        Title = T(TitleKey);
         // Headers bind by column identity — index-based assignment
         // would mislabel columns after a chooser reorder.
         _accountCodeColumn.Header = T("Vouchers.AccountCode");
@@ -1162,13 +1212,8 @@ public sealed class JrnWin : BaseWin
                 var opt = optionals.First(o => string.Equals(o.Key, chosen.Key, StringComparison.Ordinal));
                 opt.Column.Visibility = chosen.Visible ? Visibility.Visible : Visibility.Collapsed;
                 opt.Column.DisplayIndex = 4 + i;
-                recs.Add(new WinPref.ColumnRec
-                {
-                    Key = opt.Key,
-                    Visible = chosen.Visible,
-                    Order = i,
-                    Width = opt.Column.ActualWidth > 0 ? opt.Column.ActualWidth : opt.Column.Width.Value
-                });
+                recs.Add(GridLayoutBehavior.Capture(
+                    opt.Key, chosen.Visible, i, opt.Column));
             }
             WinPref.SaveReportColumns(ColumnScope(), recs);
         }
@@ -1222,7 +1267,7 @@ public sealed class JrnWin : BaseWin
         PrintSetSvc.ApplyDialogSettings(dlg, UsrPref.Load().PrintVoucherCopies);
         PrintSetSvc.ApplyTargetPageSetup(dlg, PrnTgts.JournalVoucher.Key);
         if (dlg.ShowDialog() == true)
-            dlg.PrintDocument(paginator, string.IsNullOrWhiteSpace(_storedDocNo) ? T("Vouchers.JournalTitle") : _storedDocNo);
+            dlg.PrintDocument(paginator, string.IsNullOrWhiteSpace(_storedDocNo) ? T(TitleKey) : _storedDocNo);
     }
 
     private Border BuildPrintPage()
@@ -1246,7 +1291,7 @@ public sealed class JrnWin : BaseWin
         });
         stack.Children.Add(new TextBlock
         {
-            Text = T("Vouchers.JournalTitle"),
+            Text = T(TitleKey),
             FontSize = 15,
             FontWeight = FontWeights.SemiBold,
             Margin = new Thickness(0, 4, 0, 10)
@@ -1261,7 +1306,7 @@ public sealed class JrnWin : BaseWin
         }
 
         Meta("Vouchers.VoucherNo", _storedDocNo);
-        Meta("Vouchers.Date", (_dtDate.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Meta("Vouchers.Date", (_dtDate.SelectedDate ?? AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Meta("Vouchers.RefNo", _txtRefNo.Text.Trim());
         Meta("Vouchers.Currency", _txtCur.Text.Trim());
         Meta("Vouchers.Memo", _txtMemo.Text.Trim());

@@ -70,7 +70,7 @@
                        Foreground="{DynamicResource ShellRibbonForegroundBrush}"/>
         </DataTemplate>
 
-        <!-- Menu titles 14.5px (owner 2026-12-17, slightly larger than ribbon). Gap metric (owner
+        <!-- Menu titles 14px (owner 2026-12-25, larger than the 11pt ribbon). Gap metric (owner
              2026-12-10): 4px header padding each side + 0 margin
              + 0 border + 0 min-width + 0 presenter margin = 8px
              between menu texts, within the 9px maximum. The
@@ -207,7 +207,6 @@
                         <ribbon:RibbonButton x:Name="RibbonAccountCardButton" loc:LocProps.Key="AccountCard" Label="Account card" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CostCenter" Label="Cost center" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CostCenterCard" Label="Cost center card" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.LinkWithAccounts" Label="Link to accounts" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Assets.Assets" Label="Fixed assets" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CostCenterReport" Label="Cost center report" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CostCenterItemMovement" Label="Cost center item movement" Click="OnRibbonButtonClick"/>
@@ -216,19 +215,15 @@
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.AccountsTax" Header="Tax">
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.TaxConfiguration" Label="Tax configuration" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.TaxReport" Label="Tax period report" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.TaxPrograms" Label="Tax programs" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.AccountsCurrencies" Header="Currencies">
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.DefineCurrency" Label="Define currency" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CurrencyRates" Label="Currency rates bulletin" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.AverageCurrencyRate" Label="Average currency rates" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.ExchangeRateDifferences" Label="Exchange rate differences" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.AccountsReports" Header="Reports">
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.Ledger" Label="General ledger" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.CustomerStatement" Label="Customer statement" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.CustomerStatement" Label="Account statement" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.GeneralJournal" Label="General journal" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.DailyReport" Label="Daily report" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.AccountMovementChart" Label="Account movement chart" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.AccountBalance" Label="Account balance" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.BranchAccountMovement" Label="Branch account movement" Click="OnRibbonButtonClick"/>
@@ -251,18 +246,19 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CollectionRates" Label="Collection ratios" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.AccountComparison" Label="Account comparison" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.FinancialAnalysis" Label="Local financial analysis" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.FinancialIntelligence" Label="Financial intelligence center" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.AI" Label="AI financial analysis" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                 </ribbon:RibbonTab>
 
                 <ribbon:RibbonTab x:Name="TabBonds" Header="Bonds">
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.BondsVouchers" Header="Vouchers">
-                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.JournalVoucher" Label="Journal voucher" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.JournalVoucher" Label="General journal voucher" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.DailyVoucher" Label="Daily journal voucher" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.ReceiptVoucher" Label="Receipt voucher" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.PaymentVoucher" Label="Payment voucher" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.DailyVoucher" Label="Daily voucher" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.CashJournal" Label="Cash journal" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.DefineVoucherTypes" Label="Define voucher patterns" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.DefineVoucherTypes" Label="Voucher types" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.BondsInstallments" Header="Installments">
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.Installment" Label="Installments" Click="OnRibbonButtonClick"/>
@@ -275,27 +271,14 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.SearchSecurities" Label="Search negotiable instruments" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.BondsPayments" Header="Payments">
-                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.PaymentTypes" Label="Payment patterns" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.DefinePaymentTypes" Label="Define payment patterns" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.PaymentTypes" Label="Payment types" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
-                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.BondsMonitoring" Header="Monitoring">
+                    <ribbon:RibbonGroup x:Name="BondsMonitoringGroup" loc:LocProps.Key="RibbonGroups.BondsMonitoring" Header="Monitoring">
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.MonitorVouchers" Label="Monitor and edit vouchers" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                 </ribbon:RibbonTab>
 
                 <ribbon:RibbonTab x:Name="TabInvoices" Header="Invoices">
-                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesInvoices" Header="Invoices">
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.Transfer" Label="Transfer" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.OpeningStock" Label="Opening stock invoice" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.ItemEntry" Label="Item in invoice" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.ItemExit" Label="Item out invoice" Click="OnRibbonButtonClick"/>
-                    </ribbon:RibbonGroup>
-                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesPurchasing" Header="Purchasing">
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.PurchaseInvoice" Label="Purchase invoice" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.PurchaseReturn" Label="Purchase return invoice" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Purchasing.ReturnGoodsReceipt" Label="Return goods receipt" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Purchasing.MatchPolicy" Label="Three-way match policy" Click="OnRibbonButtonClick"/>
-                    </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesSales" Header="Sales">
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.SalesInvoice" Label="Sales invoice" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.SalesReturn" Label="Sales return invoice" Click="OnRibbonButtonClick"/>
@@ -303,6 +286,18 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.Warranty" Label="Warranties" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.InventoryCount" Label="Inventory count invoice" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.PrintBarcode" Label="Print Barcode" Click="OnRibbonButtonClick"/>
+                    </ribbon:RibbonGroup>
+                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesPurchasing" Header="Purchasing">
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.PurchaseInvoice" Label="Purchase invoice" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.PurchaseReturn" Label="Purchase return invoice" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Purchasing.ReturnGoodsReceipt" Label="Return goods receipt" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Purchasing.MatchPolicy" Label="Three-way match policy" Click="OnRibbonButtonClick"/>
+                    </ribbon:RibbonGroup>
+                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesService" Header="Service invoices">
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.Transfer" Label="Transfer" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.OpeningStock" Label="Opening stock invoice" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.ItemEntry" Label="Item in invoice" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.ItemExit" Label="Item out invoice" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesGeneral" Header="General">
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.DefineInvoices" Label="Define invoices" Click="OnRibbonButtonClick"/>
@@ -540,8 +535,16 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Calculator" Label="Calculator" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Keyboard" Label="Keyboard" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Options" Label="Options" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.Messaging" Label="Messaging" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.MaintenanceWizard" Label="Maintenance wizard" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Backup" Label="Backup" Click="OnRibbonButtonClick"/>
+                    </ribbon:RibbonGroup>
+                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ToolsRootTools" Header="Root tools">
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.ContactCompany" Label="Contact company" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.RepairDatabases" Label="Repair databases" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.ServerInfo" Label="Server information" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.UpdateRepair" Label="Update / repair program" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.Activate" Label="Re-activate program" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ToolsLanguage" Header="Language">
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Arabic" Label="Arabic" Click="OnLanguageArabicClick"/>
@@ -568,7 +571,7 @@
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.OtherToolsDefinitions" Header="Definitions">
                         <ribbon:RibbonButton loc:LocProps.Key="OtherTools.UnitsOfMeasure" Label="Define units of measure" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="OtherTools.PaymentMethods" Label="Define payment methods" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="OtherTools.PaymentMethods" Label="Payment types" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="OtherTools.ItemSpecs" Label="Define item specs" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.OtherToolsDelivery" Header="Delivery">
@@ -609,6 +612,7 @@
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.HelpSupport" Header="Support">
                         <ribbon:RibbonButton x:Name="RibbonHelpDocsButton" loc:LocProps.Key="Help.Instructions" Label="Help documentation" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonGlossaryButton" loc:LocProps.Key="Help.Glossary" Label="Glossary" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton x:Name="RibbonTechSupportButton" loc:LocProps.Key="Help.TechnicalSupport" Label="Technical support" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton x:Name="RibbonFeedbackButton" loc:LocProps.Key="Help.Suggestions" Label="Feedback" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
@@ -715,9 +719,9 @@
                             Click="OnQuickAccessClick"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
                             loc:LocProps.Key="Bonds.JournalVoucher"
-                            Content="Journal Voucher"
+                            Content="General Journal Voucher"
                             loc:LocProps.ToolTipKey="Bonds.JournalVoucher"
-                            ToolTip="Journal Voucher"
+                            ToolTip="General Journal Voucher"
                             Tag="Bonds.JournalVoucher"
                             Click="OnQuickAccessClick"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
@@ -803,19 +807,6 @@
                             loc:LocProps.ToolTipKey="RecycleBin.Title"
                             ToolTip="Recycle Bin"
                             Click="OnRecycleBinClick"/>
-                    <Border Width="6" Height="22" Margin="0,4" VerticalAlignment="Center"
-                            Background="Transparent"/>
-                    <Button x:Name="AccentPickerButton"
-                            Style="{StaticResource QuickAccessButtonStyle}"
-                            ToolTip="Accent color"
-                            Click="OnAccentPickerClick">
-                        <Border Width="18" Height="18" CornerRadius="3"
-                                BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1">
-                            <Border.Background>
-                                <SolidColorBrush Color="{DynamicResource ShellAccentColor}"/>
-                            </Border.Background>
-                        </Border>
-                    </Button>
                 </WrapPanel>
             </Border>
 
@@ -914,8 +905,8 @@
                 <StatusBarItem x:Name="HijriStatusItem" Visibility="Collapsed">
                     <TextBlock x:Name="HijriDateText" FontWeight="SemiBold"/>
                 </StatusBarItem>
-                <StatusBarItem x:Name="TrialStatusItem" Visibility="Collapsed">
-                    <TextBlock x:Name="TrialDaysText" FontWeight="SemiBold"/>
+                <StatusBarItem x:Name="DemoStatusItem" Visibility="Collapsed">
+                    <TextBlock x:Name="DemoBadgeText" FontWeight="Bold"/>
                 </StatusBarItem>
                 <StatusBarItem x:Name="BackupAlertStatusItem" Visibility="Collapsed">
                     <TextBlock x:Name="BackupAlertText" FontWeight="SemiBold"/>

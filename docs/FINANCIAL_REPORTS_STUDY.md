@@ -139,3 +139,70 @@ debits equal credits in each period, balance-sheet assets equal
 liabilities + equity + current earnings, tax base totals equal the
 posted tax-account journal lines, and reversed postings net to zero
 in all three reports. Headless proof only — not a Windows run.
+
+## Issue 39 ledger (2026-12-25): classification, gates, ratios
+
+Benchmark pattern (functional reference only, own identity, no copied
+windows/text/code): Al-Ameen/Phenix mapped final-statement accounts;
+ERPNext/Odoo ratios computed from mapped report rows and shown only
+when the mapped source exists; Microsoft Dynamics financial reporting
+with explicit account mapping, dimensions (branch/cost center) and
+previous-period comparison. ShouTech keeps its own windows and the
+fixed Type/SystemRole classification: `account_type` +
+`account_role` + `system_role` (own or inherited through the real
+parent chain). Code prefixes and account names are never a
+classification input — on the shipped templates 21xx is equity, 3xx
+revenue and 4xx/5xx expense, so the old prefix rule (1 assets,
+2 liabilities, 3 equity, 4 COGS, 5 revenue, 6 expenses) and the
+cash/bank/inventory name guesses produced wrong ratios and sections.
+
+Formula-to-account mapping (one place: `FinClass.Aggregate` over
+`RptQuery.FinalAccountsAsync`, shared by the final statements and
+Financial Analysis; each account contributes its own movement/closing
+once, natural signs, equity includes unclosed cumulative earnings so
+Assets = Liabilities + Equity exactly when the trial balance
+balances, reported as BalanceCheck):
+
+- Assets/Liabilities/Equity: `account_type` ASSET/LIABILITY/EQUITY.
+- Current/non-current: `system_role`
+  SYSTEM_CLASS_CURRENT_*/NON_CURRENT_* (inherited), with
+  FIXED_ASSETS/ACCUMULATED_DEPRECIATION and
+  LONG_TERM/LEASE/NON_CURRENT_LIABILITY roles as non-current; if any
+  nonzero balance has no split marker the split is null and dependent
+  ratios show n/a instead of a guess.
+- Cash CASH/BANK, receivables RECEIVABLE, payables PAYABLE,
+  inventory INVENTORY/FINISHED_GOODS/WORK_IN_PROGRESS/RAW_INVENTORY.
+- Sales SALES_REVENUE/SALES_RETURNS/SALES_DISCOUNTS (fallback when no
+  sales roles exist: revenue minus OTHER_INCOME/GAIN_ON_DISPOSAL/
+  FX_GAINS); COGS COGS/MANUFACTURING_VARIANCE, else the traditional
+  opening finished + purchases/inputs - closing finished; purchases
+  PURCHASES/PURCHASE_RETURNS/PURCHASE_DISCOUNTS/
+  PURCHASE_PRICE_VARIANCE; direct labor DIRECT_LABOR; industrial
+  INDUSTRIAL_EXPENSE/APPLIED_OVERHEAD; finance/tax
+  FINANCE_COST/INCOME_TAX/ZAKAT_EXPENSE; operating expenses are the
+  residual EXPENSE family, so totals always tie to the GL.
+
+Persistence: new companies seed `account_role`/`system_role` from the
+template (`AccRepo.CanonicalAccountRole/SystemRole`, SQLite and
+PostgreSQL); migration 216 backfills existing companies, empty roles
+only, never overwriting a user-assigned role. Cash-flow sections and
+cash/bank balances read the CASH/BANK role, not the account name.
+
+Permissions/read-only/drill/export: Financial Analysis gates on
+ACC.FINANCIAL_ANALYSIS.VIEW (open, refresh, preview, print, Excel/CSV
+export of exactly the shown scoped rows); final statements and cash
+flow on ACC.FINANCIAL_STATEMENTS.VIEW; trial balance and account
+balances on ACC.TRIAL_BALANCE.VIEW; general ledger/account statement
+on ACC.LEDGER.VIEW. Denied loads return no rows, so preview/print/
+filtered export stay empty. Report grids are read-only
+(`RptBase`), double-click drills to the source document/account
+ledger, and print/export act on the header-filtered shown rows.
+
+Evidence: `tests/Kern.Tests/FinStmtT.cs` hand-computed aggregates on
+shipped numbering (fails under the prefix rule by construction),
+previous-period aggregates, unmapped split = null, renamed/renumbered
+accounts keep classification, no prefix/name guesses remain, gates,
+migration 216 on both engines, four-language keys. Migration 216 was
+also run twice on a populated SQLite fixture (idempotent, type guard,
+user role preserved). Not proven here: WPF click-through, printer,
+live PostgreSQL — Windows CI and Man's Windows run decide.

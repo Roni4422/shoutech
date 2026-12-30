@@ -378,7 +378,7 @@ namespace ShouTech.App.Reporting
             await using var db = Open();
             await db.OpenAsync(ct);
             await using var tx = await db.BeginTransactionAsync(ct);
-            var now = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss",
+            var now = AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss",
                 CultureInfo.InvariantCulture);
             await using (var del = Cmd(db, tx, """
                 DELETE FROM report_analysis_views

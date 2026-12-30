@@ -1,0 +1,166 @@
+using System;
+using System.IO;
+using Microsoft.Data.Sqlite;
+using ShouTech.App.Services;
+using Xunit;
+
+namespace Kern.Tests;
+
+/// <summary>
+/// Database-at-rest encryption (stage 5, owner 2026-12-30):
+/// SQLite3 Multiple Ciphers page encryption with a random
+/// per-company key, safe migration of an existing plaintext
+/// database (pre-migration backup + count verification), wrong/no
+/// key refusal, and a new key after a local-backup restore.
+/// Also pins the local-vs-vendor backup distinction: the local
+/// backup is portable under the same program version with no
+/// device/DPAPI key; the vendor daily backup is sealed to the
+/// vendor public key only.
+/// </summary>
+public sealed class DbEncT : IDisposable
+{
+    private readonly string _dir;
+    private readonly string? _oldKeyDir;
+
+    public DbEncT()
+    {
+        _dir = Path.Combine(Path.GetTempPath(),
+            "shoutech-dbenc-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_dir);
+        _oldKeyDir = DbEnc.KeyDirOverride;
+        DbEnc.KeyDirOverride = Path.Combine(_dir, "keys");
+    }
+
+    public void Dispose()
+    {
+        DbEnc.KeyDirOverride = _oldKeyDir;
+        SqliteConnection.ClearAllPools();
+        try { Directory.Delete(_dir, recursive: true); }
+        catch (IOException) { /* temp cleanup best effort */ }
+    }
+
+    private string CreatePlainDb(string name = "company.db", int rows = 5)
+    {
+        var path = Path.Combine(_dir, name);
+        using var c = new SqliteConnection($"Data Source={path};Pooling=False");
+        c.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "CREATE TABLE items(id INTEGER PRIMARY KEY, name TEXT);";
+        cmd.ExecuteNonQuery();
+        for (var i = 1; i <= rows; i++)
+        {
+            using var ins = c.CreateCommand();
+            ins.CommandText = $"INSERT INTO items VALUES({i}, 'item-{i}')";
+            ins.ExecuteNonQuery();
+        }
+        return path;
+    }
+
+    private static long Count(string path, string? password)
+    {
+        var cs = password is null
+            ? $"Data Source={path};Pooling=False;Mode=ReadOnly"
+            : $"Data Source={path};Pooling=False;Mode=ReadOnly;Password={password}";
+        using var c = new SqliteConnection(cs);
+        c.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM items";
+        return Convert.ToInt64(cmd.ExecuteScalar());
+    }
+
+    [Fact]
+    public void ExistingPlaintextDatabaseMigratesWithPreBackupAndCounts()
+    {
+        var db = CreatePlainDb(rows: 7);
+        Assert.True(DbEnc.IsPlaintextDatabase(db));
+
+        var result = DbEnc.EnsureEncrypted(db);
+
+        Assert.True(result.Migrated);
+        Assert.NotNull(result.PreMigrationBackup);
+        Assert.True(File.Exists(result.PreMigrationBackup));
+        Assert.True(DbEnc.IsPlaintextDatabase(result.PreMigrationBackup!));
+        Assert.Equal(1, result.TableCount);
+        Assert.Equal(7, result.RowCount);
+        Assert.False(DbEnc.IsPlaintextDatabase(db));
+
+        var password = DbEnc.PasswordFor(db);
+        Assert.NotNull(password);
+        Assert.Equal(7, Count(db, password));
+
+        // Second call: already encrypted, no re-migration.
+        var again = DbEnc.EnsureEncrypted(db);
+        Assert.False(again.Migrated);
+    }
+
+    [Fact]
+    public void NoKeyAndWrongKeyAreRefused()
+    {
+        var db = CreatePlainDb();
+        DbEnc.EnsureEncrypted(db);
+        Assert.ThrowsAny<Exception>(() => Count(db, null));
+        Assert.ThrowsAny<Exception>(() => Count(db,
+            "0000000000000000000000000000000000000000000000000000000000000000"));
+    }
+
+    [Fact]
+    public void NewDatabaseKeyIsRandomPerDatabase()
+    {
+        var a = Path.Combine(_dir, "a.db");
+        var b = Path.Combine(_dir, "b.db");
+        DbEnc.EnsureEncrypted(a);
+        DbEnc.EnsureEncrypted(b);
+        Assert.NotNull(DbEnc.PasswordFor(a));
+        Assert.NotEqual(DbEnc.PasswordFor(a), DbEnc.PasswordFor(b));
+    }
+
+    [Fact]
+    public void RestoreRotatesToANewDeviceKey()
+    {
+        var db = CreatePlainDb(rows: 3);
+        DbEnc.EnsureEncrypted(db);
+        var oldPassword = DbEnc.PasswordFor(db);
+
+        var pre = DbEnc.RotateKeyAfterRestore(db);
+
+        Assert.NotNull(pre);
+        Assert.True(File.Exists(pre));
+        var newPassword = DbEnc.PasswordFor(db);
+        Assert.NotNull(newPassword);
+        Assert.NotEqual(oldPassword, newPassword);
+        Assert.Equal(3, Count(db, newPassword));
+        // The source device's key no longer opens this database.
+        Assert.ThrowsAny<Exception>(() => Count(db, oldPassword));
+    }
+
+    [Fact]
+    public void LocalBackupIsPortableSameVersionOnly()
+    {
+        // Portable password is program-derived: identical without
+        // any device key file, unlike the legacy DPAPI key.
+        Assert.Equal(LocalBackupKey.PortablePassword(),
+            LocalBackupKey.PortablePassword());
+        Assert.Equal(64, LocalBackupKey.PortablePassword().Length);
+
+        var same = new SteiManifest
+        {
+            BackupKind = LocalBackupKey.Kind,
+            ApplicationVersion = LocalBackupKey.CurrentProgramVersion,
+        };
+        Assert.True(LocalBackupKey.IsPortable(same));
+        LocalBackupKey.RequireSameProgramVersion(same); // no throw
+        Assert.Equal(LocalBackupKey.PortablePassword(),
+            LocalBackupKey.PasswordFor(same));
+
+        var different = new SteiManifest
+        {
+            BackupKind = LocalBackupKey.Kind,
+            ApplicationVersion = "0.0.0.0",
+        };
+        Assert.Throws<InvalidDataException>(
+            () => LocalBackupKey.RequireSameProgramVersion(different));
+
+        // Legacy package: not portable, device key path.
+        Assert.False(LocalBackupKey.IsPortable(new SteiManifest()));
+    }
+}

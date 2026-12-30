@@ -54,7 +54,7 @@ does to ribbon clicks.
 | 7 | Chart of Accounts | `View.ChartOfAccounts` | RibbonNav | `CoaWin` | `Accounts.ChartOfAccounts` |
 | 8 | General Ledger | `Accounts.Ledger` | RptNav | `AccStmtWin` | `Accounts.Ledger` |
 | 9 | General Journal | `Accounts.GeneralJournal` | RptNav | `JrnListWin` | `Accounts.GeneralJournal` |
-| 10 | Journal Voucher | `Bonds.JournalVoucher` | RptNav | `JrnWin` | `Bonds.JournalVoucher` |
+| 10 | General Journal Voucher | `Bonds.JournalVoucher` | RptNav | `JrnWin` | `Bonds.JournalVoucher` |
 | 11 | Receipt Voucher | `Bonds.ReceiptVoucher` | RptNav | `CshWin` (Receipt) | `Bonds.ReceiptVoucher` |
 | 12 | Customer Card | `Customers.CustomerCard` | RptNav | `CstCard` | `Customers.CustomerCard` |
 | 13 | Customer Statement | `Accounts.CustomerStatement` | RptNav | `CustStmtWin` | `Accounts.CustomerStatement` |

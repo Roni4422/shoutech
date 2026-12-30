@@ -1,8 +1,23 @@
-# Button-minimum study — essential buttons only (owner directive 2026-12-01)
+# Button contract — current rule (Man 2026-12-25)
 
-Directive: "compare UI and its fields and buttons — reduce buttons to
-essential minimum like 5-6 buttons in each window."
+- Entry windows and cards: **New, Edit, Delete, Cancel, Close**.
+  Save replaces Edit while a new/edit flow is active; the row
+  never expands for Save.
+- Invoices, vouchers and printable entry documents (Cash
+  Journal included): the five plus **Preview, Print**.
+- Reports: **Preview, Print, Close** only.
+- Tool/dialog windows: their real essential actions + Close;
+  no fake entry buttons.
+- **No More button in any window.** Secondary actions live on
+  right-click, invoking the original buttons with their
+  handlers, permissions and enabled state.
+- Only Delete is near-red; all other buttons one central color.
+- Buttons fit their text, equal in a row by average label.
 
+The census/study below is history; its six-button and More
+overflow rules are superseded by the contract above.
+
+---
 ## Census method
 
 Static census of every window in `app/Views` (123 windows): action

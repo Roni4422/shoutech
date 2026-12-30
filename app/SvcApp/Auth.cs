@@ -602,6 +602,19 @@ public static class SecurityAuditLog
     public const string DataImport = "DATA_IMPORT";
     public const string DataImportDenied = "DATA_IMPORT_DENIED";
     public const string BackupRestoreDrill = "BACKUP_RESTORE_DRILL";
+    // Issue 41 audit-completeness additions: session end, backup
+    // lifecycle and per-user permission changes were previously only
+    // in the file log (or nowhere), so the chained security log could
+    // not answer who logged out, who took/restored a backup, or who
+    // changed a user's permissions.
+    public const string Logout = "LOGOUT";
+    public const string BackupCreated = "BACKUP_CREATED";
+    public const string BackupCreateFailed = "BACKUP_CREATE_FAILED";
+    public const string BackupRestored = "BACKUP_RESTORED";
+    public const string BackupRestoreFailed = "BACKUP_RESTORE_FAILED";
+    public const string BackupDenied = "BACKUP_DENIED";
+    public const string PermissionChanged = "PERMISSION_CHANGED";
+    public const string AccessDenied = "ACCESS_DENIED";
     public const string TaxSettingsEnabled = "TAX_SETTINGS_ENABLED";
     public const string TaxSettingsDisabled = "TAX_SETTINGS_DISABLED";
     public const string TaxRuleSaved = "TAX_RULE_SAVED";
@@ -624,6 +637,9 @@ public static class SecurityAuditLog
     public const string EinvoiceSubmitClaimed = "EINVOICE_SUBMIT_CLAIMED";
     public const string EinvoiceSubmitted = "EINVOICE_SUBMITTED";
     public const string EinvoiceOutcomeUnknown = "EINVOICE_OUTCOME_UNKNOWN";
+    // Report row audit marks (migration 219, RptAudit service).
+    public const string ReportRowAuditMark = "REPORT_ROW_AUDIT_MARK";
+    public const string ReportRowAuditClear = "REPORT_ROW_AUDIT_CLEAR";
     public const string EinvoiceOnboarding = "EINVOICE_ONBOARDING";
 
     /// <summary>
@@ -641,7 +657,7 @@ public static class SecurityAuditLog
 
             var isPostgreSql = DatabaseRuntime.IsPostgreSql();
             using DbConnection connection = isPostgreSql
-                ? new NpgsqlConnection(connectionString)
+                ? new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString))
                 : new SqliteConnection(connectionString);
             connection.Open();
 
@@ -715,7 +731,7 @@ public static class SecurityAuditLog
 
             var isPostgreSql = DatabaseRuntime.IsPostgreSql();
             await using var connection = isPostgreSql
-                ? (DbConnection)new NpgsqlConnection(connectionString)
+                ? (DbConnection)new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString))
                 : new SqliteConnection(connectionString);
             await connection.OpenAsync();
 
@@ -954,12 +970,12 @@ public sealed class AuthServ : IAuthSvc
             if (!string.IsNullOrWhiteSpace(connectionString))
             {
                 throttleConnection = isPostgres
-                    ? new NpgsqlConnection(connectionString)
+                    ? new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString))
                     : new SqliteConnection(connectionString);
                 await throttleConnection.OpenAsync();
                 var state = await PasscodeThrottle.LoadAsync(
                     throttleConnection, isPostgres, companyCode);
-                if (LoginLockout.IsLocked(state, DateTime.UtcNow))
+                if (LoginLockout.IsLocked(state, AppClock.UtcNow))
                 {
                     await SecurityAuditLog.WriteAsync(companyCode, null, "(passcode)",
                         SecurityAuditLog.LoginLocked,
@@ -994,7 +1010,7 @@ public sealed class AuthServ : IAuthSvc
                 else
                 {
                     var next = await PasscodeThrottle.RegisterFailureAsync(
-                        throttleConnection, isPostgres, companyCode, DateTime.UtcNow);
+                        throttleConnection, isPostgres, companyCode, AppClock.UtcNow);
                     if (next.LockedUntilUtc is not null)
                     {
                         await SecurityAuditLog.WriteAsync(companyCode, null, "(passcode)",
@@ -1112,8 +1128,17 @@ public sealed class AuthServ : IAuthSvc
             }
     }
 
-    public Task LogoutAsync()
+    public async Task LogoutAsync()
     {
+        // Issue 41: the session end belongs in the chained security
+        // log next to LOGIN_SUCCESS — captured BEFORE the session is
+        // cleared. Best-effort inside SecurityAuditLog; logout itself
+        // must never fail because the audit write could not land.
+        var leaving = _currentUser ?? AppState.CurrentUser;
+        if (leaving is not null)
+            await SecurityAuditLog.WriteAsync(
+                AppState.CurrentCompanyCode ?? string.Empty, leaving.Id,
+                leaving.Username, SecurityAuditLog.Logout, "Session ended.");
         _currentUser = null;
         UsrSession.Clear();
         AppState.CurrentUser = null;
@@ -1122,7 +1147,6 @@ public sealed class AuthServ : IAuthSvc
         // the previous company's grants (company switch routes through
         // this method via ComWin).
         AppHost.Permissions.Clear();
-        return Task.CompletedTask;
     }
 
     public Task<UserInfo?> GetCurrentUserAsync() => Task.FromResult(_currentUser);
@@ -1183,7 +1207,7 @@ public sealed class AuthServ : IAuthSvc
             if (string.IsNullOrWhiteSpace(connectionString))
                 return false;
             await using DbConnection connection = isPostgres
-                ? new NpgsqlConnection(connectionString)
+                ? new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString))
                 : new SqliteConnection(connectionString);
             await connection.OpenAsync();
             return await PwdUniqueness.MatchesAnyAsync(
@@ -1210,7 +1234,7 @@ public sealed class AuthServ : IAuthSvc
             var connectionString = DatabaseRuntime.GetConnectionString();
             if (string.IsNullOrWhiteSpace(connectionString)) return DbLoginAttempt.NotFound;
             await using DbConnection connection = isPostgres
-                ? new NpgsqlConnection(connectionString)
+                ? new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString))
                 : new SqliteConnection(connectionString);
             await connection.OpenAsync();
             var users = isPostgres ? "public.users" : "users";
@@ -1255,7 +1279,7 @@ public sealed class AuthServ : IAuthSvc
                 roleCode = reader.IsDBNull(6) ? "ROLE_USER" : reader.GetString(6);
                 roleName = reader.IsDBNull(7) ? "User" : reader.GetString(7);
             }
-            if (LoginLockout.IsLocked(new LoginLockout.State(failedCount, lockedUntil), DateTime.UtcNow))
+            if (LoginLockout.IsLocked(new LoginLockout.State(failedCount, lockedUntil), AppClock.UtcNow))
                 return new DbLoginAttempt(null, DbLoginKind.Locked, userId);
             if (failedCount > 0 || lockedUntil is not null)
             {
@@ -1359,7 +1383,7 @@ public sealed class AuthServ : IAuthSvc
         CompanyId = company.Code,
         CompanyName = company.Name,
         IsAuthenticated = true,
-        LastLogin = DateTime.Now
+        LastLogin = AppClock.LocalNow
     };
 
     private static DateTime? ParseLockedUntil(object? value) => value switch
@@ -1387,7 +1411,7 @@ public sealed class AuthServ : IAuthSvc
             var connectionString = DatabaseRuntime.GetConnectionString();
             if (string.IsNullOrWhiteSpace(connectionString)) return DbLoginAttempt.NotFound;
 
-            await using var connection = new NpgsqlConnection(connectionString);
+            await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
             await connection.OpenAsync();
 
             const string sql = """
@@ -1440,7 +1464,7 @@ public sealed class AuthServ : IAuthSvc
                 lockedUntil = ParseLockedUntil(reader["locked_until"]);
             }
 
-            if (LoginLockout.IsLocked(new LoginLockout.State(failedCount, lockedUntil), DateTime.UtcNow))
+            if (LoginLockout.IsLocked(new LoginLockout.State(failedCount, lockedUntil), AppClock.UtcNow))
                 return new DbLoginAttempt(null, DbLoginKind.Locked, userId);
 
             if (!PwdHash.Verify(password, hash, salt))
@@ -1514,7 +1538,7 @@ public sealed class AuthServ : IAuthSvc
             lockedUntil = ParseLockedUntil(reader["locked_until"]);
         }
 
-        if (LoginLockout.IsLocked(new LoginLockout.State(failedCount, lockedUntil), DateTime.UtcNow))
+        if (LoginLockout.IsLocked(new LoginLockout.State(failedCount, lockedUntil), AppClock.UtcNow))
             return new DbLoginAttempt(null, DbLoginKind.Locked, userId);
 
         if (!PwdHash.Verify(password, hash, salt))
@@ -1544,7 +1568,7 @@ public sealed class AuthServ : IAuthSvc
             var connectionString = DatabaseRuntime.GetConnectionString();
             if (string.IsNullOrWhiteSpace(connectionString)) return DbLoginAttempt.NotFound;
 
-            await using var connection = new NpgsqlConnection(connectionString);
+            await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
             await connection.OpenAsync();
 
             const string sql = """
@@ -1606,7 +1630,7 @@ public sealed class AuthServ : IAuthSvc
         if (matches.Count != 1) return DbLoginAttempt.BadCredentials(null);
             var matched = matches[0];
 
-            if (LoginLockout.IsLocked(new LoginLockout.State(matched.FailedLoginCount, matched.LockedUntilUtc), DateTime.UtcNow))
+            if (LoginLockout.IsLocked(new LoginLockout.State(matched.FailedLoginCount, matched.LockedUntilUtc), AppClock.UtcNow))
                 return new DbLoginAttempt(null, DbLoginKind.Locked, matched.UserId);
 
             await RegisterPostgresSuccessAsync(connection, matched.UserId, matched.FailedLoginCount, matched.LockedUntilUtc, password, matched.PasswordHash);
@@ -1672,7 +1696,7 @@ public sealed class AuthServ : IAuthSvc
         if (matches.Count != 1) return DbLoginAttempt.BadCredentials(null);
         var matched = matches[0];
 
-        if (LoginLockout.IsLocked(new LoginLockout.State(matched.FailedLoginCount, matched.LockedUntilUtc), DateTime.UtcNow))
+        if (LoginLockout.IsLocked(new LoginLockout.State(matched.FailedLoginCount, matched.LockedUntilUtc), AppClock.UtcNow))
             return new DbLoginAttempt(null, DbLoginKind.Locked, matched.UserId);
 
         await RegisterSqliteSuccessAsync(db, matched.UserId, matched.FailedLoginCount, matched.LockedUntilUtc, password, matched.PasswordHash);
@@ -1690,7 +1714,7 @@ public sealed class AuthServ : IAuthSvc
     {
         var (maxAttempts, lockoutMinutes) = LoginLockout.GetConfiguredLimits();
         var state = LoginLockout.RegisterFailure(
-            new LoginLockout.State(currentFailedCount, null), DateTime.UtcNow, maxAttempts, lockoutMinutes);
+            new LoginLockout.State(currentFailedCount, null), AppClock.UtcNow, maxAttempts, lockoutMinutes);
 
         await using var cmd = new SqliteCommand(
             "UPDATE users SET failed_login_count = @count, locked_until = @locked WHERE user_id = @id", db);
@@ -1741,7 +1765,7 @@ public sealed class AuthServ : IAuthSvc
     {
         var (maxAttempts, lockoutMinutes) = LoginLockout.GetConfiguredLimits();
         var state = LoginLockout.RegisterFailure(
-            new LoginLockout.State(currentFailedCount, null), DateTime.UtcNow, maxAttempts, lockoutMinutes);
+            new LoginLockout.State(currentFailedCount, null), AppClock.UtcNow, maxAttempts, lockoutMinutes);
 
         await using var cmd = new NpgsqlCommand(
             "UPDATE public.users SET failed_login_count = @count, locked_until = @locked WHERE user_id = @id", connection);
@@ -1804,7 +1828,7 @@ public sealed class AuthServ : IAuthSvc
             CompanyId = companyCode?.ToString() ?? string.Empty,
             CompanyName = companyName?.ToString() ?? string.Empty,
             IsAuthenticated = true,
-            LastLogin = DateTime.Now
+            LastLogin = AppClock.LocalNow
         };
     }
 

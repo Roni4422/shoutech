@@ -458,7 +458,7 @@ public sealed class ChequeService
                     // (CHQ-02): Dr Portfolio / Cr Party mirror legs,
                     // the shared entry itself is never reversed.
                     ChequeEntry(companyGuid, cheque,
-                        cancelDate ?? cheque.IssueDate ?? DateOnly.FromDateTime(DateTime.Today),
+                        cancelDate ?? cheque.IssueDate ?? DateOnly.FromDateTime(AppClock.Today),
                         ChequeSourceTypes.Cancel,
                         cheque.PortfolioAccountCode!, cheque.PartyAccountCode!,
                         $"Outgoing cheque {cheque.ChequeNo} cancelled")

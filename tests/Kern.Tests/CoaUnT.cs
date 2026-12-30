@@ -105,6 +105,142 @@ public class CoaUnificationTests
     }
 
     [Fact]
+    public async Task GeneralLedger_RichFilters_CounterOpeningAndChildren()
+    {
+        // Man 2026-12-25: the ledger is the most important report —
+        // account with children, counter account, opening balance
+        // per account and source fields on every line.
+        using var db = await SeededCompanyAsync();
+        await PostTwoEntriesAsync(db);
+
+        // Parent 13 with children reaches cash 131 lines; the
+        // counter account of the sale line is revenue 51.
+        var ledger = await RptQuery.GeneralLedgerAsync(
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 31),
+            new GlFlt(Account: "13", IncludeChildren: true, Limit: 0),
+            CancellationToken.None);
+        var cashLines = ledger.Where(r => (string)r["AccountCode"]! == "131"
+            && ((string)r["EntryId"]!).Length > 0).ToList();
+        Assert.Equal(2, cashLines.Count);
+        Assert.Contains(cashLines, r => ((string)r["CounterAccount"]!).Contains("51"));
+
+        // Counter filter keeps only entries touching 51.
+        var counter = await RptQuery.GeneralLedgerAsync(
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 31),
+            new GlFlt(Account: "131", CounterAccount: "51", Limit: 0),
+            CancellationToken.None);
+        Assert.Single(counter, r => ((string)r["EntryId"]!).Length > 0);
+
+        // A later period with no movement still shows the opening
+        // pseudo-row (750 = 1000 - 250) instead of an empty report.
+        var later = await RptQuery.GeneralLedgerAsync(
+            new DateTime(2027, 1, 1), new DateTime(2027, 12, 31),
+            new GlFlt(Account: "131", Limit: 0), CancellationToken.None);
+        var opening = Assert.Single(later);
+        Assert.Equal(string.Empty, (string)opening["EntryId"]!);
+        Assert.Equal(750m, Dec(opening["Opening"]));
+    }
+
+    [Fact]
+    public async Task TrialBalance_Rich_AllAccountsParentOpeningAndBalanceSplit()
+    {
+        // Man 2026-12-25: every account listed (empty Banks too),
+        // columns Debit / Credit / Debit balance / Credit balance,
+        // no start window (guarded in source below), main account
+        // rolled up from children, totals over last-level accounts.
+        using var db = await SeededCompanyAsync();
+        await PostTwoEntriesAsync(db);
+
+        var tb = await RptQuery.TrialBalanceAsync(
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 31),
+            new TbFlt(), CancellationToken.None);
+        Assert.Equal(new[] { "13", "131", "132", "51", "61" },
+            tb.Select(r => (string)r["Code"]!).ToArray());
+        var cash = tb.Single(r => (string)r["Code"]! == "131");
+        Assert.Equal(1000m, Dec(cash["Debit"]));
+        Assert.Equal(250m, Dec(cash["Credit"]));
+        Assert.Equal(750m, Dec(cash["Balance"]));
+        Assert.Equal("13", (string)cash["ParentCode"]!);
+        var banks = tb.Single(r => (string)r["Code"]! == "132");
+        Assert.Equal(0m, Dec(banks["Debit"]));
+        Assert.Equal(0m, Dec(banks["Balance"]));
+        var parent = tb.Single(r => (string)r["Code"]! == "13");
+        Assert.Equal(1m, Dec(parent["HasChildren"]));
+        // Own figures only in the query; the window rolls children
+        // up, so the parent's own movement stays zero here.
+        Assert.Equal(0m, Dec(parent["Debit"]));
+
+        // Display selection (account/type/level/party/search)
+        // happens in the window AFTER roll-up, so the query
+        // returns the whole chart even under an account scope —
+        // filtering in SQL stripped the children a selected main
+        // account must roll up and understated its balance.
+        var subtree = await RptQuery.TrialBalanceAsync(
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 31),
+            new TbFlt(Account: "13", IncludeChildren: true), CancellationToken.None);
+        Assert.Equal(new[] { "13", "131", "132", "51", "61" },
+            subtree.Select(r => (string)r["Code"]!).ToArray());
+
+        // A later period carries the closing balance as opening
+        // split, with no period movement.
+        var later = await RptQuery.TrialBalanceAsync(
+            new DateTime(2027, 1, 1), new DateTime(2027, 12, 31),
+            new TbFlt(), CancellationToken.None);
+        var laterCash = later.Single(r => (string)r["Code"]! == "131");
+        Assert.Equal(1000m, Dec(laterCash["OpeningDebit"]));
+        Assert.Equal(250m, Dec(laterCash["OpeningCredit"]));
+        Assert.Equal(750m, Dec(laterCash["Opening"]));
+        Assert.Equal(0m, Dec(laterCash["Debit"]));
+        Assert.Equal(750m, Dec(laterCash["Balance"]));
+        // Last-level debit balances equal credit balances.
+        var leaves = later.Where(r => Dec(r["HasChildren"]) == 0m).ToList();
+        Assert.Equal(
+            leaves.Sum(r => Math.Max(Dec(r["Balance"]), 0m)),
+            leaves.Sum(r => Math.Max(-Dec(r["Balance"]), 0m)));
+    }
+
+    [Fact]
+    public async Task FinalAccounts_OpeningPeriodPreviousAndCumulative()
+    {
+        // Man 2026-12-25 final reports: one query feeds
+        // Operations / Trading / P&L / Balance Sheet with the
+        // opening, the period, the equal-length previous period
+        // and the cumulative balance, own figures only.
+        using var db = await SeededCompanyAsync();
+        await PostTwoEntriesAsync(db);
+
+        var q1 = await RptQuery.FinalAccountsAsync(
+            new DateTime(2026, 1, 1), new DateTime(2026, 3, 31),
+            new FinalFlt(), CancellationToken.None);
+        var cash = q1.Single(r => (string)r["Code"]! == "131");
+        Assert.Equal(0m, Dec(cash["Opening"]));
+        Assert.Equal(1000m, Dec(cash["Debit"]));
+        Assert.Equal(250m, Dec(cash["Credit"]));
+        Assert.Equal(750m, Dec(cash["Closing"]));
+        Assert.Equal(750m, Dec(cash["CumBalance"]));
+        Assert.Equal(0m, Dec(cash["PrevDebit"]));
+        Assert.Equal("13", (string)cash["ParentCode"]!);
+        Assert.Equal(2m, Dec(cash["AccountLevel"]));
+        var parent = q1.Single(r => (string)r["Code"]! == "13");
+        Assert.Equal(1m, Dec(parent["AccountLevel"]));
+        Assert.Equal(0m, Dec(parent["Debit"]));
+
+        // Next quarter: opening carries the closing, the
+        // previous equal-length period carries the Q1 movement.
+        var q2 = await RptQuery.FinalAccountsAsync(
+            new DateTime(2026, 4, 1), new DateTime(2026, 6, 30),
+            new FinalFlt(), CancellationToken.None);
+        var cash2 = q2.Single(r => (string)r["Code"]! == "131");
+        Assert.Equal(750m, Dec(cash2["Opening"]));
+        Assert.Equal(0m, Dec(cash2["Debit"]));
+        Assert.Equal(750m, Dec(cash2["Closing"]));
+        Assert.Equal(1000m, Dec(cash2["PrevDebit"]));
+        Assert.Equal(250m, Dec(cash2["PrevCredit"]));
+        Assert.Equal(750m, Dec(cash2["PrevClosing"]));
+        Assert.Equal(750m, Dec(cash2["PrevCumBalance"]));
+    }
+
+    [Fact]
     public async Task ReversedPair_NetsToZero_InFinanceReportsAndChartBalances()
     {
         // Stage 3: reversal marks the original Reversed (status 2) and
@@ -314,7 +450,7 @@ public class CoaUnificationTests
             connection.Open();
             using var cmd = connection.CreateCommand();
             cmd.CommandText =
-                "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'Unification Test Co', 'Unification Test Co');";
+                "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ($id, $code, 'Unification Test Co', 'Unification Test Co', 'KWD');";
             cmd.Parameters.AddWithValue("$id", companyId.ToString("D"));
             cmd.Parameters.AddWithValue("$code", CompanyCode);
             cmd.ExecuteNonQuery();

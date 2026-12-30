@@ -49,18 +49,27 @@ devices, sites and term in the Certificate. The license is
 [PERPETUAL / SUBSCRIPTION / TERM MODEL BY EDITION - OWNER DECISION].
 No ownership of the Software is transferred.
 
-4. Trial use
-Where the Software offers a trial, the trial is for evaluation in
-Licensee's own empty/test company, with the features the Software
-makes available, for 15 days or 100 journal vouchers, whichever ends
-first. A journal voucher is the collector of an accounting operation;
-each daily cash-book line that creates a journal number counts as
-one. Licensee must not reset, extend or circumvent the trial, create
-successive trials to avoid licensing, or use trial output as a
-substitute for a production license except as
-[TRIAL PRODUCTION-USE RULE - OWNER DECISION]. When the trial ends or
-its integrity check fails, the Software may become view-only; data
-already entered remains Licensee's data under Section 8.
+4. Demo use
+Without activation the Software runs in demo mode: display only,
+50 journal vouchers or invoices in total, most windows and operations
+disabled. A journal voucher is the collector of an accounting
+operation; each daily cash-book line that creates a journal
+number counts as one. There is no time-based trial. Licensee must not reset,
+extend or circumvent the demo limit, or create successive demos to
+avoid licensing. When the demo limit is reached or its integrity
+check fails, the Software may become view-only; data already
+entered remains Licensee's data under Section 8, and activating
+later deletes nothing. To enforce this, a signed, encrypted demo /
+activation record remains on the device after uninstall, in
+protected locations (ProgramData, the Windows registry, and
+application data, under long opaque alphanumeric folder/file
+names; never inside Windows system folders and never
+impersonating Microsoft or Windows), bound to a hashed device fingerprint (no raw
+hardware numbers are stored). Reinstalling on the same device is
+detected from that record: the Software states it was installed on
+this device before and stops until activation by internet or file.
+This record holds no company business data and is disclosed here
+so it is never hidden.
 
 5. Activation, dongle and license file
 Use may require a dongle, signed license file, hardware-bound
@@ -145,20 +154,35 @@ Software in view-only mode for a confirmed license mismatch, subject
 to [NOTICE, CURE AND APPEAL PROCESS - OWNER/LAWYER DECISION].
 
 11. Daily backup copy sent to Licensor
-When the receiving service is configured and the machine is online,
-the Software may send one daily encrypted backup package for the
-company. Licensor retains no more than three copies per
-installation/company on the vendor service and older copies are
-replaced under the retention rule in
-[BACKUP RETENTION, DELETION AND TERMINATION RULE - OWNER/LAWYER
-DECISION]. Package manifest metadata needed to identify, verify and
-restore the package may be readable without decrypting the backup
-payload. Key custody and recovery are governed by
-[BACKUP KEY HOLDER, RECOVERY AND LOSS CONSEQUENCE - OWNER/LAWYER
-DECISION]. The vendor copy is not a substitute for Licensee's own
-tested local backups. Scheduled reports in the current Software are
-generated to a held outbox for Licensee approval; external sending
-occurs only under a service expressly stated in the Certificate.
+By accepting this Agreement before installation, Licensee agrees
+that, when the receiving service is configured and the machine is
+online, the Software sends one daily encrypted backup copy of the
+company database to Licensor's company server, in the background
+and without a window or visible interruption. This is a declared
+license condition the Licensee reads and accepts before
+installation; it is not hidden from the Licensee. The copy is
+stored in a folder named for the company and its e-mail address,
+strictly separated from every other customer. Licensor retains
+no more than two copies per company: when a new copy arrives,
+the oldest copy is deleted. The copy travels in a plain ZIP container
+that anyone can open; the backup file inside it is encrypted with
+Licensor's company public key, and the matching private key is
+held by Licensor outside the server, so the server stores a copy
+it cannot read. Licensor may decrypt and restore that copy only
+to protect and return Licensee's own data — for example when
+Licensee's system has collapsed or its device was stolen or
+destroyed — and only on Licensee's documented request after
+verifying Licensee's identity, with an audit record of the
+request, the verification and the restoration. Licensor will not
+use the copy for any other purpose. On Licensee's report of a
+stolen device, Licensor will deactivate that device. When the
+relationship ends, or on Licensee's request, Licensor will delete
+the retained copies in accordance with applicable law. The vendor
+copy is not a substitute for Licensee's own tested local backups.
+Scheduled reports in the current Software are generated to a
+held outbox for Licensee approval; external sending occurs only under a
+service expressly stated in the Certificate.
+[LAWYER REVIEW OF THIS CLAUSE BEFORE SALE - OWNER/LAWYER DECISION]
 
 12. Privacy, confidentiality and security
 Each party must protect the other party's confidential information
@@ -284,6 +308,8 @@ and export access to its own data for
 DECISION], using the facilities in the Software, unless a court or
 law requires otherwise. Vendor-held backup/check-in information is
 returned or deleted under Section 11 and the privacy/data terms.
+The signed activation/demo record declared in Section 4 remains on
+the device after uninstall, as declared there.
 Sections that by nature should survive, including ownership, data,
 confidentiality, payment, warranty limits, liability, audit for the
 period of use and governing law, survive termination.
@@ -375,18 +401,24 @@ are both presented to the Licensee; if they conflict,
 اشتراك / نموذج مدة حسب النسخة - قرار المالك]. ولا تنتقل ملكية
 البرنامج.
 
-4. الاستخدام التجريبي
-حيث يعرض البرنامج فترة تجريبية، تكون للتقويم في شركة
-فارغة/اختبارية خاصة بالمرخَّص له، بالميزات التي يتيحها
-البرنامج، لمدة 15 يوماً أو 100 قيد يومية، أيهما ينتهي أولاً.
-قيد اليومية هو مجمّع العملية المحاسبية؛ وكل سطر في دفتر النقدية
-اليومي ينشئ رقم قيد يومية يعدّ واحداً. يحظر على المرخَّص له
-إعادة ضبط الفترة التجريبية أو تمديدها أو تجاوزها، أو إنشاء
-فترات تجريبية متتالية لتجنب الترخيص، أو استخدام مخرجات التجربة
-بديلاً عن ترخيص إنتاج إلا كما في [قاعدة استخدام التجربة في
-الإنتاج - قرار المالك]. عند انتهاء التجربة أو فشل فحص سلامتها
-قد يصبح البرنامج للعرض فقط؛ وتبقى البيانات المدخلة بيانات
-المرخَّص له وفق البند 8.
+4. استخدام الديمو
+بلا تفعيل يعمل البرنامج بوضع الديمو: للعرض فقط، 50 قيداً أو
+فاتورة في المجموع، وأغلب النوافذ والأعمال معطلة. قيد اليومية هو
+مجمّع العملية المحاسبية؛ وكل سطر في دفتر النقدية اليومي ينشئ رقم
+قيد يومية يعدّ واحداً. لا توجد فترة
+تجريبية زمنية. يحظر على المرخَّص له تصفير حد الديمو أو تمديده أو
+تجاوزه، أو إنشاء ديمو متتابع لتجنب الترخيص. عند بلوغ حد الديمو
+أو فشل فحص سلامته قد يصبح البرنامج للعرض فقط؛ وتبقى البيانات
+المدخلة بيانات المرخَّص له وفق البند 8، والتفعيل لاحقاً لا يحذف
+شيئاً. ولإنفاذ ذلك يبقى على الجهاز بعد الحذف سجل ديمو/تفعيل
+موقّع مشفّر في أماكن محمية (ProgramData وسجل ويندوز وبيانات
+التطبيق، بأسماء مجلدات وملفات طويلة مبهمة أرقاماً وأحرفاً؛ لا
+داخل مجلدات نظام ويندوز نفسها ولا انتحالاً لاسم Microsoft أو
+Windows)، مربوط ببصمة جهاز مهشّمة (لا تخزن أرقام عتاد خام).
+تكشف إعادة التنصيب على الجهاز نفسه من هذا السجل: يعلن البرنامج
+أنه نصّب على هذا الجهاز من قبل ويتوقف حتى التفعيل بالنت أو ملف.
+ولا يحوي هذا السجل بيانات أعمال الشركات، ويعلن هنا حتى لا يكون
+خفياً.
 
 5. التفعيل والدونجل وملف الترخيص
 قد يتطلب الاستخدام دونجل أو ملف ترخيص موقّعاً أو تفعيلاً مرتبطاً
@@ -595,7 +627,9 @@ are both presented to the Licensee; if they conflict,
 فقط وتصدير بياناته لمدة [مدة القراءة فقط والتصدير بعد
 الانتهاء/الإنهاء - قرار المالك]، بوسائل البرنامج، ما لم يقتض
 حكم أو قانون خلاف ذلك. تعاد معلومات النسخ الاحتياطية/الاتصال
-لدى البائع أو تحذف وفق البند 11 وشروط الخصوصية/البيانات. تبقى
+لدى البائع أو تحذف وفق البند 11 وشروط الخصوصية/البيانات. ويبقى
+سجل التفعيل/الديمو الموقّع المعلن في البند 4 على الجهاز بعد
+إلغاء التثبيت كما هو معلن هناك. تبقى
 البنود التي ينبغي بطبيعتها أن تستمر، بما فيها الملكية
 والبيانات والسرية والسداد وحدود الضمان والمسؤولية والتدقيق عن
 مدة الاستخدام والقانون الحاكم، بعد الإنهاء.

@@ -762,7 +762,7 @@ public sealed class OrderService
             throw new AppError(ErrorCodes.ChainTransitionNotAllowed,
                 $"Documents cannot be converted from '{quotation.DocKind}' to '{CommercialDocKinds.SalesOrder}'.",
                 quotation.DocKind, CommercialDocKinds.SalesOrder);
-        if (quotation.ValidTill is { } validTill && validTill < DateOnly.FromDateTime(DateTime.Today))
+        if (quotation.ValidTill is { } validTill && validTill < DateOnly.FromDateTime(AppClock.Today))
             throw new AppError(ErrorCodes.QuotationExpired,
                 $"Quotation '{quotation.DocNo}' expired on {validTill.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} and can no longer be converted.",
                 quotation.DocNo, validTill.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));

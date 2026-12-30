@@ -264,39 +264,25 @@ public sealed class BcdGenWin : BaseWin
     private static List<(string Unit, string Barcode, decimal? Price, decimal? Wholesale)>
         ItemUnits(MatRepo.MatRec item)
     {
-        var rows = new List<(string, string, decimal?, decimal?)>();
-        if (!string.IsNullOrWhiteSpace(item.UnitsJson))
-        {
-            try
-            {
-                var saved = System.Text.Json.JsonSerializer
-                    .Deserialize<List<MatUnitRow>>(item.UnitsJson) ?? new();
-                rows.AddRange(saved
-                    .Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
-                    .Select(u => (u.UnitName.Trim(),
-                        (u.Barcode ?? string.Empty).Trim(),
-                        u.PriceSale, u.PriceWholesale)));
-            }
-            catch (System.Text.Json.JsonException ex)
-            {
-                AppHost.Logging?.LogError("BcdGenWin", "Units JSON parse failed", ex);
-            }
-        }
-        if (rows.Count == 0)
-            rows.AddRange(new[]
-            {
-                (item.Unit1, item.Unit1Barcode),
-                (item.Unit2, item.Unit2Barcode),
-                (item.Unit3, item.Unit3Barcode),
-                (item.Unit4, item.Unit4Barcode),
-                (item.Unit5, item.Unit5Barcode)
-            }
-            .Where(u => !string.IsNullOrWhiteSpace(u.Item1))
-            .Select(u => (u.Item1!.Trim(), (u.Item2 ?? string.Empty).Trim(),
-                (decimal?)null, (decimal?)null)));
+        // Central unit list: units_json merged with the
+        // unit1..unit5 barcode mirrors, so every item shows
+        // the barcode its card carries (owner defect
+        // 2026-12-26: only the first item's barcode appeared
+        // and the rest counted as missing).
+        var rows = MatRepo.UnitsOf(item)
+            .Select(u => (u.UnitName.Trim(),
+                (u.Barcode ?? string.Empty).Trim(),
+                u.PriceSale, u.PriceWholesale))
+            .ToList();
         if (rows.Count == 0)
             rows.Add((item.DefaultUnit ?? string.Empty,
                 item.Unit1Barcode ?? string.Empty, null, null));
+        // A GTIN is the item's barcode when no unit carries
+        // one; show it on the first unit instead of counting
+        // the item as barcode-less.
+        if (string.IsNullOrWhiteSpace(rows[0].Item2)
+            && !string.IsNullOrWhiteSpace(item.Gtin))
+            rows[0] = (rows[0].Item1, item.Gtin.Trim(), rows[0].Item3, rows[0].Item4);
         return rows;
     }
 
@@ -336,9 +322,9 @@ public sealed class BcdGenWin : BaseWin
                         Brand = item.Brand ?? string.Empty,
                         // Production date is the label-printing day;
                         // expiry derives from the card shelf life.
-                        ProductionDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        ProductionDate = AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         ExpiryDate = item.HasExpiry && item.ShelfLifeDays > 0
-                            ? DateTime.Today.AddDays(item.ShelfLifeDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                            ? AppClock.Today.AddDays(item.ShelfLifeDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                             : string.Empty
                     });
                     _rows[^1].PropertyChanged += (_, e) =>
@@ -761,6 +747,7 @@ public sealed class BcdGenWin : BaseWin
                         ["ITEM_NAME"] = slice[i].Name,
                         ["ITEM_CODE"] = slice[i].Code,
                         ["BARCODE"] = slice[i].Barcode,
+                        ["GS1_LINK"] = Gs1Link.TryBuild(slice[i].Barcode) ?? string.Empty,
                         ["SALE_PRICE"] = slice[i].Price,
                         ["WHOLESALE_PRICE"] = slice[i].WholesalePrice,
                         ["UNIT"] = slice[i].Unit,
@@ -782,7 +769,7 @@ public sealed class BcdGenWin : BaseWin
 
     /// <summary>Modal label preview: the same page the printer
     /// receives, with Print and Close in the bottom bar.</summary>
-    private sealed class BcdPreviewWin : BaseWin
+    internal sealed class BcdPreviewWin : BaseWin
     {
         protected override bool PersistGeometry => false;
         public override string HelpTopicKey => "BcdGenWin";
@@ -796,7 +783,7 @@ public sealed class BcdGenWin : BaseWin
             Height = 620;
             MinWidth = 480;
             MinHeight = 360;
-            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
             var root = new DockPanel { Margin = new Thickness(12) };
             var toolbar = new WrapPanel();

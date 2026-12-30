@@ -85,6 +85,7 @@ namespace ShouTech.App.Views
                 Loaded += async (_, _) => await RefreshCompanyShellStateAsync();
                 Activated += async (_, _) => await RefreshCompanyShellStateAsync();
                 Loaded += (_, _) => RptSch.StartLoop();
+                Loaded += (_, _) => MsgSvc.StartLoop();
                 if (RibbonControl != null)
                 {
                     RibbonControl.Loaded += (_, _) => CollapseRibbonCaptionRow();
@@ -223,7 +224,7 @@ namespace ShouTech.App.Views
             try
             {
                 var help = new HelpWin { Owner = this };
-                help.ShowDialog();
+                ShouTech.App.Services.WindowActivator.ShowModeless(help, this);
             }
             catch (Exception ex)
             {
@@ -304,6 +305,12 @@ namespace ShouTech.App.Views
 
                 void Collect(DependencyObject current, string tab, string group)
                 {
+                    // Hidden groups (admin-only voucher monitor)
+                    // never reach the command palette either.
+                    if (current is FrameworkElement hidden
+                        && hidden.Visibility == Visibility.Collapsed
+                        && current is not Ribbon)
+                        return;
                     if (current is RibbonTab ribbonTab)
                         tab = ribbonTab.Header?.ToString() ?? tab;
                     if (current is RibbonGroup ribbonGroup)
@@ -314,7 +321,7 @@ namespace ShouTech.App.Views
                             : ribbonGroup.Header?.ToString() ?? group;
                     }
 
-                    if (current is RibbonButton button && button.IsEnabled)
+                    if (current is RibbonButton button && button.IsEnabled && button.Visibility == Visibility.Visible)
                     {
                         var key = LocProps.GetKey(button);
                         if (!string.IsNullOrWhiteSpace(key) && seen.Add(key))
@@ -370,7 +377,7 @@ namespace ShouTech.App.Views
                         Action = () =>
                         {
                             var help = new HelpWin { Owner = this };
-                            help.ShowDialog();
+                            ShouTech.App.Services.WindowActivator.ShowModeless(help, this);
                         }
                     });
                 }
@@ -409,7 +416,7 @@ namespace ShouTech.App.Views
                     Height = 540,
                     MinWidth = 440,
                     MinHeight = 340,
-                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen,
                     ShowInTaskbar = false,
                     FlowDirection = FlowDirection,
                     FontFamily = FontFamily,
@@ -641,71 +648,6 @@ namespace ShouTech.App.Views
             }
         }
 
-        private void OnAccentPickerClick(
-            object sender,
-            RoutedEventArgs e)
-        {
-            var menu = new ContextMenu
-            {
-                FlowDirection = FlowDirection,
-                PlacementTarget = AccentPickerButton,
-                Placement =
-                    System.Windows.Controls.Primitives.PlacementMode.Bottom
-            };
-
-            var visual = AppHost.Visual;
-
-            foreach (var accent in VisuId.AvailableAccents)
-            {
-                var colorBrush = new SolidColorBrush(
-                    (Color)ColorConverter.ConvertFromString(
-                        accent.Primary));
-
-                colorBrush.Freeze();
-
-                var iconBorder = new Border
-                {
-                    Width = 18,
-                    Height = 18,
-                    CornerRadius = new CornerRadius(3),
-                    BorderBrush =
-                        new SolidColorBrush(
-                            Color.FromRgb(
-                                0x55,
-                                0x55,
-                                0x55)),
-                    BorderThickness = new Thickness(1),
-                    Background = colorBrush
-                };
-
-                var item = new MenuItem
-                {
-                    Header = accent.Display,
-                    Icon = iconBorder,
-                    Tag = accent.Key
-                };
-
-                // Mark the current accent.
-                if (string.Equals(
-                        accent.Key,
-                        visual.GetCurrentAccent(),
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    item.FontWeight = FontWeights.Bold;
-                }
-
-                item.Click += (s, _) =>
-                {
-                    visual.SetAccent(accent.Key);
-                    menu.IsOpen = false;
-                };
-
-                menu.Items.Add(item);
-            }
-
-            menu.IsOpen = true;
-        }
-
         private void OnMainWindowSizeChanged(
             object sender,
             SizeChangedEventArgs e)
@@ -821,35 +763,45 @@ namespace ShouTech.App.Views
                 if (pref.ShowHijriDate)
                 {
                     var hijri = new System.Globalization.UmAlQuraCalendar();
-                    var today = DateTime.Today;
+                    var today = AppClock.Today;
                     HijriDateText.Text =
                         $"{hijri.GetDayOfMonth(today)} {hijri.GetMonth(today)} {hijri.GetYear(today)} AH";
                 }
             }
-            // Trial days-left stays visible in the shell while the
-            // 15-day trial runs (licensing build).
-            if (TrialStatusItem != null)
+            // Demo badge (Man 2026-12-30): without activation the
+            // program is demo, display only, 50 entries or invoices,
+            // badge clearly visible. No 15-day/100 trial anymore.
+            if (DemoStatusItem != null)
             {
                 var entitlements = AppHost.Entitlements;
-                var showTrial = entitlements?.Current.IsTrial == true;
-                TrialStatusItem.Visibility = showTrial ? Visibility.Visible : Visibility.Collapsed;
-                if (showTrial)
-                    TrialDaysText.Text = Loc.Get("License.TrialDaysLeft", "Trial: {0} days left")
-                        .Replace("{0}", entitlements!.TrialDaysRemaining.ToString(System.Globalization.CultureInfo.CurrentCulture), StringComparison.Ordinal);
+                var demo = entitlements?.Current.IsTrial == true
+                    || ShouTech.Tools.DemoPolicy.IsDemoActive();
+                DemoStatusItem.Visibility = demo ? Visibility.Visible : Visibility.Collapsed;
+                if (demo)
+                    DemoBadgeText.Text = Loc.Get("License.DemoBadge", "DEMO - 50 entries or invoices")
+                        + " (" + (entitlements?.DemoDocumentsRemaining ?? 50)
+                            .ToString(System.Globalization.CultureInfo.CurrentCulture) + ")";
             }
             RefreshBackupAlert();
+            // Voucher monitor is dangerous and admin-only (Man
+            // 2026-12-25): its ribbon group never appears for a
+            // non-admin session.
+            if (BondsMonitoringGroup != null)
+                BondsMonitoringGroup.Visibility = UsrSession.IsAdministrator
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
             if (pref.AutoLockMinutes <= 0)
                 return;
-            var lastInput = DateTime.UtcNow;
-            PreviewMouseMove += (_, _) => lastInput = DateTime.UtcNow;
-            PreviewKeyDown += (_, _) => lastInput = DateTime.UtcNow;
+            var lastInputMs = AppClock.MonotonicMs;
+            PreviewMouseMove += (_, _) => lastInputMs = AppClock.MonotonicMs;
+            PreviewKeyDown += (_, _) => lastInputMs = AppClock.MonotonicMs;
             var timer = new System.Windows.Threading.DispatcherTimer
             {
                 Interval = TimeSpan.FromSeconds(30)
             };
             timer.Tick += async (_, _) =>
             {
-                if (DateTime.UtcNow - lastInput < TimeSpan.FromMinutes(pref.AutoLockMinutes))
+                if (AppClock.MonotonicMs - lastInputMs < pref.AutoLockMinutes * 60_000L)
                     return;
                 timer.Stop();
                 try
@@ -860,7 +812,7 @@ namespace ShouTech.App.Views
                 {
                     AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.AutoLock");
                 }
-                lastInput = DateTime.UtcNow;
+                lastInputMs = AppClock.MonotonicMs;
                 timer.Start();
             };
             timer.Start();
@@ -1079,7 +1031,7 @@ namespace ShouTech.App.Views
             _quickAccessPinned = new List<Button>();
             foreach (var button in QuickAccessPanel.Children.OfType<Button>())
             {
-                if (ReferenceEquals(button, QuickRecycleBinButton) || ReferenceEquals(button, AccentPickerButton))
+                if (ReferenceEquals(button, QuickRecycleBinButton))
                 {
                     _quickAccessPinned.Add(button);
                     continue;
@@ -1155,7 +1107,7 @@ namespace ShouTech.App.Views
                     Height = 560,
                     MinWidth = 380,
                     MinHeight = 360,
-                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen,
                     ShowInTaskbar = false,
                     FlowDirection = FlowDirection,
                     FontFamily = FontFamily,
@@ -1357,7 +1309,7 @@ namespace ShouTech.App.Views
 
         private bool _recycleBinOpen;
 
-        private async void OnRecycleBinClick(object sender, RoutedEventArgs e)
+        private void OnRecycleBinClick(object sender, RoutedEventArgs e)
         {
             if (_suppressRecycleBinClick)
             {
@@ -1372,11 +1324,17 @@ namespace ShouTech.App.Views
             try
             {
                 var bin = new BinWin { Owner = this };
-                bin.ShowDialog();
-                await RefreshRecycleBinBadgeAsync().ConfigureAwait(true);
+                // Modeless (Man 2026-12-30): badge + open flag settle
+                // when the bin closes, not by blocking the shell.
+                ShouTech.App.Services.WindowActivator.ShowModeless(bin, this, () =>
+                {
+                    _recycleBinOpen = false;
+                    _ = RefreshRecycleBinBadgeAsync();
+                });
             }
             catch (Exception ex)
             {
+                _recycleBinOpen = false;
                 AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.xaml.OnRecycleBinClick");
                 MessageBox.Show(
                     this,
@@ -1384,10 +1342,6 @@ namespace ShouTech.App.Views
                     "Recycle Bin",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
-            }
-            finally
-            {
-                _recycleBinOpen = false;
             }
         }
 
@@ -1422,7 +1376,7 @@ namespace ShouTech.App.Views
                     if (file.LastWriteUtc > newest)
                         newest = file.LastWriteUtc;
 
-                var days = (int)Math.Floor((DateTime.UtcNow - newest).TotalDays);
+                var days = (int)Math.Floor((AppClock.UtcNow - newest).TotalDays);
                 BackupAlertText.Text = Loc.Get("Options.BackupStale", "Warning: the last backup is more than 7 days old.");
                 BackupAlertStatusItem.Visibility = days > 7 ? Visibility.Visible : Visibility.Collapsed;
             }
@@ -1513,9 +1467,9 @@ namespace ShouTech.App.Views
             // At most one automatic refresh per 30 s (delete/restore
             // paths queue through the running flag above and the
             // count is never stale by more than that window).
-            if (DateTime.UtcNow - _recycleBinBadgeAt < TimeSpan.FromSeconds(30))
+            if (AppClock.UtcNow - _recycleBinBadgeAt < TimeSpan.FromSeconds(30))
                 return;
-            _recycleBinBadgeAt = DateTime.UtcNow;
+            _recycleBinBadgeAt = AppClock.UtcNow;
 
             _recycleBinRefreshRunning = true;
             try
@@ -1606,6 +1560,39 @@ namespace ShouTech.App.Views
             }
         }
 
+        /// <summary>Ribbon routing by stable localization key,
+        /// not object identity alone: an overflow/quick-access
+        /// copy of a ribbon button is a different object with
+        /// the same key, and reference-only routing silently
+        /// dropped its click into the generic module handler
+        /// (window never opens). Every named ribbon button
+        /// routes through here.</summary>
+        private static bool IsRibbonButton(
+            RibbonButton button, RibbonButton named, string key) =>
+            ReferenceEquals(button, named)
+            || string.Equals(LocProps.GetKey(button), key,
+                StringComparison.Ordinal);
+
+        private void LaunchRootTool(string toolId)
+        {
+            var tool = ShouTech.Tools.ToolCat.Find(toolId);
+            if (tool is null)
+                return;
+            var exe = System.IO.Path.Combine(AppContext.BaseDirectory, tool.ExeName);
+            if (!System.IO.File.Exists(exe))
+            {
+                MessageBox.Show(this, tool.ExeName, Title,
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = exe,
+                WorkingDirectory = AppContext.BaseDirectory,
+                UseShellExecute = true,
+            });
+        }
+
         private void OnRibbonButtonClick(
             object sender,
             RoutedEventArgs e)
@@ -1641,6 +1628,36 @@ namespace ShouTech.App.Views
                 return;
 
             RecordRecentCommand(LocProps.GetKey(button));
+
+            // Root tools (stages 14-16): standalone exes beside the
+            // main program, also reachable from the icon right-click
+            // menu. Main-only tools stay in this window by design.
+            var rootTool = LocProps.GetKey(button) switch
+            {
+                "Tools.ContactCompany" => "supp",
+                "Tools.RepairDatabases" => "fix",
+                "Tools.ServerInfo" => "srv",
+                "Tools.UpdateRepair" => "upd",
+                "Tools.Activate" => "act",
+                _ => null,
+            };
+            if (rootTool is not null)
+            {
+                LaunchRootTool(rootTool);
+                return;
+            }
+
+            // Demo guard: most windows are disabled in demo mode by
+            // the explicit DemoPolicy list; activating later deletes
+            // nothing.
+            if (ShouTech.Tools.DemoPolicy.IsDemoActive() &&
+                !ShouTech.Tools.DemoPolicy.WindowAllowed(LocProps.GetKey(button) ?? ""))
+            {
+                MessageBox.Show(this,
+                    Loc.Get("License.DemoBadge", "DEMO - 50 entries or invoices"),
+                    Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
 
             // License navigation guard (LIC-8002): a module outside
             // the license is announced once per session with its
@@ -1679,8 +1696,7 @@ namespace ShouTech.App.Views
             // own window, reachable from OptWin's POS section.
             if (string.Equals(LocProps.GetKey(button), "Tools.Options", StringComparison.Ordinal))
             {
-                var options = new OptWin { Owner = this };
-                options.ShowDialog();
+                ShouTech.App.Services.WindowActivator.ShowModeless(new OptWin(), this);
                 return;
             }
 
@@ -1701,9 +1717,7 @@ namespace ShouTech.App.Views
             // Restore Backup
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonRestoreBackupButton))
+            if (IsRibbonButton(button, RibbonRestoreBackupButton, "Menu.RestoreBackup"))
             {
                 OpenBackupWindow();
                 return;
@@ -1713,9 +1727,7 @@ namespace ShouTech.App.Views
             // Class Card (Inventory)
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonClassCardButton))
+            if (IsRibbonButton(button, RibbonClassCardButton, "Inventory.ClassCard"))
             {
                 OpenClassCard();
                 return;
@@ -1725,9 +1737,7 @@ namespace ShouTech.App.Views
             // Warehouse card(Inventory)
             // =====================================================
 			
-			if (ReferenceEquals(
-					button,
-					RibbonWarehouseCardButton))
+			if (IsRibbonButton(button, RibbonWarehouseCardButton, "Inventory.WarehouseCard"))
 			{
 				OpenWarehouseCard();
 				return;
@@ -1738,9 +1748,7 @@ namespace ShouTech.App.Views
             // Chart of Accounts
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonChartOfAccountsButton))
+            if (IsRibbonButton(button, RibbonChartOfAccountsButton, "Accounts.ChartOfAccounts"))
             {
                 OpenChartOfAccounts();
                 return;
@@ -1750,9 +1758,7 @@ namespace ShouTech.App.Views
             // Account Card
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonAccountCardButton))
+            if (IsRibbonButton(button, RibbonAccountCardButton, "AccountCard"))
             {
                 OpenAccountCard();
                 return;
@@ -1762,9 +1768,7 @@ namespace ShouTech.App.Views
             // Item Card (Inventory)
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonItemCardButton))
+            if (IsRibbonButton(button, RibbonItemCardButton, "Inventory.ItemCard"))
             {
                 OpenItemCard();
                 return;
@@ -1774,17 +1778,13 @@ namespace ShouTech.App.Views
             // Items groups (Inventory)
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonItemGroupsButton))
+            if (IsRibbonButton(button, RibbonItemGroupsButton, "Inventory.ItemGroups"))
             {
                 OpenItemGroups();
                 return;
             }
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonItemTreeButton))
+            if (IsRibbonButton(button, RibbonItemTreeButton, "Inventory.ItemTree"))
             {
                 OpenItemDirectory();
                 return;
@@ -1812,9 +1812,7 @@ namespace ShouTech.App.Views
             // Import
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonImportDataButton))
+            if (IsRibbonButton(button, RibbonImportDataButton, "Menu.Import"))
             {
                 OpenDataWindow(
                     exportMode: false);
@@ -1826,9 +1824,7 @@ namespace ShouTech.App.Views
             // Export
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonExportDataButton))
+            if (IsRibbonButton(button, RibbonExportDataButton, "Menu.Export"))
             {
                 OpenDataWindow(
                     exportMode: true);
@@ -1890,22 +1886,16 @@ namespace ShouTech.App.Views
                 return;
             }
 
-            _bkpWindow = new BkpWin
-            {
-                Owner = this,
-                WindowStartupLocation =
-                    WindowStartupLocation.CenterOwner
-            };
-
-            _bkpWindow.Closed += (_, _) =>
-            {
+            _bkpWindow = new BkpWin();
+            // Exclusive (Man 2026-12-30): closes other work windows
+            // and blocks new ones until backup closes; centred.
+            if (!ShouTech.App.Services.WindowActivator.ShowModeless(_bkpWindow, this, () =>
+                {
+                    _bkpWindow = null;
+                    RefreshBackupAlert();
+                    ActivateMainWindow();
+                }))
                 _bkpWindow = null;
-                RefreshBackupAlert();
-                ActivateMainWindow();
-            };
-
-            _bkpWindow.Show();
-            _bkpWindow.Activate();
         }
 
         private void ApplyWindowPreferences()
@@ -2206,7 +2196,7 @@ namespace ShouTech.App.Views
                     if (child is TextBlock tb && string.Equals(tb.Text, Title, StringComparison.Ordinal))
                     {
                         tb.Visibility = Visibility.Collapsed;
-                        if (VisualTreeHelper.GetParent(tb) is FrameworkElement parentHost
+                        if (WpfTree.ParentOf(tb) is FrameworkElement parentHost
                             && parentHost is not RibbonTab
                             && parentHost is not RibbonGroup
                             && parentHost is not RibbonButton)
@@ -2451,14 +2441,11 @@ namespace ShouTech.App.Views
                 {
                     Owner = this,
                     WindowStartupLocation =
-                        WindowStartupLocation.CenterOwner
+                        WindowStartupLocation.CenterScreen
                 };
 
-            // AccCard is modal.
-            // When it closes, restore MWin as the active shell.
-            window.ShowDialog();
-
-            ActivateMainWindow();
+            // Modeless (Man 2026-12-30); shell re-activates on close.
+            ShouTech.App.Services.WindowActivator.ShowModeless(window, this, ActivateMainWindow);
         }
 
         private void OnRequestOpenItemCard(
@@ -2493,7 +2480,7 @@ namespace ShouTech.App.Views
                 {
                     Owner = this,
                     WindowStartupLocation =
-                        WindowStartupLocation.CenterOwner
+                        WindowStartupLocation.CenterScreen
                 };
 
                 window.Show();
@@ -2539,7 +2526,7 @@ namespace ShouTech.App.Views
                 {
                     Owner = this,
                     WindowStartupLocation =
-                        WindowStartupLocation.CenterOwner
+                        WindowStartupLocation.CenterScreen
                 };
 
                 win.Show();
@@ -2574,7 +2561,7 @@ namespace ShouTech.App.Views
 			var win = new WhsWin
 			{
 				Owner = this,
-				WindowStartupLocation = WindowStartupLocation.CenterOwner
+				WindowStartupLocation = WindowStartupLocation.CenterScreen
 			};
 			win.Show();
 			win.Activate();
@@ -2616,7 +2603,7 @@ namespace ShouTech.App.Views
             var window = new MatGroupWin
             {
                 Owner = this,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner
+                WindowStartupLocation = WindowStartupLocation.CenterScreen
             };
 
             window.Show();
@@ -2676,7 +2663,7 @@ namespace ShouTech.App.Views
                 {
                     Owner = this,
                     WindowStartupLocation =
-                        WindowStartupLocation.CenterOwner
+                        WindowStartupLocation.CenterScreen
                 };
 
             _datWindow = window;
@@ -2724,7 +2711,7 @@ namespace ShouTech.App.Views
                 {
                     Owner = this,
                     WindowStartupLocation =
-                        WindowStartupLocation.CenterOwner
+                        WindowStartupLocation.CenterScreen
                 };
 
             _coaWindow = window;
@@ -2755,7 +2742,7 @@ namespace ShouTech.App.Views
                     return tab;
 
                 child =
-                    VisualTreeHelper.GetParent(child);
+                    WpfTree.ParentOf(child);
             }
 
             return null;

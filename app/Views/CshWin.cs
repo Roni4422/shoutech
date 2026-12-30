@@ -38,7 +38,10 @@ public enum CshKind
 /// </summary>
 public sealed class CshWin : BaseWin, IWindowMode
 {
-    protected override string? ScheduleTintName => "Teal";
+    // Each voucher window its own table color (Man 2026-12-25):
+    // receipt green family, payment rose family.
+    protected override string? ScheduleTintName =>
+        _kind == CshKind.Receipt ? "Mint" : "Peach";
 
     // Voucher family: purpose verbs stay visible, the rest overflow.
     protected override string[]? EssentialActionKeys => new[]
@@ -56,7 +59,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     public string ModeKey => _kind.ToString();
 
     private readonly TextBox _txtDocNo = new();
-    private readonly DatePicker _dtDate = new() { SelectedDate = DateTime.Today };
+    private readonly DatePicker _dtDate = new() { SelectedDate = AppClock.Today };
     private readonly TextBox _txtBox = new();
     private readonly TextBox _txtParty = new();
     private readonly TextBox _txtPartyCode = new();
@@ -64,7 +67,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     private LookupSuggest<Party>? _partyNameSuggest;
     private LookupSuggest<Party>? _partyCodeSuggest;
     private readonly TextBox _txtAmount = new() { Text = "0.00" };
-    private readonly TextBox _txtCur = new() { Text = UsrPref.Load().CurrencyCode };
+    private readonly TextBox _txtCur = new() { Text = CoCcy.Code() };
     private readonly TextBox _txtRate = new() { Text = "1.00" };
     private readonly TextBox _txtRefNo = new();
     private readonly TextBox _txtCc = new();
@@ -109,6 +112,17 @@ public sealed class CshWin : BaseWin, IWindowMode
     private readonly ObservableCollection<CshLineVm> _lines = new();
     private Guid? _currentJournalId;
     private bool _isPosted;
+    // Source-linked installment context (migration 217): set when
+    // opened from a schedule row; carried into the party link so
+    // posting allocates to the source invoice and reflects into the
+    // plan atomically. Cleared on New/reset.
+    private string? _sourceDocTable;
+    private string? _sourceDocKind;
+    private long? _sourceDocId;
+    private string? _sourceDocNo;
+    private string? _installmentPlanId;
+    private string? _installmentScheduleId;
+    private decimal? _installmentLimit;
     private string _storedDocNo = string.Empty;
     private string _editSnapshot = string.Empty;
 
@@ -133,6 +147,50 @@ public sealed class CshWin : BaseWin, IWindowMode
     /// carrying this number (RCV-… / PAY-… source number).</summary>
     public Task<bool> LoadByNumberAsync(string documentNumber)
         => LoadVoucherAsync(documentNumber, suppressNotFound: false, confirmDiscard: false);
+
+    /// <summary>Opens this voucher prefilled from one advanced
+    /// installment row (Man 2026-12-30): party, remaining amount
+    /// (editable down for a partial payment, never above the limit),
+    /// source invoice and schedule identity. Saving/posting then
+    /// allocates to the invoice and marks the installment paid or
+    /// partial in the same transaction. Receipt for a customer plan,
+    /// payment for a supplier plan — never the reverse.</summary>
+    public void PrefillInstallment(
+        string partyCode, string partyName, decimal amount, decimal limit,
+        string currencyCode, string sourceDocTable, string sourceDocKind,
+        long sourceDocId, string sourceDocNo,
+        string planId, string scheduleId, string? contraAccountCode, string memo)
+    {
+        ResetVoucher();
+        _sourceDocTable = sourceDocTable;
+        _sourceDocKind = sourceDocKind;
+        _sourceDocId = sourceDocId;
+        _sourceDocNo = sourceDocNo;
+        _installmentPlanId = planId;
+        _installmentScheduleId = scheduleId;
+        _installmentLimit = limit;
+        _txtPartyCode.Text = partyCode;
+        _txtParty.Text = partyName;
+        _cbPartyKind.SelectedIndex = _kind == CshKind.Receipt ? 0 : 1;
+        _txtAmount.Text = amount.ToString("0.00", CultureInfo.InvariantCulture);
+        if (!string.IsNullOrWhiteSpace(currencyCode))
+            _txtCur.Text = currencyCode.Trim().ToUpperInvariant();
+        _txtMemo.Text = memo;
+        _lines.Clear();
+        _lines.Add(new CshLineVm
+        {
+            LineNo = 1,
+            AccountCode = string.IsNullOrWhiteSpace(contraAccountCode)
+                ? (_kind == CshKind.Receipt ? GlAccounts.Receivable : GlAccounts.Payable)
+                : contraAccountCode.Trim(),
+            Amount = amount,
+            InvoiceRef = sourceDocNo,
+            Memo = memo
+        });
+        RefreshCalculations();
+        WarnDirty = false;
+        _editSnapshot = CaptureEditState();
+    }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -246,7 +304,8 @@ public sealed class CshWin : BaseWin, IWindowMode
             {
                 _accountLookupCache ??= AccRepo.LoadAll()
                     .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
-                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase)
+                        && AccRepo.IsCashOrBank(account))
                     .ToList();
                 return LookupSearch.Rank(
                     _accountLookupCache,
@@ -264,15 +323,15 @@ public sealed class CshWin : BaseWin, IWindowMode
         AddFormField(headerForm, 1, 1, "Vouchers.ExchangeRate", _txtRate);
         AddFormField(headerForm, 1, 2, "Vouchers.RefNo", _txtRefNo);
         AddFormField(headerForm, 1, 3, "Vouchers.CostCenter", _txtCc);
-        AddFormField(headerForm, 2, 1, "Vouchers.Memo", _txtMemo, spanPairs: 3);
+        AddFormField(headerForm, 2, 2, "Vouchers.Memo", _txtMemo, spanPairs: 2);
         // Step 4: the party is a real lookup against the canonical party
         // master (code + kind), not free text — a resolved party makes the
         // voucher settle party_ledger at posting (see PartyLedgerSvc).
         _cbPartyKind.Items.Add(new ComboBoxItem { Tag = "C" });
         _cbPartyKind.Items.Add(new ComboBoxItem { Tag = "S" });
         _cbPartyKind.SelectedIndex = _kind == CshKind.Receipt ? 0 : 1;
-        AddFormField(headerForm, 3, 0, "Vouchers.PartyCode", _txtPartyCode);
-        AddFormField(headerForm, 3, 1, "Vouchers.PartyKind", _cbPartyKind);
+        AddFormField(headerForm, 2, 0, "Vouchers.PartyCode", _txtPartyCode);
+        AddFormField(headerForm, 2, 1, "Vouchers.PartyKind", _cbPartyKind);
 
         async Task<IReadOnlyList<Party>> SearchVoucherPartiesAsync(string query)
         {
@@ -319,14 +378,14 @@ public sealed class CshWin : BaseWin, IWindowMode
         WireVoucherPartySuggestions();
         if (_kind == CshKind.Payment)
         {
-            AddFormField(headerForm, 4, 0, "Vouchers.AdvanceForPo", _chkAdvance);
-            AddFormField(headerForm, 4, 1, "Vouchers.PurchaseOrderNo", _txtPoNo);
+            AddFormField(headerForm, 3, 0, "Vouchers.AdvanceForPo", _chkAdvance);
+            AddFormField(headerForm, 3, 1, "Vouchers.PurchaseOrderNo", _txtPoNo);
         }
         else
         {
             // Same row/place as the payment advance flag (voucher
             // family uniformity); a customer advance names no order.
-            AddFormField(headerForm, 4, 0, "Vouchers.CustomerAdvance", _chkAdvance);
+            AddFormField(headerForm, 3, 0, "Vouchers.CustomerAdvance", _chkAdvance);
         }
         var recordBar = CreateRecordNumberBar(
             _txtDocNo,
@@ -360,7 +419,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         // dropped from the grid (LineNo is still maintained in code
         // and persisted as before). Account first (item 5), then the
         // amount, then the optional chooser columns (item 4).
-        GridEngine.ApplyDocumentTint(_grid, "Voucher");
+        GridEngine.ApplyDocumentTint(_grid, _kind == CshKind.Receipt ? "ReceiptVoucher" : "PaymentVoucher");
         _accountCodeColumn = TextCol(nameof(CshLineVm.AccountCode), 120);
         _accountNameColumn = TextCol(nameof(CshLineVm.AccountName), 220);
         _amountColumn = TextCol(nameof(CshLineVm.AmountText), 110);
@@ -455,7 +514,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     /// independent company-scoped series. A failure is reported through the
     /// error catalog and leaves the field empty rather than falling
     /// back to a fabricated timestamp number.</summary>
-    private string AllocateVoucherNumber()
+    private string AllocateVoucherNumber(DateTime workingDate)
     {
         try
         {
@@ -463,7 +522,7 @@ public sealed class CshWin : BaseWin, IWindowMode
                 throw new InvalidOperationException("The journal store is not initialized.");
             return store.PreviewDocumentNumber(
                 CurrentCompanyCode, _kind == CshKind.Receipt ? "RCV" : "PAY",
-                DateOnly.FromDateTime(DateTime.Today));
+                DateOnly.FromDateTime(workingDate));
         }
         catch (Exception ex)
         {
@@ -474,18 +533,24 @@ public sealed class CshWin : BaseWin, IWindowMode
 
     private void ResetVoucher()
     {
+        // Opening starts on today (the picker's initial value);
+        // New/Save keep the user's chosen working date.
+        var workingDate = PreservedDocumentDate(_dtDate);
         _currentJournalId = null;
         _isPosted = false;
-        _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber());
+        _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber(workingDate));
         _txtDocNo.Text = _storedDocNo;
         _txtDocNo.IsReadOnly = false;
-        _dtDate.SelectedDate = DateTime.Today;
+        _dtDate.SelectedDate = workingDate;
         var cashDisplay = AccRepo.ResolveCashAccount();
         _txtBox.Text = AccRepo.MatchAccount(cashDisplay).Account?.Code ?? string.Empty;
         _txtParty.Text = string.Empty;
         _txtPartyCode.Text = string.Empty;
         _chkAdvance.IsChecked = false;
         _txtPoNo.Text = string.Empty;
+        _sourceDocTable = null; _sourceDocKind = null; _sourceDocId = null;
+        _sourceDocNo = null; _installmentPlanId = null;
+        _installmentScheduleId = null; _installmentLimit = null;
         _cbPartyKind.SelectedIndex = _kind == CshKind.Receipt ? 0 : 1;
         _btnReverse.IsEnabled = false;
         _btnDelete.IsEnabled = false;
@@ -537,7 +602,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         _lblTotCalc.Text = $"{T("Invoice.Total")}: {sum:N2} {_txtCur.Text}";
         _lblDiff.Text = Math.Abs(diff) <= 0.005m
             ? $"{T("Vouchers.Balanced")} (0.00)"
-            : $"{T("Vouchers.Difference")}: {diff:N2} {_txtCur.Text}";
+            : $"{T("Vouchers.NotBalanced")}: {diff:N2} {_txtCur.Text}";
         _lblDiff.FontWeight = Math.Abs(diff) <= 0.005m ? FontWeights.Normal : FontWeights.SemiBold;
         _lblStatus.Text = $"{T("Invoice.Status")}: {(_isPosted ? T("Invoice.StatusPosted") : T("Invoice.StatusDraft"))} · {T("CashVoucher.DeleteUnavailable")}";
     }
@@ -553,7 +618,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         return (journal, store, Guid.Empty, CurrentUserId);
     }
 
-    private async Task SaveVoucherAsync()
+    private async Task SaveVoucherAsync(bool openNewAfterSave = true)
     {
         if (_currentJournalId.HasValue)
         {
@@ -609,7 +674,10 @@ public sealed class CshWin : BaseWin, IWindowMode
                 return;
 
             var companyId = await store.ResolveCompanyIdAsync(CurrentCompanyCode);
-            var boxId = await store.ResolveAccountIdAsync(companyId, _txtBox.Text.Trim());
+            var boxAccount = AccRepo.MatchAccount(_txtBox.Text.Trim()).Account;
+            if (boxAccount is null || !AccRepo.IsCashOrBank(boxAccount))
+                throw new InvalidOperationException(T("CashVoucher.BoxCashBankOnly"));
+            var boxId = await store.ResolveAccountIdAsync(companyId, boxAccount.Code);
             var requests = new List<JournalLineRequest>();
             var total = 0m;
             foreach (var line in validLines)
@@ -680,10 +748,39 @@ public sealed class CshWin : BaseWin, IWindowMode
                     advancePoId = po.DocId;
                     isAdvance = true;
                 }
+                // Source identity: the prefilled installment source
+                // wins; otherwise a typed invoice reference that
+                // resolves to exactly one posted invoice of this party
+                // (the planned one when numbers repeat) links the
+                // voucher to it, so posting reflects into its plan.
+                string? srcTable = _sourceDocTable, srcKind = _sourceDocKind, srcNo = _sourceDocNo;
+                long? srcId = _sourceDocId;
+                if (!isAdvance && srcId is null)
+                {
+                    var typedRef = validLines.Select(l => l.InvoiceRef)
+                        .FirstOrDefault(r => !string.IsNullOrWhiteSpace(r));
+                    if (!string.IsNullOrWhiteSpace(typedRef)
+                        && PartyLedgerSvc.ResolveSourceInvoice(typedRef, PartyKind, resolved.LedgerId) is { } found)
+                    {
+                        srcTable = found.DocTable;
+                        srcKind = found.DocKind;
+                        srcId = found.DocId;
+                        srcNo = found.DocNo;
+                    }
+                }
+                if (_installmentLimit is decimal limit && total > limit + 0.005m)
+                    throw new InvalidOperationException(
+                        $"{T("Installments.ExceedsInstallmentRemaining")}: {limit:N2} {currency}");
                 partyLink = new PartyLedgerSvc.VoucherPartyLink(
                     PartyKind, resolved.LedgerId, _txtPartyCode.Text.Trim(),
                     _kind == CshKind.Receipt ? "RCV" : "PAY", _storedDocNo, total, currency,
-                    PoDocId: advancePoId, IsAdvance: isAdvance, PoDocNo: advancePoNo);
+                    PoDocId: advancePoId, IsAdvance: isAdvance, PoDocNo: advancePoNo,
+                    SourceDocTable: isAdvance ? null : srcTable,
+                    SourceDocKind: isAdvance ? null : srcKind,
+                    SourceDocId: isAdvance ? null : srcId,
+                    SourceDocNo: isAdvance ? null : srcNo,
+                    InstallmentPlanId: isAdvance ? null : _installmentPlanId,
+                    InstallmentScheduleId: isAdvance ? null : _installmentScheduleId);
                 if (string.IsNullOrWhiteSpace(_txtParty.Text))
                     _txtParty.Text = resolved.Name;
             }
@@ -700,7 +797,8 @@ public sealed class CshWin : BaseWin, IWindowMode
                 referenceNumber: string.IsNullOrWhiteSpace(_txtRefNo.Text) ? null : _txtRefNo.Text.Trim(),
                 currencyCode: currency, exchangeRate: rate,
                 documentNumber: null,
-                partyLink: partyLink?.ToRequest(CurrentCompanyCode));
+                partyLink: partyLink?.ToRequest(CurrentCompanyCode),
+                sourceSeries: _kind == CshKind.Receipt ? "RCV" : "PAY");
             WarnDirty = false;
             _currentJournalId = id;
             var saved = await journal.FindByIdAsync(companyId, id);
@@ -714,6 +812,10 @@ public sealed class CshWin : BaseWin, IWindowMode
             SetReadOnly(true);
             RefreshCalculations();
             MessageBox.Show(this, $"{T("Vouchers.Saved")}\n{id:D}", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            // Save opens the next voucher on the same working date,
+            // as if New were pressed after saving (Man 2026-12-26).
+            // Posting passes false: it must act on this saved draft.
+            if (openNewAfterSave) ResetVoucher();
         }
         catch (Exception ex)
         {
@@ -742,7 +844,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         {
             if (!_currentJournalId.HasValue)
             {
-                await SaveVoucherAsync();
+                await SaveVoucherAsync(openNewAfterSave: false);
                 if (!_currentJournalId.HasValue) return;
             }
             if (_journal is not { } journal)
@@ -870,7 +972,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         {
             var (journal, store, _, _) = RequireJournalContext();
             var companyId = await store.ResolveCompanyIdAsync(CurrentCompanyCode);
-            var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today));
+            var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? AppClock.Today));
             if (snapshot is null)
             {
                 if (suppressNotFound) return false;
@@ -895,6 +997,12 @@ public sealed class CshWin : BaseWin, IWindowMode
                 _cbPartyKind.SelectedIndex = link.PartyKind == "S" ? 1 : 0;
                 _chkAdvance.IsChecked = link.IsAdvance;
                 _txtPoNo.Text = link.PoDocNo ?? string.Empty;
+                _sourceDocTable = link.SourceDocTable;
+                _sourceDocKind = link.SourceDocKind;
+                _sourceDocId = link.SourceDocId;
+                _sourceDocNo = link.SourceDocNo;
+                _installmentPlanId = link.InstallmentPlanId;
+                _installmentScheduleId = link.InstallmentScheduleId;
             }
             _btnReverse.IsEnabled = _isPosted && snapshot.Status == JournalEntryStatus.Posted;
             _btnDelete.IsEnabled = snapshot.Status != JournalEntryStatus.Reversed;
@@ -1036,7 +1144,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             stack.Children.Add(row);
         }
         Meta("Vouchers.VoucherNo", _storedDocNo);
-        Meta("Vouchers.Date", (_dtDate.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Meta("Vouchers.Date", (_dtDate.SelectedDate ?? AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Meta("Vouchers.Treasury", _txtBox.Text.Trim());
         Meta(_kind == CshKind.Receipt ? "Vouchers.ReceivedFrom" : "Vouchers.PaidTo", _txtParty.Text.Trim());
         Meta("Vouchers.RefNo", _txtRefNo.Text.Trim());
@@ -1076,7 +1184,10 @@ public sealed class CshWin : BaseWin, IWindowMode
 
         stack.Children.Add(new TextBlock
         {
-            Text = $"{T("CashVoucher.AmountInWords")}: {NumWords.ToWords(HeaderAmount() > 0 ? HeaderAmount() : LinesTotal(), _txtCur.Text.Trim(), App.CurrentLanguageCode)}",
+            // Owner 2026-12-18 rule on the cash voucher too: the
+            // words carry the party debit/credit context. Receipt
+            // credits the party (Cr lines), payment debits it.
+            Text = $"{T("CashVoucher.AmountInWords")}: {NumWords.WithPartyContext(_txtPartyCode.Text.Trim().Length == 0 && _txtParty.Text.Trim().Length == 0 ? string.Empty : PartyKind, _kind == CshKind.Payment, HeaderAmount() > 0 ? HeaderAmount() : LinesTotal(), _txtCur.Text.Trim(), App.CurrentLanguageCode)}",
             FontSize = 12, FontStyle = FontStyles.Italic, Margin = new Thickness(0, 16, 0, 0),
             TextWrapping = TextWrapping.Wrap
         });
@@ -1274,13 +1385,8 @@ public sealed class CshWin : BaseWin, IWindowMode
                 var opt = optionals.First(o => string.Equals(o.Key, chosen.Key, StringComparison.Ordinal));
                 opt.Column.Visibility = chosen.Visible ? Visibility.Visible : Visibility.Collapsed;
                 opt.Column.DisplayIndex = 3 + i;
-                recs.Add(new WinPref.ColumnRec
-                {
-                    Key = opt.Key,
-                    Visible = chosen.Visible,
-                    Order = i,
-                    Width = opt.Column.ActualWidth > 0 ? opt.Column.ActualWidth : opt.Column.Width.Value
-                });
+                recs.Add(GridLayoutBehavior.Capture(
+                    opt.Key, chosen.Visible, i, opt.Column));
             }
             WinPref.SaveReportColumns(ColumnScope(), recs);
         }

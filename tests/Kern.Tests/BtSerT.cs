@@ -661,6 +661,68 @@ public class BatchSerialEngineTests
         db.Dispose();
     }
 
+
+    [Fact]
+    public void SerialRange_Expand_PreservesPaddingPrefixAndStep()
+    {
+        var range = SerialRange.Expand("LT-0001", 1452);
+        Assert.Equal(1452, range.Count);
+        Assert.Equal("LT-0001", range[0]);
+        Assert.Equal("LT-1452", range[^1]);
+        Assert.Equal(new[] { "A98", "A100", "A102" }, SerialRange.Expand("A98", 3, step: 2));
+        Assert.Equal(new[] { "ONLY" }, SerialRange.Expand("ONLY", 1));
+        Assert.Throws<ArgumentException>(() => SerialRange.Expand("ONLY", 2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SerialRange.Expand("LT-1", 0));
+    }
+
+    [Fact]
+    public void SerialRange_ParseList_PasteSeparatorsAndDuplicates()
+    {
+        var (serials, duplicates) = SerialRange.ParseList(
+            "SN-1\nSN-2, sn-1; SN-3\tSN-4\r\n");
+        Assert.Equal(new[] { "SN-1", "SN-2", "SN-3", "SN-4" }, serials);
+        Assert.Equal(new[] { "sn-1" }, duplicates);
+    }
+
+    [Fact]
+    public async Task SerialIdentity_CaseInsensitive_DuplicateRefused_IssueByOtherCase()
+    {
+        using var db = await SeededAsync();
+        SeedItem(db, 65, hasSerial: true);
+        Apply(db, Req(65, "2026-01-01", "PUR", "P-65", qtyIn: 1m, receiptCost: 10m,
+            serials: new[] { new SerialSelection("AbC-9") }));
+        var ex = Assert.Throws<AppError>(() =>
+            Apply(db, Req(65, "2026-01-02", "PUR", "P-66", qtyIn: 1m, receiptCost: 10m,
+                serials: new[] { new SerialSelection("aBc-9") })));
+        Assert.Equal(ErrorCodes.SerialDuplicate, ex.Code);
+        Apply(db, Req(65, "2026-01-03", "SAL", "S-65", qtyOut: 1m,
+            serials: new[] { new SerialSelection("ABC-9") }));
+        Assert.Equal("Delivered", SerialStatus(db, "AbC-9"));
+    }
+
+    [Fact]
+    public async Task TransferCopy_MovesSerialToTarget_DoubleCopyRefused()
+    {
+        using var db = await SeededAsync();
+        SeedItem(db, 66, hasSerial: true);
+        ExecSql(db, $"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_en, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Branch', 0);");
+        Apply(db, Req(66, "2026-01-01", "PUR", "P-67", qtyIn: 2m, receiptCost: 10m,
+            serials: new[] { new SerialSelection("TR-1"), new SerialSelection("TR-2") }));
+        var outbound = Apply(db, Req(66, "2026-01-02", "TRANSFER_OUT", "TRF-1", qtyOut: 1m,
+            serials: new[] { new SerialSelection("TR-1") }));
+        Apply(db, Req(66, "2026-01-02", "TRANSFER_IN", "TRF-1", qtyIn: 1m,
+            warehouseId: 2, sourceMovementId: outbound.MovementId));
+        Assert.Equal("InStock", SerialStatus(db, "TR-1"));
+        Assert.Equal(2m, Scalar(db,
+            "SELECT current_warehouse_id FROM stock_serials WHERE serial_no = 'TR-1';"));
+        // Applying the same source copy again must refuse, not
+        // teleport the serial back / duplicate its identity.
+        var ex = Assert.Throws<AppError>(() =>
+            Apply(db, Req(66, "2026-01-03", "TRANSFER_IN", "TRF-1B", qtyIn: 1m,
+                warehouseId: 1, sourceMovementId: outbound.MovementId)));
+        Assert.Equal(ErrorCodes.SerialUnavailable, ex.Code);
+    }
+
     private static void ExecSql(TestDb db, string sql)
     {
         using var cmd = db.Connection.CreateCommand();
@@ -678,13 +740,15 @@ public class BatchSerialEngineTests
         IReadOnlyList<BatchAllocationRequest>? batches = null,
         IReadOnlyList<SerialSelection>? serials = null,
         string? originalDocNo = null, bool allowExpired = false,
-        long? sourceLineId = null, long? originalSourceLineId = null)
-        => new(CompanyCode, 1, itemId, date, type, docNo,
+        long? sourceLineId = null, long? originalSourceLineId = null,
+        long warehouseId = 1, long? sourceMovementId = null)
+        => new(CompanyCode, warehouseId, itemId, date, type, docNo,
                qtyIn, qtyOut, ReceiptUnitCost: receiptCost,
                BatchAllocations: batches, Serials: serials,
                OriginalDocumentNo: originalDocNo, AllowExpiredBatchIssue: allowExpired,
                SourceDocumentLineId: sourceLineId,
-               OriginalSourceDocumentLineId: originalSourceLineId);
+               OriginalSourceDocumentLineId: originalSourceLineId,
+               SourceMovementId: sourceMovementId);
 
     private static StockMovementResult Apply(TestDb db, StockMovementRequest request)
         => StockValuationEngine.Apply(db.Connection, db.Tx, "SQLite", request);

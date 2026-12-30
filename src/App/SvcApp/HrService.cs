@@ -190,7 +190,7 @@ public sealed class HrService
             throw new AppError(ErrorCodes.HrEmployeeInvalid, "An employee cannot report to themselves.", employee.EmployeeCode.Trim());
         employee.EmployeeCode = employee.EmployeeCode.Trim();
         employee.FirstName = employee.FirstName.Trim();
-        if (string.IsNullOrWhiteSpace(employee.CurrencyCode)) employee.CurrencyCode = "SAR";
+        if (string.IsNullOrWhiteSpace(employee.CurrencyCode)) employee.CurrencyCode = "";
     }
 
     // ---- Attendance ------------------------------------------------------------
@@ -388,7 +388,7 @@ public sealed class HrService
             throw new AppError(ErrorCodes.HrSalaryStructureInvalid, "Base salary cannot be negative.");
         if (!IsDate(assignment.FromDate))
             throw new AppError(ErrorCodes.HrSalaryStructureInvalid, "A salary assignment requires a valid from date.");
-        if (string.IsNullOrWhiteSpace(assignment.CurrencyCode)) assignment.CurrencyCode = "SAR";
+        if (string.IsNullOrWhiteSpace(assignment.CurrencyCode)) assignment.CurrencyCode = "";
         if (assignment.EmployeeId is Guid employeeId)
         {
             var employee = await _repository.GetEmployeeAsync(companyId, employeeId, cancellationToken).ConfigureAwait(false)

@@ -708,7 +708,7 @@ public sealed class PermTplWin : BaseWin
         _lblTemplates.Text = L("PermTpl.Templates", "Templates");
         _lblCode.Text = L("PermTpl.Code", "Code");
         _lblNameEn.Text = L("PermTpl.NameEn", "Name (English)");
-        _lblNameAr.Text = L("PermTpl.NameAr", "Name (Arabic)");
+        _lblNameAr.Text = L("PermTpl.Name", "Name");
         _lblDesc.Text = L("PermTpl.Description", "Description");
         _chkActive.Content = L("PermTpl.Active", "Active");
         _lblGrants.Text = L("PermTpl.Grants", "Permissions");

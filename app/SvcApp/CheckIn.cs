@@ -259,8 +259,8 @@ namespace ShouTech.App.Services
                     installationPublicKey = keyStore.PublicKeyPem,
                     installationPublicKeyFingerprint = keyStore.PublicKeyFingerprint
                 },
-                reportLocalDate = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                sentAtUtc = DateTime.UtcNow
+                reportLocalDate = AppClock.LocalNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                sentAtUtc = AppClock.UtcNow
             };
         }
 
@@ -594,7 +594,7 @@ namespace ShouTech.App.Services
             {
                 var state = Read();
                 mutate(state);
-                state.UpdatedUtc = DateTime.UtcNow;
+                state.UpdatedUtc = AppClock.UtcNow;
                 try
                 {
                     var dir = Path.GetDirectoryName(_path);
@@ -667,7 +667,7 @@ namespace ShouTech.App.Services
 
             var path = "/" + endpoint.TrimStart('/');
             var url = baseUrl.TrimEnd('/') + path;
-            var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var timestamp = AppClock.UtcNowOffset.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
             var nonce = Guid.NewGuid().ToString("N");
             var bodyHash = Convert.ToHexString(SHA256.HashData(body ?? Array.Empty<byte>())).ToLowerInvariant();
             var canonical = $"{method.Method}\n{path}\n{bodyHash}\n{timestamp}\n{nonce}";
@@ -769,7 +769,7 @@ namespace ShouTech.App.Services
                 if (string.IsNullOrWhiteSpace(companyCode))
                     return;
 
-                var today = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                var today = AppClock.LocalNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
                 var state = _state.Read();
                 var marker = CheckInStateStore.MarkerFor(state, companyCode);
 
@@ -838,7 +838,7 @@ namespace ShouTech.App.Services
 
             _state.Update(s =>
             {
-                s.LastReportUtc = DateTime.UtcNow;
+                s.LastReportUtc = AppClock.UtcNow;
                 s.LastErrorCode = null;
                 CheckInStateStore.MarkerFor(s, companyCode).LastReportLocalDate = today;
             });
@@ -932,24 +932,30 @@ namespace ShouTech.App.Services
     /// descriptor read from the package's own manifest (the .stb is
     /// a ZIP; the manifest is readable without decryption), then
     /// initiate → per-part SHA-256 resumable parts → complete.
-    /// Idempotent by PackageId; retention-3 is the SERVER's decision
-    /// — the client only records the authoritative inventory the
-    /// complete response returns. The package is encrypted with the
-    /// per-installation key (owner decision C): the vendor stores
-    /// ciphertext it cannot read.
+    /// Idempotent by PackageId; retention-2 is the SERVER's decision
+    /// (owner 2026-12-30: two copies only, oldest deleted on each
+    /// new arrival, one folder per company name+e-mail) — the client
+    /// only records the authoritative inventory the complete
+    /// response returns. Before upload the package is sealed into
+    /// the vendor envelope (VndBkp): plain ZIP container, inner
+    /// backup AES-256-GCM under a data key wrapped to the vendor
+    /// company public key; the server stores ciphertext it cannot
+    /// read and only the owner's offline private key restores.
+    /// Without a configured vendor public key the upload refuses.
     /// </summary>
     public sealed class BackupUploadSvc
     {
         private const int DefaultPartSize = 1024 * 1024;
         private const int MaxAttemptsPerPart = 3;
 
+        private readonly InstallationKeyStore _keys;
         private readonly SignedTransport _transport;
         private readonly CheckInStateStore _state;
         private readonly ILogServ _log;
 
         public BackupUploadSvc(InstallationKeyStore keys, SignedTransport transport, CheckInStateStore state, ILogServ log)
         {
-            _ = keys; // signing lives in the transport; the key store is accepted for symmetry/future per-upload proofs
+            _keys = keys; // signs the vendor-backup envelope manifest
             _transport = transport;
             _state = state;
             _log = log;
@@ -1017,7 +1023,7 @@ namespace ShouTech.App.Services
                         var m = CheckInStateStore.MarkerFor(s, companyCode);
                         m.LastUploadLocalDate = todayLocalDate;
                         m.LastUploadedPackageId = descriptor.PackageId;
-                        s.LastUploadUtc = DateTime.UtcNow;
+                        s.LastUploadUtc = AppClock.UtcNow;
                     });
                 }
                 return uploaded;
@@ -1055,7 +1061,7 @@ namespace ShouTech.App.Services
                     _state.Update(s =>
                     {
                         CheckInStateStore.MarkerFor(s, companyCode).LastUploadedPackageId = descriptor.PackageId;
-                        s.LastUploadUtc = DateTime.UtcNow;
+                        s.LastUploadUtc = AppClock.UtcNow;
                     });
                 }
                 return uploaded;
@@ -1067,11 +1073,40 @@ namespace ShouTech.App.Services
             }
         }
 
+        private async Task<byte[]> SealForVendorAsync(
+            PackageDescriptor descriptor, CancellationToken ct)
+        {
+            var companies = await CoLocalStore.LoadAllAsync()
+                .ConfigureAwait(false);
+            var record = companies.FirstOrDefault(c => string.Equals(
+                c.Code, descriptor.CompanyCode,
+                StringComparison.OrdinalIgnoreCase));
+            var name = record?.NameEn ?? record?.Name ?? descriptor.CompanyCode;
+            var email = record?.Email ?? string.Empty;
+            var package = await File.ReadAllBytesAsync(
+                descriptor.FilePath, ct).ConfigureAwait(false);
+            return VndBkp.Seal(package, new VndBkpMeta(
+                descriptor.CompanyCode, name, email,
+                descriptor.PackageId, descriptor.BackupDateUtc),
+                VndBkp.GetConfiguredPublicKeyPem(), _keys.Key);
+        }
+
         /// <summary>The initiate → parts → complete exchange for one
         /// package. Resumable: parts the server already holds are
         /// skipped.</summary>
         public async Task<bool> UploadPackageAsync(PackageDescriptor descriptor, CancellationToken ct = default)
         {
+            // Seal first, fail closed: no vendor public key or no
+            // company identity means nothing is uploaded.
+            var sealedBytes = await SealForVendorAsync(descriptor, ct)
+                .ConfigureAwait(false);
+            var sealedHash = Convert.ToHexString(SHA256.HashData(sealedBytes))
+                .ToLowerInvariant();
+            descriptor = descriptor with
+            {
+                PayloadHash = sealedHash,
+                SizeBytes = sealedBytes.LongLength
+            };
             var settings = AppCfgSvc.Current.OnlineServices;
             var initiateEndpoint = settings?.BackupInitiateEndpoint ?? "/backup/initiate";
 
@@ -1110,7 +1145,7 @@ namespace ShouTech.App.Services
                             received.Add(n);
             }
 
-            var bytes = await File.ReadAllBytesAsync(descriptor.FilePath, ct).ConfigureAwait(false);
+            var bytes = sealedBytes;
             var totalParts = (int)Math.Ceiling(bytes.Length / (double)partSize);
             var partEndpointTemplate = settings?.BackupPartEndpoint ?? "/backup/{0}/parts/{1}";
 

@@ -622,7 +622,7 @@ public static class SrtRepo
         {
             Kind = InvDocKind.SalesReturn,
             DocNo = InvRepo.NextDocNo(InvDocKind.SalesReturn),
-            DocDate = DateTime.Today,
+            DocDate = AppClock.Today,
             ReturnReasonCode = rma.ReasonCode,
             PaymentMethod = InvPaymentMethod.Credit,
             Notes = string.IsNullOrWhiteSpace(rma.Notes) ? $"RMA {rma.RmaNo}" : $"RMA {rma.RmaNo}: {rma.Notes}"

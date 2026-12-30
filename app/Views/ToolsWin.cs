@@ -67,7 +67,7 @@ public sealed class ToolsWin : BaseWin
         Ribbon("ToolsWin.CardUpdates", "ToolsWin.CardUpdatesDesc", "updates check version", "Help.CheckUpdates"),
         // Definitions
         Ribbon("ToolsWin.CardDefinePos", "ToolsWin.CardDefinePosDesc", "pos terminal definition direct entry password cashier", "POS.DefinePOS"),
-        Ribbon("ToolsWin.CardTaxSystem", "ToolsWin.CardTaxSystemDesc", "tax system vat zatca einvoice programs country packs", "Accounts.TaxPrograms"),
+        Ribbon("ToolsWin.CardTaxSystem", "ToolsWin.CardTaxSystemDesc", "tax system vat zatca einvoice programs country packs", "Accounts.TaxConfiguration"),
         Ribbon("ToolsWin.CardUnits", "ToolsWin.CardUnitsDesc", "units measure definitions", "OtherTools.UnitsOfMeasure"),
         Ribbon("ToolsWin.CardPaymentMethods", "ToolsWin.CardPaymentMethodsDesc", "payment methods definitions accounts", "OtherTools.PaymentMethods"),
         Ribbon("ToolsWin.CardCustomFields", "ToolsWin.CardCustomFieldsDesc", "custom fields definitions", "OtherTools.CustomFields"),
@@ -353,7 +353,10 @@ public sealed class ToolsWin : BaseWin
         _searchResults.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
                 OpenSearchSelection();
+            }
         };
         Grid.SetRow(_searchResults, row);
         Grid.SetColumn(_searchResults, 1);
@@ -423,8 +426,7 @@ public sealed class ToolsWin : BaseWin
         _btnBackupNow.Click += async (_, _) => await BackupNowAsync();
         _btnOpenBackup.Click += (_, _) =>
         {
-            new BkpWin { Owner = this }.ShowDialog();
-            RefreshBackupInfo();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new BkpWin(), this, RefreshBackupInfo);
         };
         var actions = new StackPanel { Orientation = Orientation.Horizontal };
         actions.Children.Add(_btnBackupNow);
@@ -638,7 +640,7 @@ public sealed class ToolsWin : BaseWin
             foreach (var f in files)
                 if (f.LastWriteUtc > newest)
                     newest = f.LastWriteUtc;
-            var days = (int)Math.Floor((DateTime.UtcNow - newest).TotalDays);
+            var days = (int)Math.Floor((AppClock.UtcNow - newest).TotalDays);
             _lblLastBackup.Text = Tf("ToolsWin.BackupValue",
                 files.Count.ToString(CultureInfo.InvariantCulture),
                 newest.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
@@ -651,7 +653,7 @@ public sealed class ToolsWin : BaseWin
             // inspects the legacy "001" folder only).
             var cfg = AppCfgSvc.Current;
             var due = cfg is not null && cfg.Database.Backup.Enabled && cfg.Database.Backup.AutoBackup &&
-                      (DateTime.UtcNow - newest).TotalHours >= cfg.Database.Backup.BackupIntervalHours;
+                      (AppClock.UtcNow - newest).TotalHours >= cfg.Database.Backup.BackupIntervalHours;
             _lblBackupDue.Text = T(due ? "ToolsWin.BackupDue" : "ToolsWin.BackupNotDue");
         }
         catch (Exception ex)
@@ -732,7 +734,7 @@ public sealed class ToolsWin : BaseWin
             }
 
             if (showResult)
-                new ChkWin(report) { Owner = this }.ShowDialog();
+                ShouTech.App.Services.WindowActivator.ShowModeless(new ChkWin(report), this);
         }
         catch (Exception ex)
         {

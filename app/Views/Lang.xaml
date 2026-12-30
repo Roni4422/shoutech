@@ -16,8 +16,8 @@
     <Window.Resources>
         <!-- ComboBox: language name vertically centered inside the field -->
         <Style x:Key="LanguageComboStyle" TargetType="ComboBox">
-            <Setter Property="Height"      Value="{StaticResource StartupFieldHeight}"/>
-            <Setter Property="MinHeight"   Value="{StaticResource StartupFieldHeight}"/>
+            <Setter Property="MinHeight"      Value="{DynamicResource StartupFieldHeight}"/>
+            <Setter Property="MinHeight"   Value="{DynamicResource StartupFieldHeight}"/>
             <Setter Property="FontSize"    Value="{DynamicResource StartupDialogFontSize}"/>
             <Setter Property="Foreground"  Value="{DynamicResource TextPrimary}"/>
             <Setter Property="Background"  Value="{DynamicResource FieldBackground}"/>

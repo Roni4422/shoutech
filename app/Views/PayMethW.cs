@@ -435,7 +435,7 @@ public sealed class PayMethWin : BaseWin
             MinHeight = 360,
             Owner = this,
             FlowDirection = FlowDirection,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             Content = panel
         };
         preview.SetResourceReference(BackgroundProperty, "BackgroundBrush");
@@ -526,7 +526,7 @@ public sealed class PayMethWin : BaseWin
             MinHeight = 300,
             Owner = this,
             FlowDirection = FlowDirection,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             Content = panel
         };
         dialog.SetResourceReference(BackgroundProperty, "BackgroundBrush");

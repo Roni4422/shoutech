@@ -16,9 +16,10 @@ namespace Kern.Tests;
 /// Slice A money-settlement regression tests (shared criticals,
 /// 2026-12-23) against hand-built SQLite schema mirroring the migrated
 /// tables these paths touch:
-///   A1 installment collection posts GL Dr cash Cr receivable in the
-///      company base currency, journal-linked INS party credit, FIFO
-///      allocation; reversal reopens invoices and restores schedule.
+///   A1 independent installment tracking marks post NOTHING (Man
+///      2026-12-30): no GL, no party ledger, no invoice allocation;
+///      reversing a mark restores the schedule only. Advanced
+///      source-linked settlement is covered in DefSvT.
 ///   A2 cheques settle parties (party link migration 196): IN credit /
 ///      OUT debit + FIFO allocation, bounce/cancel reopen, endorse to
 ///      supplier settles supplier, party-less legacy cheque works,
@@ -54,7 +55,7 @@ public class ScMoneySettlementTests : IDisposable
 
     // ------------------------------------------------------------ A1
     [Fact]
-    public async Task A1_Collect_PostsGlPartyLedgerAllocation_InBaseCurrency()
+    public async Task A1_IndependentTracking_MarksWithoutPostingOrAllocation()
     {
         var service = new DefinitionService(new DefinitionRepository("SQLite", _cs));
         var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
@@ -65,43 +66,33 @@ public class ScMoneySettlementTests : IDisposable
         var schedule = await service.ListScheduleAsync(Company, planId);
 
         var result = await service.CollectInstallmentAsync(
-            Company, schedule[0].Id, 300m, new DateOnly(2026, 2, 1), "131", Actor);
+            Company, schedule[0].Id, 300m, new DateOnly(2026, 2, 1), "", Actor);
 
         Assert.Equal(ScheduleStatuses.Paid, result.Row.Status);
-        Assert.False(string.IsNullOrWhiteSpace(result.JournalDocumentNumber));
-        // GL: Dr cash 131 / Cr receivable 1201, KWD base (never SAR).
-        Assert.Equal(300m, AccountNetDebit("131"));
-        Assert.Equal(-300m, AccountNetDebit("1201"));
-        Assert.Equal("KWD", ScalarText(
-            $"SELECT currency_code FROM journal_entries WHERE journal_entry_id = '{result.JournalEntryId:D}'"));
-        Assert.Equal("INS", ScalarText(
-            $"SELECT source_doc_type FROM journal_entries WHERE journal_entry_id = '{result.JournalEntryId:D}'"));
-        // Party ledger INS credit, journal-linked, KWD.
+        Assert.Equal(Guid.Empty, result.JournalEntryId);
+        Assert.Null(result.PartyLedgerId);
+        Assert.Equal(0m, result.AllocatedAmount);
+        // No GL, no party ledger, invoices untouched despite doc_ref.
+        Assert.Equal(0m, AccountNetDebit("131"));
+        Assert.Equal(0m, AccountNetDebit("1201"));
+        Assert.Equal(0L, ScalarLong("SELECT COUNT(*) FROM party_ledger WHERE doc_kind = 'INS'"));
+        Assert.Equal(0m, ScalarDecimal("SELECT paid_amount FROM sales_documents WHERE doc_no = 'SAL-2'"));
+        Assert.Equal(0m, ScalarDecimal("SELECT paid_amount FROM sales_documents WHERE doc_no = 'SAL-1'"));
         Assert.Equal(1L, ScalarLong(
-            $"SELECT COUNT(*) FROM party_ledger WHERE doc_kind = 'INS' AND credit = 300 AND currency_code = 'KWD' AND journal_entry_id = '{result.JournalEntryId:D}'"));
-        // FIFO allocation: preferred doc_ref SAL-2 (200) first, then
-        // oldest SAL-1 (100 of 250). Invoices settle; cannot re-settle.
-        Assert.Equal(300m, result.AllocatedAmount);
-        Assert.Equal(200m, ScalarDecimal("SELECT paid_amount FROM sales_documents WHERE doc_no = 'SAL-2'"));
-        Assert.Equal(100m, ScalarDecimal("SELECT paid_amount FROM sales_documents WHERE doc_no = 'SAL-1'"));
-        Assert.Equal(1L, ScalarLong(
-            "SELECT COUNT(*) FROM installment_collections WHERE status = 'Posted' AND cash_account_code = '131' AND currency_code = 'KWD'"));
+            "SELECT COUNT(*) FROM installment_collections WHERE status = 'Posted'"));
 
-        // Partial second collection on row 2: distinct journal, no
-        // duplicate-guard failure; remainder stays unallocated.
         var second = await service.CollectInstallmentAsync(
-            Company, schedule[1].Id, 100m, new DateOnly(2026, 3, 1), "132", Actor);
-        Assert.NotEqual(result.JournalEntryId, second.JournalEntryId);
-        Assert.Equal(100m, second.AllocatedAmount);
-        Assert.Equal(200m, ScalarDecimal("SELECT paid_amount FROM sales_documents WHERE doc_no = 'SAL-1'"));
+            Company, schedule[1].Id, 100m, new DateOnly(2026, 3, 1), "", Actor);
+        Assert.Equal(ScheduleStatuses.Partial, second.Row.Status);
+        Assert.Equal(0m, ScalarDecimal("SELECT paid_amount FROM sales_documents WHERE doc_no = 'SAL-1'"));
 
-        // Delete of a plan with collections is refused.
+        // Delete of a plan with tracking marks is refused.
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => service.DeleteInstallmentAsync(Company, planId, Actor));
     }
 
     [Fact]
-    public async Task A1_Collect_BlankCashAndOverpay_RollBack()
+    public async Task A1_TrackingMark_OverpayRefused_BlankCashIsFine()
     {
         var service = new DefinitionService(new DefinitionRepository("SQLite", _cs));
         var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
@@ -111,21 +102,19 @@ public class ScMoneySettlementTests : IDisposable
         }, Actor);
         var schedule = await service.ListScheduleAsync(Company, planId);
 
+        // Tracking needs no cash account; overpay still refused.
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.CollectInstallmentAsync(
-            Company, schedule[0].Id, 100m, new DateOnly(2026, 2, 1), " ", Actor));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.CollectInstallmentAsync(
-            Company, schedule[0].Id, 301m, new DateOnly(2026, 2, 1), "131", Actor));
-        // Cash = receivable account refused.
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.CollectInstallmentAsync(
-            Company, schedule[0].Id, 100m, new DateOnly(2026, 2, 1), "1201", Actor));
-
+            Company, schedule[0].Id, 301m, new DateOnly(2026, 2, 1), "", Actor));
+        Assert.Equal(0L, ScalarLong("SELECT COUNT(*) FROM installment_collections"));
+        var marked = await service.CollectInstallmentAsync(
+            Company, schedule[0].Id, 100m, new DateOnly(2026, 2, 1), "", Actor);
+        Assert.Equal(ScheduleStatuses.Partial, marked.Row.Status);
         Assert.Equal(0L, ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'INS'"));
         Assert.Equal(0L, ScalarLong("SELECT COUNT(*) FROM party_ledger WHERE doc_kind = 'INS'"));
-        Assert.Equal(0m, ScalarDecimal("SELECT paid_amount FROM installment_schedule WHERE id = '" + schedule[0].Id + "'"));
     }
 
     [Fact]
-    public async Task A1_ReverseCollection_ReopensInvoicesAndSchedule()
+    public async Task A1_ReverseTrackingMark_RestoresScheduleOnly()
     {
         var service = new DefinitionService(new DefinitionRepository("SQLite", _cs));
         var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
@@ -135,28 +124,24 @@ public class ScMoneySettlementTests : IDisposable
         }, Actor);
         var schedule = await service.ListScheduleAsync(Company, planId);
         var result = await service.CollectInstallmentAsync(
-            Company, schedule[0].Id, 200m, new DateOnly(2026, 2, 1), "131", Actor);
-        Assert.Equal(200m, ScalarDecimal("SELECT paid_amount FROM sales_documents WHERE doc_no = 'SAL-2'"));
+            Company, schedule[0].Id, 200m, new DateOnly(2026, 2, 1), "", Actor);
+        Assert.Equal(0m, ScalarDecimal("SELECT paid_amount FROM sales_documents WHERE doc_no = 'SAL-2'"));
 
         await service.ReverseInstallmentCollectionAsync(
-            Company, result.CollectionId, new DateOnly(2026, 2, 5), "wrong amount", Actor);
+            Company, result.CollectionId, new DateOnly(2026, 2, 5), "marked by mistake", Actor);
 
-        Assert.Equal(0m, ScalarDecimal("SELECT paid_amount FROM sales_documents WHERE doc_no = 'SAL-2'"));
         Assert.Equal(0L, ScalarLong("SELECT COUNT(*) FROM payment_allocations"));
         Assert.Equal(0m, AccountNetDebit("131"));
-        Assert.Equal(0m, AccountNetDebit("1201"));
         var rows = await service.ListScheduleAsync(Company, planId);
         Assert.Equal(ScheduleStatuses.Due, rows[0].Status);
         Assert.Equal(0m, rows[0].PaidAmount);
         Assert.Equal("Reversed", ScalarText("SELECT status FROM installment_collections"));
-        // Second reversal refused; plan reopened to Active.
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.ReverseInstallmentCollectionAsync(
                 Company, result.CollectionId, new DateOnly(2026, 2, 6), "again", Actor));
         Assert.Equal("Active", ScalarText($"SELECT status FROM installments WHERE id = '{planId}'"));
     }
 
-    // ------------------------------------------------------------ A2
     [Fact]
     public async Task A2_IncomingChequeWithParty_SettlesInvoice_BounceReopens()
     {
@@ -413,7 +398,16 @@ public class ScMoneySettlementTests : IDisposable
                 grand_total NUMERIC DEFAULT 0, paid_amount NUMERIC DEFAULT 0,
                 withholding_amount NUMERIC DEFAULT 0,
                 status TEXT DEFAULT 'Posted', is_deleted INTEGER DEFAULT 0);
+            -- Mirrors the migrated schema incl. migration 211
+            -- (party_type/party_name/account_code/currency_code/
+            -- frequency/alert_days_before + schedule last_alert_date);
+            -- the repository inserts/selects those columns, so a
+            -- fixture without them fails every collection test.
             CREATE TABLE installments (id TEXT PRIMARY KEY, company_id TEXT, party_code TEXT,
+                party_type TEXT NOT NULL DEFAULT 'Customer', party_name TEXT,
+                account_code TEXT, currency_code TEXT,
+                frequency TEXT NOT NULL DEFAULT 'Monthly',
+                alert_days_before INTEGER NOT NULL DEFAULT 1,
                 doc_ref TEXT, total_amount NUMERIC, down_payment NUMERIC DEFAULT 0,
                 installment_count INTEGER, start_date TEXT, status TEXT DEFAULT 'Active',
                 notes TEXT, is_deleted INTEGER DEFAULT 0, created_by TEXT,
@@ -421,6 +415,7 @@ public class ScMoneySettlementTests : IDisposable
             CREATE TABLE installment_schedule (id TEXT PRIMARY KEY, company_id TEXT,
                 installment_id TEXT, seq INTEGER, due_date TEXT, amount NUMERIC,
                 paid_amount NUMERIC DEFAULT 0, paid_date TEXT, status TEXT DEFAULT 'Due',
+                last_alert_date TEXT,
                 created_by TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 updated_by TEXT, updated_at TEXT);
             CREATE TABLE installment_collections (id TEXT PRIMARY KEY, company_id TEXT,

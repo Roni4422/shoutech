@@ -10,12 +10,12 @@ public sealed class Customer : EntBase
     public string Name { get; private set; } = string.Empty;
     public string? PhoneNumber { get; private set; }
     public string? Email { get; private set; }
-    public string CurrencyCode { get; private set; } = "SAR";
+    public string CurrencyCode { get; private set; } = "";
     public bool IsActive { get; private set; } = true;
 
     private Customer() { }
 
-    public static Customer Create(string code, string name, string? phoneNumber = null, string? email = null, string currencyCode = "SAR")
+    public static Customer Create(string code, string name, string? phoneNumber = null, string? email = null, string currencyCode = "")
     {
         if (string.IsNullOrWhiteSpace(code))
             throw new ArgumentException("Customer code is required.", nameof(code));
@@ -62,12 +62,12 @@ public sealed class Vendor : EntBase
     public string Name { get; private set; } = string.Empty;
     public string? PhoneNumber { get; private set; }
     public string? Email { get; private set; }
-    public string CurrencyCode { get; private set; } = "SAR";
+    public string CurrencyCode { get; private set; } = "";
     public bool IsActive { get; private set; } = true;
 
     private Vendor() { }
 
-    public static Vendor Create(string code, string name, string? phoneNumber = null, string? email = null, string currencyCode = "SAR")
+    public static Vendor Create(string code, string name, string? phoneNumber = null, string? email = null, string currencyCode = "")
     {
         if (string.IsNullOrWhiteSpace(code))
             throw new ArgumentException("Vendor code is required.", nameof(code));
@@ -224,7 +224,7 @@ public sealed class SalesInvoice : EntBase
     public Guid CustomerId { get; private set; }
     public string Number { get; private set; } = string.Empty;
     public DateOnly InvoiceDate { get; private set; }
-    public string CurrencyCode { get; private set; } = "SAR";
+    public string CurrencyCode { get; private set; } = "";
     public InvoiceStatus Status { get; private set; } = InvoiceStatus.Draft;
     public IReadOnlyCollection<SalesInvoiceLine> Lines => _lines.AsReadOnly();
 
@@ -234,7 +234,7 @@ public sealed class SalesInvoice : EntBase
 
     private SalesInvoice() { }
 
-    public static SalesInvoice Create(Guid customerId, string number, DateOnly invoiceDate, string currencyCode = "SAR")
+    public static SalesInvoice Create(Guid customerId, string number, DateOnly invoiceDate, string currencyCode = "")
     {
         if (customerId == Guid.Empty)
             throw new ArgumentException("Customer is required.", nameof(customerId));

@@ -674,7 +674,7 @@ public static class PosPosting
         {
             Kind = InvDocKind.SalesReturn,
             DocNo = InvRepo.NextDocNo(InvDocKind.SalesReturn),
-            DocDate = DateTime.Today,
+            DocDate = AppClock.Today,
             PartyId = original.PartyId,
             PartyCode = original.PartyCode ?? string.Empty,
             PartyName = original.PartyName ?? string.Empty,

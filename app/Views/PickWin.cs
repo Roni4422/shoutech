@@ -37,7 +37,7 @@ public sealed class PickWin : BaseWin
         Height = 420;
         MinWidth = 420;
         MinHeight = 300;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
         _txtFilter.Text = initialFilter ?? string.Empty;
         ApplyFilter();

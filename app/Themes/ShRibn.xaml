@@ -21,7 +21,8 @@
          next must not exceed 9px. This template is the metric:
          4px header padding on each side + 0 margin + 0 border +
          0 min-width + 0 content-presenter margin = 8px total.
-         Menu text is the restored 13px title size. -->
+         Menu text is MenuFontSize (14), larger than the 11pt
+         ribbon command text (owner 2026-12-25). -->
     <Style x:Key="RibbonTabHeaderStyle" TargetType="{x:Type ribbon:RibbonTabHeader}">
         <Setter Property="Padding" Value="4,2"/>
         <Setter Property="Margin" Value="0"/>
@@ -33,7 +34,7 @@
         <Setter Property="FocusedBackground" Value="{DynamicResource ShellRibbonHoverBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
-        <Setter Property="FontSize" Value="{DynamicResource StartupShellTitleFontSize}"/>
+        <Setter Property="FontSize" Value="{DynamicResource MenuFontSize}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -87,7 +88,7 @@
         <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
-        <Setter Property="FontSize" Value="{DynamicResource StartupShellTitleFontSize}"/>
+        <Setter Property="FontSize" Value="{DynamicResource MenuFontSize}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Padding" Value="0,2"/>
         <Setter Property="Margin" Value="0"/>

@@ -256,6 +256,29 @@ public static class RecycleBinSvc
         if (string.IsNullOrWhiteSpace(companyCode))
             return 0;
 
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return await CountOnceAsync(companyCode, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException ex)
+                when (attempt < 2 && ex.SqliteErrorCode == 6)
+            {
+                // Schema locked by a concurrent migration/seed:
+                // badge refresh is cosmetic, retry briefly instead
+                // of logging a shell error (Man log 2026-12-25).
+                await Task.Delay(750 * (attempt + 1), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static async Task<int> CountOnceAsync(
+        string companyCode,
+        CancellationToken cancellationToken)
+    {
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
@@ -395,7 +418,7 @@ public static class RecycleBinSvc
             provider, item.CompanyCode, cancellationToken).ConfigureAwait(false);
         await DocArchive.GuardPurgeAsync(connection, transaction, provider,
             item.CompanyCode, new[] { item.CompanyCode }, item.TableName,
-            item.PrimaryKeyValue, policy, DateOnly.FromDateTime(DateTime.UtcNow),
+            item.PrimaryKeyValue, policy, AppClock.BusinessDate,
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -745,7 +768,7 @@ public static class RecycleBinSvc
         AddParameter(command, "@table", tableName);
         AddParameter(command, "@recordKey", recordKey);
         AddParameter(command, "@actor", string.IsNullOrWhiteSpace(actor) ? "unknown" : actor);
-        AddParameter(command, "@occurredAt", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        AddParameter(command, "@occurredAt", AppClock.UtcNowOffset.ToString("O", CultureInfo.InvariantCulture));
         AddParameter(command, "@method", string.IsNullOrWhiteSpace(method) ? "SOFT_DELETE" : method);
         AddParameter(command, "@reason", (object?)reason ?? DBNull.Value);
         AddParameter(command, "@snapshot", (object?)recordSnapshot ?? DBNull.Value);
@@ -1021,7 +1044,7 @@ public static class RecycleBinSvc
                     (event_id, company_code, table_name, record_key, action_type, actor,
                      occurred_at, method, reason, record_snapshot)
                 VALUES
-                    (md5(random()::text || clock_timestamp()::text || txid_current()::text),
+                    (gen_random_uuid()::text,
                      COALESCE(row_data ->> TG_ARGV[1], ''), TG_TABLE_NAME,
                      COALESCE(row_data ->> TG_ARGV[0], ''), action_value, actor_value,
                      clock_timestamp()::text, method_value,
@@ -1034,7 +1057,7 @@ public static class RecycleBinSvc
                     (event_id, company_code, table_name, record_key, action_type, actor,
                      occurred_at, method, reason, record_snapshot)
                 VALUES
-                    (md5(random()::text || clock_timestamp()::text || txid_current()::text),
+                    (gen_random_uuid()::text,
                      COALESCE(row_data ->> TG_ARGV[1], ''), TG_TABLE_NAME,
                      COALESCE(row_data ->> TG_ARGV[0], ''), 'DELETE', 'database-trigger',
                      clock_timestamp()::text, 'HARD_DELETE_TRIGGER',
@@ -1189,7 +1212,7 @@ public static class RecycleBinSvc
         AddParameter(command, "@recordKey", item.PrimaryKeyValue);
         AddParameter(command, "@action", action);
         AddParameter(command, "@actor", string.IsNullOrWhiteSpace(actor) ? "unknown" : actor);
-        AddParameter(command, "@occurredAt", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        AddParameter(command, "@occurredAt", AppClock.UtcNowOffset.ToString("O", CultureInfo.InvariantCulture));
         AddParameter(command, "@method", action);
         AddParameter(command, "@reason", details);
         AddParameter(command, "@snapshot", JsonSerializer.Serialize(new

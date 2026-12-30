@@ -115,7 +115,7 @@ public static class SelfChk
                         messages.Count(m => string.Equals(m.Status, "FAILED", StringComparison.OrdinalIgnoreCase)),
                         messages.Count(m => string.Equals(m.Status, "SENT", StringComparison.OrdinalIgnoreCase)));
                 },
-            DateTimeOffset.UtcNow);
+            AppClock.UtcNowOffset);
 
         return await RunAsync(input);
     }

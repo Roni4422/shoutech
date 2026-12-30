@@ -332,7 +332,9 @@ public sealed class LabelDesignSurface : UserControl
                     Stretch = Stretch.Uniform,
                     Child = BarcodeLabelPrinter.BuildBarcode(
                         _design?.Symbology ?? LabelDesign.SymbologyCode128,
-                        string.IsNullOrWhiteSpace(code) ? "6281001234567" : code,
+                        string.IsNullOrWhiteSpace(code)
+                            ? (element.FieldKey == "GS1_LINK" ? code : "6281001234562")
+                            : code,
                         PageSetup.MmToDip(_design?.ModuleWidth ?? 0.53),
                         PageSetup.MmToDip(_design?.BarHeight ?? 11.64),
                         PageSetup.MmToDip(_design?.QuietZoneMm ?? 2), color, Brushes.Transparent)
@@ -413,15 +415,16 @@ public sealed class LabelDesignSurface : UserControl
     {
         "ITEM_NAME" => "Sample Product",
         "ITEM_CODE" => "MAT-0001",
-        "BARCODE" => "6281001234567",
+        "BARCODE" => "6281001234562",
+        "GS1_LINK" => Gs1Link.TryBuild("6281001234562") ?? string.Empty,
         "SALE_PRICE" => "25.000",
         "WHOLESALE_PRICE" => "21.000",
         "DESCRIPTION" => "Item description",
         "UNIT" => "Piece",
         "CLASS" => "General",
         "BRAND" => "Brand",
-        "EXPIRY_DATE" => DateTime.Today.AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-        "PRODUCTION_DATE" => DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        "EXPIRY_DATE" => AppClock.Today.AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        "PRODUCTION_DATE" => AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "ITEMS_GROUP" => "Promotion group",
         "COMPANY_NAME" => "Company",
         "COMPANY_ADDRESS" => "Company address",
@@ -429,7 +432,7 @@ public sealed class LabelDesignSurface : UserControl
         "CURRENCY" => "KWD",
         "TAX_RATE" => "0%",
         "BRANCH" => "Main branch",
-        "PRINT_DATE" => DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        "PRINT_DATE" => AppClock.LocalNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         _ => key
         };
     }
@@ -560,7 +563,10 @@ public sealed class LabelDesignSurface : UserControl
     {
         if (_selected is null || _design is null)
             return;
-        if (Keyboard.FocusedElement is TextBox)
+        // Toolbar controls keep their own keys: arrows choose in
+        // a combo/date, they do not nudge the design element.
+        if (Keyboard.FocusedElement is TextBox or ComboBox
+            or DatePicker or Button or CheckBox)
             return;
         var step = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 0.1 : 0.5;
         switch (e.Key)

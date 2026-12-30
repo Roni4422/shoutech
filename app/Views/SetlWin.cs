@@ -129,7 +129,7 @@ public sealed class SetlWin : BaseWin
             ReorderQty = r.ReorderQty, ShelfBin = r.ShelfBin
         }).ToList();
         Width = 980; Height = 560; MinWidth = 660; MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Build();
         RefreshHistory();
         UpdateSummary();
@@ -291,8 +291,8 @@ public sealed class SetlWin : BaseWin
         {
             // A new settlement starts from a new count — counted
             // quantities feed settlement, entry is not duplicated.
-            if (WhsWin.OpenStockCount(this, _input.WarehouseId, isAdjustment: true))
-                SavedSettlement = true;
+            WhsWin.OpenStockCount(this, _input.WarehouseId, isAdjustment: true,
+                saved => { if (saved) SavedSettlement = true; });
         };
         var editButton = ActionButton("Common.Edit", "Common.Edit");
         editButton.Click += (_, _) =>
@@ -353,10 +353,14 @@ public sealed class SetlWin : BaseWin
     {
         var style = new Style(typeof(TextBox),
             System.Windows.Application.Current?.TryFindResource("VisuTextBoxStyle") as Style);
-        // Central FieldHeight: Arabic 24, otherwise 22.
-        var fieldHeight = System.Windows.Application.Current?.TryFindResource("FieldHeight") as double? ?? 24d;
-        style.Setters.Add(new Setter(HeightProperty, fieldHeight));
+        // Grid editors follow the dynamic table-row token
+        // (Arabic 24, otherwise 20, re-measured per font).
+        style.Setters.Add(new Setter(HeightProperty,
+            new DynamicResourceExtension("TableRowHeight")));
         style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(1, 0, 1, 0)));
+        style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
+        style.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
+        style.Setters.Add(new Setter(Control.FocusVisualStyleProperty, null));
         return style;
     }
 

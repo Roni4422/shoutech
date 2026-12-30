@@ -255,18 +255,32 @@ public static class DocDesignRepo
 
     private static string Now => IsPg ? "NOW()" : "CURRENT_TIMESTAMP";
 
+    // DB-1005: SQLite returns Int64 for INTEGER columns while
+    // PostgreSQL returns Int32, so Dapper cannot construct the
+    // (int, string, bool) list record directly on SQLite. Map
+    // through a settable long row, then convert.
+    private sealed class ListRow
+    {
+        public long DesignID { get; set; }
+        public string DesignName { get; set; } = "";
+        public long IsDefault { get; set; }
+    }
+
     public static async Task<IReadOnlyList<DocDesignListItem>> ListAsync(
         Guid companyId, string kindKey, CancellationToken ct = default)
     {
         await using var db = Open();
         await db.OpenAsync(ct);
-        var rows = await db.QueryAsync<DocDesignListItem>(new CommandDefinition("""
+        var rows = await db.QueryAsync<ListRow>(new CommandDefinition("""
             SELECT DesignID, DesignName, IsDefault
             FROM doc_designs
             WHERE IsDeleted = 0 AND CompanyID = @companyId AND DocKind = @kindKey
             ORDER BY IsDefault DESC, DesignName
             """, new { companyId = companyId.ToString("D"), kindKey }, cancellationToken: ct));
-        return rows.ToList();
+        return rows
+            .Select(r => new DocDesignListItem(
+                checked((int)r.DesignID), r.DesignName, r.IsDefault != 0))
+            .ToList();
     }
 
     public static async Task<string?> LoadPayloadAsync(int designId, CancellationToken ct = default)

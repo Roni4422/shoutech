@@ -52,8 +52,8 @@ public sealed class OrdWin : BaseWin, IWindowMode
     public string ModeKey => _kind.ToString();
 
     private readonly TextBox _txtDocNo = new();
-    private readonly DatePicker _dtDate = new() { SelectedDate = DateTime.Today };
-    private readonly DatePicker _dtDeliveryDate = new() { SelectedDate = DateTime.Today.AddDays(7) };
+    private readonly DatePicker _dtDate = new() { SelectedDate = AppClock.Today };
+    private readonly DatePicker _dtDeliveryDate = new() { SelectedDate = AppClock.Today.AddDays(7) };
     private readonly TextBox _txtPartyCode = new();
     private readonly TextBox _txtPartyName = new();
     private LookupSuggest<Party>? _partyCodeSuggest;
@@ -140,8 +140,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
     private void OpenQuotationComparison()
     {
         if (_docId is null) return;
-        var window = new SupplierQuotationCompareWin(_docId.Value) { Owner = this };
-        window.ShowDialog();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new SupplierQuotationCompareWin(_docId.Value), this);
     }
 
     private string DocKindCode => _kind switch
@@ -255,9 +254,12 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 ShowWarningMessage(T("Purchasing.SupplierQuotationComparison.PostRfqFirst"));
                 return;
             }
-            var entry = new SupplierQuotationEntryWin(_docId.Value) { Owner = this };
-            if (entry.ShowDialog() == true)
-                OpenQuotationComparison();
+            var entry = new SupplierQuotationEntryWin(_docId.Value);
+            ShouTech.App.Services.WindowActivator.ShowModeless(entry, this, () =>
+            {
+                if (entry.Saved)
+                    OpenQuotationComparison();
+            });
         };
         _btnCompareQuotes.Visibility = IsRfq ? Visibility.Visible : Visibility.Collapsed;
         _btnCompareQuotes.Click += (_, _) =>
@@ -267,8 +269,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 ShowWarningMessage(T("Purchasing.SupplierQuotationComparison.PostRfqFirst"));
                 return;
             }
-            var window = new SupplierQuotationCompareWin(_docId.Value) { Owner = this };
-            window.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new SupplierQuotationCompareWin(_docId.Value), this);
         };
 
         _btnNew.Click += async (_, _) =>
@@ -282,7 +283,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         _btnConvert.Click += async (_, _) => await ConvertAsync();
         _btnReceipt.Click += async (_, _) => await ReceiveAsync();
         _btnAttachments.Click += (_, _) => OpenAttachments();
-        _btnRequisitions.Click += (_, _) => new PurchaseRequisitionWin { Owner = this }.ShowDialog();
+        _btnRequisitions.Click += (_, _) => ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseRequisitionWin(), this);
         // Step 9 (ORD-03): Close checks the permission family of the
         // window's OWN kind — it previously hardcoded the SALES cancel
         // permission for purchase orders too, so a purchasing-only user
@@ -541,7 +542,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         if (typed.Length == 0)
             return;
         var match = TaxSvc.MatchItem(
-            typed, _taxProgramCode, _dtDate.SelectedDate ?? DateTime.Today);
+            typed, _taxProgramCode, _dtDate.SelectedDate ?? AppClock.Today);
         if (match is { Kind: TaxSvc.ItemMatchKind.Exact
                 or TaxSvc.ItemMatchKind.UniquePartial })
         {
@@ -613,7 +614,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
 
     private void ResolveItem(OrderLineVm line)
     {
-        var docDate = _dtDate.SelectedDate ?? DateTime.Today;
+        var docDate = _dtDate.SelectedDate ?? AppClock.Today;
         var match = TaxSvc.MatchItem(line.ItemCode.Trim(), _taxProgramCode, docDate);
         (long? Id, string Name, decimal Price, string Unit, decimal TaxRate)? found =
             match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
@@ -775,14 +776,14 @@ public sealed class OrdWin : BaseWin, IWindowMode
             _storedDocNo = LangDirSv.WesternDigits(
                 AppHost.Orders is not null && _companyId != Guid.Empty
                     ? await AppHost.Orders.NextDocNoAsync(Side, _companyId, DocKindCode)
-                    : (IsRfq ? "RFQ-" : _kind == OrdKind.Sales ? "SO-" : "PO-") + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture));
+                    : (IsRfq ? "RFQ-" : _kind == OrdKind.Sales ? "SO-" : "PO-") + AppClock.LocalNow.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture));
             _txtDocNo.Text = _storedDocNo;
-            _dtDate.SelectedDate = DateTime.Today;
-            _dtDeliveryDate.SelectedDate = DateTime.Today.AddDays(7);
+            _dtDate.SelectedDate = AppClock.Today;
+            _dtDeliveryDate.SelectedDate = AppClock.Today.AddDays(7);
             _txtPartyCode.Text = string.Empty;
             _txtPartyName.Text = string.Empty;
             _txtNotes.Text = string.Empty;
-            _txtCurrency.Text = UsrPref.Load().CurrencyCode;
+            _txtCurrency.Text = CoCcy.Code();
             _txtWhs.Text = InvDoc.DefaultWarehouseName();
             _txtRate.Text = string.Empty;
             _txtPaymentTerms.Text = string.Empty;
@@ -1030,7 +1031,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 warehouseId,
                 TaxCode: !string.IsNullOrWhiteSpace(l.TaxCode)
                     ? l.TaxCode
-                    : TaxSvc.GetCodeForRate(l.TaxRate, _taxProgramCode, _dtDate.SelectedDate ?? DateTime.Today)))
+                    : TaxSvc.GetCodeForRate(l.TaxRate, _taxProgramCode, _dtDate.SelectedDate ?? AppClock.Today)))
             .ToList();
         if (lines.Count == 0)
             throw new InvalidOperationException(T("OrderDoc.LinesRequired"));
@@ -1039,7 +1040,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         // fields (rate empty = Step 7 convention 0 = master fallback,
         // never fabricated to 1). Sales keeps the user-pref currency.
         var currency = string.IsNullOrWhiteSpace(_txtCurrency.Text)
-            ? UsrPref.Load().CurrencyCode
+            ? CoCcy.Code()
             : _txtCurrency.Text.Trim().ToUpperInvariant();
         var rate = 0m;
         if (_kind != OrdKind.Sales && !string.IsNullOrWhiteSpace(_txtRate.Text)
@@ -1050,7 +1051,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             _companyId,
             DocKindCode,
             _storedDocNo,
-            DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today),
+            DateOnly.FromDateTime(_dtDate.SelectedDate ?? AppClock.Today),
             _partyId,
             string.IsNullOrWhiteSpace(_txtPartyName.Text) ? null : _txtPartyName.Text.Trim(),
             warehouseId,
@@ -1192,14 +1193,14 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 if (captured is null) return;
                 var (supplierInvoiceLines, supplierBillNo, billDate) = captured.Value;
                 var result = await AppHost.Orders.CreatePurchaseInvoiceAsync(
-                    _companyId, _docId.Value, DateOnly.FromDateTime(DateTime.Today),
+                    _companyId, _docId.Value, DateOnly.FromDateTime(AppClock.Today),
                     supplierInvoiceLines, CurrentUserId, supplierBillNo, billDate);
                 invoiceDocNo = result.InvoiceDocNo;
             }
             else
             {
                 var result = await AppHost.Orders.ConvertToInvoiceAsync(
-                    Side, _docId.Value, DateOnly.FromDateTime(DateTime.Today), CurrentUserId,
+                    Side, _docId.Value, DateOnly.FromDateTime(AppClock.Today), CurrentUserId,
                     AppHost.Permissions.Has);
                 invoiceDocNo = result.InvoiceDocNo;
             }
@@ -1238,17 +1239,11 @@ public sealed class OrdWin : BaseWin, IWindowMode
         // the generalized SALDOC owner on the same attachment store.
         if (_kind == OrdKind.Sales)
         {
-            new PurchaseAttachmentsWin(_companyId, AttachmentOwnerKind.SalesDocument,
-                _docId.Value.ToString(CultureInfo.InvariantCulture), CurrentUserId)
-            {
-                Owner = this
-            }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseAttachmentsWin(_companyId, AttachmentOwnerKind.SalesDocument,
+                _docId.Value.ToString(CultureInfo.InvariantCulture), CurrentUserId), this);
             return;
         }
-        new PurchaseAttachmentsWin(_companyId, _docId.Value, CurrentUserId)
-        {
-            Owner = this
-        }.ShowDialog();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseAttachmentsWin(_companyId, _docId.Value, CurrentUserId), this);
     }
 
     // ------------------------------------------- approval workflow (W23)
@@ -1459,14 +1454,14 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 Height = 420,
                 MinWidth = 560,
                 MinHeight = 300,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 ResizeMode = ResizeMode.CanResize
             };
             var content = new DockPanel { Margin = new Thickness(12) };
             // Q3: the receipt date is user-settable (default today) and
             // the supplier delivery-note number is captured here and
             // persisted on the receipt header.
-            var receiptDatePicker = new DatePicker { SelectedDate = DateTime.Today, MinWidth = 130, Margin = new Thickness(0, 0, 12, 0) };
+            var receiptDatePicker = new DatePicker { SelectedDate = AppClock.Today, MinWidth = 130, Margin = new Thickness(0, 0, 12, 0) };
             var deliveryNoteBox = new TextBox { MinWidth = 170 };
             var receiptHeader = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
             receiptHeader.Children.Add(new TextBlock { Text = T("OrderDoc.ReceiptDate"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
@@ -1513,7 +1508,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
 
             // Q3: the receipt posts on the date the user picked in the
             // dialog (default today), not a forced today.
-            var captureDate = DateOnly.FromDateTime(receiptDatePicker.SelectedDate ?? DateTime.Today);
+            var captureDate = DateOnly.FromDateTime(receiptDatePicker.SelectedDate ?? AppClock.Today);
             var deliveryNoteNo = string.IsNullOrWhiteSpace(deliveryNoteBox.Text) ? null : deliveryNoteBox.Text.Trim();
             var captureDoc = new InvDoc
             {
@@ -1711,7 +1706,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             // its fixed columns exceed the available width.
             MinWidth = 684,
             MinHeight = 320,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ResizeMode = ResizeMode.CanResize
         };
         var content = new DockPanel { Margin = new Thickness(12) };
@@ -1719,7 +1714,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         // here and persisted on the chain invoice (uniqueness enforced
         // with PUR-1011 in the repository).
         var billNoBox = new TextBox { MinWidth = 160, Margin = new Thickness(0, 0, 12, 0) };
-        var billDatePicker = new DatePicker { SelectedDate = DateTime.Today, MinWidth = 130 };
+        var billDatePicker = new DatePicker { SelectedDate = AppClock.Today, MinWidth = 130 };
         var billHeader = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
         billHeader.Children.Add(new TextBlock { Text = T("OrderDoc.BillNo"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
         billHeader.Children.Add(billNoBox);
@@ -1754,7 +1749,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             .Select(line => new CommercialLineDraft(
                 line.ItemId, line.ItemCode, line.Description, line.Unit,
                 line.Quantity, line.UnitPrice, line.DiscountPct, line.TaxRate, warehouseId, line.LineNo,
-                TaxCode: TaxSvc.GetCodeForRate(line.TaxRate, _taxProgramCode, DateTime.Today) is { Length: > 0 } resolved
+                TaxCode: TaxSvc.GetCodeForRate(line.TaxRate, _taxProgramCode, AppClock.Today) is { Length: > 0 } resolved
                     ? resolved
                     : line.TaxCode))
             .ToList();
@@ -1825,7 +1820,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 Title = title,
                 Width = 420,
                 SizeToContent = SizeToContent.Height,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Owner = owner,
                 FlowDirection = owner.FlowDirection,
                 ResizeMode = ResizeMode.NoResize
@@ -1869,7 +1864,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         try
         {
             var (newId, newNo) = await AppHost.Orders.AmendPurchaseOrderAsync(
-                _companyId, _docId.Value, DateOnly.FromDateTime(DateTime.Today), CurrentUserId);
+                _companyId, _docId.Value, DateOnly.FromDateTime(AppClock.Today), CurrentUserId);
             _lblStatus.Text = $"{T("OrderDoc.AmendedCreated")}: {newNo}";
             await LoadOrderAsync(newId);
         }
@@ -1891,11 +1886,14 @@ public sealed class OrdWin : BaseWin, IWindowMode
     {
         if (AppHost.Orders is null || _docId is null || !IsRfq) return;
         var orders = AppHost.Orders;
+        // Captured: the invitations window is modeless, so the
+        // order behind it may change while it stays open.
+        var rfqId = _docId.Value;
         var rows = new ObservableCollection<RfqInvitation>();
         async Task Reload()
         {
             rows.Clear();
-            foreach (var invitation in await orders.GetRfqInvitationsAsync(_companyId, _docId.Value))
+            foreach (var invitation in await orders.GetRfqInvitationsAsync(_companyId, rfqId))
                 rows.Add(invitation);
         }
         try { await Reload(); }
@@ -1930,7 +1928,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             Height = 380,
             MinWidth = 520,
             MinHeight = 300,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ResizeMode = ResizeMode.CanResize
         };
         var content = new DockPanel { Margin = new Thickness(12) };
@@ -1963,7 +1961,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             }
             try
             {
-                await orders.InviteSuppliersToRfqAsync(_companyId, _docId.Value,
+                await orders.InviteSuppliersToRfqAsync(_companyId, rfqId,
                     new[] { (partyId, (string?)supplierCode.Text.Trim(), (string?)party.Name) }, CurrentUserId);
                 supplierCode.Clear();
                 await Reload();
@@ -1980,7 +1978,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             if (grid.SelectedItem is not RfqInvitation selected) return;
             try
             {
-                await orders.DeclineRfqInvitationAsync(_companyId, _docId.Value, selected.PartyId, CurrentUserId);
+                await orders.DeclineRfqInvitationAsync(_companyId, rfqId, selected.PartyId, CurrentUserId);
                 await Reload();
             }
             catch (Exception ex)
@@ -1990,7 +1988,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             ShowWarningMessage(ex.Message);
             }
         };
-        dialog.ShowDialog();
+        ShouTech.App.Services.WindowActivator.ShowModeless(dialog, this);
     }
 
     private void UpdateEditState()
@@ -2043,7 +2041,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
     {
         var total = _lines.Sum(l => l.LineTotal);
         var tax = _lines.Sum(l => l.LineTotal * l.TaxRate / 100m);
-        _lblTotal.Text = $"{T("Invoice.Total")}: {total + tax:N2} {UsrPref.Load().CurrencyCode}";
+        _lblTotal.Text = $"{T("Invoice.Total")}: {total + tax:N2} {CoCcy.Code()}";
         _lblTotal.FontWeight = FontWeights.Bold;
         if (_status != CommercialDocumentStatus.Posted)
             _lblStatus.Text = _status == CommercialDocumentStatus.Cancelled && !string.IsNullOrWhiteSpace(_cancelReason)

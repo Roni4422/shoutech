@@ -1,12 +1,27 @@
 # Telemetry, Daily Backup Upload & License Enforcement — Design Study
 
+> **Superseded in part by owner decisions 2026-12-30 (stage 5):**
+> retention is **2 copies** per company (not 3), in a folder named
+> for the company and its e-mail, oldest deleted on each new
+> arrival; the daily copy travels in a plain ZIP container with no
+> password and the backup file inside is AES-256-GCM encrypted
+> under a per-copy data key wrapped to the vendor company public
+> key (private key held by the owner outside the server; developer
+> restore only on the customer's documented request after identity
+> verification, audited). Implementation: `app/SvcApp/VndBkp.cs`,
+> developer decryptor `dev/BkpDec` (never in the customer
+> installer), EULA clause 11. No vendor server and no real vendor
+> public key exist yet; sealing/upload refuse without the key.
+> Where this study says retention-3 / 3 copies below, read 2.
+
+
 **Status:** DESIGN PHASE ONLY. No upload or enforcement code is written in
 this phase. Build is gated on owner decisions (B) and (C) in §10, and on
 the owner's confirmation of the §1 principle.
 **Branch:** `feat/telemetry-backup`, base `origin/reduce` @ `07a1e5bc`.
 **Owner requirements:** 2026-11-24 20:25 (send user info, company info
 and a daily backup to the vendor server when online; server keeps at
-most 3 copies), 20:27 (consent model = license condition,
+most 2 copies), 20:27 (consent model = license condition,
 EULA-disclosed, no customer opt-in), 20:27 refinement (the information
 is GENERAL program + device information, collected so the vendor can
 COMPARE it against its own licensing/installation registry — compliance
@@ -89,7 +104,7 @@ it has been removed, not retained.
    to.
 2. **Off-site backup custody.** Once per day the program uploads one
    backup copy of the company data to the vendor server. The server
-   never retains more than **3** copies per company (retention-3,
+   never retains more than **2** copies per company (retention-2,
    §6.5).
 3. **Enforcement.** If the confirmed comparison shows the copy does
    not match the registered data, the server returns a signed verdict
@@ -149,7 +164,7 @@ substrate is reused and governed, not rebuilt.
    actually opened, per company, not `"001"`.
 4. **Config anticipates the wrong retention number.**
    `OnlineServicesSettings.MaxServerBackupCopies` defaults to **2**
-   (comment: "1 or 2"). The owner's requirement is **3**. Retention is
+   (comment: "1 or 2"). The owner's requirement is **2** (2026-12-30, superseding 3). Retention is
    server-authoritative in this design (§6.5); the client knob becomes
    informational and must be corrected to 3 so the two never disagree
    in print.
@@ -340,7 +355,7 @@ The payload is the product's existing backup artifact, unchanged: a
   small companies are in the low megabytes, and size grows linearly
   with documents/journals. The manifest's table/row counts let the
   server sanity-check expectations per company. Server storage per
-  company ≈ **3 × one daily package** (retention-3). There is **no
+  company ≈ **2 × one daily package** (retention-2). There is **no
   incremental/differential engine** — every daily upload is a full
   package; §6.4's resumable transfer exists precisely because of that.
 - **Cadence mismatch to fix in build:** local auto-backup is
@@ -369,7 +384,7 @@ scheme — the build tightens this for the check-in endpoints).
 | `POST /installations/report` | The §4 compliance report (program, license, company, user subset, fingerprint component hashes). Response carries the current signed verdict (§7.2) and the server's backup inventory for this installation. |
 | `POST /backup/initiate` | Opens an upload session for one package: client sends manifest summary (PackageId, size, PayloadHash, company code, backup date). Server returns an upload id + the part size + which parts it already holds (resume). |
 | `PUT /backup/{uploadId}/parts/{n}` | One part, with its SHA-256. Idempotent per part. |
-| `POST /backup/{uploadId}/complete` | Server assembles, verifies whole-package hash against the manifest `PayloadHash`, verifies the STEI signature, records the copy, applies retention-3 (§6.5), and returns the authoritative inventory. |
+| `POST /backup/{uploadId}/complete` | Server assembles, verifies whole-package hash against the manifest `PayloadHash`, verifies the STEI signature, records the copy, applies retention-2 (§6.5), and returns the authoritative inventory. |
 | `GET /installations/verdict` | Lightweight verdict fetch, used by the banner's "check now" action (§7.6) outside the normal check-in. Response is the same signed verdict object. |
 
 There is no separate "telemetry socket", no push channel, and no
@@ -434,7 +449,7 @@ when the client voluntarily checks in (§1).
   is more than 3 days old; the (small) report still goes. This is a
   courtesy rule, not a compliance gate.
 
-### 6.5 Retention-3 (server-authoritative)
+### 6.5 Retention-2 (server-authoritative)
 
 - After each completed upload, the **server** prunes that
   (installation, company) set to the newest **3** copies by backup
@@ -698,7 +713,7 @@ own structure (the English text governs).
 > (c) *Backup upload.* Once daily, when connected, the Software
 > uploads one encrypted backup copy of the licensed company's data
 > (produced by the Software's own backup facility) to the Licensor's
-> server. The Licensor retains at most three (3) such copies per
+> server. The Licensor retains at most two (2) such copies per
 > company and deletes older copies. Backup copies are stored
 > encrypted; [the encryption key is held by the Licensee / the
 > Licensor — per decision (C)] and the Licensor does not access the
@@ -757,7 +772,7 @@ owner's confirmation with this study**.
 component exists in any project record, and the shipped configuration
 carries an empty server address. Choices:
   1. *Build a receiving server component* as a later workstream
-     (registry + report intake + backup store with retention-3 +
+     (registry + report intake + backup store with retention-2 +
      verdict issuance + review queue). This is real scope: hosting,
      TLS, backup-of-the-backups, registry administration.
   2. *Adopt an existing vendor system* — none is recorded; if the
@@ -821,7 +836,7 @@ hold. Choices:
    "check now" action.
 6. **Server contract proof:** the §10(B) mock server + a harness in
    the established style exercising report → verdict → conversion →
-   clearance end-to-end, plus retention-3 against the mock's store.
+   clearance end-to-end, plus retention-2 against the mock's store.
    Kern.Tests + live-server verification remain Windows/owner-side
    steps, as with every phase.
 7. **Error catalog:** ONL-85xx family ×4 languages (§8); no new DB

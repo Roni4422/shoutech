@@ -272,13 +272,35 @@ public sealed class ItemDirectoryTreeTests
         Assert.Contains("ChkActive", fields);
         Assert.Contains("GridGroups", fields);
         var items = xaml[xaml.IndexOf("GrpItems", StringComparison.Ordinal)..];
-        Assert.Contains("TxtSearch", items);
+        // Man 2026-12-26: no separate search field and no
+        // all-items list. The items grid itself is the entry
+        // table: numbering first, then the editable ItemName
+        // search column (typing part of a name adds the item),
+        // then read-only code/status filled by the search.
+        Assert.DoesNotContain("TxtSearch", xaml);
+        Assert.DoesNotContain("TxtSearch", code);
         Assert.Contains("GridItems", items);
+        var numberColumn = items.IndexOf("Binding=\"{Binding Number}\"",
+            StringComparison.Ordinal);
+        var nameColumn = items.IndexOf(
+            "Binding=\"{Binding ItemName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
+            StringComparison.Ordinal);
+        var codeColumn = items.IndexOf(
+            "Binding=\"{Binding ItemCode}\" IsReadOnly=\"True\"",
+            StringComparison.Ordinal);
+        var statusColumn = items.IndexOf(
+            "Binding=\"{Binding Status}\" IsReadOnly=\"True\"",
+            StringComparison.Ordinal);
+        Assert.True(numberColumn >= 0 && numberColumn < nameColumn);
+        Assert.True(nameColumn < codeColumn && codeColumn < statusColumn);
         Assert.True(xaml.Split("HorizontalAlignment=\"Stretch\" VerticalAlignment=\"Stretch\"").Length - 1 >= 4);
-        // Each group loads and saves only its own linked items.
+        // Each group loads and saves only its own linked items,
+        // with one trailing blank search line and nothing else
+        // brought in on New.
         Assert.Contains("LoadMemberIds(groupId)", code);
         Assert.Contains("SaveMembers(groupId", code);
         Assert.Contains("SectionItems", code);
+        Assert.Contains("One trailing blank search line, nothing else on New.", code);
     }
 
     // Owner 2026-12-18: directory opens tall, bottom bar is Close
@@ -394,5 +416,56 @@ public sealed class ItemDirectoryTreeTests
 
         var c = Node(MatDirListItem.Kind.Item, "100002", "Alpha", 5);
         Assert.True(MatDirWin.CompareNodes(c, a) < 0); // same code: name
+    }
+
+    [Fact]
+    public void RightClickAncestorWalkNeverThrowsOnTextRun()
+    {
+        // Owner log 2026-12-25 SYS-0002: right-clicking item text
+        // makes OriginalSource a Documents.Run (ContentElement, not
+        // Visual); VisualTreeHelper.GetParent threw on every repeat
+        // right-click. All ancestor walks go through WpfTree.ParentOf,
+        // the one place allowed to call VisualTreeHelper.GetParent.
+        var root = FindRepoRoot();
+        foreach (var file in Directory.EnumerateFiles(
+                     Path.Combine(root, "app"), "*.cs",
+                     SearchOption.AllDirectories))
+        {
+            if (Path.GetFileName(file) == "UiScaleSvc.cs") continue;
+            Assert.DoesNotContain("VisualTreeHelper.GetParent(",
+                File.ReadAllText(file));
+        }
+        var dir = File.ReadAllText(Path.Combine(root, "app", "Views", "MtDrW.xaml.cs"));
+        Assert.Contains("WpfTree.ParentOf(node)", dir);
+        var helper = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "UiScaleSvc.cs"));
+        Assert.Contains("LogicalTreeHelper.GetParent(node)", helper);
+        // FK guard: units_of_measure.company_id is companies.company_id,
+        // never the company_code the app addresses companies by.
+        // Scoped to the units paths: item_group_items.company_id is
+        // TEXT in the code family (FK to items/item_groups), so its
+        // insert correctly binds the company code and must not be
+        // converted to the internal id (group C 2026-12-26).
+        var inv = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "Inventory.cs"));
+        Assert.Contains("ResolveUnitsCompanyId(conn, company)", inv);
+        var ensureStart = inv.IndexOf("public static void EnsureUnitNames", StringComparison.Ordinal);
+        var ensureEnd = inv.IndexOf("public static List<MatGroupRec> LoadClasses", StringComparison.Ordinal);
+        Assert.True(ensureStart >= 0 && ensureEnd > ensureStart);
+        var ensure = inv.Substring(ensureStart, ensureEnd - ensureStart);
+        Assert.Contains("INSERT INTO units_of_measure", ensure);
+        Assert.Contains("Add(insert, \"$company\", unitsCompany)", ensure);
+        Assert.DoesNotContain("Add(insert, \"$company\", company)", ensure);
+        Assert.DoesNotContain("Add(check, \"$company\", company)", ensure);
+        // Missing company row: skip the master quietly, never bind
+        // the code as a fallback (errors on PostgreSQL).
+        Assert.Contains("if (unitsCompany == null) return;", ensure);
+        Assert.DoesNotContain("unitsCompany ?? company", inv);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("repo root not found");
     }
 }

@@ -41,6 +41,7 @@ namespace ShouTech.App.Views
         private ObservableCollection<CompanyItem> _companies = new();
         private CompanyItem? _selectedCompany;
         private StoredCoRec? _editingCompanyRecord;
+        private bool _savingCompanyEdit;
 
         public ObservableCollection<CompanyItem> Companies
         {
@@ -232,7 +233,9 @@ namespace ShouTech.App.Views
 
         private void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter)
+            if (e.Key == Key.Enter
+                && (Keyboard.Modifiers & ModifierKeys.Shift) == 0
+                && Keyboard.FocusedElement is not TextBox { AcceptsReturn: true })
             {
                 e.Handled = true;
                 if (_mode == ComWinMode.Management)
@@ -635,6 +638,7 @@ namespace ShouTech.App.Views
                     AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                     AppState.SetCompany(record.Code, record.Name, record.NameEn);
+                    ClockGuardDb.Observe(record.Code);
                     var app = WpfApp.Current;
                     if (app != null)
                         app.Properties["SelectedCompany"] = BuildCompanyItem(record);
@@ -673,6 +677,7 @@ namespace ShouTech.App.Views
                 AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                 AppState.SetCompany(record.Code, record.Name, record.NameEn);
+                    ClockGuardDb.Observe(record.Code);
                 var app = WpfApp.Current;
                 if (app != null)
                     app.Properties["SelectedCompany"] = BuildCompanyItem(record);
@@ -700,6 +705,7 @@ namespace ShouTech.App.Views
                     AppHost.RequireCompanyScope();
                     AppState.SetCompany(
                         previousRecord.Code, previousRecord.Name, previousRecord.NameEn);
+                    ClockGuardDb.Observe(previousRecord.Code);
                     var app = WpfApp.Current;
                     if (app != null)
                         app.Properties["SelectedCompany"] = BuildCompanyItem(previousRecord);
@@ -739,7 +745,7 @@ namespace ShouTech.App.Views
             {
                 Owner = shellOwner,
                 ShowInTaskbar = false,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner
+                WindowStartupLocation = WindowStartupLocation.CenterScreen
             };
 
             login.ShowDialog();
@@ -748,12 +754,19 @@ namespace ShouTech.App.Views
 
         private static (string Provider, string ConnectionString) ConfigureRuntimeDatabase(StoredCoRec record)
         {
-            var settings = AppCfgSvc.Current;
-            settings.ConnectionStrings ??= new Dictionary<string, ConnectionStringSettings>(StringComparer.OrdinalIgnoreCase);
-            if (!settings.ConnectionStrings.TryGetValue("Default", out var defaultConnection) || defaultConnection == null)
+            // One company clock: business dates/display follow the
+            // company zone from the moment the company binds, on
+            // every window, whatever the device zone is.
+            var settings = AppCfgSvc.Current!;
+            if (!AppClock.ConfigureBusinessZone(CoZone.Resolve(record)))
+                AppClock.ConfigureBusinessZone(settings.Company?.TimeZone);
+            var connectionStrings = settings.ConnectionStrings
+                ?? new Dictionary<string, ConnectionStringSettings>(StringComparer.OrdinalIgnoreCase);
+            settings.ConnectionStrings = connectionStrings;
+            if (!connectionStrings.TryGetValue("Default", out var defaultConnection) || defaultConnection == null)
             {
                 defaultConnection = new ConnectionStringSettings();
-                settings.ConnectionStrings["Default"] = defaultConnection;
+                connectionStrings["Default"] = defaultConnection;
             }
 
             var provider = string.IsNullOrWhiteSpace(record.DatabaseProvider)
@@ -988,6 +1001,12 @@ namespace ShouTech.App.Views
                 return;
             }
 
+            if (_savingCompanyEdit)
+                return;
+            _savingCompanyEdit = true;
+            btnEditSave.IsEnabled = false;
+            btnEditCancel.IsEnabled = false;
+            editSaveProgress.Visibility = Visibility.Visible;
             try
             {
                 Mouse.OverrideCursor = Cursors.Wait;
@@ -1036,7 +1055,11 @@ namespace ShouTech.App.Views
                 profile.BackupTime = (txtEditBackupTime.Text ?? string.Empty).Trim();
                 profile.AutoBackup = chkEditAutoBackup.IsChecked == true;
 
+                AppHost.Logging.LogInfo("ComWin",
+                    $"CompanyEditSave stage=click company={profile.Code}");
                 var databaseUpdated = await CoRegSvc.UpdateCompanyProfileAsync(profile);
+                AppHost.Logging.LogInfo("ComWin",
+                    $"CompanyEditSave stage=saved company={profile.Code} dbOk={databaseUpdated}");
 
                 ShowNotice(databaseUpdated
                     ? Loc.Get("CompanyEdit.Saved", "Company details saved.")
@@ -1058,6 +1081,10 @@ namespace ShouTech.App.Views
             finally
             {
                 Mouse.OverrideCursor = null;
+                editSaveProgress.Visibility = Visibility.Collapsed;
+                btnEditSave.IsEnabled = true;
+                btnEditCancel.IsEnabled = true;
+                _savingCompanyEdit = false;
             }
         }
 
@@ -1230,6 +1257,7 @@ namespace ShouTech.App.Views
 
                 WpfApp.Current.Properties["SelectedCompany"] = SelectedCompany;
                 AppState.SetCompany(record.Code, record.Name, record.NameEn);
+                    ClockGuardDb.Observe(record.Code);
                 WpfApp.Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
                 var loginWindow = new LogWin();

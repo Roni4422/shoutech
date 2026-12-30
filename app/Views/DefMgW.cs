@@ -40,10 +40,10 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
     private readonly TextBlock _header = new();
     private readonly TextBlock _statusBar = new();
     private readonly Button _newButton = new();
-    private readonly Button _saveButton = new();
+    private readonly Button _editButton = new();
     private readonly Button _deleteButton = new();
-    private readonly Button _toggleActiveButton = new();
-    private readonly Button _refreshButton = new();
+    private readonly Button _saveButton = new();
+    private readonly Button _cancelButton = new();
     private readonly Button _closeButton = new();
 
     private string? _selectedId;
@@ -99,8 +99,7 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
         var canManage = CanManage();
         _saveButton.IsEnabled = canManage;
         _deleteButton.IsEnabled = canManage;
-        _toggleActiveButton.IsEnabled = canManage && _set.HasActive;
-        _toggleActiveButton.Visibility = _set.HasActive ? Visibility.Visible : Visibility.Collapsed;
+        _editButton.IsEnabled = canManage;
         _isActive.IsEnabled = canManage;
         foreach (var (_, editor) in _editors)
             editor.IsEnabled = canManage;
@@ -122,19 +121,21 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
 
         var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
+        // Card button order (Man): New, Edit, Delete, Save, Cancel,
+        // Close — no More, no Preview/Print on a definition card.
         StyleButton(_newButton, "Common.New");
-        StyleButton(_saveButton, "Common.Save");
+        StyleButton(_editButton, "Common.Edit");
         StyleButton(_deleteButton, "Common.Delete");
-        StyleButton(_toggleActiveButton, "Definitions.ToggleActive");
-        StyleButton(_refreshButton, "Common.Refresh");
+        StyleButton(_saveButton, "Common.Save");
+        StyleButton(_cancelButton, "Common.Cancel");
         StyleButton(_closeButton, "Common.Close");
         _newButton.Click += (_, _) => ClearEditor();
+        _editButton.Click += (_, _) => FocusEditor();
         _saveButton.Click += async (_, _) => await SaveAsync();
         _deleteButton.Click += async (_, _) => await DeleteAsync();
-        _toggleActiveButton.Click += async (_, _) => await ToggleActiveAsync();
-        _refreshButton.Click += async (_, _) => await RefreshAsync();
+        _cancelButton.Click += async (_, _) => await CancelAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _toggleActiveButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _editButton, _deleteButton, _saveButton, _cancelButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {
@@ -179,6 +180,17 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
             activeColumn.ElementStyle = CenterAlignStyle;
             _headers.Add((activeColumn, "Definitions.IsActive"));
             _grid.Columns.Add(activeColumn);
+        }
+        if (string.Equals(_set.Key, DefSets.VoucherTypes, StringComparison.OrdinalIgnoreCase))
+        {
+            var movementsColumn = new DataGridTextColumn
+            {
+                Binding = new Binding("Values[movements]"),
+                Width = new DataGridLength(110)
+            };
+            movementsColumn.ElementStyle = CenterAlignStyle;
+            _headers.Add((movementsColumn, "Definitions.Movements"));
+            _grid.Columns.Add(movementsColumn);
         }
         _grid.SelectionChanged += (_, _) => OnRowSelected();
         listPanel.Children.Add(_grid);
@@ -260,7 +272,7 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
             label.Text = T(key);
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _toggleActiveButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _editButton, _deleteButton, _saveButton, _cancelButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
@@ -276,6 +288,16 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
                 return;
             }
             var rows = await _service.ListAsync(_set.Key, CurrentCompanyCode);
+            if (string.Equals(_set.Key, DefSets.VoucherTypes, StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var row in rows)
+                {
+                    var code = row.Values.TryGetValue("code", out var raw) ? raw as string : null;
+                    if (DefSets.IsBuiltInVoucherType(code)
+                        && string.IsNullOrWhiteSpace(row.Values.TryGetValue("name_ar", out var nameAr) ? nameAr as string : null))
+                        row.Values["name_ar"] = T($"Definitions.VoucherType.{code!.Trim().ToUpperInvariant()}");
+                }
+            }
             _rows.Clear();
             _rows.AddRange(rows);
             _grid.ItemsSource = null;
@@ -346,7 +368,10 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
             // company session; only company-owned rows can be removed.
             var row = _rows.FirstOrDefault(r => r.Id == _selectedId);
             if (row is not null && row.CompanyId.Length == 0)
-                throw new InvalidOperationException(T("Definitions.GlobalRowProtected"));
+                throw new InvalidOperationException(T(
+                    string.Equals(_set.Key, DefSets.VoucherTypes, StringComparison.OrdinalIgnoreCase)
+                        ? "Definitions.VoucherTypeCoreProtected"
+                        : "Definitions.GlobalRowProtected"));
             if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await _service.SoftDeleteAsync(_set.Key, CurrentCompanyCode, _selectedId, CurrentUserId);
@@ -361,26 +386,24 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
         }
     }
 
-    private async Task ToggleActiveAsync()
+    private void FocusEditor()
     {
-        try
-        {
-            if (_service is null || _selectedId is null)
-                return;
-            if (!CanManage())
-                throw new InvalidOperationException(T("Definitions.PermissionDenied"));
-            await _service.SetActiveAsync(_set.Key, CurrentCompanyCode, _selectedId, !_selectedIsActive, CurrentUserId);
-            // Keep the toggle state in step with the store: RefreshAsync
-            // rebuilds rows but does not reselect, so without this the
-            // next press repeats the same target state (silent no-op).
-            _selectedIsActive = !_selectedIsActive;
-            _isActive.IsChecked = _selectedIsActive;
-            await RefreshAsync();
-        }
-        catch (Exception ex)
-        {
-            ReportWindowError(ex, MessageBoxImage.Error);
-        }
+        if (_editors.Count == 0)
+            return;
+        var editor = _editors[0].Editor;
+        editor.Focus();
+        if (editor is TextBox text)
+            text.SelectAll();
+    }
+
+    private async Task CancelAsync()
+    {
+        // Cancel discards unsaved edits: reload the list and show the
+        // selected record as saved (or a blank editor for a new one).
+        var keepId = _selectedId;
+        await RefreshAsync();
+        if (keepId is null)
+            ClearEditor();
     }
 
     private void ClearEditor()

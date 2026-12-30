@@ -123,6 +123,7 @@ public static class RptNav
             case "Sales.Quotation":
                 OpenQuotation(owner); return true;
             case "Bonds.DailyVoucher":
+                OpenDailyJournalVoucher(owner); return true;
             case "Bonds.JournalVoucher":
             case "Accounts.JournalVoucher":
             case "Vouchers.JournalTitle":
@@ -155,9 +156,14 @@ public static class RptNav
             case "CostCenter.Title":
                 OpenCostCenterCard(owner); return true;
             case "Accounts.DefineCurrency":
-            case "Accounts.CurrencyRates":
             case "CurrencyCard.Title":
                 OpenCurrencyCard(owner); return true;
+            case "Accounts.CurrencyRates":
+            // Average currency rates merged into the bulletin
+            // (Man 2026-12-25): its ribbon button is deleted, and a
+            // saved favourite with the old key opens the bulletin.
+            case "Accounts.AverageCurrencyRate":
+                Show(new CurBulWin(), owner); return true;
             case "Banks.DefineBanks":
             case "BankCard.Title":
                 OpenBankCard(owner); return true;
@@ -275,8 +281,59 @@ public static class RptNav
     public static void OpenProjects(Window? owner = null) => Show(new ProjWin(), owner);
     public static void OpenAssets(Window? owner = null) => Show(new AssetWin(), owner);
     public static void OpenAccountBalance(Window? owner = null) => Show(new AccBalWin(), owner);
-    public static void OpenBalanceSheet(Window? owner = null) => Show(new BalSheetWin(), owner);
-    public static void OpenIncomeStatement(Window? owner = null) => Show(new IncStmtWin(), owner);
+    // Final statements + financial analysis gate on their catalog
+    // permissions here so a denied user never sees the window
+    // (issue 39; the windows re-check on load/print/export).
+    private static bool FinancialAllowed(Window? owner, string permission,
+        string messageKey)
+    {
+        if (AppHost.Permissions.Has(permission))
+            return true;
+        MessageBox.Show(owner,
+            AppServiceHost.Localization.GetString(messageKey) ?? messageKey,
+            "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
+    public static void OpenFinalStatement(string mode, Window? owner = null)
+    {
+        if (FinancialAllowed(owner,
+                PermCat.Accounting.FinancialStatementsView,
+                "Reports.Final.PermissionDenied"))
+            Show(new ClosingAccountsWin(mode), owner);
+    }
+
+    public static void OpenFinancialAnalysis(Window? owner = null)
+    {
+        if (FinancialAllowed(owner,
+                PermCat.Accounting.FinancialAnalysisView,
+                "FinAnalysis.PermissionDenied"))
+            Show(new FinancialAnalysisWin(), owner);
+    }
+
+    public static void OpenFinancialIntelligence(Window? owner = null)
+    {
+        if (FinancialAllowed(owner,
+                PermCat.Accounting.FinancialAnalysisView,
+                "FinAnalysis.PermissionDenied"))
+            Show(new FinIntWin(), owner);
+    }
+
+    public static void OpenBalanceSheet(Window? owner = null)
+    {
+        if (FinancialAllowed(owner,
+                PermCat.Accounting.FinancialStatementsView,
+                "Reports.Final.PermissionDenied"))
+            Show(new BalSheetWin(), owner);
+    }
+
+    public static void OpenIncomeStatement(Window? owner = null)
+    {
+        if (FinancialAllowed(owner,
+                PermCat.Accounting.FinancialStatementsView,
+                "Reports.Final.PermissionDenied"))
+            Show(new IncStmtWin(), owner);
+    }
     public static void OpenAccountStatement(Window? owner = null) => Show(new AccStmtWin(), owner);
     public static void OpenJournalList(Window? owner = null) => Show(new JrnListWin(), owner);
     public static void OpenStockBalances(Window? owner = null) => Show(new StkBalWin(), owner);
@@ -299,7 +356,9 @@ public static class RptNav
     public static void OpenQuotation(Window? owner = null) => Show(new InvoiceWin(InvDocKind.Quotation), owner);
 
     public static void OpenJournalVoucher(Window? owner = null) =>
-        Show(AppHost.ResolveCompanyService<JrnWin>(), owner);
+        Show(AppHost.ResolveCompanyService<JrnWin>(JrnKind.General), owner);
+    public static void OpenDailyJournalVoucher(Window? owner = null) =>
+        Show(AppHost.ResolveCompanyService<JrnWin>(JrnKind.Daily), owner);
     public static void OpenReceiptVoucher(Window? owner = null) =>
         Show(AppHost.ResolveCompanyService<CshWin>(CshKind.Receipt), owner);
     public static void OpenPaymentVoucher(Window? owner = null) =>

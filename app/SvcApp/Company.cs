@@ -44,11 +44,14 @@ public sealed class NewCoReq
         public string City { get; set; } = string.Empty;
         public string Country { get; set; } = string.Empty;
         public string TaxCountryCode { get; set; } = string.Empty;
+        /// <summary>Explicit IANA company zone; empty derives
+        /// from tax country / country at creation.</summary>
+        public string TimeZone { get; set; } = string.Empty;
         public bool EnableTaxSystem { get; set; }
         public string Notes { get; set; } = string.Empty;
         public DateTime FiscalYearStart { get; set; }
         public DateTime FiscalYearEnd { get; set; }
-        public string CurrencyCode { get; set; } = "SYP";
+        public string CurrencyCode { get; set; } = string.Empty; // chosen at creation; no assumed currency (2.11)
         public int DecimalPlaces { get; set; } = 2;
         public string CalendarType { get; set; } = "Gregorian";
         public string NumberGrouping { get; set; } = "3-3-3";
@@ -109,6 +112,9 @@ public sealed class NewCoReq
         public string City { get; set; } = string.Empty;
         public string Country { get; set; } = string.Empty;
         public string TaxCountryCode { get; set; } = string.Empty;
+        /// <summary>Company IANA time zone (business dates and
+        /// display); instants are always stored UTC.</summary>
+        public string TimeZone { get; set; } = string.Empty;
         public bool TaxEnabled { get; set; }
         public string License { get; set; } = string.Empty;
         public string Notes { get; set; } = string.Empty;
@@ -150,13 +156,34 @@ public sealed class NewCoReq
         public string BackupSchedule { get; set; } = "Daily";
         public string BackupTime { get; set; } = "02:00";
         public bool Enabled { get; set; } = true;
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = AppClock.UtcNow;
 		public DateTime? LastOpenedAt { get; set; }
     }
 
     public sealed class StoredCoFile
     {
         public List<StoredCoRec> Companies { get; set; } = new();
+    }
+
+    /// <summary>Company time-zone resolution: explicit zone first,
+    /// then tax country, then country name/code. Empty when none
+    /// resolves — the device zone is the documented fallback,
+    /// never a hardcoded foreign zone.</summary>
+    public static class CoZone
+    {
+        public static string Resolve(StoredCoRec record) =>
+            Resolve(record.TimeZone, record.TaxCountryCode, record.Country);
+
+        public static string Resolve(params string?[] candidates)
+        {
+            foreach (var candidate in candidates)
+            {
+                var zone = AppClock.ResolveZone(candidate);
+                if (zone is not null)
+                    return zone.Id;
+            }
+            return string.Empty;
+        }
     }
 
     /// <summary>
@@ -272,7 +299,7 @@ public sealed class NewCoReq
             var target = BuildConnectionString(host, port, database, username, password);
             try
             {
-                await using var connection = new NpgsqlConnection(target);
+                await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(target));
                 await connection.OpenAsync();
                 await using var cmd = new NpgsqlCommand("SELECT 1", connection);
                 await cmd.ExecuteScalarAsync();
@@ -285,7 +312,7 @@ public sealed class NewCoReq
                 var maintenance = BuildConnectionString(host, port, "postgres", username, password);
                 try
                 {
-                    await using var connection = new NpgsqlConnection(maintenance);
+                    await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(maintenance));
                     await connection.OpenAsync();
                     return true;
                 }
@@ -328,7 +355,7 @@ public sealed class NewCoReq
             builder.Database = "postgres";
             try
             {
-                await using var connection = new NpgsqlConnection(builder.ConnectionString);
+                await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(builder.ConnectionString));
                 await connection.OpenAsync();
                 await using (var check = new NpgsqlCommand(
                                  "SELECT 1 FROM pg_database WHERE datname = @name", connection))
@@ -834,7 +861,7 @@ public sealed class NewCoReq
             try
             {
                 var cs = PgConn.BuildConnectionString(Host, Port, "postgres", Superuser, password);
-                await using var connection = new NpgsqlConnection(cs);
+                await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
                 await connection.OpenAsync();
                 return true;
             }
@@ -1000,7 +1027,7 @@ public static class CoLocalStore
 			if (company == null || !company.Enabled)
 				return;
 
-			company.LastOpenedAt = DateTime.UtcNow;
+			company.LastOpenedAt = AppClock.UtcNow;
 
 			await ReplaceIndexAsync(all);
 		}
@@ -1053,7 +1080,7 @@ public static class CoLocalStore
             List<StoredCoRec> companies, StoredCoRec company, string password)
         {
             var state = new LoginLockout.State(company.AdminFailedLoginCount, company.AdminLockedUntilUtc);
-            if (LoginLockout.IsLocked(state, DateTime.UtcNow))
+            if (LoginLockout.IsLocked(state, AppClock.UtcNow))
                 return false;
 
             if (PwdHash.Verify(password, company.AdminPasswordHash, company.AdminPasswordSalt))
@@ -1068,7 +1095,7 @@ public static class CoLocalStore
             }
 
             var (maxAttempts, lockoutMinutes) = LoginLockout.GetConfiguredLimits();
-            var next = LoginLockout.RegisterFailure(state, DateTime.UtcNow, maxAttempts, lockoutMinutes);
+            var next = LoginLockout.RegisterFailure(state, AppClock.UtcNow, maxAttempts, lockoutMinutes);
             company.AdminFailedLoginCount = next.FailedCount;
             company.AdminLockedUntilUtc = next.LockedUntilUtc;
             await PersistLocalAdminStateAsync(companies);
@@ -1416,19 +1443,42 @@ public static class CoLocalStore
                             Mode = SqliteOpenMode.ReadWrite
                         }.ToString();
                         await using var connection = new SqliteConnection(cs);
-                        await connection.OpenAsync();
-                        await using var cmd = new SqliteCommand("""
-                            SELECT company_code, company_name_ar, company_name_en
-                            FROM companies ORDER BY company_code
+                        await connection.OpenAsync().ConfigureAwait(false);
+                        // Retained files may predate the current
+                        // companies columns (Man log 2026-12-25:
+                        // CO-3006 no such column company_name_ar).
+                        // Adapt to the columns actually present and
+                        // skip foreign/ancient files quietly.
+                        var cols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        await using (var pragma = new SqliteCommand(
+                            "PRAGMA table_info(companies)", connection))
+                        await using (var pr = await pragma.ExecuteReaderAsync().ConfigureAwait(false))
+                            while (await pr.ReadAsync().ConfigureAwait(false))
+                                cols.Add(pr["name"]?.ToString() ?? string.Empty);
+                        string? Pick(params string[] names) =>
+                            names.FirstOrDefault(n => cols.Contains(n));
+                        var codeCol = Pick("company_code", "code");
+                        if (codeCol is null)
+                        {
+                            AppHost.Logging.LogWarning("CoRegSvc",
+                                $"Retained database skipped (no companies code column): {Path.GetFileName(file)}");
+                            continue;
+                        }
+                        var nameCol = Pick("company_name_ar", "name_ar", "company_name", "name");
+                        var nameEnCol = Pick("company_name_en", "name_en", "company_name", "name");
+                        string Expr(string? col) => col is null ? "''" : $"\"{col}\"";
+                        await using var cmd = new SqliteCommand($"""
+                            SELECT "{codeCol}" AS code, {Expr(nameCol)} AS name, {Expr(nameEnCol)} AS name_en
+                            FROM companies ORDER BY "{codeCol}"
                             """, connection);
                         var rows = new List<(string Code, string Name, string NameEn)>();
-                        await using (var reader = await cmd.ExecuteReaderAsync())
+                        await using (var reader = await cmd.ExecuteReaderAsync().ConfigureAwait(false))
                         {
-                            while (await reader.ReadAsync())
+                            while (await reader.ReadAsync().ConfigureAwait(false))
                                 rows.Add((
-                                    reader["company_code"]?.ToString() ?? string.Empty,
-                                    reader["company_name_ar"]?.ToString() ?? string.Empty,
-                                    reader["company_name_en"]?.ToString() ?? string.Empty));
+                                    reader["code"]?.ToString() ?? string.Empty,
+                                    reader["name"]?.ToString() ?? string.Empty,
+                                    reader["name_en"]?.ToString() ?? string.Empty));
                         }
                         foreach (var row in rows)
                         {
@@ -1450,11 +1500,17 @@ public static class CoLocalStore
                                 AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, exUser,
                                     "Company.ScanRetainedDatabasesAsync.Users");
                             }
-                            await using var revive = new SqliteCommand(
-                                "UPDATE companies SET is_deleted=0, is_active=1 WHERE company_code=@code",
-                                connection);
-                            revive.Parameters.AddWithValue("@code", row.Code);
-                            await revive.ExecuteNonQueryAsync();
+                            var reviveSets = new List<string>();
+                            if (cols.Contains("is_deleted")) reviveSets.Add("is_deleted=0");
+                            if (cols.Contains("is_active")) reviveSets.Add("is_active=1");
+                            if (reviveSets.Count > 0)
+                            {
+                                await using var revive = new SqliteCommand(
+                                    $"UPDATE companies SET {string.Join(",", reviveSets)} WHERE \"{codeCol}\"=@code",
+                                    connection);
+                                revive.Parameters.AddWithValue("@code", row.Code);
+                                await revive.ExecuteNonQueryAsync().ConfigureAwait(false);
+                            }
                             found.Add(new StoredCoRec
                             {
                                 Code = row.Code,
@@ -1507,7 +1563,7 @@ public static class CoLocalStore
                 var provider = DatabaseRuntime.GetProvider();
                 if (DatabaseRuntime.IsSqlite(provider))
                 {
-                    SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+                    await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString);
                     await using var connection = new SqliteConnection(connectionString);
                     await connection.OpenAsync();
                     await using var cmd = new SqliteCommand(
@@ -1519,7 +1575,7 @@ public static class CoLocalStore
 
                 if (DatabaseRuntime.IsPostgreSql(provider))
                 {
-                    await using var connection = new NpgsqlConnection(connectionString);
+                    await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                     await connection.OpenAsync();
                     await using var cmd = new NpgsqlCommand("""
                         UPDATE public.companies
@@ -1556,7 +1612,7 @@ public static class CoLocalStore
                     var provider = DatabaseRuntime.GetProvider();
                     if (DatabaseRuntime.IsSqlite(provider))
                     {
-                        SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+                        await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString);
                         await using var connection = new SqliteConnection(connectionString);
                         await connection.OpenAsync();
                         await using var command = new SqliteCommand("""
@@ -1582,7 +1638,7 @@ public static class CoLocalStore
                     }
                     else if (DatabaseRuntime.IsPostgreSql(provider))
                     {
-                        await using var connection = new NpgsqlConnection(connectionString);
+                        await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                         await connection.OpenAsync();
                         await using var command = new NpgsqlCommand("""
                             SELECT company_code, company_name_ar, company_name_en
@@ -1668,7 +1724,7 @@ public static class CoLocalStore
                 var provider = DatabaseRuntime.GetProvider();
                 if (DatabaseRuntime.IsSqlite(provider))
                 {
-                    SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+                    await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString);
                     await using var connection = new SqliteConnection(connectionString);
                     await connection.OpenAsync();
                     await using var cmd = new SqliteCommand(
@@ -1680,7 +1736,7 @@ public static class CoLocalStore
 
                 if (DatabaseRuntime.IsPostgreSql(provider))
                 {
-                    await using var connection = new NpgsqlConnection(connectionString);
+                    await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                     await connection.OpenAsync();
                     await using var cmd = new NpgsqlCommand("""
                         UPDATE public.companies
@@ -1714,7 +1770,7 @@ public static class CoLocalStore
             // Changing the provider is a data migration and must go through
             // StDbConv; editing a profile must never redirect this company to
             // another engine or silently point it at the active company.
-            var existingList = await CoLocalStore.LoadAllAsync();
+            var existingList = await CoLocalStore.LoadAllAsync().ConfigureAwait(false);
             var existing = existingList.FirstOrDefault(c =>
                 string.Equals(c.Code, profile.Code, StringComparison.OrdinalIgnoreCase));
 
@@ -1744,7 +1800,11 @@ public static class CoLocalStore
                 }
             }
 
-            var dbOk = await TryUpdateInDatabaseAsync(profile);
+            AppHost.Logging.LogInfo("CoRegSvc",
+                $"CompanyEditSave stage=database-start company={profile.Code}");
+            var dbOk = await TryUpdateInDatabaseAsync(profile).ConfigureAwait(false);
+            AppHost.Logging.LogInfo("CoRegSvc",
+                $"CompanyEditSave stage=database-done company={profile.Code} dbOk={dbOk}");
 
             // Always persist metadata to local index for offline / registry views.
             if (existing != null)
@@ -1788,14 +1848,16 @@ public static class CoLocalStore
                 existing.AutoBackup = profile.AutoBackup;
                 existing.BackupSchedule = profile.BackupSchedule;
                 existing.BackupTime = profile.BackupTime;
-                await CoLocalStore.SaveCompanyAsync(existing);
+                await CoLocalStore.SaveCompanyAsync(existing).ConfigureAwait(false);
             }
             else
             {
                 profile.Enabled = true;
-                await CoLocalStore.SaveCompanyAsync(profile);
+                await CoLocalStore.SaveCompanyAsync(profile).ConfigureAwait(false);
             }
 
+            AppHost.Logging.LogInfo("CoRegSvc",
+                $"CompanyEditSave stage=local-index-done company={profile.Code}");
             return dbOk;
         }
 
@@ -1824,41 +1886,41 @@ public static class CoLocalStore
 
                 if (provider == "sqlite")
                 {
-                    SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+                    await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString).ConfigureAwait(false);
                     await using var connection = new SqliteConnection(connectionString);
-                    await connection.OpenAsync();
-                    await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync();
+                    await connection.OpenAsync().ConfigureAwait(false);
+                    await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync().ConfigureAwait(false);
                     try
                     {
-                        var saved = await UpdateCompanySqliteAsync(connection, transaction, profile);
+                        var saved = await UpdateCompanySqliteAsync(connection, transaction, profile).ConfigureAwait(false);
                         if (saved)
-                            await UpsertFiscalYearSqliteAsync(connection, transaction, profile);
-                        await transaction.CommitAsync();
+                            await UpsertFiscalYearSqliteAsync(connection, transaction, profile).ConfigureAwait(false);
+                        await transaction.CommitAsync().ConfigureAwait(false);
                         return saved;
                     }
                     catch
                     {
-                        await transaction.RollbackAsync();
+                        await transaction.RollbackAsync().ConfigureAwait(false);
                         throw;
                     }
                 }
 
                 if (provider == "postgresql")
                 {
-                    await using var connection = new NpgsqlConnection(connectionString);
-                    await connection.OpenAsync();
-                    await using var transaction = await connection.BeginTransactionAsync();
+                    await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
+                    await connection.OpenAsync().ConfigureAwait(false);
+                    await using var transaction = await connection.BeginTransactionAsync().ConfigureAwait(false);
                     try
                     {
-                        var saved = await UpdateCompanyPostgreSqlAsync(connection, transaction, profile);
+                        var saved = await UpdateCompanyPostgreSqlAsync(connection, transaction, profile).ConfigureAwait(false);
                         if (saved)
-                            await UpsertFiscalYearPostgreSqlAsync(connection, transaction, profile);
-                        await transaction.CommitAsync();
+                            await UpsertFiscalYearPostgreSqlAsync(connection, transaction, profile).ConfigureAwait(false);
+                        await transaction.CommitAsync().ConfigureAwait(false);
                         return saved;
                     }
                     catch
                     {
-                        await transaction.RollbackAsync();
+                        await transaction.RollbackAsync().ConfigureAwait(false);
                         throw;
                     }
                 }
@@ -1903,7 +1965,8 @@ public static class CoLocalStore
                     decimal_places = @decimals,
                     calendar_type = @calendar,
                     number_grouping = @grouping,
-                    coa_template_code = @coa
+                    coa_template_code = @coa,
+                    time_zone = @tz
                 WHERE company_code = @code AND is_deleted = 0
                 """, connection, transaction);
             BindCompanyProfileSqlite(cmd, profile);
@@ -1916,11 +1979,11 @@ public static class CoLocalStore
                      email, phone, mobile, address_line1, address_line2, city, country,
                      commercial_registration, tax_number, website, notes,
                      currency_code, language_code, decimal_places, calendar_type,
-                     number_grouping, coa_template_code)
+                     number_grouping, coa_template_code, time_zone)
                 VALUES
                     (@id, @code, @nameAr, @nameEn, @email, @phone, @mobile,
                      @address, @address2, @city, @country, @license, @tax, @website,
-                     @notes, @currency, @language, @decimals, @calendar, @grouping, @coa)
+                     @notes, @currency, @language, @decimals, @calendar, @grouping, @coa, @tz)
                 ON CONFLICT(company_code) DO NOTHING
                 """, connection, transaction);
             insert.Parameters.AddWithValue("@id", profile.CompanyId.ToString());
@@ -1954,6 +2017,7 @@ public static class CoLocalStore
             cmd.Parameters.AddWithValue("@calendar", OrDefault(profile.CalendarType, "Gregorian"));
             cmd.Parameters.AddWithValue("@grouping", OrDefault(profile.NumberGrouping, "3-3-3"));
             cmd.Parameters.AddWithValue("@coa", OrDefault(profile.CoaTemplateCode, "SIMPLE"));
+            cmd.Parameters.AddWithValue("@tz", CoZone.Resolve(profile));
             cmd.Parameters.AddWithValue("@code", profile.Code);
         }
 
@@ -1980,7 +2044,8 @@ public static class CoLocalStore
                     decimal_places = @decimals,
                     calendar_type = @calendar,
                     number_grouping = @grouping,
-                    coa_template_code = @coa
+                    coa_template_code = @coa,
+                    time_zone = @tz
                 WHERE company_code = @code AND COALESCE(is_deleted, FALSE) = FALSE
                 """, connection, transaction);
             BindCompanyProfilePostgreSql(cmd, profile);
@@ -1993,11 +2058,11 @@ public static class CoLocalStore
                      email, phone, mobile, address_line1, address_line2, city, country,
                      commercial_registration, tax_number, website, notes,
                      currency_code, language_code, decimal_places, calendar_type,
-                     number_grouping, coa_template_code)
+                     number_grouping, coa_template_code, time_zone)
                 VALUES
                     (@id, @code, @nameAr, @nameEn, @email, @phone, @mobile,
                      @address, @address2, @city, @country, @license, @tax, @website,
-                     @notes, @currency, @language, @decimals, @calendar, @grouping, @coa)
+                     @notes, @currency, @language, @decimals, @calendar, @grouping, @coa, @tz)
                 ON CONFLICT(company_code) DO NOTHING
                 """, connection, transaction);
             insert.Parameters.AddWithValue("id", profile.CompanyId);
@@ -2031,6 +2096,7 @@ public static class CoLocalStore
             cmd.Parameters.AddWithValue("calendar", OrDefault(profile.CalendarType, "Gregorian"));
             cmd.Parameters.AddWithValue("grouping", OrDefault(profile.NumberGrouping, "3-3-3"));
             cmd.Parameters.AddWithValue("coa", OrDefault(profile.CoaTemplateCode, "SIMPLE"));
+            cmd.Parameters.AddWithValue("tz", CoZone.Resolve(profile));
             cmd.Parameters.AddWithValue("code", profile.Code);
         }
 
@@ -2207,7 +2273,7 @@ private static string? ResolveConnectionString()
             var result = new List<CompanyInfo>();
             try
             {
-                await using var connection = new NpgsqlConnection(connectionString);
+                await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                 await connection.OpenAsync();
                 await using var command = new NpgsqlCommand("""
                     SELECT company_code, company_name_ar, company_name_en
@@ -2242,7 +2308,9 @@ private static string? ResolveConnectionString()
             var result = new List<CompanyInfo>();
             try
             {
-                SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+                // Read path: schema is ensured at company open.
+                // Re-ensuring here raced migrations/seeding and
+                // surfaced "database schema is locked" (2026-12-25).
                 await using var connection = new SqliteConnection(connectionString);
                 await connection.OpenAsync();
                 await using var command = new SqliteCommand("""
@@ -2495,6 +2563,8 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     ? (request.TaxCountryCode ?? string.Empty).Trim().ToUpperInvariant()
                     : string.Empty,
                 TaxEnabled = request.EnableTaxSystem,
+                TimeZone = CoZone.Resolve(request.TimeZone,
+                    request.TaxCountryCode, request.Country),
                 Website = request.Website.Trim(),
                 Email = request.Email.Trim(),
                 Phone = request.Phone.Trim(),
@@ -2669,7 +2739,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
 			var cs = "Data Source=" + dbPath + ";Mode=ReadWriteCreate;Cache=Shared";
 
-			SqliteSchemaBootstrapper.EnsureDatabase(cs);
+			await SqliteSchemaBootstrapper.EnsureDatabaseAsync(cs);
 
 			await using var connection = new SqliteConnection(cs);
 			await connection.OpenAsync();
@@ -2730,7 +2800,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 if (DatabaseRuntime.IsSqlite(provider))
                     return await TryGenerateSqliteCodeAsync(connectionString);
 
-                await using var connection = new NpgsqlConnection(connectionString);
+                await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                 await connection.OpenAsync();
 
                 const string sql = """
@@ -2771,7 +2841,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 if (provider == "sqlite")
                     return await TrySaveToSqliteAsync(record, connectionString, template);
 
-                await using var connection = new NpgsqlConnection(connectionString);
+                await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                 await connection.OpenAsync();
                 await using var transaction = await connection.BeginTransactionAsync();
 
@@ -2784,7 +2854,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                             email, phone, mobile, address_line1, address_line2, city, country,
                             commercial_registration, tax_number, website, notes,
                             currency_code, language_code, decimal_places, calendar_type,
-                            number_grouping, coa_template_code, is_active, is_deleted
+                            number_grouping, coa_template_code, time_zone, is_active, is_deleted
                         )
                         VALUES
                         (
@@ -2792,7 +2862,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                             @Email, @Phone, @Mobile, @Address, @Address2, @City, @Country,
                             @License, @TaxNumber, @Website, @Notes,
                             @Currency, @Language, @DecimalPlaces, @CalendarType,
-                            @NumberGrouping, @CoaTemplateCode, TRUE, FALSE
+                            @NumberGrouping, @CoaTemplateCode, @TimeZone, TRUE, FALSE
                         );
                         """;
 
@@ -2823,8 +2893,18 @@ public sealed class CoCreateSvc : ICoCreateSvc
                             string.IsNullOrWhiteSpace(record.NumberGrouping) ? "3-3-3" : record.NumberGrouping.Trim();
                         cmd.Parameters.Add("@CoaTemplateCode", NpgsqlDbType.Varchar).Value =
                             string.IsNullOrWhiteSpace(record.CoaTemplateCode) ? "SIMPLE" : record.CoaTemplateCode.Trim();
+                        cmd.Parameters.Add("@TimeZone", NpgsqlDbType.Varchar).Value = CoZone.Resolve(record);
                         await cmd.ExecuteNonQueryAsync();
                     }
+
+                    // Chosen currency defined complete from birth:
+                    // symbol/fraction at rate 1 (Man 2026-12-30, 2.11).
+                    if (!string.IsNullOrWhiteSpace(record.CurrencyCode))
+                        ShouTech.Infrastructure.CoCur.EnsureDefinition(
+                            connection, transaction, "PostgreSQL", record.Code,
+                            record.CurrencyCode, "system",
+                            DateOnly.FromDateTime(record.FiscalYearStart == default
+                                ? AppClock.Today : record.FiscalYearStart));
 
                     if (record.TaxEnabled)
                     {
@@ -3009,7 +3089,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
         private static async Task<string?> TryGenerateSqliteCodeAsync(string connectionString)
         {
-            SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+            await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString);
             await using var connection = new SqliteConnection(connectionString);
             await connection.OpenAsync();
             await using var command = new SqliteCommand(
@@ -3023,7 +3103,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
             // Schema must already be applied by SchemaMigrator. EnsureDatabase only validates core objects.
             try
             {
-                SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+                await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString);
             }
             catch (Exception ex)
             {
@@ -3042,10 +3122,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     INSERT INTO companies
                         (company_id, company_code, company_name_ar, company_name_en, email, phone, mobile, address_line1,
                          address_line2, city, country, commercial_registration, tax_number, website, notes,
-                         currency_code, language_code, decimal_places, calendar_type, number_grouping, coa_template_code)
+                         currency_code, language_code, decimal_places, calendar_type, number_grouping, coa_template_code, time_zone)
                     VALUES (@id, @code, @name, @nameEn, @email, @phone, @mobile, @address,
                             @address2, @city, @country, @license, @tax, @website, @notes,
-                            @currency, @lang, @decimals, @calendar, @grouping, @coa)
+                            @currency, @lang, @decimals, @calendar, @grouping, @coa, @tz)
                     """, ("id", record.CompanyId.ToString()), ("code", record.Code), ("name", record.Name),
                     ("nameEn", record.NameEn), ("email", NullIfEmpty(record.Email)), ("phone", NullIfEmpty(record.Phone)),
                     ("mobile", NullIfEmpty(record.Mobile)), ("address", NullIfEmpty(record.AddressLine1)),
@@ -3057,7 +3137,15 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     ("decimals", record.DecimalPlaces),
                     ("calendar", string.IsNullOrWhiteSpace(record.CalendarType) ? "Gregorian" : record.CalendarType.Trim()),
                     ("grouping", string.IsNullOrWhiteSpace(record.NumberGrouping) ? "3-3-3" : record.NumberGrouping.Trim()),
-                    ("coa", string.IsNullOrWhiteSpace(record.CoaTemplateCode) ? "SIMPLE" : record.CoaTemplateCode.Trim()));
+                    ("coa", string.IsNullOrWhiteSpace(record.CoaTemplateCode) ? "SIMPLE" : record.CoaTemplateCode.Trim()),
+                    ("tz", CoZone.Resolve(record)));
+
+                if (!string.IsNullOrWhiteSpace(record.CurrencyCode))
+                    ShouTech.Infrastructure.CoCur.EnsureDefinition(
+                        connection, transaction, "SQLite", record.Code,
+                        record.CurrencyCode, "system",
+                        DateOnly.FromDateTime(record.FiscalYearStart == default
+                            ? AppClock.Today : record.FiscalYearStart));
 
                 if (record.TaxEnabled)
                 {
@@ -3157,14 +3245,17 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         INSERT INTO chart_of_accounts
                             (account_id, company_id, account_code, account_name, name_ar, account_type,
                              parent_account_id, is_postable, is_active, is_deleted,
-                             risk, cost_center_mode)
+                             risk, cost_center_mode, account_role, system_role)
                         VALUES (@id, @company, @code, @nameEn, @nameAr, @type,
-                                NULL, @postable, 1, 0, 'Low', 'Unspecified')
+                                NULL, @postable, 1, 0, 'Low', 'Unspecified',
+                                @role, @systemRole)
                         ON CONFLICT(company_id, account_code) DO NOTHING
                         """, ("id", seedIdByCode[row.Code]), ("company", record.CompanyId.ToString()),
                         ("code", row.Code), ("nameAr", row.NameAr), ("nameEn", row.NameEn),
                         ("type", row.AccountType),
-                        ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1));
+                        ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1),
+                        ("role", (object?)row.Role ?? DBNull.Value),
+                        ("systemRole", (object?)row.SystemRole ?? DBNull.Value));
                 }
                 foreach (var row in seedRows)
                 {
@@ -3194,7 +3285,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
         /// template's own type normalized to the canonical vocabulary.
         /// Duplicate template codes are seeded once.
         /// </summary>
-        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode, string AccountType)>
+        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode, string AccountType, string? Role, string? SystemRole)>
             BuildCoaSeedRows(CoaTemplateV5 template)
         {
             var codeById = new Dictionary<int, string>();
@@ -3221,7 +3312,22 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     typeByCode[code] = type;
             }
 
-            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode, string AccountType)>();
+            // Parent map first, so ancestry (system_role) resolves
+            // whatever order the template lists accounts in.
+            var parentByCode = new Dictionary<string, string?>(
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var account in template.Accounts)
+            {
+                var code = (account.Code ?? string.Empty).Trim();
+                if (code.Length == 0 || parentByCode.ContainsKey(code))
+                    continue;
+                parentByCode[code] = account.ParentId.HasValue
+                    && codeById.TryGetValue(account.ParentId.Value, out var up)
+                    && !string.Equals(up, code, StringComparison.OrdinalIgnoreCase)
+                    ? up : null;
+            }
+
+            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode, string AccountType, string? Role, string? SystemRole)>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var account in template.Accounts)
             {
@@ -3244,8 +3350,19 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     ?? (parentCode is not null && typeByCode.TryGetValue(parentCode, out var parentType)
                         ? parentType
                         : AccRepo.AccountTypeForCode(code));
+                var ancestry = new List<string> { code };
+                var cursor = parentCode;
+                var guard = 0;
+                while (cursor is not null && guard++ < 32)
+                {
+                    ancestry.Add(cursor);
+                    cursor = parentByCode.TryGetValue(cursor, out var up)
+                        ? up : null;
+                }
                 rows.Add((code, parentCode, nameAr, nameEn,
-                    account.Posting ? "Postable" : "Summary", accountType));
+                    account.Posting ? "Postable" : "Summary", accountType,
+                    AccRepo.CanonicalAccountRole(code, accountType),
+                    AccRepo.CanonicalSystemRole(ancestry)));
             }
 
             // Retained Earnings (2104) is the opening-balance equity
@@ -3259,7 +3376,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     AppHost.Localization.GetString(
                         "CoaWin.AccountNames.2104", "ar", "Retained Earnings"),
                     "Retained Earnings",
-                    "Postable", "EQUITY"));
+                    "Postable", "EQUITY", "RETAINED_EARNINGS", null));
 
             return rows;
         }
@@ -3291,9 +3408,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 INSERT INTO public.chart_of_accounts
                     (account_id, company_id, account_code, account_name, name_ar, account_type,
                      parent_account_id, is_postable, is_active, is_deleted,
-                     risk, cost_center_mode)
+                     risk, cost_center_mode, account_role, system_role)
                 VALUES (@Id, @Company, @Code, @NameEn, @NameAr, @Type,
-                        NULL, @Postable, TRUE, FALSE, 'Low', 'Unspecified')
+                        NULL, @Postable, TRUE, FALSE, 'Low', 'Unspecified',
+                        @Role, @SystemRole)
                 ON CONFLICT (company_id, account_code) DO NOTHING;
                 """;
 
@@ -3308,6 +3426,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 cmd.Parameters.Add("@Type", NpgsqlDbType.Varchar).Value = row.AccountType;
                 cmd.Parameters.Add("@Postable", NpgsqlDbType.Boolean).Value =
                     !string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase);
+                cmd.Parameters.Add("@Role", NpgsqlDbType.Varchar).Value =
+                    (object?)row.Role ?? DBNull.Value;
+                cmd.Parameters.Add("@SystemRole", NpgsqlDbType.Varchar).Value =
+                    (object?)row.SystemRole ?? DBNull.Value;
                 await cmd.ExecuteNonQueryAsync();
             }
 

@@ -162,7 +162,7 @@ public sealed class HrEmployeeLoan
     public string FirstRecoveryDate { get; set; } = string.Empty;
     public string ReceivableAccount { get; set; } = HrGlAccounts.EmployeeAdvances;
     public string PaymentAccount { get; set; } = HrGlAccounts.Cash;
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public string Status { get; set; } = HrLoanStatuses.Active;
     public string? JournalDocNo { get; set; }
     public string? Notes { get; set; }
@@ -247,7 +247,7 @@ public sealed class HrEmployee
     public string? BankAccountNo { get; set; }
     public string? BankIban { get; set; }
     public decimal BaseSalary { get; set; }
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public string? UserId { get; set; }
     public string? Notes { get; set; }
 
@@ -409,7 +409,7 @@ public sealed class HrSalaryAssignment
     public Guid StructureId { get; set; }
     public string? StructureCode { get; set; }
     public decimal BaseSalary { get; set; }
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public string FromDate { get; set; } = string.Empty;
     public string? ToDate { get; set; }
     public bool IsActive { get; set; } = true;
@@ -473,7 +473,7 @@ public sealed class HrPayrollRun
     public decimal TotalNet { get; set; }
     public decimal TotalEmployer { get; set; }
     public int EmployeeCount { get; set; }
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public Guid? JournalEntryId { get; set; }
     public string? JournalDocNo { get; set; }
     public string? ReversedJournalDocNo { get; set; }
@@ -775,7 +775,7 @@ public sealed class HrFinalSettlement
     public decimal NetAmount { get; set; }
     public string ExpenseAccount { get; set; } = HrGlAccounts.SalaryExpense;
     public string PayableAccount { get; set; } = HrGlAccounts.SalariesPayable;
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public string Status { get; set; } = HrSettlementStatuses.Draft;
     public string? JournalDocNo { get; set; }
     public string? ReversedJournalDocNo { get; set; }

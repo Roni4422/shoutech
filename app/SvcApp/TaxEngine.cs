@@ -241,7 +241,7 @@ public static class TaxCountryPackCatalog
         Add("SA", "Saudi Arabia", TaxRegimeKind.Vat, "Zakat, Tax and Customs Authority (ZATCA)", "Framework identified; detailed rule and e-invoice validation required");
         Add("JO", "Jordan", TaxRegimeKind.GeneralSalesTax, "Income and Sales Tax Department", "Framework identified; detailed rule validation required");
         Add("EG", "Egypt", TaxRegimeKind.VatAndScheduleTax, "Egyptian Tax Authority", "Framework identified; detailed rule and e-invoice validation required");
-        Add("KW", "Kuwait", TaxRegimeKind.LocalConfigurationRequired, "Kuwait Ministry of Finance", "VAT not implemented - no VAT rate may be charged; income tax, zakat and Qayd XBRL filing in the Gulf law profile");
+        Add("KW", "Kuwait", TaxRegimeKind.LocalConfigurationRequired, "Kuwait Ministry of Finance", "VAT not implemented - no VAT rate may be charged; future VAT is configurable only from an official law and effective date; Qayd XBRL is a separate commerce filing");
         Add("AE", "United Arab Emirates", TaxRegimeKind.Vat, "Federal Tax Authority", "Framework identified; VAT and corporate tax are separate modules");
         Add("QA", "Qatar", TaxRegimeKind.LocalConfigurationRequired, "General Tax Authority", "VAT not applied (GTA); excise, income tax and withholding in the Gulf law profile");
         Add("BH", "Bahrain", TaxRegimeKind.Vat, "National Bureau for Revenue", "Framework identified; detailed rule validation required");
@@ -352,7 +352,16 @@ public sealed record GulfTaxLawProfile(
     string RecordRetention,
     string LawReferences,
     string OfficialSources,
-    string ReviewedOn);
+    string ReviewedOn,
+    string PackVersion = "2026.12.17")
+{
+    /// <summary>Official government source URLs of this country's own
+    /// pack, split for display as clickable links. A pack update ships
+    /// with the program update and replaces these values wholesale;
+    /// company rules stay effective-dated and are never rewritten.</summary>
+    public IReadOnlyList<string> OfficialSourceUrls =>
+        OfficialSources.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
 
 public enum VatRegistrationObligation
 {
@@ -403,6 +412,16 @@ public static class GulfTaxLawCatalog
             return VatRegistrationObligation.VoluntaryEligible;
         return VatRegistrationObligation.NotRequired;
     }
+
+    /// <summary>
+    /// True only when this country's own pack says VAT is in force.
+    /// Kuwait and Qatar: false, so no VAT rule - however dated or
+    /// named - may charge VAT there until an updated pack, reviewed
+    /// against the official law, flips VatInForce. Saudi ZATCA/zakat
+    /// concepts therefore can never leak into Kuwait.
+    /// </summary>
+    public static bool VatChargeable(string countryCode) =>
+        !TryGet(countryCode, out var profile) || profile.VatInForce;
 
     private static Dictionary<string, GulfTaxLawProfile> Build()
     {
@@ -468,7 +487,7 @@ public static class GulfTaxLawCatalog
             "No excise tax collected under an implemented Kuwaiti regime was verified in official sources; keep excise configurable and off pending Ministry of Finance implementing rules. Do not activate GCC 100%/50% rates for Kuwait.",
             "Income tax 15% on the net taxable income of foreign corporate bodies (Decree 3/1955 as amended by Law 2/2008). Domestic minimum top-up tax for large multinational groups under Decree-Law 157/2024 (15% minimum per Ministry of Finance budget presentation; scope details to confirm from the decree text).",
             "No general withholding-tax regime verified in official sources. A contract payment retention with a tax-clearance release process exists in MoF e-services; model it as configurable retention, not withholding tax, pending official rate/scope confirmation.",
-            "Zakat 1% of annual net profit for Kuwaiti shareholding companies (Law 46/2006); KFAS contribution 1% of shareholding-company profits; National Labour Support Tax 2.5% of annual net profit for Kuwaiti companies listed on the stock exchange (Law 19/2000). No personal income tax.",
+            "KFAS contribution 1% of shareholding-company profits; National Labour Support Tax 2.5% of annual net profit for Kuwaiti companies listed on the stock exchange (Law 19/2000). No personal income tax.",
             "Record-retention period not verified in an official Kuwaiti text; confirm with the Ministry of Finance before applying a purge rule.",
             "Income Tax Decree 3/1955 as amended; Law 19/2000; Law 46/2006; Decree-Law 157/2024 (MNE/DMTT); Companies Law 1/2016 for Qayd filing penalties.",
             "https://www.mof.gov.kw/ ; https://qayd.moci.gov.kw/",
@@ -510,11 +529,58 @@ public static class GulfTaxLawCatalog
     }
 }
 
+/// <summary>Distinct VAT treatments (Ultimate 11.20): zero-rated is
+/// inside the taxable base at amount zero; exempt and out-of-scope
+/// are outside it. They are never collapsed into one "0%" because
+/// returns and input-tax recovery treat them differently.</summary>
+public enum TaxTreatment
+{
+    Standard,
+    ZeroRated,
+    Exempt,
+    OutOfScope
+}
+
+public enum TaxRoundingLevel
+{
+    Line,
+    Document
+}
+
 public sealed record TaxComponentDefinition(
     string Code,
     decimal Rate,
     bool IsCompound = false,
-    bool IsRecoverable = true);
+    bool IsRecoverable = true,
+    string Name = "",
+    TaxTreatment Treatment = TaxTreatment.Standard);
+
+/// <summary>One document line for the central calculator: entered
+/// amount before discount, absolute discount, and every tax applied
+/// to the line in declared order (Ultimate 11.19/11.20).</summary>
+public sealed record TaxLineInput(
+    decimal Amount,
+    decimal Discount,
+    IReadOnlyList<TaxComponentDefinition> Components);
+
+/// <summary>Statement row naming one tax: name, code, rate,
+/// treatment, taxable base and amount (Ultimate 11.21).</summary>
+public sealed record TaxStatementEntry(
+    string Code,
+    string Name,
+    decimal Rate,
+    TaxTreatment Treatment,
+    decimal TaxableBase,
+    decimal Amount,
+    bool IsRecoverable);
+
+public sealed record TaxDocumentResult(
+    decimal SubtotalBeforeTax,
+    decimal DiscountTotal,
+    decimal TaxTotal,
+    decimal GrandTotal,
+    decimal RoundingDifference,
+    IReadOnlyList<TaxStatementEntry> Statement);
 
 public sealed record TaxComponentAmount(
     string Code,
@@ -578,5 +644,122 @@ public static class TaxCalculator
             : decimal.Round(roundedBase + totalTax, currencyPrecision, MidpointRounding.AwayFromZero);
 
         return new TaxCalculationResult(roundedBase, totalTax, gross, componentResults.AsReadOnly());
+    }
+
+    /// <summary>
+    /// Central document calculation (Ultimate 11.20): every tax on
+    /// every line, inclusive or exclusive, discount before or after
+    /// tax, rounding per line or per document. The statement names
+    /// each tax with its rate, treatment, base and amount, and any
+    /// line-vs-document rounding difference is declared, never
+    /// silently absorbed. Invoice, POS and returns share this one
+    /// engine; no parallel calculation may restate it.
+    /// </summary>
+    public static TaxDocumentResult CalculateDocument(
+        IReadOnlyList<TaxLineInput> lines,
+        bool taxInclusive,
+        bool discountBeforeTax,
+        TaxRoundingLevel rounding,
+        int currencyPrecision = 2)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        if (currencyPrecision is < 0 or > 6) throw new ArgumentOutOfRangeException(nameof(currencyPrecision));
+
+        decimal Round(decimal value) =>
+            decimal.Round(value, currencyPrecision, MidpointRounding.AwayFromZero);
+
+        var rawByKey = new Dictionary<string, (TaxComponentDefinition Def, decimal Base, decimal Raw, decimal LineRounded)>();
+        var order = new List<string>();
+        var subtotal = 0m;
+        var discountTotal = 0m;
+        var enteredTotal = 0m;
+
+        foreach (var line in lines)
+        {
+            ArgumentNullException.ThrowIfNull(line.Components);
+            if (line.Amount < 0m || line.Discount < 0m || line.Discount > line.Amount)
+                throw new ArgumentException("Tax line amount/discount out of range.", nameof(lines));
+            foreach (var component in line.Components)
+            {
+                if (string.IsNullOrWhiteSpace(component.Code) || component.Rate < 0m)
+                    throw new ArgumentException("Tax components require a code and a non-negative rate.", nameof(lines));
+                if (component.Treatment != TaxTreatment.Standard && component.Rate != 0m)
+                    throw new ArgumentException(
+                        "Zero-rated, exempt and out-of-scope taxes must carry rate 0.", nameof(lines));
+            }
+
+            discountTotal += line.Discount;
+            var entered = discountBeforeTax ? line.Amount - line.Discount : line.Amount;
+            enteredTotal += entered;
+
+            // Inclusive extraction uses standard components only;
+            // exempt/out-of-scope never enter the factor.
+            var accumulatedFactorTax = 0m;
+            foreach (var component in line.Components)
+            {
+                if (component.Treatment != TaxTreatment.Standard) continue;
+                var baseFactor = component.IsCompound ? 1m + accumulatedFactorTax : 1m;
+                accumulatedFactorTax += baseFactor * component.Rate / 100m;
+            }
+            var netBase = taxInclusive && accumulatedFactorTax > 0m
+                ? entered / (1m + accumulatedFactorTax)
+                : entered;
+            subtotal += netBase;
+
+            var accumulatedTax = 0m;
+            foreach (var component in line.Components)
+            {
+                var componentBase = component.Treatment == TaxTreatment.Standard && component.IsCompound
+                    ? netBase + accumulatedTax
+                    : netBase;
+                var raw = component.Treatment == TaxTreatment.Standard
+                    ? componentBase * component.Rate / 100m
+                    : 0m;
+                accumulatedTax += raw;
+
+                var key = string.Join("|", component.Code, component.Name,
+                    component.Rate.ToString(CultureInfo.InvariantCulture),
+                    component.Treatment, component.IsRecoverable);
+                if (!rawByKey.TryGetValue(key, out var entry))
+                {
+                    entry = (component, 0m, 0m, 0m);
+                    order.Add(key);
+                }
+                rawByKey[key] = (entry.Def, entry.Base + componentBase,
+                    entry.Raw + raw, entry.LineRounded + Round(raw));
+            }
+        }
+
+        var statement = new List<TaxStatementEntry>(order.Count);
+        var taxTotal = 0m;
+        var lineRoundedTotal = 0m;
+        var documentRoundedTotal = 0m;
+        foreach (var key in order)
+        {
+            var entry = rawByKey[key];
+            var documentAmount = Round(entry.Raw);
+            var amount = rounding == TaxRoundingLevel.Document ? documentAmount : entry.LineRounded;
+            taxTotal += amount;
+            lineRoundedTotal += entry.LineRounded;
+            documentRoundedTotal += documentAmount;
+            statement.Add(new TaxStatementEntry(
+                entry.Def.Code,
+                string.IsNullOrWhiteSpace(entry.Def.Name) ? entry.Def.Code : entry.Def.Name,
+                entry.Def.Rate,
+                entry.Def.Treatment,
+                Round(entry.Base),
+                amount,
+                entry.Def.IsRecoverable));
+        }
+
+        var grand = (taxInclusive ? enteredTotal : enteredTotal + taxTotal)
+            - (discountBeforeTax ? 0m : discountTotal);
+        return new TaxDocumentResult(
+            Round(subtotal),
+            Round(discountTotal),
+            taxTotal,
+            Round(grand),
+            documentRoundedTotal - lineRoundedTotal,
+            statement.AsReadOnly());
     }
 }

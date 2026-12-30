@@ -125,12 +125,12 @@ public sealed class MaintenanceWin : BaseWin
         var content = new Grid();
         content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(300) });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 140 });
 
         _checksTitle.Margin = new Thickness(0, 0, 0, 8);
         _checksTitle.FontWeight = FontWeights.SemiBold;
         _historyLink.Text = T("Maintenance.History");
-        _historyLink.MouseLeftButtonUp += (_, _) => new MaintenanceHistoryWin { Owner = this }.ShowDialog();
+        _historyLink.MouseLeftButtonUp += (_, _) => ShouTech.App.Services.WindowActivator.ShowModeless(new MaintenanceHistoryWin(), this);
         var heading = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         DockPanel.SetDock(_historyLink, Dock.Right);
         heading.Children.Add(_historyLink);
@@ -155,14 +155,14 @@ public sealed class MaintenanceWin : BaseWin
         _recalcFromLabel.VerticalAlignment = VerticalAlignment.Center;
         _recalcFromLabel.Margin = new Thickness(0, 0, 8, 0);
         recalcRow.Children.Add(_recalcFromLabel);
-        _recalcFrom.SelectedDate = new DateTime(DateTime.Today.Year, 1, 1);
+        _recalcFrom.SelectedDate = new DateTime(AppClock.Today.Year, 1, 1);
         _recalcFrom.Width = 160;
         _recalcFrom.SelectedDateChanged += (_, _) => InvalidatePreview();
         recalcRow.Children.Add(_recalcFrom);
         _recalcToLabel.VerticalAlignment = VerticalAlignment.Center;
         _recalcToLabel.Margin = new Thickness(12, 0, 8, 0);
         recalcRow.Children.Add(_recalcToLabel);
-        _recalcTo.SelectedDate = DateTime.Today;
+        _recalcTo.SelectedDate = AppClock.Today;
         _recalcTo.Width = 160;
         _recalcTo.SelectedDateChanged += (_, _) => InvalidatePreview();
         recalcRow.Children.Add(_recalcTo);
@@ -273,7 +273,7 @@ public sealed class MaintenanceWin : BaseWin
                     F2Ui.Fmt(preview.TotalDelta)));
                 if (preview.Changes.Count == 0)
                     _recalcResults.Items.Add(T("Maintenance.RecalcNoChanges"));
-                _statusBar.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+                _statusBar.Text = AppClock.LocalNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
             }
             finally
             {
@@ -302,11 +302,11 @@ public sealed class MaintenanceWin : BaseWin
                 var applied = await _service.ApplyRecalculationAsync(
                     CurrentCompanyCode, _preview.FromDate, _preview.ToDate,
                     T("Maintenance.RecalcReason"), CurrentUserId,
-                    DateOnly.FromDateTime(DateTime.Today), _preview);
+                    DateOnly.FromDateTime(AppClock.Today), _preview);
                 _recalcResults.Items.Add(Tf("Maintenance.RecalcPosted", applied.JobId, applied.PostedEntries.Count));
                 foreach (var entry in applied.PostedEntries)
                     _recalcResults.Items.Add(Tf("Maintenance.RecalcPostedEntry", entry.ItemCode, entry.DocumentNumber));
-                _statusBar.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+                _statusBar.Text = AppClock.LocalNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
             }
             finally
             {
@@ -555,7 +555,7 @@ private sealed class MaintenanceBackupPromptWin : BaseWin
         MaxWidth = 460;
         MaxHeight = 220;
         ResizeMode = ResizeMode.NoResize;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
         Closing += (_, e) => { if (DialogResult is null) e.Cancel = true; };
     }
@@ -605,7 +605,7 @@ private sealed class MaintenanceChecksWin : BaseWin
     public int PassedCount { get; private set; }
     public int CheckCount => _items.Count;
     public string ReportJson { get; private set; } = "{}";
-    private readonly DateTimeOffset _startedAt = DateTimeOffset.Now;
+    private readonly DateTimeOffset _startedAt = AppClock.LocalNowOffset;
 
     public MaintenanceChecksWin(
         IReadOnlyList<(string LabelKey, Func<Task<string>> Execute)> checks,
@@ -740,7 +740,7 @@ private sealed class MaintenanceChecksWin : BaseWin
         ReportJson = JsonSerializer.Serialize(new
         {
             startedAt = _startedAt,
-            completedAt = DateTimeOffset.Now,
+            completedAt = AppClock.LocalNowOffset,
             status = _cancelRequested ? "Cancelled" : "Completed",
             checks = _items.Select(item => new
             {

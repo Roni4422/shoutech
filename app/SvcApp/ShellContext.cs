@@ -219,8 +219,9 @@ public static class ShellContext
     /// <summary>Active company display name.</summary>
     public static string CompanyDisplayName => AppState.CurrentCompanyDisplayName;
 
-    /// <summary>Preferred currency code from the user preferences.</summary>
-    public static string CurrencyCode => UsrPref.Load().CurrencyCode;
+    /// <summary>Open company currency (companies.currency_code via
+    /// CoCcy) — never a user preference (Man 2026-12-30, 2.11).</summary>
+    public static string CurrencyCode => CoCcy.Code();
 
     /// <summary>Preferred date format pattern from the user preferences.</summary>
     public static string DateFormat => UsrPref.Load().DateFormat;
@@ -290,7 +291,7 @@ public static class ShellContext
     /// and BaseWin) remains the styling entry point.
     /// Safe to call repeatedly and on any window class.
     /// </summary>
-    public static void ApplyToWindow(Window window)
+    public static void ApplyToWindow(Window window, bool remeasureFields = false)
     {
         if (window is null)
             return;
@@ -304,8 +305,9 @@ public static class ShellContext
         // Language is application-wide. Never let a stale attached stamp on
         // the main window override the live localization catalog.
         LangDirSv.ApplyToWindow(window, activeLang);
-        // Owner metric 2026-12-18: field height 24 in Arabic,
-        // 22 otherwise; Arabic grid rows 22, otherwise 20.
+        // Owner metric 2026-12-25/26: fields 24 in Arabic, 22
+        // otherwise at 11pt; table rows/headers 22 at the 11pt
+        // bold base in every language, growing with font/text.
         var arabic = activeLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
         // Aliases move with FieldHeight: a window resource that
         // only overrode FieldHeight left AppTextInputHeight /
@@ -314,12 +316,19 @@ public static class ShellContext
         window.Resources["FieldHeight"] = arabic ? 24d : 22d;
         window.Resources["AppTextInputHeight"] = arabic ? 24d : 22d;
         window.Resources["AppComboBoxHeight"] = arabic ? 24d : 22d;
-        window.Resources["TableRowHeight"] = arabic ? 22d : 20d;
-        // Buttons fit their text only (owner 2026-12-23):
-        // Arabic 24, non-Arabic 22 — same as fields.
+        window.Resources["TableRowHeight"] = 22d;
+        window.Resources["TableHeaderHeight"] = 22d;
+        window.Resources["StartupFieldHeight"] = arabic ? 24d : 22d;
+        window.Resources["MultilineFieldHeight"] = arabic ? 46d : 42d;
+        window.Resources["StartupMultilineFieldHeight"] = arabic ? 72d : 68d;
+        // Buttons fit their text only (owner 2026-12-23/25):
+        // Arabic 24, non-Arabic 22 — same base as fields.
         window.Resources["PrimaryButtonHeight"] = arabic ? 24d : 22d;
         window.Resources["SecondaryButtonHeight"] = arabic ? 24d : 22d;
         window.Resources["ControlHeight"] = arabic ? 24d : 22d;
+        window.Resources["SmallControlHeight"] = arabic ? 24d : 22d;
+        window.Resources["LargeControlHeight"] = arabic ? 24d : 22d;
+        window.Resources["IconButtonSize"] = arabic ? 24d : 22d;
 
         // Startup windows (ComWin/LogWin) do not derive from BaseWin,
         // so BaseWin's alignment re-run never reaches them. The shell
@@ -328,6 +337,10 @@ public static class ShellContext
         // so RTL geometry, popups, and text align right consistently.
         LangDirSv.SenseAndFlipWindow(window, "ShellContext.ApplyToWindow");
         VisuId.ApplyTextAlignment(window);
+        // Live language/font change: re-measure field heights so
+        // they suit the new text metrics (owner 2026-12-25).
+        if (remeasureFields && window.IsLoaded)
+            UiScaleSvc.ApplyWindow(window);
 
         Stamp(window);
         EnsureLiveSubscriptions();
@@ -395,7 +408,7 @@ public static class ShellContext
             if (primary is not null && ReferenceEquals(window, primary))
                 continue;
 
-            try { ApplyToWindow(window); }
+            try { ApplyToWindow(window, remeasureFields: true); }
             catch (Exception ex) { AppHost.Logging?.LogError("ShellContext", "Internal window sync failed", ex); }
         }
     }

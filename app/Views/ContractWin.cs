@@ -177,7 +177,7 @@ public sealed class ContractWin : BaseWin
         AddFormField(_labels, form, 8, 0, "Contract.Guarantee", _guaranteeText);
         AddFormField(_labels, form, 9, 0, "Contract.GuaranteeAmount", _guaranteeAmount);
         AddFormField(_labels, form, 10, 0, "Contract.Notes", _notes);
-        _currency.Text = "SAR";
+        _currency.Text = CoCcy.Code();
         var formScroll = new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetColumn(formScroll, 0);
         lower.Children.Add(formScroll);
@@ -342,7 +342,7 @@ public sealed class ContractWin : BaseWin
         _title.Text = string.Empty;
         _startDate.SelectedDate = null;
         _endDate.SelectedDate = null;
-        _currency.Text = "SAR";
+        _currency.Text = CoCcy.Code();
         _paymentTerms.Text = string.Empty;
         _guaranteeText.Text = string.Empty;
         _guaranteeAmount.Text = "0";
@@ -365,7 +365,7 @@ public sealed class ContractWin : BaseWin
             contract.Title = _title.Text.Trim();
             contract.StartDate = DateText(_startDate) ?? string.Empty;
             contract.EndDate = DateText(_endDate) ?? string.Empty;
-            contract.CurrencyCode = string.IsNullOrWhiteSpace(_currency.Text) ? "SAR" : _currency.Text.Trim();
+            contract.CurrencyCode = CoCcy.OrCompany(_currency.Text);
             contract.PaymentTerms = NullIfBlank(_paymentTerms.Text);
             contract.GuaranteeText = NullIfBlank(_guaranteeText.Text);
             contract.GuaranteeAmount = ParseDecimal(_guaranteeAmount.Text);

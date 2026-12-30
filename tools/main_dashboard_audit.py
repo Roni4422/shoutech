@@ -179,7 +179,7 @@ check("clock digits use a clear two-stage split-flap flip",
       "CubicEase" in code and "BackEase" in code and
       "UpperFlapText" in code and "LowerFlapText" in code and
       "AnimateClockDigit" not in code)
-check("daily facts refresh at the date boundary", "_shownDate != DateTime.Today" in code)
+check("daily facts refresh at the date boundary", "_shownDate != AppClock.Today" in code)
 check("ten insight classes persist per company/user",
       len(re.findall(r'Dashboard\.Fact\.\{key\}', code)) >= 1 and
       "WinPref.SaveValue" in code and "WinPref.LoadValue" in code)

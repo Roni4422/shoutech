@@ -180,10 +180,19 @@ internal static class TstMig
             root = root.Parent;
 
         Assert.NotNull(root);
-        var migratorRoot = Path.Combine(root!.FullName, "tools", "SqlMigrator", "bin");
-        var migrator = Path.Combine(migratorRoot, "Release", "net10.0", "SqlMigrator.dll");
-        if (Directory.Exists(migratorRoot))
+        // The tool project lives in tools/SqlMig (built there by
+        // CI); the Windows test build also copies it under
+        // tools/SqlMigrator. Search both so parity and Windows
+        // runs find the same built migrator.
+        var migrator = Path.Combine(root!.FullName, "tools",
+            "SqlMigrator", "bin", "Release", "net10.0",
+            "SqlMigrator.dll");
+        foreach (var folder in new[] { "SqlMigrator", "SqlMig" })
         {
+            var migratorRoot = Path.Combine(root.FullName, "tools",
+                folder, "bin");
+            if (!Directory.Exists(migratorRoot))
+                continue;
             foreach (var candidate in Directory.EnumerateFiles(migratorRoot, "SqlMigrator.dll", SearchOption.AllDirectories))
             {
                 if (!File.Exists(migrator) || File.GetLastWriteTimeUtc(candidate) > File.GetLastWriteTimeUtc(migrator))

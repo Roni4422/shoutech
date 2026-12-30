@@ -180,7 +180,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         LoadChart();
         // No forced physical-right positioning: it ignored RTL,
         // saved geometry, and the central 50% first-open cap.
-        // CenterOwner (XAML) + BaseWin geometry persistence govern.
+        // CenterScreen (XAML) + BaseWin geometry persistence govern.
     }
 
     private void LoadChart()
@@ -909,7 +909,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             {
                 Format = "STCOA",
                 SchemaVersion = 1,
-                ExportedAtUtc = DateTime.UtcNow,
+                ExportedAtUtc = AppClock.UtcNow,
                 Language = App.CurrentLanguageCode ?? "ar",
                 Accounts = _allRoots.SelectMany(Flatten).Select(ToStaAccount).ToList()
             };
@@ -1287,7 +1287,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             Title = title,
             Width = 390,
             Height = 175,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ResizeMode = ResizeMode.NoResize,
             FlowDirection = FlowDirection,
             Background = TryFindResource("BackgroundBrush") as Brush ?? Brushes.White,
@@ -1351,7 +1351,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11)
         };
         document.Blocks.Add(new Paragraph(new Run(T("CoaWin.Title"))) { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(20), FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center });
-        document.Blocks.Add(new Paragraph(new Run(Tf("CoaWin.ExportDate", DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)))) { TextAlignment = TextAlignment.Right });
+        document.Blocks.Add(new Paragraph(new Run(Tf("CoaWin.ExportDate", AppClock.LocalNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)))) { TextAlignment = TextAlignment.Right });
 
         foreach (var node in _allRoots.SelectMany(Flatten))
         {

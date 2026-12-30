@@ -59,7 +59,29 @@ public sealed class PerfBudgetT
     // distributor/supplier prices (Man 2026-12-24).
     // 2026-12-24: +3 multi-branch sync (svc/SyncApi.cs central
     // receiver + migration 204 sources SQLite+PG, Man 2026-12-24).
-    private const int MaxTrackedFiles = 1058;
+    // 2026-12-25 review fix: count had reached 1104 > 1070.
+    // dba/mig/source held 90 files byte-identical to the shipped
+    // bundle segments (verified segment-by-segment); deleting
+    // those duplicates (tests now read the bundle segment via
+    // MigrationBundleReader, the canonical SQL) brings the tree
+    // to 1014 with the budget unchanged at 1070. The new 198z
+    // legacy-price-archive migration appends to the existing
+    // card bundles, adding no file.
+    // 2026-12-25: base had already reached 1062 tracked files from
+    // parallel batches without raising this budget; +2 migration 207
+    // sources (SQLite+PG, fixed-asset accounts/schedule, Man
+    // 2026-12-25). Budget = actual count, no headroom.
+    // 2026-12-25 architecture/file-budget stage: count had reached
+    // 1103 tracked (over this cap) from parallel batches; family
+    // consolidation (domain entities, application services,
+    // repository contracts, licence/lookup helpers) and moving
+    // SeqSvc into Infra removed 39 files without raising the
+    // cap. Consolidate first before adding new files.
+    // 2026-12-30 sync: +1 for FinIntWin.cs, the financial
+    // intelligence center that existed only on reduce; wired into
+    // the ribbon and completed (localization, FinClass aggregate)
+    // during the merge instead of being dropped.
+    private const int MaxTrackedFiles = 1071;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 
@@ -209,7 +231,7 @@ public sealed class PerfBudgetT
         foreach (var pkg in new[]
                  {
                      "Microsoft.Extensions.DependencyInjection",
-                     "Microsoft.Data.Sqlite", "Npgsql", "Dapper",
+                     "Microsoft.Data.Sqlite.Core", "SQLite3MC.PCLRaw.bundle", "Npgsql", "Dapper",
                      "CommunityToolkit.Mvvm"
                  })
             Assert.Contains($"PackageReference Include=\"{pkg}\"", csproj);

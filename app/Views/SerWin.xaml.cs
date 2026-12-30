@@ -53,7 +53,7 @@ public sealed class SerWinItem
 ///   • Searches only within the current company's database
 ///     (callers pass in items already scoped to that company).
 ///   • Follows the application language (ar/en/fr/tr) with RTL support.
-///   • Persists its size and position in %LocalAppData%\ShouTech\ERP\Settings\serwin.json.
+///   • Persists its size in the preference database (system DB; legacy serwin.json migrated once).
 ///   • Reacts to live language changes (via AppServiceHost.Localization).
 /// </summary>
 public partial class SerWin : BaseWin
@@ -92,7 +92,7 @@ public partial class SerWin : BaseWin
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
             File.AppendAllText(LogFile,
-                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [SerWin] [{context}] " +
+                $"[{AppClock.LocalNow:yyyy-MM-dd HH:mm:ss}] [SerWin] [{context}] " +
                 $"{ex.GetType().Name}: {ex.Message}\r\n{ex.StackTrace}\r\n\r\n");
         }
         catch (Exception exL95)
@@ -366,7 +366,7 @@ public partial class SerWin : BaseWin
         if (effectiveOwner != null && effectiveOwner != dlg)
         {
             dlg.Owner = effectiveOwner;
-            dlg.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
 
         dlg.Title = title ?? "Search";
@@ -552,7 +552,7 @@ public partial class SerWin : BaseWin
         if (effectiveOwner != null && effectiveOwner != dlg)
         {
             dlg.Owner = effectiveOwner;
-            dlg.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
 
         dlg._allowMultiple = true;
@@ -610,7 +610,11 @@ public partial class SerWin : BaseWin
 
             if (col.Align != HorizontalAlignment.Left)
             {
-                var style = new Style(typeof(DataGridCell));
+                // BasedOn the central cell style: a bare style would
+                // lose the cell borders / uniform row highlight and
+                // restore the framework focus border (Man 2026-12-25).
+                var style = new Style(typeof(DataGridCell),
+                    TryFindResource("VisuDataGridCellStyle") as Style);
                 style.Setters.Add(new Setter(
                     DataGridCell.HorizontalContentAlignmentProperty, col.Align));
                 dgCol.CellStyle = style;
@@ -625,7 +629,10 @@ public partial class SerWin : BaseWin
     // ================================================================
     private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
     {
-        ApplyFilter();
+        // Typing must never reach the dispatcher unhandled
+        // (SYS-0002 in the serial editor, Man 2026-12-25).
+        try { ApplyFilter(); }
+        catch (Exception ex) { LogError(nameof(TxtSearch_TextChanged), ex); }
     }
 
     private void ApplyFilter()
@@ -641,7 +648,7 @@ public partial class SerWin : BaseWin
         _suppressSelectionTracking = true;
         try
         {
-            DgResults.SelectedItems.Clear();
+            ClearRowSelection();
             _view.Clear();
 
             // Do not pre-filter SearchText with literal Contains here.
@@ -672,12 +679,12 @@ public partial class SerWin : BaseWin
                 foreach (var it in _view)
                 {
                     if (_multiSelection.Contains(it))
-                        DgResults.SelectedItems.Add(it);
+                        SelectRowItem(it);
                 }
             }
             else if (_currentIndex >= 0)
             {
-                DgResults.SelectedIndex = _currentIndex;
+                SelectRowItem(_view[_currentIndex]);
             }
             if (_currentIndex >= 0 && DgResults.Columns.Count > 0)
                 DgResults.CurrentCell = new DataGridCellInfo(
@@ -687,6 +694,35 @@ public partial class SerWin : BaseWin
         {
             _suppressSelectionTracking = false;
         }
+    }
+
+    // Row selection respecting SelectionUnit: under Cell, touching
+    // SelectedItems/IsSelected throws SYS-0002 (analysis cascade
+    // family); select the cell instead. Picker grids are FullRow
+    // locally, but a central style must never be able to crash them.
+    private void SelectRowItem(SerWinItem item)
+    {
+        if (DgResults.SelectionUnit == DataGridSelectionUnit.Cell)
+        {
+            if (DgResults.Columns.Count > 0)
+            {
+                var cell = new DataGridCellInfo(item, DgResults.Columns[0]);
+                DgResults.CurrentCell = cell;
+                DgResults.SelectedCells.Clear();
+                DgResults.SelectedCells.Add(cell);
+            }
+            return;
+        }
+        if (!DgResults.SelectedItems.Contains(item))
+            DgResults.SelectedItems.Add(item);
+    }
+
+    private void ClearRowSelection()
+    {
+        if (DgResults.SelectionUnit == DataGridSelectionUnit.Cell)
+            DgResults.SelectedCells.Clear();
+        else
+            ClearRowSelection();
     }
 
     private void DgResults_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -707,13 +743,14 @@ public partial class SerWin : BaseWin
 
         DependencyObject? current = e.OriginalSource as DependencyObject;
         while (current != null && current is not DataGridRow)
-            current = VisualTreeHelper.GetParent(current);
+            current = WpfTree.ParentOf(current);
 
         if (current is not DataGridRow row || row.Item is not SerWinItem)
             return;
 
         _currentIndex = DgResults.Items.IndexOf(row.Item);
-        row.IsSelected = !row.IsSelected;
+        if (DgResults.SelectionUnit != DataGridSelectionUnit.Cell)
+            row.IsSelected = !row.IsSelected;
         DgResults.Focus();
         e.Handled = true;
     }
@@ -747,7 +784,7 @@ public partial class SerWin : BaseWin
 
             case Key.F5:
                 e.Handled = true;
-                DgResults.SelectedIndex = 0;
+                if (_view.Count > 0) SelectRowItem(_view[0]);
                 break;
         }
     }
@@ -781,10 +818,10 @@ public partial class SerWin : BaseWin
         _suppressSelectionTracking = true;
         try
         {
-            DgResults.SelectedItems.Clear();
+            ClearRowSelection();
             foreach (var it in _view)
                 if (_multiSelection.Contains(it))
-                    DgResults.SelectedItems.Add(it);
+                    SelectRowItem(it);
         }
         finally
         {
@@ -797,7 +834,7 @@ public partial class SerWin : BaseWin
         var source = e.OriginalSource as DependencyObject;
 
         while (source != null && source is not DataGridRow)
-            source = VisualTreeHelper.GetParent(source);
+            source = WpfTree.ParentOf(source);
 
         if (source is not DataGridRow) return;
 
@@ -823,7 +860,8 @@ public partial class SerWin : BaseWin
 
         if (!_allowMultiple)
         {
-            DgResults.SelectedIndex = idx;
+            ClearRowSelection();
+            SelectRowItem(_view[idx]);
             return;
         }
         // Multi-pick: arrowing moves the current row only. Setting
@@ -832,10 +870,10 @@ public partial class SerWin : BaseWin
         _suppressSelectionTracking = true;
         try
         {
-            DgResults.SelectedItems.Clear();
+            ClearRowSelection();
             foreach (var it in _view)
                 if (_multiSelection.Contains(it))
-                    DgResults.SelectedItems.Add(it);
+                    SelectRowItem(it);
         }
         finally
         {
@@ -846,8 +884,17 @@ public partial class SerWin : BaseWin
     // ================================================================
     //  Accept / Cancel
     // ================================================================
-    private void BtnOk_Click(object sender, RoutedEventArgs e)     => Accept();
-    private void BtnCancel_Click(object sender, RoutedEventArgs e) => Cancel();
+    private void BtnOk_Click(object sender, RoutedEventArgs e)
+    {
+        try { Accept(); }
+        catch (Exception ex) { ReportWindowError(ex); }
+    }
+
+    private void BtnCancel_Click(object sender, RoutedEventArgs e)
+    {
+        try { Cancel(); }
+        catch (Exception ex) { ReportWindowError(ex); }
+    }
 
     private void Accept()
     {
@@ -893,6 +940,8 @@ public partial class SerWin : BaseWin
 
     private void EditSelectedSerial()
     {
+      try
+      {
         if (DgResults.SelectedItem is not SerWinItem item
             || item.Payload is not MatRepo.SerialRec serial)
             return;
@@ -933,7 +982,7 @@ public partial class SerWin : BaseWin
             Width = 380,
             SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             FlowDirection = FlowDirection
         };
         VisuId.ApplyWindow(dialog);
@@ -957,6 +1006,11 @@ public partial class SerWin : BaseWin
         {
             ReportWindowError(ex);
         }
+      }
+      catch (Exception ex)
+      {
+        ReportWindowError(ex);
+      }
     }
     protected override void ApplyLocalizedText()
     {
@@ -975,16 +1029,10 @@ internal sealed class SerWinPrefs
     public double Left   { get; set; }
     public double Top    { get; set; }
 
-    // ---------- Paths ----------
+    // Legacy file locations, migrated once into the database.
     private static readonly string FilePath = AppPaths.SearchWindowPrefs;
-
-    // Legacy root location, read as a fallback if the layout
-    // migration could not move the file yet.
     private static readonly string LegacyFilePath =
         Path.Combine(AppPaths.Root, "serwin.json");
-
-    private static readonly string Folder =
-        Path.GetDirectoryName(FilePath) ?? string.Empty;
 
     // ---------- Cached serializer options (fixes CA1869) ----------
     private static readonly JsonSerializerOptions Options = new()
@@ -997,14 +1045,15 @@ internal sealed class SerWinPrefs
     {
         try
         {
-            var loadPath = File.Exists(FilePath) ? FilePath : LegacyFilePath;
-            if (!File.Exists(loadPath))
-                return new SerWinPrefs();
-
-            var json = File.ReadAllText(loadPath);
+            var json = PrefDb.GetGlobal("serwin")
+                ?? PrefDb.MigrateLegacyFile(FilePath,
+                    () => PrefDb.GetGlobal("serwin"),
+                    content => PrefDb.SetGlobal("serwin", content))
+                ?? PrefDb.MigrateLegacyFile(LegacyFilePath,
+                    () => PrefDb.GetGlobal("serwin"),
+                    content => PrefDb.SetGlobal("serwin", content));
             if (string.IsNullOrWhiteSpace(json))
                 return new SerWinPrefs();
-
             return JsonSerializer.Deserialize<SerWinPrefs>(json) ?? new SerWinPrefs();
         }
         catch (Exception exL593)
@@ -1014,38 +1063,18 @@ internal sealed class SerWinPrefs
         }
     }
 
-    // ---------- Save (atomic) ----------
+    // ---------- Save ----------
     public void Save()
     {
-        // During a settings reset the store is being deleted;
-        // a late save must not resurrect it.
         if (PrefReset.SavesSuppressed)
             return;
-
-        string? tmp = null;
         try
         {
-            Directory.CreateDirectory(Folder);
-
-            var json = JsonSerializer.Serialize(this, Options);
-
-            tmp = FilePath + ".tmp";
-            File.WriteAllText(tmp, json);
-            File.Move(tmp, FilePath, overwrite: true);
-            tmp = null;
+            PrefDb.SetGlobal("serwin", JsonSerializer.Serialize(this, Options));
         }
         catch (Exception exL614)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL614, "SerWin.xaml.Save");
-            // Never allow preference saving to crash the application.
-        }
-        finally
-        {
-            if (tmp != null)
-            {
-                try { if (File.Exists(tmp)) File.Delete(tmp); } catch (Exception exL622) {
-                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL622, "SerWin.xaml.Save"); }
-            }
         }
     }
 }

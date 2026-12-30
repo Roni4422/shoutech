@@ -375,6 +375,43 @@ public class ChequeMfgServiceTests
         Assert.StartsWith("المورد دائن بمبلغ فقط", ctx("S", false, 100m, "KWD", "ar"));
         Assert.StartsWith("المورد مدين بمبلغ فقط", ctx("S", true, 100m, "KWD", "ar"));
         Assert.StartsWith("The customer is debit by", ctx("C", true, 100m, "USD", "en"));
+        Assert.StartsWith("Le client est débiteur de cent euros",
+            ctx("C", true, 100m, "EUR", "fr"));
+        Assert.StartsWith("Tedarikçi alacaklıdır: Yalnız yüz lira",
+            ctx("S", false, 100m, "TRY", "tr"));
+    }
+
+    [Fact]
+    public void NumWords_FrenchAndTurkish()
+    {
+        var fr = (decimal a, string c) =>
+            ShouTech.App.Services.NumWords.ToWords(a, c, "fr");
+        Assert.Equal("zéro euro seulement", fr(0m, "EUR"));
+        Assert.Equal("un euro seulement", fr(1m, "EUR"));
+        Assert.Equal("soixante et onze euros seulement", fr(71m, "EUR"));
+        Assert.Equal("soixante-dix-sept euros seulement", fr(77m, "EUR"));
+        Assert.Equal("quatre-vingts euros seulement", fr(80m, "EUR"));
+        Assert.Equal("quatre-vingt-un euros seulement", fr(81m, "EUR"));
+        Assert.Equal("deux cents euros seulement", fr(200m, "EUR"));
+        Assert.Equal("deux cent un euros seulement", fr(201m, "EUR"));
+        Assert.Equal("mille deux cent trente-quatre euros et cinquante centimes seulement",
+            fr(1234.50m, "EUR"));
+        Assert.Equal("quatre-vingt mille euros seulement", fr(80000m, "EUR"));
+        Assert.Equal("un million de dinars seulement", fr(1000000m, "KWD"));
+        // KWD three decimals in French too.
+        Assert.Equal("douze dinars et sept cent cinquante fils seulement",
+            fr(12.750m, "KWD"));
+
+        var tr = (decimal a, string c) =>
+            ShouTech.App.Services.NumWords.ToWords(a, c, "tr");
+        Assert.Equal("Yalnız sıfır lira", tr(0m, "TRY"));
+        Assert.Equal("Yalnız bir lira", tr(1m, "TRY"));
+        Assert.Equal("Yalnız yüz lira", tr(100m, "TRY"));
+        Assert.Equal("Yalnız bin iki yüz otuz dört lira elli kuruş",
+            tr(1234.50m, "TRY"));
+        Assert.Equal("Yalnız bir milyon dinar", tr(1000000m, "KWD"));
+        Assert.Equal("Yalnız on iki dinar yedi yüz elli fils",
+            tr(12.750m, "KWD"));
     }
 
     // ------------------------------------------------------------------
@@ -442,7 +479,8 @@ public class ChequeMfgServiceTests
         public Task<IReadOnlyList<CashMovementRow>> ListSourceVouchersForDateAsync(Guid companyId, DateOnly entryDate, IReadOnlyList<string> seriesPrefixes, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<CashMovementRow>>(Array.Empty<CashMovementRow>());
 
-        public Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null)
+        public Task<string?> GetCompanyCurrencyAsync(Guid companyId, CancellationToken cancellationToken = default) => Task.FromResult<string?>("KWD");
+        public Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null, string? sourceSeries = null)
         {
             _drafts[entry.Id] = entry;
             return Task.CompletedTask;
@@ -481,12 +519,12 @@ public class ChequeMfgServiceTests
             using var connection = new SqliteConnection(ConnectionString);
             connection.Open();
             Exec(connection, """
-                CREATE TABLE companies (company_id TEXT PRIMARY KEY, company_code TEXT NOT NULL, is_active INTEGER NOT NULL DEFAULT 1, is_deleted INTEGER NOT NULL DEFAULT 0);
+                CREATE TABLE companies (company_id TEXT PRIMARY KEY, company_code TEXT NOT NULL, currency_code TEXT, is_active INTEGER NOT NULL DEFAULT 1, is_deleted INTEGER NOT NULL DEFAULT 0);
                 CREATE TABLE chart_of_accounts (account_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, account_code TEXT NOT NULL, account_name TEXT, account_type TEXT NOT NULL DEFAULT 'ASSET', is_active INTEGER NOT NULL DEFAULT 1, is_deleted INTEGER NOT NULL DEFAULT 0, is_postable INTEGER NOT NULL DEFAULT 1, cost_required INTEGER NOT NULL DEFAULT 0);
                 """);
             using (var cmd = connection.CreateCommand())
             {
-                cmd.CommandText = "INSERT INTO companies (company_id, company_code) VALUES ($id, $code);";
+                cmd.CommandText = "INSERT INTO companies (company_id, company_code, currency_code) VALUES ($id, $code, 'KWD');";
                 cmd.Parameters.AddWithValue("$id", CompanyGuid.ToString("D"));
                 cmd.Parameters.AddWithValue("$code", Company);
                 cmd.ExecuteNonQuery();

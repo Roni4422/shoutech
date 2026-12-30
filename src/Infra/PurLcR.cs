@@ -58,7 +58,7 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
                 DateOnly.Parse(Text(reader.GetValue(2)) ?? "", CultureInfo.InvariantCulture),
                 reader.IsDBNull(3) ? null : Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture),
                 reader.IsDBNull(4) ? null : Text(reader.GetValue(4)),
-                Text(reader.GetValue(5)) ?? "SAR",
+                Text(reader.GetValue(5)) ?? string.Empty,
                 Dec(reader.GetValue(6))));
         }
         return rows;
@@ -603,7 +603,7 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
                 Text(reader.GetValue(5)) ?? "",
                 reader.IsDBNull(6) ? null : Convert.ToInt64(reader.GetValue(6), CultureInfo.InvariantCulture),
                 reader.IsDBNull(7) ? null : Text(reader.GetValue(7)),
-                Text(reader.GetValue(8)) ?? "SAR",
+                Text(reader.GetValue(8)) ?? string.Empty,
                 Dec(reader.GetValue(9)), Dec(reader.GetValue(10)), Dec(reader.GetValue(11)),
                 Text(reader.GetValue(12)) ?? "Draft", journal, reversal));
         }
@@ -666,7 +666,7 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
                 receiptId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
                 supplierId = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
                 supplierName = Text(reader.GetValue(2)) ?? string.Empty;
-                receiptCurrency = Text(reader.GetValue(3)) ?? "SAR";
+                receiptCurrency = Text(reader.GetValue(3)) ?? string.Empty;
                 rate = Dec(reader.GetValue(4));
                 totalAmount = -Dec(reader.GetValue(5));
                 totalBase = -Dec(reader.GetValue(6));
@@ -858,7 +858,7 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
             date = DateOnly.Parse(Text(reader.GetValue(1)) ?? "", CultureInfo.InvariantCulture);
             receiptId = Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture);
             supplierId = reader.IsDBNull(3) ? 0 : Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture);
-            currency = Text(reader.GetValue(4)) ?? "SAR";
+            currency = Text(reader.GetValue(4)) ?? string.Empty;
             exchangeRate = Dec(reader.GetValue(5));
             totalAmount = Dec(reader.GetValue(6));
             totalBase = Dec(reader.GetValue(7));

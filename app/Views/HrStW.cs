@@ -127,7 +127,7 @@ public sealed class HrStructureWin : BaseWin
         _lineComponent.DisplayMemberPath = nameof(HrSalaryComponent.DisplayName);
         _assignDesignation.DisplayMemberPath = nameof(HrDesignation.DisplayName);
         _assignStructure.DisplayMemberPath = nameof(HrSalaryStructure.DisplayName);
-        _assignFrom.SelectedDate = DateTime.Today;
+        _assignFrom.SelectedDate = AppClock.Today;
         BuildUi();
         Loaded += OnLoaded;
     }

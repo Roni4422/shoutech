@@ -63,15 +63,15 @@ public sealed class MatCardT
         // Owner defect 2026-12-17: the Type combo rendered taller
         // than the neighbouring itemsGroup field. Cause: MatCard's
         // local FieldBox/FieldCombo styles overrode the central
-        // compact FieldHeight (22) with ControlHeight (32), and the
+        // dynamic FieldHeight minimum with ControlHeight, and the
         // combo template then outgrew the text field. Both local
         // styles must pin the central FieldHeight, and no form
         // field may carry an explicit deviating Height/MinHeight.
         var xaml = Read("app", "Views", "MatCard.xaml");
         Assert.Equal(2, Regex.Matches(xaml,
-            "<Setter Property=\"Height\" Value=\"{StaticResource FieldHeight}\"/>").Count);
+            "<Setter Property=\"MinHeight\" Value=\"{DynamicResource FieldHeight}\"/>").Count);
         Assert.DoesNotContain(
-            "<Setter Property=\"Height\" Value=\"{StaticResource ControlHeight}\"/>",
+            "<Setter Property=\"Height\" Value=\"{DynamicResource ControlHeight}\"/>",
             xaml, StringComparison.Ordinal);
         foreach (Match field in Regex.Matches(xaml,
                      "<(TextBox|ComboBox)[^>]*?(?:/>|>)", RegexOptions.Singleline))
@@ -177,7 +177,7 @@ public sealed class MatCardT
 
         // Fields use the central compact FieldHeight uniformly.
         Assert.True(Regex.Matches(xaml,
-            "<Setter Property=\"Height\" Value=\"\\{StaticResource FieldHeight\\}\"/>").Count >= 3,
+            "<Setter Property=\"MinHeight\" Value=\"\\{DynamicResource FieldHeight\\}\"/>").Count >= 3,
             "ClsWin field styles must pin the central FieldHeight");
 
         // Headings and every grid column carry a localization key.
@@ -400,6 +400,8 @@ public sealed class MatCardT
     public void NoUserVisibleCategoryForClassAndItemsGroupNamed()
     {
         var en = Read("app", "Resources", "Lang", "En.json");
+        // No user-visible "Category" anywhere: the financial-ratio
+        // grouping column is AcctAn.Group, the item صنف is Class.
         Assert.DoesNotContain("\"Category\"", en, StringComparison.Ordinal);
         Assert.DoesNotContain("Item Group", en, StringComparison.Ordinal);
         Assert.Contains("Items group", en, StringComparison.Ordinal);
@@ -494,6 +496,9 @@ public sealed class MatCardT
         foreach (var f in new[] { "Rpt.cs", "Inventory.cs" })
         {
             var code = Read("app", "SvcApp", f);
+            // The currency report aliases currencies as cur (its
+            // live columns are name_ar/name_en), so m.* can only
+            // mean items here and must never regress.
             Assert.DoesNotContain("m.name_ar", code, StringComparison.Ordinal);
             Assert.DoesNotContain("m.name_en", code, StringComparison.Ordinal);
         }
@@ -522,6 +527,36 @@ public sealed class MatCardT
         var q = Read("app", "SvcApp", "Rpt.cs");
         Assert.Contains("kind = 'class'", q, StringComparison.Ordinal);
         Assert.Contains("m.class_code", q, StringComparison.Ordinal);
+
+        // Man 2026-12-26: simple report — item/class/warehouse
+        // beside small from/to dates beside the seven sources,
+        // no coloured section cards, no rich common filters.
+        // Blank item searches every item below its minimum.
+        var start = win.IndexOf("public sealed class ShortListWin",
+            StringComparison.Ordinal);
+        var segment = win.Substring(start,
+            Math.Min(9000, win.Length - start));
+        Assert.Contains("PlainSimpleFilters => true", segment,
+            StringComparison.Ordinal);
+        foreach (var key in new[]
+                 {
+                     "SrcSales", "SrcPurchases", "SrcSalesReturn",
+                     "SrcPurchaseReturn", "SrcStockIn", "SrcStockOut",
+                     "SrcOpening"
+                 })
+            Assert.Contains($"Key = \"{key}\"", segment,
+                StringComparison.Ordinal);
+        var rptBase = Read("app", "Views", "RptBase.cs");
+        Assert.Contains("if (PlainSimpleFilters)", rptBase,
+            StringComparison.Ordinal);
+        Assert.Contains("Reports.Section.Period\" => 252.0", rptBase,
+            StringComparison.Ordinal);
+        // Sources gate the period in/out columns in the query,
+        // from a fixed movement-code whitelist.
+        Assert.Contains("sm.movement_type IN (", q,
+            StringComparison.Ordinal);
+        Assert.Contains("\"SAL\", \"POS\", \"PUR\", \"SRT\", \"PRT\", \"ENT\", \"EXT\", \"OPN\"",
+            q, StringComparison.Ordinal);
     }
     [Fact]
     public void OkCancelDialogsGetNoSixButtonBar()
@@ -573,4 +608,54 @@ public sealed class MatCardT
         Assert.Contains("RequirePositiveTotal", inv, StringComparison.Ordinal);
         Assert.Contains("unit price cannot be negative", inv, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void MatCardPictureClicksDeletesAndPersistsBlob()
+    {
+        var xaml = Read("app", "Views", "MatCard.xaml");
+        Assert.Contains("MouseLeftButtonUp=\"BrowseImage_Click\"", xaml);
+        Assert.Contains("x:Name=\"BtnClearImage\"", xaml);
+        Assert.Contains("MatCard.ClearImage", xaml);
+        var code = Read("app", "Views", "MatCard.xaml.cs");
+        Assert.Contains("_pendingImageData = bytes;", code);
+        Assert.Contains("m.ImageData = _pendingImageData;", code);
+        Assert.Contains("LoadImageBytes(_pendingImageData)", code);
+    }
+
+    [Fact]
+    public void ClassPicturePersistsBlobToo()
+    {
+        var code = Read("app", "Views", "ClsWin.xaml.cs");
+        Assert.Contains("ImageData = AbsorbLegacyImage()", code);
+        Assert.Contains("_current.ImageData = AbsorbLegacyImage();", code);
+        var xaml = Read("app", "Views", "ClsWin.xaml");
+        Assert.Contains("MouseLeftButtonUp=\"PickImage_Click\"", xaml);
+        Assert.Contains("x:Name=\"BtnClearImage\"", xaml);
+    }
+
+    [Fact]
+    public void Migration205AddsBlobBothProvidersAndRepoBindsIt()
+    {
+        var sqlite = Read("dba", "mig", "sqlite", "inv.sql");
+        var pg = Read("dba", "mig", "postgresql", "inv.sql");
+        Assert.Contains("205_item_image_blob.sql", sqlite);
+        Assert.Contains("205_item_image_blob.sql", pg);
+        Assert.Contains("ALTER TABLE items ADD COLUMN image_data BLOB;", sqlite);
+        Assert.Contains("ALTER TABLE item_groups ADD COLUMN image_data BLOB;", sqlite);
+        Assert.Contains("image_data BYTEA", pg);
+        var repo = Read("app", "SvcApp", "Inventory.cs");
+        Assert.Contains("image_data=$image_data", repo);
+        Assert.Contains("image_data = $imgd", repo);
+        Assert.Contains("m.ImageData = r.IsDBNull(162)", repo);
+    }
+
+    [Fact]
+    public void ExportImportCarriesPictureAsBase64()
+    {
+        var code = Read("app", "SvcApp", "DtExS.cs");
+        Assert.Contains("\"image_data\", \"image_mime\"", code);
+        Assert.Contains("Convert.ToBase64String(blob)", code);
+        Assert.Contains("Convert.FromBase64String(imageText.Trim())", code);
+    }
+
 }

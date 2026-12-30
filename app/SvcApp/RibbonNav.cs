@@ -40,7 +40,7 @@ public static class RibbonNav
             case "Inventory.Customers": Show(new InvCustomersWin(), owner); return true;
             case "Inventory.BranchItems": Show(new BranchMatWin(), owner); return true;
             case "Inventory.ItemDiscounts": ShowDef(DefSets.ItemDiscounts, owner); return true;
-            case "Inventory.EditItemSpecs": ShowDef(DefSets.ItemSpecs, owner); return true;
+            case "Inventory.EditItemSpecs": Show(new SpecWin(), owner); return true;
             // Serial report = the real serial-movement report;
             // edit = the standalone serial editor. Both used to
             // open an empty, unconfigured SerWin picker.
@@ -80,37 +80,51 @@ public static class RibbonNav
 
             // ------------------------------------------------ Accounts reports & cards
             case "Accounts.CostCenter":
-            case "Accounts.LinkWithAccounts": Show(new CcListWin(), owner); return true;
             case "Accounts.Budgets": Show(AppHost.ResolveCompanyService<BudgetWin>(), owner); return true;
             case "Accounts.TaxConfiguration": Show(new TaxSetupWin(), owner); return true;
             case "Accounts.TaxReport": Show(new TaxReportWin(), owner); return true;
-            case "Accounts.TaxPrograms": Show(new TaxProgWin(), owner); return true;
             case "Accounts.BudgetVariance": Show(new BudgetVarWin(), owner); return true;
             case "Accounts.CostCenterReport": Show(new CostCenterRptWin(), owner); return true;
             case "Accounts.CostCenterBalance": Show(new CostCenterTrialWin(), owner); return true;
-            case "Accounts.AverageCurrencyRate": Show(new AvgRateWin(), owner); return true;
-            case "Accounts.ExchangeRateDifferences": Show(new ExchangeDiffWin(), owner); return true;
+            case "Accounts.AverageCurrencyRate": Show(new CurBulWin(), owner); return true; // merged into bulletin, ribbon button deleted
             case "Accounts.AccountMovementChart": Show(new AccMoveChartWin(), owner); return true;
             case "Accounts.BranchAccountMovement": Show(new BranchAccMoveWin(), owner); return true;
-            case "Accounts.Operations": Show(new ClosingAccountsWin("Operations"), owner); return true;
-            case "Accounts.Trading": Show(new ClosingAccountsWin("Trading"), owner); return true;
+            case "Accounts.Operations": RptNav.OpenFinalStatement("Operations", owner); return true;
+            case "Accounts.Trading": RptNav.OpenFinalStatement("Trading", owner); return true;
             case "Accounts.ProfitLoss": RptNav.OpenIncomeStatement(owner); return true;
             case "Accounts.CashFlowStatement": Show(new CashFlowWin(), owner); return true;
             case "Accounts.DormantAccounts": Show(new DormantWin(), owner); return true;
             case "Accounts.CollectionRates": Show(new CollectionRatesWin(), owner); return true;
             case "Accounts.AccountComparison": Show(new AccCompareWin(), owner); return true;
-            case "Accounts.FinancialAnalysis": Show(new FinancialAnalysisWin(), owner); return true;
+            case "Accounts.FinancialAnalysis": RptNav.OpenFinancialAnalysis(owner); return true;
+            case "Accounts.FinancialIntelligence": RptNav.OpenFinancialIntelligence(owner); return true;
 
             // ------------------------------------------------ Bonds / vouchers
             case "Bonds.CashJournal": Show(new CashJournalWin(), owner); return true;
             case "Bonds.DefineVoucherTypes": ShowDef(DefSets.VoucherTypes, owner); return true;
             case "Bonds.DefineSecurities": ShowDef(DefSets.SecurityTypes, owner); return true;
             case "Bonds.SearchSecurities": Show(new ChqListWin(), owner); return true;
-            case "Bonds.PaymentTypes":
-            case "Bonds.DefinePaymentTypes": ShowDef(DefSets.PaymentTypes, owner); return true;
+            // One Payment Types window (Man 2026-12-25): the former
+            // "payment patterns" + "define payment patterns" pair both
+            // opened an empty doc-type set; the predefined types are
+            // the payment_methods seeds (cash/bank/card/cheque/credit/
+            // offset), managed in PayMethWin with their GL accounts.
+            case "Bonds.PaymentTypes": Show(new PayMethWin(), owner); return true;
             case "Bonds.Installment":
             case "Bonds.SearchInstallment": Show(new InstallmentsWin(), owner); return true;
-            case "Bonds.MonitorVouchers": RptNav.OpenJournalList(owner); return true;
+            // Voucher monitor (Man 2026-12-25): dangerous, admin
+            // only — the ribbon group is hidden for non-admins and
+            // this route refuses them too, so no search/palette path
+            // can open it. Automatic error audit, never hand edit.
+            case "Bonds.MonitorVouchers":
+                if (!UsrSession.IsAdministrator)
+                {
+                    MessageBox.Show(owner,
+                        AppHost.Localization.GetString("Reports.VchMon.AdminOnly", "Reports.VchMon.AdminOnly"),
+                        "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return true;
+                }
+                Show(new VchMonWin(), owner); return true;
 
             // ------------------------------------------------ Invoices
             case "Invoices.DefineInvoices": ShowDef(DefSets.InvoiceDefinitions, owner); return true;
@@ -239,7 +253,7 @@ public static class RibbonNav
             // Dedicated small definition window (owner 2026-12-17)
             // over the same payment_methods schedule / service.
             case "OtherTools.PaymentMethods": Show(new PayMethWin(), owner); return true;
-            case "OtherTools.ItemSpecs": ShowDef(DefSets.ItemSpecs, owner); return true;
+            case "OtherTools.ItemSpecs": Show(new SpecWin(), owner); return true;
             case "OtherTools.DriverCard": ShowDef(DefSets.Drivers, owner); return true;
             case "OtherTools.DeliveryPrices": ShowDef(DefSets.DeliveryPrices, owner); return true;
             case "OtherTools.PickupRequests":
@@ -262,6 +276,8 @@ public static class RibbonNav
             case "Help.CheckUpdates": Show(new UpdatesWin(), owner); return true;
             case "Help.UpdateFromFile": Show(new UpdatesWin(), owner); return true;
             case "Help.Instructions": Show(new HelpWin(), owner); return true;
+            case "Help.Glossary": Show(new GlossaryWin(), owner); return true;
+            case "Tools.Messaging": Show(new MsgWin(), owner); return true;
             case "Help.TechnicalSupport": Show(new SupportWin(SupportWinMode.Support), owner); return true;
             case "Help.Suggestions": Show(new SupportWin(SupportWinMode.Suggestion), owner); return true;
             case "Help.RenewLicense": Show(new LicenseWin(), owner); return true;
@@ -341,8 +357,7 @@ public static class RibbonNav
     {
         // Stage 11: About is a real window treated like the startup
         // windows — native caption, close button only.
-        var about = new ShouTech.App.Views.AbtWin { Owner = owner };
-        about.ShowDialog();
+        WindowActivator.ShowModeless(new ShouTech.App.Views.AbtWin(), owner);
     }
 
     private static void ConfirmExit(Window? owner) => RequestExit(owner);

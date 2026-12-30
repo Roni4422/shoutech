@@ -55,7 +55,7 @@ public sealed class AbtWin : BaseWin
         MinWidth = 480;
         MinHeight = 360;
         ResizeMode = ResizeMode.NoResize;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShowInTaskbar = false;
         BuildUi();
         ApplyLocalizedText();
@@ -234,15 +234,12 @@ public sealed class AbtWin : BaseWin
                     var trial = AppHost.Entitlements?.EvaluateTrial();
                     if (trial is not null)
                     {
-                        var days = T("License.TrialDaysLeft").Replace("{0}",
-                            trial.DaysRemaining.ToString(CultureInfo.CurrentCulture),
-                            StringComparison.Ordinal);
                         var vouchers = T("License.TrialVouchersUsed")
-                            .Replace("{0}", trial.JournalVouchersUsed.ToString(CultureInfo.CurrentCulture),
+                            .Replace("{0}", trial.DocumentsUsed.ToString(CultureInfo.CurrentCulture),
                                 StringComparison.Ordinal)
-                            .Replace("{1}", TrialStore.TrialJournalVoucherLimit.ToString(CultureInfo.CurrentCulture),
+                            .Replace("{1}", TrialStore.DemoDocumentLimit.ToString(CultureInfo.CurrentCulture),
                                 StringComparison.Ordinal);
-                        licenseRows.Add(new Row("About.Trial", $"{days} {vouchers}"));
+                        licenseRows.Add(new Row("About.Trial", vouchers));
                     }
                 }
             }
@@ -405,7 +402,7 @@ public sealed class AbtWin : BaseWin
             // Internal scroll-gated viewer over the same shipped
             // EULA.txt the installer shows; Agree enables only
             // after scrolling to the bottom (EulaWin).
-            new EulaWin { Owner = this }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new EulaWin(), this);
         }
         catch (Exception ex)
         {

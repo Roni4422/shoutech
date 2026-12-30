@@ -272,7 +272,7 @@ public sealed class ChangePasswordWin : BaseWin
         {
             var isPg = DatabaseRuntime.IsPostgreSql();
             await using var connection = isPg
-                ? (DbConnection)new NpgsqlConnection(connectionString)
+                ? (DbConnection)new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString))
                 : new SqliteConnection(connectionString);
             await connection.OpenAsync();
             await PwdUniqueness.EnsureUniqueAsync(

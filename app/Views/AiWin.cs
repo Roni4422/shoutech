@@ -4,6 +4,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 
@@ -44,7 +45,11 @@ public sealed class AiWin : BaseWin
         row.Children.Add(ask);
         _question.KeyDown += async (_, e) =>
         {
-            if (e.Key == System.Windows.Input.Key.Enter) await AskAsync();
+            if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                e.Handled = true; // semantic Enter: ask, don't advance
+                await AskAsync();
+            }
         };
         row.Children.Add(_question);
         top.Children.Add(row);
@@ -68,11 +73,21 @@ public sealed class AiWin : BaseWin
         var reject = new Button { Content = T("Ai.Reject"), MinWidth = 110, Margin = new Thickness(6, 6, 0, 0) };
         reject.Click += (_, _) => Decide(false);
         _buttons.Add((reject, "Ai.Reject"));
+        // Preview/Print of the computed answer (Man 2026-12-25:
+        // analysis windows carry Preview/Print/Close).
+        var preview = new Button { Content = T("Common.Preview"), MinWidth = 110, Margin = new Thickness(6, 6, 0, 0) };
+        preview.Click += (_, _) => XptServ.Preview(this, BuildExportModel());
+        _buttons.Add((preview, "Common.Preview"));
+        var print = new Button { Content = T("Common.Print"), MinWidth = 110, Margin = new Thickness(6, 6, 0, 0) };
+        print.Click += (_, _) => XptServ.Print(this, BuildExportModel());
+        _buttons.Add((print, "Common.Print"));
         var close = new Button { Content = T("Buttons.Close"), MinWidth = 110, Margin = new Thickness(6, 6, 0, 0) };
         close.Click += (_, _) => Close();
         _buttons.Add((close, "Buttons.Close"));
         bottom.Children.Add(approve);
         bottom.Children.Add(reject);
+        bottom.Children.Add(preview);
+        bottom.Children.Add(print);
         bottom.Children.Add(close);
         DockPanel.SetDock(bottom, Dock.Bottom);
         root.Children.Add(bottom);
@@ -110,6 +125,24 @@ public sealed class AiWin : BaseWin
             _status.Text = ex.Message;
         }
     }
+
+    private XptServ.ExportModel BuildExportModel() => new()
+    {
+        ReportKey = "Acc.AiAnalysis",
+        Title = T("Ai.Title"),
+        CompanyName = CurrentCompanyDisplay,
+        GeneratedBy = CurrentUserDisplay,
+        FilterSummary = _lastQuestion,
+        Columns = new RptCol[]
+        {
+            new() { Key = "Line", HeaderTextKey = "FinAnalysis.Inputs", Width = 700 },
+        },
+        Rows = (_last?.Lines ?? Enumerable.Empty<string>())
+            .Select(l => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+                { ["Line"] = l }).ToList(),
+        Rtl = FlowDirection == FlowDirection.RightToLeft,
+        Translate = T,
+    };
 
     private void Decide(bool approved)
     {

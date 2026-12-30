@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using ShouTech.App.Services;
@@ -95,8 +96,11 @@ public sealed class AudChainT
             var text = File.ReadAllText(Path.Combine(root, file.Replace('/', Path.DirectorySeparatorChar)));
             Assert.Contains(needle, text);
         }
-        var migration = File.ReadAllText(Path.Combine(root, "dba", "mig", "source",
-            "175_audit_hash_chain.sqlite.sql"));
+        // Shipped bundle segment (dba/mig/source duplicates were
+        // removed 2026-12-25; the bundle is the canonical SQL).
+        var migration = MigrationBundleReader.Load(
+                Path.Combine(root, "dba", "mig", "sqlite"))
+            .Single(m => m.Id == "175_audit_hash_chain.sql").Sql;
         Assert.Contains("audit_chain_head", migration);
         Assert.Contains("AUDIT.CHAIN.VERIFY", migration);
     }

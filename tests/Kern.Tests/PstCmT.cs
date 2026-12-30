@@ -369,7 +369,7 @@ namespace Kern.Tests
                 ApplySqliteMigrations(databasePath);
 
                 await ExecAsync(connectionString,
-                    $"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Posting Test Company', 'Posting Test Company')");
+                    $"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{companyId:D}', '{CompanyCode}', 'Posting Test Company', 'Posting Test Company', 'KWD')");
 
                 var structure = new ShouTech.Infrastructure.AccountingStructureRepository("SQLite", connectionString);
                 await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
@@ -397,8 +397,8 @@ namespace Kern.Tests
                 connection.Open();
                 using var seed = connection.CreateCommand();
                 seed.CommandText = """
-                    INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en)
-                    VALUES ($companyId, $companyCode, 'Posting test company', 'Posting test company');
+                    INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code)
+                    VALUES ($companyId, $companyCode, 'Posting test company', 'Posting test company', 'KWD');
 
                     INSERT INTO warehouses
                         (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted)

@@ -61,7 +61,7 @@ public sealed class PosRepository : IPosRepository
             var isPg = _provider == "PostgreSQL";
             var sesConfig = await SequenceAllocator.ReadConfigAsync(connection, transaction, isPg, companyId.Trim(), "SES",
                 SequenceAllocator.DefaultConfig("SES"), cancellationToken).ConfigureAwait(false);
-            var year = DateTime.Today.Year;
+            var year = AppClock.Today.Year;
             var sesSegment = sesConfig.YearlySegment ? year : 0;
             var sesPrefix = sesConfig.YearlySegment ? $"SES-{year}-" : "SES-";
             var sesSeed = await CountAsync(connection, transaction,
@@ -80,7 +80,7 @@ public sealed class PosRepository : IPosRepository
                 TerminalCode = terminalCode.Trim(),
                 Cashier = cashier?.Trim() ?? string.Empty,
                 WarehouseId = warehouseId,
-                CurrencyCode = string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim(),
+                CurrencyCode = CoCur.ResolveOrCompany(connection, transaction, _provider, companyId, currencyCode),
                 OpeningCash = openingCash,
                 Status = PosSessionStatuses.Open,
                 OpenedBy = userId
@@ -289,7 +289,7 @@ public sealed class PosRepository : IPosRepository
                         {(hasClosingSession ? ", @session" : string.Empty)}{(hasClosingJournal ? ", @journal" : string.Empty)})
                 """,
                 ("@id", (object)FormatGuid(Guid.NewGuid())), ("@company", companyId.Trim()),
-                ("@terminal", session.TerminalCode), ("@date", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                ("@terminal", session.TerminalCode), ("@date", AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
                 ("@opened", (object?)NullIfBlank(session.OpenedBy) ?? DBNull.Value), ("@closed", userId),
                 ("@opening", session.OpeningCash), ("@expected", z.ExpectedCash),
                 ("@counted", countedCash), ("@diff", variance),
@@ -388,7 +388,7 @@ public sealed class PosRepository : IPosRepository
         var companyGuid = await RequireCompanyGuidAsync(connection, transaction, companyId).ConfigureAwait(false);
         var (currency, rate) = SessionCurrencyRate(connection, transaction, companyGuid, session.CurrencyCode);
         var gl = GlPosting.PostInTransaction(connection, transaction, _provider,
-            new GlDocumentRequest(companyGuid, DateOnly.FromDateTime(DateTime.Today),
+            new GlDocumentRequest(companyGuid, DateOnly.FromDateTime(AppClock.Today),
                 $"POS shift close {session.SessionNo}: counted {counted} expected {expected} variance {variance}",
                 GlAccounts.PosSessionCloseSource, session.Id.ToString("D"), session.SessionNo,
                 currency, rate, lines),
@@ -434,7 +434,7 @@ public sealed class PosRepository : IPosRepository
             if (closeEntry is Guid entryId)
                 GlPosting.ReverseInTransaction(connection, transaction, _provider, entryId, userId,
                     $"POS session {session.SessionNo} reopened. Reason: {reason.Trim()}",
-                    DateOnly.FromDateTime(DateTime.Today), allowPosSessionCloseReversal: true);
+                    DateOnly.FromDateTime(AppClock.Today), allowPosSessionCloseReversal: true);
 
             var hasJournal = PartyLedger.ColumnExists(connection, transaction, _provider, "pos_sessions", "journal_ref");
             var flipped = await ExecAsync(connection, transaction, $"""
@@ -499,7 +499,7 @@ public sealed class PosRepository : IPosRepository
     private (string Currency, decimal Rate) SessionCurrencyRate(
         DbConnection connection, DbTransaction transaction, Guid companyGuid, string? sessionCurrency)
     {
-        var currency = string.IsNullOrWhiteSpace(sessionCurrency) ? "SAR" : sessionCurrency.Trim();
+        var currency = CoCur.ResolveOrCompany(connection, transaction, _provider, companyGuid.ToString("D"), sessionCurrency);
         var baseCurrency = FxRates.ResolveBaseCurrency(connection, transaction, _provider, companyGuid);
         var rate = baseCurrency is null
             || string.Equals(currency, baseCurrency, StringComparison.OrdinalIgnoreCase) ? 1m : 0m;
@@ -848,7 +848,7 @@ public sealed class PosRepository : IPosRepository
                         $"The held-bills limit of {settings.HeldBillsLimit} has been reached; recall or cancel a held bill before holding another.",
                         settings.HeldBillsLimit.ToString(CultureInfo.InvariantCulture));
             }
-            var year = DateTime.Today.Year;
+            var year = AppClock.Today.Year;
             var count = await CountAsync(connection, transaction,
                 "SELECT COUNT(*) FROM pos_held_bills WHERE company_id = @company AND held_no LIKE @pattern",
                 ("@company", companyId.Trim()), ("@pattern", $"HLD-{year}-%")).ConfigureAwait(false);
@@ -867,7 +867,7 @@ public sealed class PosRepository : IPosRepository
                 ("@party", (object?)bill.PartyId ?? DBNull.Value),
                 ("@pcode", (object?)NullIfBlank(bill.PartyCode) ?? DBNull.Value),
                 ("@pname", (object?)NullIfBlank(bill.PartyName) ?? DBNull.Value),
-                ("@currency", string.IsNullOrWhiteSpace(bill.CurrencyCode) ? "SAR" : bill.CurrencyCode),
+                ("@currency", CoCur.ResolveOrCompany(connection, transaction, _provider, companyId, bill.CurrencyCode)),
                 ("@discount", bill.BillDiscount), ("@notes", (object?)NullIfBlank(bill.Notes) ?? DBNull.Value),
                 ("@user", userId)).ConfigureAwait(false);
             var lineNo = 0;
@@ -938,7 +938,7 @@ public sealed class PosRepository : IPosRepository
                 HeldNo = ReadString(reader, 2) ?? string.Empty, Cashier = ReadString(reader, 3) ?? string.Empty,
                 PartyId = reader.IsDBNull(4) ? null : Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture),
                 PartyCode = ReadString(reader, 5), PartyName = ReadString(reader, 6),
-                CurrencyCode = ReadString(reader, 7) ?? "SAR", BillDiscount = ReadDecimal(reader, 8),
+                CurrencyCode = ReadString(reader, 7) ?? string.Empty, BillDiscount = ReadDecimal(reader, 8),
                 Notes = ReadString(reader, 9), Status = ReadString(reader, 10) ?? PosHeldStatuses.Held,
                 CreatedAt = ReadString(reader, 11)
             };
@@ -1031,7 +1031,7 @@ public sealed class PosRepository : IPosRepository
                 DocDate = ReadString(reader, 2) ?? string.Empty,
                 PartyId = reader.IsDBNull(3) ? null : Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture),
                 PartyCode = ReadString(reader, 4), PartyName = ReadString(reader, 5),
-                CurrencyCode = ReadString(reader, 6) ?? "SAR",
+                CurrencyCode = ReadString(reader, 6) ?? string.Empty,
                 ExchangeRate = reader.IsDBNull(7) ? 1m : ReadDecimal(reader, 7),
                 DiscountAmount = ReadDecimal(reader, 8), ExtraAmount = ReadDecimal(reader, 9),
                 GrandTotal = ReadDecimal(reader, 10), PaidAmount = ReadDecimal(reader, 11),
@@ -1046,7 +1046,7 @@ public sealed class PosRepository : IPosRepository
         var settings = await ReadSettingsAsync(connection, null, companyId).ConfigureAwait(false);
         if (settings.ReturnsWindowDays > 0 &&
             DateTime.TryParse(bill.DocDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var docDate) &&
-            (DateTime.Today - docDate.Date).Days > settings.ReturnsWindowDays)
+            (AppClock.Today - docDate.Date).Days > settings.ReturnsWindowDays)
             throw new AppError(ErrorCodes.PosReturnWindowExpired,
                 $"Bill {bill.DocNo} is outside the {settings.ReturnsWindowDays}-day POS returns window.",
                 bill.DocNo, settings.ReturnsWindowDays.ToString(CultureInfo.InvariantCulture));
@@ -1533,7 +1533,7 @@ public sealed class PosRepository : IPosRepository
             }
             if (!string.Equals(status, PosSessionStatuses.Open, StringComparison.Ordinal))
                 throw new AppError(ErrorCodes.PosSessionStateInvalid, "Drawer movements can only be recorded against an open session.", status);
-            var year = DateTime.Today.Year;
+            var year = AppClock.Today.Year;
             var prefix = kind == PosDrawerMovementKinds.In ? "PIN" : "EXP";
             var count = await CountAsync(connection, transaction,
                 "SELECT COUNT(*) FROM pos_session_expenses WHERE company_id = @company AND expense_no LIKE @pattern",
@@ -1585,7 +1585,7 @@ public sealed class PosRepository : IPosRepository
             // resolves its rate from the master, never silently at 1.
             var (drawerCurrency, drawerRate) = SessionCurrencyRate(connection, transaction, companyGuid, sessionCurrency);
             var gl = GlPosting.PostInTransaction(connection, transaction, _provider,
-                new GlDocumentRequest(companyGuid, DateOnly.FromDateTime(DateTime.Today),
+                new GlDocumentRequest(companyGuid, DateOnly.FromDateTime(AppClock.Today),
                     $"POS drawer {(kind == PosDrawerMovementKinds.In ? "paid-in" : "paid-out")} {expense.ExpenseNo}: {expense.Reason}",
                     "PDR", expense.Id.ToString("D"), expense.ExpenseNo,
                     drawerCurrency, drawerRate, glLines),
@@ -1809,7 +1809,7 @@ public sealed class PosRepository : IPosRepository
         Id = ReadGuid(reader, 0), SessionNo = ReadString(reader, 1) ?? string.Empty,
         TerminalCode = ReadString(reader, 2) ?? string.Empty, Cashier = ReadString(reader, 3) ?? string.Empty,
         WarehouseId = reader.IsDBNull(4) ? null : Convert.ToInt32(reader.GetValue(4), CultureInfo.InvariantCulture),
-        CurrencyCode = ReadString(reader, 5) ?? "SAR", OpeningCash = ReadDecimal(reader, 6),
+        CurrencyCode = ReadString(reader, 5) ?? string.Empty, OpeningCash = ReadDecimal(reader, 6),
         Status = ReadString(reader, 7) ?? PosSessionStatuses.Open, OpenedAt = ReadString(reader, 8),
         OpenedBy = ReadString(reader, 9), ClosedAt = ReadString(reader, 10), ClosedBy = ReadString(reader, 11),
         CountedCash = reader.IsDBNull(12) ? null : ReadDecimal(reader, 12),
@@ -1866,6 +1866,107 @@ public sealed class PosRepository : IPosRepository
     {
         if (string.IsNullOrWhiteSpace(companyId))
             throw new ArgumentException("Company is required.", nameof(companyId));
+    }
+
+    // ==================================================================
+    // Activity audit (migration 220, append-only)
+    // ==================================================================
+
+    public async Task RecordActivityAsync(string companyId, PosActivityEvent activity, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(activity);
+        if (!PosActivityTypes.All.Contains(activity.EventType))
+            throw new ArgumentException($"Unknown POS activity type '{activity.EventType}'.", nameof(activity));
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null, """
+            INSERT INTO pos_activity_events
+                (id, company_id, session_id, session_no, terminal_code, user_id,
+                 event_type, cart_key, doc_no, item_code, item_name,
+                 before_value, after_value, total_before, total_after, reason, at_utc)
+            VALUES
+                (@id, @company, @session, @sessionNo, @terminal, @user,
+                 @type, @cart, @doc, @itemCode, @itemName,
+                 @before, @after, @totalBefore, @totalAfter, @reason, @at)
+            """);
+        Add(command, "@id", string.IsNullOrWhiteSpace(activity.Id) ? Guid.NewGuid().ToString("D") : activity.Id);
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@session", (object?)NullIfBlank(activity.SessionId) ?? DBNull.Value);
+        Add(command, "@sessionNo", (object?)NullIfBlank(activity.SessionNo) ?? DBNull.Value);
+        Add(command, "@terminal", activity.TerminalCode?.Trim() ?? string.Empty);
+        Add(command, "@user", activity.UserId?.Trim() ?? string.Empty);
+        Add(command, "@type", activity.EventType);
+        Add(command, "@cart", (object?)NullIfBlank(activity.CartKey) ?? DBNull.Value);
+        Add(command, "@doc", (object?)NullIfBlank(activity.DocNo) ?? DBNull.Value);
+        Add(command, "@itemCode", (object?)NullIfBlank(activity.ItemCode) ?? DBNull.Value);
+        Add(command, "@itemName", (object?)NullIfBlank(activity.ItemName) ?? DBNull.Value);
+        Add(command, "@before", (object?)activity.BeforeValue ?? DBNull.Value);
+        Add(command, "@after", (object?)activity.AfterValue ?? DBNull.Value);
+        Add(command, "@totalBefore", (object?)activity.TotalBefore ?? DBNull.Value);
+        Add(command, "@totalAfter", (object?)activity.TotalAfter ?? DBNull.Value);
+        Add(command, "@reason", (object?)NullIfBlank(activity.Reason) ?? DBNull.Value);
+        Add(command, "@at", string.IsNullOrWhiteSpace(activity.AtUtc)
+            ? AppClock.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture)
+            : activity.AtUtc);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<PosActivityEvent>> ListActivityAsync(string companyId,
+        string? sessionId = null, string? terminalCode = null, string? userId = null,
+        string? eventType = null, string? fromUtc = null, string? toUtc = null,
+        int limit = 500, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        var sql = new StringBuilder("""
+            SELECT id, session_id, session_no, terminal_code, user_id, event_type,
+                   cart_key, doc_no, item_code, item_name, before_value, after_value,
+                   total_before, total_after, reason, at_utc
+            FROM pos_activity_events WHERE company_id = @company
+            """);
+        var filters = new List<(string Name, object Value)>();
+        void Filter(string column, string name, string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return;
+            sql.Append($" AND {column} = @{name}");
+            filters.Add(("@" + name, value.Trim()));
+        }
+        Filter("session_id", "session", sessionId);
+        Filter("terminal_code", "terminal", terminalCode);
+        Filter("user_id", "user", userId);
+        Filter("event_type", "type", eventType);
+        if (!string.IsNullOrWhiteSpace(fromUtc)) { sql.Append(" AND at_utc >= @from"); filters.Add(("@from", fromUtc.Trim())); }
+        if (!string.IsNullOrWhiteSpace(toUtc)) { sql.Append(" AND at_utc <= @to"); filters.Add(("@to", toUtc.Trim())); }
+        sql.Append(" ORDER BY at_utc DESC, id DESC LIMIT @limit");
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null, sql.ToString());
+        Add(command, "@company", companyId.Trim());
+        foreach (var (name, value) in filters) Add(command, name, value);
+        Add(command, "@limit", Math.Clamp(limit, 1, 5000));
+        var rows = new List<PosActivityEvent>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            rows.Add(new PosActivityEvent
+            {
+                Id = ReadString(reader, 0) ?? string.Empty,
+                SessionId = ReadString(reader, 1),
+                SessionNo = ReadString(reader, 2),
+                TerminalCode = ReadString(reader, 3) ?? string.Empty,
+                UserId = ReadString(reader, 4) ?? string.Empty,
+                EventType = ReadString(reader, 5) ?? string.Empty,
+                CartKey = ReadString(reader, 6),
+                DocNo = ReadString(reader, 7),
+                ItemCode = ReadString(reader, 8),
+                ItemName = ReadString(reader, 9),
+                BeforeValue = ReadString(reader, 10),
+                AfterValue = ReadString(reader, 11),
+                TotalBefore = reader.IsDBNull(12) ? null : ReadDecimal(reader, 12),
+                TotalAfter = reader.IsDBNull(13) ? null : ReadDecimal(reader, 13),
+                Reason = ReadString(reader, 14),
+                AtUtc = ReadString(reader, 15) ?? string.Empty
+            });
+        return rows;
     }
 
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

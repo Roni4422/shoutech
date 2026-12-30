@@ -10,7 +10,7 @@
         Height="560"
         MinWidth="660"
         MinHeight="360"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextPrimary}"
         FontFamily="{DynamicResource ApplicationFontFamily}"
@@ -38,7 +38,7 @@
                TargetType="TextBox"
                BasedOn="{StaticResource AppTextBoxStyle}">
 
-            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
+            <Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
             <Setter Property="Padding" Value="8,0"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -70,7 +70,7 @@
                TargetType="ComboBox"
                BasedOn="{StaticResource AppComboBoxStyle}">
 
-            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
+            <Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
 
             <Setter Property="Margin" Value="0,2,0,2"/>
@@ -365,6 +365,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
 
                     </Grid.RowDefinitions>
 
@@ -454,8 +455,8 @@
 
                         <Button Grid.Column="1"
                                 Content="🔎"
-                                Width="{StaticResource FieldHeight}"
-                                Height="{StaticResource FieldHeight}"
+                                Width="{DynamicResource FieldHeight}"
+                                Height="{DynamicResource FieldHeight}"
                                 Click="Goto_Click"
                                 Margin="4,0,0,0"
                                 Background="{DynamicResource FieldBackgroundBrush}"
@@ -496,8 +497,8 @@
 
                         <Button Grid.Column="1"
                                 Content="..."
-                                Width="{StaticResource FieldHeight}"
-                                Height="{StaticResource FieldHeight}"
+                                Width="{DynamicResource FieldHeight}"
+                                Height="{DynamicResource FieldHeight}"
                                 Click="BrowseImage_Click"
                                 Margin="4,0,0,0"
                                 Background="{DynamicResource FieldBackgroundBrush}"
@@ -510,13 +511,14 @@
 
                     <!-- Image preview -->
 
-                    <Border Grid.Row="6"
+                    <Border Grid.Row="6" x:Name="ImgBox"
                             BorderBrush="{DynamicResource FieldBorder}"
                             BorderThickness="1"
                             Background="{DynamicResource FieldBackgroundBrush}"
                             Margin="6,3,6,5"
                             MinHeight="105"
-                            Height="118">
+                            Height="118" Cursor="Hand"
+                            MouseLeftButtonUp="BrowseImage_Click">
 
                         <Grid>
 
@@ -536,9 +538,15 @@
                     </Border>
 
 
+                    <Button Grid.Row="7" x:Name="BtnClearImage"
+                            Content="Delete Image"
+                            loc:LocProps.Key="MatCard.ClearImage"
+                            Margin="6,0,6,5" HorizontalAlignment="Stretch"
+                            Click="ClearImage_Click"/>
+
                     <!-- Image -->
 
-                    <Border Grid.Row="7"
+                    <Border Grid.Row="8"
                             Style="{StaticResource SideHeader}">
 
                         <TextBlock Text="Image"
@@ -546,40 +554,6 @@
                                    FontWeight="SemiBold"
                                    FontSize="{DynamicResource FontSize12}"
                                    Foreground="{DynamicResource TextOnDarkBrush}"/>
-
-                    </Border>
-
-
-                    <!-- Color -->
-
-                    <Border Grid.Row="8"
-                            Style="{StaticResource SideHeader}">
-
-                        <Grid>
-
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock Grid.Column="0"
-                                       Text="Color"
-                                       loc:LocProps.Key="MatCard.Color"
-                                       FontWeight="SemiBold"
-                                       FontSize="{DynamicResource FontSize12}"
-                                       Foreground="{DynamicResource TextOnDarkBrush}"
-                                       VerticalAlignment="Center"
-                                       TextAlignment="{DynamicResource FieldTextAlignment}"
-                                       Margin="6,0,6,0"/>
-
-                            <ComboBox x:Name="CmbColor"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FieldCombo}"
-                                      Margin="0"
-                                      SelectionChanged="Color_SelectionChanged"
-                                      HorizontalContentAlignment="Stretch"/>
-
-                        </Grid>
 
                     </Border>
 
@@ -654,8 +628,8 @@
                             <Button x:Name="BtnNavFirst"
                                     Tag="Common.First"
                                     Content="|◀"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
+                                    Width="{DynamicResource ControlHeight}"
+                                    Height="{DynamicResource ControlHeight}"
                                     Margin="1"
                                     Click="NavFirst_Click"
                                     Cursor="Hand"
@@ -665,8 +639,8 @@
                             <Button x:Name="BtnNavPrevTen"
                                     Tag="RecordNavigation.PreviousTen"
                                     Content="◀◀"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
+                                    Width="{DynamicResource ControlHeight}"
+                                    Height="{DynamicResource ControlHeight}"
                                     Margin="1"
                                     Click="NavPrevTen_Click"
                                     Cursor="Hand"
@@ -676,8 +650,8 @@
                             <Button x:Name="BtnNavPrev"
                                     Tag="RecordNavigation.PreviousOne"
                                     Content="◀"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
+                                    Width="{DynamicResource ControlHeight}"
+                                    Height="{DynamicResource ControlHeight}"
                                     Margin="1"
                                     Click="NavPrev_Click"
                                     Cursor="Hand"
@@ -691,7 +665,7 @@
 
                             <TextBox x:Name="TxtItemNo"
                                      Width="72"
-                                     Height="{StaticResource ControlHeight}"
+                                     Height="{DynamicResource ControlHeight}"
                                      Margin="4,0"
                                      Style="{StaticResource CodeBox}"
                                      TextAlignment="Center"
@@ -701,8 +675,8 @@
                             <Button x:Name="BtnNavNext"
                                     Tag="RecordNavigation.NextOne"
                                     Content="▶"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
+                                    Width="{DynamicResource ControlHeight}"
+                                    Height="{DynamicResource ControlHeight}"
                                     Margin="1"
                                     Click="NavNext_Click"
                                     Cursor="Hand"
@@ -712,8 +686,8 @@
                             <Button x:Name="BtnNavNextTen"
                                     Tag="RecordNavigation.NextTen"
                                     Content="▶▶"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
+                                    Width="{DynamicResource ControlHeight}"
+                                    Height="{DynamicResource ControlHeight}"
                                     Margin="1"
                                     Click="NavNextTen_Click"
                                     Cursor="Hand"
@@ -723,8 +697,8 @@
                             <Button x:Name="BtnNavLast"
                                     Tag="Common.Last"
                                     Content="▶|"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
+                                    Width="{DynamicResource ControlHeight}"
+                                    Height="{DynamicResource ControlHeight}"
                                     Margin="1"
                                     Click="NavLast_Click"
                                     Cursor="Hand"
@@ -1125,7 +1099,7 @@
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      VerticalScrollBarVisibility="Auto"
-                                     Height="{StaticResource MultilineFieldHeight}"
+                                     Height="{DynamicResource MultilineFieldHeight}"
                                      Margin="0,2,0,2"
                                      Background="{DynamicResource FieldBackgroundBrush}"
                                      BorderBrush="{DynamicResource FieldBorder}"
@@ -1335,8 +1309,8 @@
                                                 Click="TableProps_Click"/>
                                         <Button x:Name="BtnUnitAdd"
                                                 Content="+"
-                                                Width="{StaticResource ControlHeight}"
-                                                Height="{StaticResource ControlHeight}"
+                                                Width="{DynamicResource ControlHeight}"
+                                                Height="{DynamicResource ControlHeight}"
                                                 Margin="0,0,4,0"
                                                 Style="{StaticResource IconButtonStyle}"
                                                 ToolTip="Add unit row"
@@ -1344,8 +1318,8 @@
                                                 Click="AddUnit_Click"/>
                                         <Button x:Name="BtnUnitRemove"
                                                 Content="−"
-                                                Width="{StaticResource ControlHeight}"
-                                                Height="{StaticResource ControlHeight}"
+                                                Width="{DynamicResource ControlHeight}"
+                                                Height="{DynamicResource ControlHeight}"
                                                 Style="{StaticResource IconButtonStyle}"
                                                 ToolTip="Remove selected unit row"
                                                 loc:LocProps.ToolTipKey="Buttons.Delete"
@@ -1356,7 +1330,7 @@
 
                             <!-- Units table -->
 
-                            <DataGrid x:Name="DgUnits" MinHeight="240" Height="260"
+                            <DataGrid x:Name="DgUnits" MinHeight="140"
                                       interaction:DataGridTableBehavior.EnableStandardContextMenu="True"
                                       interaction:DataGridTableBehavior.EnableScheduleFill="True"
                                       Grid.Row="3"
@@ -1511,28 +1485,20 @@
                                          Empty by default; Sale / Purchase
                                          / Sale and Purchase. Priority
                                          only, never exclusion. -->
-                                    <DataGridTemplateColumn Width="130">
-                                        <DataGridTemplateColumn.Header>
+                                    <!-- Search cell, never a combo
+                                         (Man 2026-12-25): typing part
+                                         of Sale/Purchase/Both in the
+                                         UI language inserts it. -->
+                                    <DataGridTextColumn
+                                        Binding="{Binding DefaultUseDisplay, UpdateSourceTrigger=PropertyChanged}"
+                                        Width="130"
+                                        ElementStyle="{StaticResource UnitTextCellStyle}"
+                                        EditingElementStyle="{StaticResource UnitTextEditStyle}">
+                                        <DataGridTextColumn.Header>
                                             <TextBlock Text="Basic unit"
                                                        loc:LocProps.Key="MatCard.GridDefaultUse"/>
-                                        </DataGridTemplateColumn.Header>
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <ComboBox ItemsSource="{Binding DefaultUseOptions}"
-                                                          DisplayMemberPath="Display"
-                                                          SelectedValuePath="Key"
-                                                          SelectedValue="{Binding DefaultUse, UpdateSourceTrigger=PropertyChanged}"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                        <DataGridTemplateColumn.CellEditingTemplate>
-                                            <DataTemplate>
-                                                <ComboBox ItemsSource="{Binding DefaultUseOptions}"
-                                                          DisplayMemberPath="Display"
-                                                          SelectedValuePath="Key"
-                                                          SelectedValue="{Binding DefaultUse, UpdateSourceTrigger=PropertyChanged}"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellEditingTemplate>
-                                    </DataGridTemplateColumn>
+                                        </DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
 
 
                                     <DataGridTextColumn
@@ -1957,6 +1923,30 @@
                                                        loc:LocProps.Key="MatCard.AttributesValue"/>
                                         </DataGridTextColumn.Header>
 
+                                    </DataGridTextColumn>
+
+                                    <DataGridTextColumn Binding="{Binding Unit, UpdateSourceTrigger=PropertyChanged}" Width="80">
+                                        <DataGridTextColumn.Header>
+                                            <TextBlock Text="Unit" loc:LocProps.Key="Specs.Unit"/>
+                                        </DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+
+                                    <DataGridTextColumn Binding="{Binding ValueType, UpdateSourceTrigger=PropertyChanged}" Width="100">
+                                        <DataGridTextColumn.Header>
+                                            <TextBlock Text="Type" loc:LocProps.Key="Specs.Type"/>
+                                        </DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+
+                                    <DataGridCheckBoxColumn Binding="{Binding IsRequired, UpdateSourceTrigger=PropertyChanged}" Width="80">
+                                        <DataGridCheckBoxColumn.Header>
+                                            <TextBlock Text="Required" loc:LocProps.Key="Specs.Required"/>
+                                        </DataGridCheckBoxColumn.Header>
+                                    </DataGridCheckBoxColumn>
+
+                                    <DataGridTextColumn Binding="{Binding AllowedValues, UpdateSourceTrigger=PropertyChanged}" Width="180">
+                                        <DataGridTextColumn.Header>
+                                            <TextBlock Text="Allowed values" loc:LocProps.Key="Specs.Allowed"/>
+                                        </DataGridTextColumn.Header>
                                     </DataGridTextColumn>
 
                                 </DataGrid.Columns>

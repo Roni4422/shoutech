@@ -241,6 +241,29 @@ namespace ShouTech.App
         public static int Main(string[] args)
         {
             App.InstallEarliestHandlers();
+            // Root-tool entry from the icon right-click menu (Jump
+            // List tasks and Explorer verbs pass --tool=<id>): launch
+            // the standalone tool beside the main program and exit,
+            // so repair/contact work even when the main window cannot
+            // open. Unknown tools fall through to normal startup.
+            foreach (var arg in args)
+            {
+                if (!arg.StartsWith("--tool=", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var tool = ShouTech.Tools.ToolCat.Find(arg["--tool=".Length..]);
+                if (tool is null || tool.ExeName.Length == 0)
+                    break;
+                var exe = Path.Combine(AppContext.BaseDirectory, tool.ExeName);
+                if (!File.Exists(exe))
+                    break;
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = exe,
+                    WorkingDirectory = AppContext.BaseDirectory,
+                    UseShellExecute = true,
+                });
+                return 0;
+            }
             try
             {
                 var app = new App();
@@ -333,6 +356,7 @@ namespace ShouTech.App
             {
                 // Direct file append below is the fallback; reporting
                 // must never throw into the fatal path.
+                // terminal fallback: the reporter itself failed.
             }
 
             try
@@ -361,7 +385,8 @@ namespace ShouTech.App
                 }
                 catch
                 {
-                    // Nowhere writable; the message box below still shows.
+                    // Nowhere writable; the message box below still
+                    // shows (terminal fallback: no log sink exists).
                 }
             }
 
@@ -390,7 +415,8 @@ namespace ShouTech.App
             catch
             {
                 // Even the message box failed (no desktop/session);
-                // the cataloged log line above is the record.
+                // the cataloged log line above is the record
+                // (terminal fallback: nothing left to report through).
             }
         }
         private bool _postResetCheckStarted;
@@ -605,10 +631,48 @@ namespace ShouTech.App
             }
         }
 
+
+        /// <summary>
+        /// Icon right-click menu (stages 14-16): Jump List tasks for
+        /// contact, database repair, server information, program
+        /// repair/update and re-activation. Each task relaunches this
+        /// exe with --tool=&lt;id&gt;, which starts the standalone tool.
+        /// </summary>
+        private static void InstallJumpListTasks()
+        {
+            try
+            {
+                var jumpList = new System.Windows.Shell.JumpList();
+                foreach (var (id, title) in new[]
+                {
+                    ("supp", "Contact company"),
+                    ("fix", "Repair databases"),
+                    ("srv", "Server information"),
+                    ("upd", "Repair / update program"),
+                    ("act", "Re-activate program"),
+                })
+                {
+                    jumpList.JumpItems.Add(new System.Windows.Shell.JumpTask
+                    {
+                        Title = title,
+                        Arguments = $"--tool={id}",
+                        ApplicationPath = Environment.ProcessPath,
+                        WorkingDirectory = AppContext.BaseDirectory,
+                    });
+                }
+                System.Windows.Shell.JumpList.SetJumpList(Current, jumpList);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "App.JumpList");
+            }
+        }
+
         private void OnStartupCore(StartupEventArgs e)
         {
             StartupTiming.Mark("OnStartup.Begin");
             base.OnStartup(e);
+            InstallJumpListTasks();
 
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
@@ -1194,12 +1258,53 @@ namespace ShouTech.App
                 classified == ErrorCodes.Unknown ? fallbackCode : classified);
         }
 
+        // One global error dialog at a time, and the same code is
+        // not re-shown in a burst: a repeating dispatcher fault
+        // (Analysis SYS-0002 cascade, Man 2026-12-25) queued a
+        // dialog per retry and buried the window. Repeats are
+        // still logged by the caller; only the dialog dedupes.
+        private static int _errorDialogOpen;
+        private static string _lastErrorDialogCode = string.Empty;
+        private static DateTime _lastErrorDialogAt = DateTime.MinValue;
+        private static int _suppressedErrorDialogs;
+
         private static void ShowErrorDialog(ErrorInfo info, string titlePrefix)
+        {
+            if (Interlocked.Exchange(ref _errorDialogOpen, 1) == 1)
+            {
+                Interlocked.Increment(ref _suppressedErrorDialogs);
+                return;
+            }
+            try
+            {
+                var now = DateTime.UtcNow;
+                if (info.Code == _lastErrorDialogCode &&
+                    now - _lastErrorDialogAt < TimeSpan.FromSeconds(15))
+                {
+                    Interlocked.Increment(ref _suppressedErrorDialogs);
+                    return;
+                }
+                _lastErrorDialogCode = info.Code;
+                _lastErrorDialogAt = now;
+                ShowErrorDialogCore(info, titlePrefix);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _errorDialogOpen, 0);
+            }
+        }
+
+        private static void ShowErrorDialogCore(ErrorInfo info, string titlePrefix)
         {
             var body = info.Message;
 
             if (!string.IsNullOrWhiteSpace(info.Hint))
                 body += $"{Environment.NewLine}{Environment.NewLine}{info.Hint}";
+
+            var suppressed = Interlocked.Exchange(ref _suppressedErrorDialogs, 0);
+            if (suppressed > 0)
+                body += $"{Environment.NewLine}{Environment.NewLine}" +
+                    $"(+{suppressed} repeated)";
 
             body += $"{Environment.NewLine}{Environment.NewLine}(Error {info.Code})";
 

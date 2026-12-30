@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Text;
+using System.Text.Json;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Windows;
@@ -43,17 +44,23 @@ public abstract class RptBase : BaseWin
     // from the entry windows they summarize.
     protected override string? ScheduleTintName => "Silver";
 
-    // Report family (owner rule 2026-12-17): only Preview /
-    // Refresh / Print / Close. Refresh (icon + word) sits at the
-    // top inside the window; Preview/Print/Close stay visible in
-    // the bottom bar; Columns/Export/Search and any report extra
-    // overflow into More.
+    // Report family (Man 2026-12-25): visible buttons are only
+    // Preview / Print / Close. No New/Edit/Delete/Cancel/More and
+    // no visible Refresh; refresh runs from Enter in a filter,
+    // from changing a check/choice/date filter, and from the grid
+    // right-click menu, where Columns/Export/Search/Options and
+    // any report-specific action also live.
     protected override bool IsReportWindow => true;
+
+    // Declared Enter-contract exception (Man 2026-12-30): a
+    // report is read-only, so Enter in a filter executes/
+    // refreshes the report instead of advancing a field.
+    protected override bool EnterContractEnabled => false;
     protected override bool HasTopRefresh => true;
     protected override string[]? EssentialActionKeys => new[]
         { "Common.Preview", "Common.Print", "Common.Close" };
 
-    private static readonly ConcurrentDictionary<string, CompositeFormat> StatusFormats = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, CompositeFormat> LocalizedFormats = new(StringComparer.Ordinal);
     private readonly Grid _root = new();
     // Report filter scheme: ONE 3-pair form grid for every report — side
     // labels, star field columns, filters flow row by row so edges align
@@ -72,7 +79,11 @@ public abstract class RptBase : BaseWin
     private readonly Button _close = new();
     private readonly Button _options = new();
     private bool _showTotals = true;
+    private bool _filtersReady;
     private bool _previewAfterRun;
+    private bool _printAfterRun;
+    private bool _optionsDialogOpen;
+    private Action? _optionsAccept;
     private readonly Border _filterHost = new();
     private readonly TabControl _tabs = new();
     private readonly TabItem _reportTab = new();
@@ -83,6 +94,19 @@ public abstract class RptBase : BaseWin
     private readonly Dictionary<string, Control> _filterControls = new(StringComparer.Ordinal);
     private RptDef? _def;
     private RptData? _data;
+    // Row audit (Man 2026-12-30): marks keyed by source identity
+    // (RptAudit.Key), so a mark survives sorting, filtering and
+    // reopening the report; totals/aggregate rows carry no source
+    // identity and can never be audited. The checkbox itself is
+    // painted by the central row-number column (GrdTbB) only for
+    // rows the provider below reports as audited.
+    private Dictionary<string, RowAuditMark> _auditMarks =
+        new(StringComparer.Ordinal);
+    private bool _hasAuditedRows;
+    private bool _auditLoadFailed;
+    private bool _auditShowInPrint = true;
+    private enum AuditFilterMode { All, Audited, Unaudited }
+    private AuditFilterMode _auditFilter = AuditFilterMode.All;
     private string? _highlightValue;
     private List<RptCol> _activeColumns = new();
 
@@ -91,6 +115,20 @@ public abstract class RptBase : BaseWin
 
     /// <summary>Loads report rows for the collected filter values.</summary>
     protected abstract Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct);
+
+    /// <summary>Permission gate for sensitive reports (issue 39):
+    /// returns an empty, note-only result when the signed-in user
+    /// lacks the catalog permission, so the grid, preview, print
+    /// and filtered export all stay empty; null when allowed.</summary>
+    protected RptData? DeniedIfNoPermission(string permission,
+        string messageKey)
+        => AppHost.Permissions.Has(permission) ? null : new RptData
+        {
+            Columns = BuildDefinition().Columns,
+            Rows = Array.Empty<IReadOnlyDictionary<string, object?>>(),
+            Totals = null,
+            StatusNote = T(messageKey)
+        };
 
     /// <summary>One extra bottom-bar command a report may add beside
     /// Refresh/Columns/Export/Print (P1: GRNI closing save/approve).
@@ -104,10 +142,33 @@ public abstract class RptBase : BaseWin
     protected virtual IReadOnlyList<ReportAction> BuildExtraActions()
         => Array.Empty<ReportAction>();
 
-    /// <summary>Optional drill-through: double-clicking a grid row
-    /// hands the row to the report (e.g. purchases by supplier opens
-    /// that supplier's statement). Default: no drill.</summary>
-    protected virtual void OnRowDrill(IReadOnlyDictionary<string, object?> row) { }
+    /// <summary>Drill-through (Man 2026-12-25): report tables
+    /// are fixed display only; double-clicking a row opens the
+    /// operation/document that created it. The default resolves
+    /// the row's source id/kind or exact document number
+    /// centrally (DocOpen); a report may override for aggregated
+    /// rows with no single source (e.g. purchases by supplier
+    /// opens that supplier's statement).</summary>
+    protected virtual void OnRowDrill(IReadOnlyDictionary<string, object?> row)
+        => _ = OpenSourceRowAsync(row);
+
+    private async Task OpenSourceRowAsync(
+        IReadOnlyDictionary<string, object?> row)
+    {
+        try
+        {
+            var opened = await DocOpen.TryOpenRowAsync(
+                this, row, CurrentCompanyCode, CurrentUserId);
+            if (!opened)
+                _status.Text = T("Reports.NoSourceDocument");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(
+                ErrorCodes.NavigationFailed, ex, "RptBase.OpenSourceRow");
+            _status.Text = T("Reports.NoSourceDocument");
+        }
+    }
 
     /// <summary>The currently selected grid row, or null.</summary>
     protected IReadOnlyDictionary<string, object?>? SelectedRow
@@ -139,6 +200,25 @@ public abstract class RptBase : BaseWin
     /// List): no Analysis tab, the table is the whole window.</summary>
     protected virtual bool HideAnalysisTab => false;
 
+    /// <summary>Simple report (Man 2026-12-26, Shortage List):
+    /// only the report's own few filters, grouped side by side
+    /// WITHOUT coloured section cards/backgrounds, and none of
+    /// the rich common filters (search/unit/price/qty/non-zero/
+    /// totals) other reports gain centrally. Strength in
+    /// simplicity: item/class/warehouse beside the from/to
+    /// dates beside the source checkboxes, nothing more.</summary>
+    protected virtual bool PlainSimpleFilters => false;
+
+    /// <summary>Optional chart panel shown ABOVE the data table
+    /// (owner 2026-12-25, item movement chart: the window is a
+    /// graph first, table under it). Null = table only, the
+    /// default for every other report.</summary>
+    protected virtual FrameworkElement? BuildChartPanel() => null;
+
+    /// <summary>Called on the UI thread after fresh rows bind, so a
+    /// chart panel redraws from the same dataset the table shows.</summary>
+    protected virtual void OnDataLoaded(RptData data) { }
+
     /// <summary>Search windows (owner 2026-12-18 item
     /// search): open with every field and the table EMPTY and
     /// load only when the user asks — never pull the whole
@@ -146,13 +226,15 @@ public abstract class RptBase : BaseWin
     /// Refresh then re-queries the current request only.</summary>
     protected virtual bool LoadOnOpen => true;
 
-    /// <summary>Al-Ameen pattern (Man 2026-12-24): requesting a
-    /// report first opens its options window with many options;
-    /// OK runs the report per those options, Cancel closes the
-    /// request. Central for every RptBase report; the Options
-    /// button reopens it. Search windows (LoadOnOpen=false) and
-    /// preset drill-throughs may opt out.</summary>
-    protected virtual bool ShowOptionsOnOpen => true;
+    /// <summary>Chosen pattern (Man 2026-12-25, research in
+    /// docs/REPORT_OPTIONS_RESEARCH_2026-12-25.md): the report
+    /// opens DIRECTLY with its rich filters merged into the top
+    /// section (Odoo/ERPNext top filters), grouped in side-by-side
+    /// sections by purpose (Al-Ameen condition richness, Phenix
+    /// tabs) — no first options window on request. The Options
+    /// button still opens the same fields in a vertical advanced
+    /// dialog. A report may opt back into options-first.</summary>
+    protected virtual bool ShowOptionsOnOpen => false;
 
     /// <summary>Whether Enter/F9 in a item filter opens the
     /// item picker window. Search windows whose table IS
@@ -164,7 +246,7 @@ public abstract class RptBase : BaseWin
     /// Warehouse Inventory): every column header carries a filter
     /// button opening search + distinct values + sort/clear; the
     /// header itself still click-sorts. Opt-in per window.</summary>
-    protected virtual bool HeaderFiltersEnabled => false;
+    protected virtual bool HeaderFiltersEnabled => true;
 
     /// <summary>Load data (and filter choices) off the UI thread so
     /// a large warehouse never freezes the window (owner
@@ -216,6 +298,7 @@ public abstract class RptBase : BaseWin
     protected Task ResetReportFiltersAsync()
     {
         _headerFilters.Clear();
+        _auditFilter = AuditFilterMode.All;
         if (_def is not null)
             BuildFilters();
         return RefreshAsync();
@@ -264,8 +347,7 @@ public abstract class RptBase : BaseWin
                 return;
             }
             await RefreshAsync();
-            if (_previewAfterRun)
-                OnPreviewClick(this, new RoutedEventArgs());
+            RunAfterOptions();
         };
     }
 
@@ -275,25 +357,46 @@ public abstract class RptBase : BaseWin
 
     private void BuildLayout()
     {
-        _root.Margin = new Thickness(8);
+        _root.Margin = new Thickness(6);
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // title and actions
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // filters
-        _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // grid
+        var chartPanel = BuildChartPanel();
+        if (chartPanel is not null)
+            // Chart is a share, not a fixed 240px band: the table
+            // stays the largest section (Man 2026-12-30).
+            _root.RowDefinitions.Add(new RowDefinition
+            {
+                Height = new GridLength(0.35, GridUnitType.Star),
+                MinHeight = 120,
+                MaxHeight = 300
+            }); // chart
+        _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 120 }); // grid
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // totals
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // status
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // actions (bottom, layout rule)
+        var rowShift = chartPanel is null ? 0 : 1;
 
         Grid.SetRow(_title, 0);
-        _title.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(18);
+        _title.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(13);
         _title.FontWeight = FontWeights.SemiBold;
         _title.Margin = new Thickness(0);
 
-        _filterHost.Padding = new Thickness(12, 8, 12, 8);
+        _filterHost.Padding = new Thickness(6, 2, 6, 2);
         _filterHost.CornerRadius = new CornerRadius(6);
         _filterHost.BorderThickness = new Thickness(1);
         _filterHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
         _filterHost.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        _filterHost.Child = _filterBar;
+        // Filters scroll vertically inside a capped host instead
+        // of pushing the grid/actions off a shrunken window
+        // (Man 2026-12-25: fields must respond to resize, never
+        // disappear when the window shrinks greatly).
+        _filterHost.Child = new ScrollViewer
+        {
+            Content = _filterBar,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            MaxHeight = 150
+        };
         // WrapPanel: at the <=50% first-open width the bottom commands
         // must wrap, never slide off-screen (owner defect class).
         var toolbar = new WrapPanel
@@ -330,8 +433,7 @@ public abstract class RptBase : BaseWin
             if (await ShowReportOptionsAsync(firstRequest: false))
             {
                 await RefreshAsync();
-                if (_previewAfterRun)
-                    OnPreviewClick(this, new RoutedEventArgs());
+                RunAfterOptions();
             }
         };
         _close.Tag = "Common.Close";
@@ -341,7 +443,9 @@ public abstract class RptBase : BaseWin
         _columns.Tag = "Common.Columns";
         _export.Tag = "Common.Export";
         _print.Tag = "Common.Print";
-        _refresh.IsDefault = true;
+        // No IsDefault refresh: Enter executes only through the
+        // declared filter/grid handlers, never silently from an
+        // unrelated field (unified Enter contract 2026-12-30).
         foreach (var button in new[] { _refresh, _preview, _columns, _export, _print, _search, _options, _close })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
         foreach (var action in BuildExtraActions())
@@ -365,23 +469,16 @@ public abstract class RptBase : BaseWin
             _extraButtons.Add((extra, action.LabelKey));
         }
 
-        var heading = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+        var heading = new Grid { Margin = new Thickness(0, 0, 0, 2) };
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         Grid.SetColumn(_title, 0);
         heading.Children.Add(_title);
-        // Refresh at the top inside the window (owner rule
-        // 2026-12-17): icon + the word Refresh inside the button.
-        Grid.SetColumn(_refresh, 1);
-        heading.Children.Add(_refresh);
+        // Only Preview / Print / Close are visible report buttons
+        // (Man 2026-12-25). The other command objects stay alive
+        // for the grid right-click menu, never as buttons.
         toolbar.Children.Add(_preview);
-        foreach (var (extra, _) in _extraButtons)
-            toolbar.Children.Add(extra);
-        toolbar.Children.Add(_columns);
-        toolbar.Children.Add(_export);
         toolbar.Children.Add(_print);
-        toolbar.Children.Add(_search);
-        toolbar.Children.Add(_options);
         toolbar.Children.Add(_close);
         Grid.SetRow(heading, 0);
         _root.Children.Add(heading);
@@ -398,11 +495,16 @@ public abstract class RptBase : BaseWin
         _tabs.Items.Add(_reportTab);
         _tabs.Items.Add(_analysisTab);
         _tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
-        Grid.SetRow(_tabs, 2);
+        if (chartPanel is not null)
+        {
+            Grid.SetRow(chartPanel, 2);
+            _root.Children.Add(chartPanel);
+        }
+        Grid.SetRow(_tabs, 2 + rowShift);
         _root.Children.Add(_tabs);
 
-        _totalsBar.Padding = new Thickness(6, 3, 6, 3);
-        _totalsBar.Margin = new Thickness(0, 4, 0, 0);
+        _totalsBar.Padding = new Thickness(6, 2, 6, 2);
+        _totalsBar.Margin = new Thickness(0, 2, 0, 0);
         _totalsBar.CornerRadius = new CornerRadius(6);
         _totalsBar.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
         _totalsBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
@@ -410,13 +512,13 @@ public abstract class RptBase : BaseWin
         _totalsBar.Visibility = Visibility.Collapsed;
         _totals.FontWeight = FontWeights.Bold;
         _totalsBar.Child = _totals;
-        Grid.SetRow(_totalsBar, 3);
+        Grid.SetRow(_totalsBar, 3 + rowShift);
         _root.Children.Add(_totalsBar);
 
-        _status.Margin = new Thickness(0, 3, 0, 0);
-        _status.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10);
+        _status.Margin = new Thickness(0, 2, 0, 0);
+        _status.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11);
         _status.Opacity = 0.75;
-        Grid.SetRow(_status, 4);
+        Grid.SetRow(_status, 4 + rowShift);
         _root.Children.Add(_status);
 
         // Action bar at the BOTTOM of the window (layout rule): the report
@@ -427,11 +529,11 @@ public abstract class RptBase : BaseWin
         {
             Child = toolbar,
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 6, 0, 0),
-            Margin = new Thickness(0, 6, 0, 0)
+            Padding = new Thickness(0, 2, 0, 0),
+            Margin = new Thickness(0, 2, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        Grid.SetRow(actionBar, 5);
+        Grid.SetRow(actionBar, 5 + rowShift);
         _root.Children.Add(actionBar);
 
         Content = _root;
@@ -440,7 +542,11 @@ public abstract class RptBase : BaseWin
     private void ConfigureGrid()
     {
         _grid.AutoGenerateColumns = false;
+        // Fixed display only (Man 2026-12-25): no editing, no
+        // adding/deleting rows; double-click opens the source.
         _grid.IsReadOnly = true;
+        _grid.CanUserAddRows = false;
+        _grid.CanUserDeleteRows = false;
         _grid.CanUserResizeColumns = true;
         _grid.CanUserReorderColumns = true;
         _grid.CanUserSortColumns = true;
@@ -485,6 +591,15 @@ public abstract class RptBase : BaseWin
         // to the family set; header gets the column checkbox list.
         DataGridTableBehavior.SetCellMenuAugment(
             _grid, OnGridContextMenuOpening);
+        // Audited rows get the central checkbox + green highlight
+        // in the row-number column; unaudited rows show nothing.
+        DataGridTableBehavior.SetRowAuditProvider(
+            _grid,
+            item => item is IReadOnlyDictionary<string, object?> row &&
+                    AuditMarkOf(row) is { } mark
+                ? new RowAuditInfo(AuditedByText(mark))
+                : null,
+            () => _hasAuditedRows);
         _grid.PreviewMouseLeftButtonDown += OnGridCellClick;
         // Totals follow the rows actually shown: central grid search
         // filtering must re-total, not leave full-report sums under
@@ -507,7 +622,7 @@ public abstract class RptBase : BaseWin
     private static T? FindGridAncestor<T>(DependencyObject? node) where T : DependencyObject
     {
         for (var current = node; current is not null;
-             current = VisualTreeHelper.GetParent(current))
+             current = WpfTree.ParentOf(current))
             if (current is T match)
                 return match;
         return null;
@@ -526,8 +641,232 @@ public abstract class RptBase : BaseWin
             OnCellClick(row, key);
     }
 
+    // ------------------------------------------------------------------
+    // Row audit (Man 2026-12-30): right-mouse only, no extra report
+    // buttons; the auditor holds REPORTS.AUDIT.MARK / .CLEAR.
+    // ------------------------------------------------------------------
+
+    /// <summary>The audit mark of one row, or null when the row is
+    /// unaudited or carries no source identity (totals/aggregates).</summary>
+    private RowAuditMark? AuditMarkOf(
+        IReadOnlyDictionary<string, object?> row)
+        => RptAudit.IdentityOf(row) is { } identity &&
+           _auditMarks.TryGetValue(RptAudit.Key(identity), out var mark)
+            ? mark
+            : null;
+
+    private static string AuditedByText(RowAuditMark mark)
+    {
+        var name = !string.IsNullOrWhiteSpace(mark.ByName)
+            ? mark.ByName
+            : mark.By ?? string.Empty;
+        // Western digits in every language (owner rule): the date
+        // is formatted invariantly, never CurrentCulture.
+        var date = DateTimeOffset.TryParse(
+                mark.AtUtc, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal, out var at)
+            ? at.ToLocalTime().ToString(
+                "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+            : mark.AtUtc;
+        return string.Format(
+            CultureInfo.InvariantCulture,
+            LocalizedFormats.GetOrAdd(
+                T("Reports.AuditedBy"), CompositeFormat.Parse),
+            name, date);
+    }
+
+    /// <summary>Reloads the company's marks after a successful
+    /// refresh (and after every mark/clear). A load failure is
+    /// reported and shown in the status line, never swallowed and
+    /// never modal on every refresh.</summary>
+    private void LoadAuditMarks()
+    {
+        _auditLoadFailed = false;
+        if (string.IsNullOrWhiteSpace(CurrentCompanyCode))
+        {
+            _auditMarks = new Dictionary<string, RowAuditMark>(
+                StringComparer.Ordinal);
+            _hasAuditedRows = false;
+            return;
+        }
+        try
+        {
+            _auditMarks = RptAudit.LoadMarks(CurrentCompanyCode);
+        }
+        catch (Exception exAudit)
+        {
+            AppHost.Errors.Report(
+                ErrorCodes.WindowOperationFailed, exAudit,
+                "RptBase.LoadAuditMarks");
+            _auditMarks = new Dictionary<string, RowAuditMark>(
+                StringComparer.Ordinal);
+            _auditLoadFailed = true;
+        }
+        // Dataset-level (not shown-level) so filtering never makes
+        // the row-number column change width back and forth.
+        _hasAuditedRows = _data is not null &&
+            _data.Rows.Any(row => AuditMarkOf(row) is not null);
+    }
+
+    private List<IReadOnlyDictionary<string, object?>> ShownRows()
+        => _grid.Items.Cast<object>()
+            .OfType<IReadOnlyDictionary<string, object?>>().ToList();
+
+    private void RunAuditCommand(
+        bool mark, IReadOnlyList<RowAuditIdentity> identities)
+    {
+        if (identities.Count == 0)
+            return;
+        try
+        {
+            var display = string.IsNullOrWhiteSpace(CurrentUserDisplay)
+                ? CurrentUserId
+                : CurrentUserDisplay;
+            if (mark)
+                RptAudit.Mark(
+                    CurrentCompanyCode, identities, CurrentUserId, display);
+            else
+                RptAudit.Clear(
+                    CurrentCompanyCode, identities, CurrentUserId, display);
+        }
+        catch (InvalidOperationException exDenied)
+        {
+            // Permission refusal from the service: clear localized
+            // message, never a silent no-op.
+            ShowError("Reports.AuditDenied", exDenied);
+            return;
+        }
+        catch (Exception exAudit)
+        {
+            AppHost.Errors.Report(
+                ErrorCodes.WindowOperationFailed, exAudit,
+                "RptBase.RunAuditCommand");
+            ShowError("Reports.AuditFailed", exAudit);
+            return;
+        }
+        LoadAuditMarks();
+        if (_auditFilter != AuditFilterMode.All)
+            ApplyHeaderFilterPredicate();
+        DataGridTableBehavior.RefreshRowNumbers(_grid);
+        RenderTotals();
+        UpdateStatus();
+    }
+
+    /// <summary>Audit section of the grid right-mouse menu. Row
+    /// commands appear only for a selected row with a source
+    /// identity and the matching permission; the filter and the
+    /// print toggle appear whenever shown rows can be audited.</summary>
+    private void AddAuditMenuItems(ContextMenu menu)
+    {
+        var shown = ShownRows();
+        var shownIdentities = shown
+            .Select(row => RptAudit.IdentityOf(row))
+            .Where(identity => identity is not null)
+            .Select(identity => identity!.Value)
+            .ToList();
+        if (shownIdentities.Count == 0)
+            return;
+        menu.Items.Add(new Separator());
+        void Command(string key, Action run)
+        {
+            var item = new MenuItem { Header = T(key) };
+            AutomationProperties.SetName(item, T(key));
+            item.Click += (_, _) => run();
+            menu.Items.Add(item);
+        }
+        if (SelectedRow is { } row &&
+            RptAudit.IdentityOf(row) is { } identity)
+        {
+            var audited = AuditMarkOf(row) is not null;
+            if (!audited && AppHost.Permissions.Has(
+                    PermCat.Reporting.AuditMark))
+                Command("Reports.AuditRow", () => RunAuditCommand(
+                    true, new[] { identity }));
+            if (audited && AppHost.Permissions.Has(
+                    PermCat.Reporting.AuditClear))
+                Command("Reports.AuditClearRow", () => RunAuditCommand(
+                    false, new[] { identity }));
+        }
+        // The grid is Single-selection, so the bulk command audits
+        // every shown unaudited row with an identity, named so.
+        var unauditedShown = shown
+            .Where(r => AuditMarkOf(r) is null)
+            .Select(r => RptAudit.IdentityOf(r))
+            .Where(id => id is not null)
+            .Select(id => id!.Value)
+            .GroupBy(id => RptAudit.Key(id), StringComparer.Ordinal)
+            .Select(group => group.First())
+            .ToList();
+        if (unauditedShown.Count > 0 && AppHost.Permissions.Has(
+                PermCat.Reporting.AuditMark))
+            Command("Reports.AuditAllShown", () => RunAuditCommand(
+                true, unauditedShown));
+        var filterMenu = new MenuItem { Header = T("Reports.AuditFilter") };
+        AutomationProperties.SetName(filterMenu, T("Reports.AuditFilter"));
+        foreach (var (mode, key) in new[]
+                 {
+                     (AuditFilterMode.All, "Reports.AuditFilterAll"),
+                     (AuditFilterMode.Audited, "Reports.AuditFilterAudited"),
+                     (AuditFilterMode.Unaudited, "Reports.AuditFilterUnaudited")
+                 })
+        {
+            var item = new MenuItem
+            {
+                Header = T(key),
+                IsCheckable = true,
+                IsChecked = _auditFilter == mode
+            };
+            AutomationProperties.SetName(item, T(key));
+            var chosen = mode;
+            item.Click += (_, _) =>
+            {
+                _auditFilter = chosen;
+                ApplyHeaderFilterPredicate();
+                DataGridTableBehavior.RefreshRowNumbers(_grid);
+                RenderTotals();
+                UpdateStatus();
+            };
+            filterMenu.Items.Add(item);
+        }
+        menu.Items.Add(filterMenu);
+        var showInPrint = new MenuItem
+        {
+            Header = T("Reports.AuditShowInPrint"),
+            IsCheckable = true,
+            IsChecked = _auditShowInPrint
+        };
+        AutomationProperties.SetName(
+            showInPrint, T("Reports.AuditShowInPrint"));
+        showInPrint.Click += (_, _) =>
+        {
+            _auditShowInPrint = !_auditShowInPrint;
+            showInPrint.IsChecked = _auditShowInPrint;
+        };
+        menu.Items.Add(showInPrint);
+    }
+
     private void OnGridContextMenuOpening(ContextMenu menu)
     {
+        // Report commands live here, not as extra buttons
+        // (Man 2026-12-25: Preview/Print/Close only).
+        menu.Items.Add(new Separator());
+        void Command(string key, Action run)
+        {
+            var item = new MenuItem { Header = T(key) };
+            AutomationProperties.SetName(item, T(key));
+            item.Click += (_, _) => run();
+            menu.Items.Add(item);
+        }
+        Command("Common.Refresh", () => _ = RefreshAsync());
+        Command("Common.Columns", () => OnColumnsClick(this, new RoutedEventArgs()));
+        Command("Common.Export", () => OnExportClick(this, new RoutedEventArgs()));
+        Command("Common.Search", OpenGridSearch);
+        Command("Reports.Options", () => _options.RaiseEvent(
+            new RoutedEventArgs(Button.ClickEvent, _options)));
+        foreach (var (extra, labelKey) in _extraButtons)
+            Command(labelKey, () => extra.RaiseEvent(
+                new RoutedEventArgs(Button.ClickEvent, extra)));
+        AddAuditMenuItems(menu);
         // The central mechanism already made the clicked cell
         // current, so row commands act on what was clicked.
         if (SelectedRow is not { } row)
@@ -606,44 +945,554 @@ public abstract class RptBase : BaseWin
 
     private void BuildFilters()
     {
-        _filterHost.Visibility = _def!.Filters.Count == 0
+        _filtersReady = false;
+        var filters = EffectiveFilters();
+        _filterHost.Visibility = filters.Count == 0
             ? Visibility.Collapsed
             : Visibility.Visible;
         _filterBar.Children.Clear();
         _filterControls.Clear();
 
-        // Phenix filter tabs (owner 2026-12-18, Item Movement):
-        // when filters carry TabTextKey, they group into small tabs
-        // above the fields — each tab its own filters/search fields
-        // and date from-to — instead of one long flat bar. Reports
-        // without tab keys keep the exact flat 3-pair scheme.
-        if (_def.Filters.Any(f => f.TabTextKey != null))
+        // Sections SIDE BY SIDE and all visible (Man
+        // 2026-12-25): rich filters group by purpose — main /
+        // period / values / sources / search — as section cards
+        // in a wrapping host, never tabs hiding each other.
+        // Period from/to stay stacked in one column inside
+        // their card. The capped scroll host is preserved so
+        // rich filters never push the grid/actions off-screen.
+        if (PlainSimpleFilters ||
+            filters.Any(f => f.TabTextKey != null) || filters.Count > 6)
         {
-            var tabs = new TabControl();
-            tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
-            foreach (var group in _def.Filters.GroupBy(f => f.TabTextKey ?? string.Empty))
+            var groups = filters.Any(f => f.TabTextKey != null)
+                ? filters.GroupBy(f => f.TabTextKey ?? string.Empty)
+                    .Select(g => (Key: g.Key, Items: g.ToList()))
+                    .ToList()
+                : SectionOrder
+                    .Select(section => (Key: section,
+                        Items: filters.Where(f => SectionOf(f) == section).ToList()))
+                    .Where(g => g.Items.Count > 0)
+                    .ToList();
+            var sections = new WrapPanel
             {
-                var bar = CreateFormGrid(3);
-                var index = 0;
-                foreach (var flt in group)
-                    AddFilterField(bar, index++, flt);
-                tabs.Items.Add(new TabItem
+                Orientation = Orientation.Horizontal
+            };
+            foreach (var group in groups)
+            {
+                var pairs = group.Items.Count > 5 ? 2 : 1;
+                var bar = CreateFormGrid(pairs);
+                AddFilterFields(bar, group.Items);
+                var card = new StackPanel { Margin = new Thickness(0, 0, 4, 2) };
+                // Plain simple report: no section headings except
+                // Sources (the checkboxes need their name), and no
+                // coloured card background/border at all.
+                if (!PlainSimpleFilters ||
+                    group.Key == "Reports.Section.Sources")
                 {
-                    Header = group.Key.Length == 0 ? T("Reports.Filter.All") : T(group.Key),
-                    Content = bar
-                });
+                    var heading = new TextBlock
+                    {
+                        Text = group.Key.Length == 0
+                            ? T("Reports.Filter.All")
+                            : T(group.Key),
+                        FontWeight = FontWeights.SemiBold,
+                        FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11),
+                        Margin = new Thickness(0, 0, 0, 3)
+                    };
+                    heading.SetResourceReference(
+                        TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                    card.Children.Add(heading);
+                }
+                card.Children.Add(bar);
+                // Plain widths fit their text: the date pair is
+                // only as wide as a date beside its label, the
+                // main fields a little wider, sources two check
+                // columns. Rich reports keep the card widths.
+                var plainWidth = group.Key switch
+                {
+                    "Reports.Section.Period" => 252.0,
+                    "Reports.Section.Sources" => 316.0,
+                    _ => 344.0
+                };
+                var host = new Border
+                {
+                    Child = card,
+                    MinWidth = PlainSimpleFilters
+                        ? plainWidth
+                        : pairs == 2 ? 520 : 300,
+                    MaxWidth = PlainSimpleFilters
+                        ? plainWidth
+                        : pairs == 2 ? 680 : 430,
+                    Padding = PlainSimpleFilters
+                        ? new Thickness(0)
+                        : new Thickness(6, 3, 6, 3),
+                    Margin = new Thickness(0, 0, 4, 4),
+                    CornerRadius = new CornerRadius(6),
+                    BorderThickness = new Thickness(
+                        PlainSimpleFilters ? 0 : 1)
+                };
+                if (!PlainSimpleFilters)
+                {
+                    host.SetResourceReference(
+                        Border.BackgroundProperty, "SurfaceSecondaryBrush");
+                    host.SetResourceReference(
+                        Border.BorderBrushProperty, "BorderBrush");
+                }
+                sections.Children.Add(host);
             }
-            _filterHost.Child = tabs;
+            _filterHost.Child = new ScrollViewer
+            {
+                Content = sections,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                MaxHeight = 170
+            };
+            _filtersReady = true;
             return;
         }
 
-        _filterHost.Child = _filterBar;
-        var flatIndex = 0;
-        foreach (var flt in _def.Filters)
-            AddFilterField(_filterBar, flatIndex++, flt);
+        _filterHost.Child = new ScrollViewer
+        {
+            Content = _filterBar,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            MaxHeight = 150
+        };
+        AddFilterFields(_filterBar, filters.ToList());
+        _filtersReady = true;
     }
 
-    private void AddFilterField(Grid bar, int index, RptFlt flt)
+    private static readonly string[] SectionOrder =
+    {
+        "Reports.Section.Main", "Reports.Section.Period",
+        "Reports.Section.Values", "Reports.Section.Sources",
+        "Reports.Section.Search"
+    };
+
+    private static string SectionOf(RptFlt flt)
+    {
+        if (flt.Kind == RptFltKind.Check)
+            return "Reports.Section.Sources";
+        if (flt.Kind is RptFltKind.DateFrom or RptFltKind.DateTo)
+            return "Reports.Section.Period";
+        if (flt.Kind is RptFltKind.Item or RptFltKind.Warehouse or
+            RptFltKind.ItemClass or RptFltKind.ItemGroup or
+            RptFltKind.Customer or RptFltKind.Supplier or
+            RptFltKind.Rep or RptFltKind.CostCenter or
+            RptFltKind.Currency or RptFltKind.Unit)
+            return "Reports.Section.Main";
+        if (flt.Kind is RptFltKind.Number or RptFltKind.Choice)
+            return "Reports.Section.Values";
+        return "Reports.Section.Search";
+    }
+
+    private static readonly string[] PriceColumns =
+        { "SalePrice", "UnitPrice", "Price", "AvgCost" };
+    private static readonly string[] QtyColumns = { "Qty", "OnHand" };
+    private static readonly string[] AmountColumns =
+    {
+        "Total", "Amount", "Net", "Balance", "GrandTotal",
+        "OpenBase", "OpenAmount", "Remaining", "Debit", "Credit"
+    };
+    private static readonly string[] SourceColumns =
+        { "MoveType", "DocType", "Source" };
+    private static readonly string[] SourceRowKeys =
+        { "MoveTypeCode", "MoveType", "DocType", "Source" };
+    private static readonly string[] SourceNames =
+        { "Purchases", "Sales", "Returns", "StockIn", "StockOut" };
+    private static readonly (string Key, string Label)[] SourceFilters =
+    {
+        ("CmnSrcPurchases", "Inventory.MoveType.Purchase"),
+        ("CmnSrcSales", "Inventory.MoveType.Sale"),
+        ("CmnSrcReturns", "Reports.Filter.Returns"),
+        ("CmnSrcStockIn", "Inventory.MoveType.StockIn"),
+        ("CmnSrcStockOut", "Inventory.MoveType.StockOut")
+    };
+
+    /// <summary>The report's own purpose filters plus the rich
+    /// common set its columns support (Man 2026-12-25: pre-report
+    /// filters were very poor; each report by name needs search
+    /// over its related data — item/unit/price/movement/
+    /// stagnation and source checkboxes purchases/sales/returns/
+    /// stock in/out). Common filters apply centrally to the
+    /// loaded rows (ApplyCommonFilters), so every value has a
+    /// real effect and totals are recomputed.</summary>
+    private List<RptFlt> EffectiveFilters()
+    {
+        // Simple report: its own filters only, no rich common set.
+        if (PlainSimpleFilters)
+            return new List<RptFlt>(_def!.Filters);
+        var filters = new List<RptFlt>(_def!.Filters);
+        var keys = new HashSet<string>(
+            filters.Select(f => f.Key), StringComparer.Ordinal);
+        var columns = new HashSet<string>(
+            _def.Columns.Select(c => c.Key), StringComparer.Ordinal);
+        void Add(RptFlt flt)
+        {
+            if (keys.Add(flt.Key))
+                filters.Add(flt);
+        }
+        Add(new RptFlt
+        {
+            Key = "CmnSearch", LabelTextKey = "Reports.Filter.SearchText",
+            Kind = RptFltKind.Text
+        });
+        if (columns.Contains("Unit"))
+            Add(new RptFlt
+            {
+                Key = "CmnUnit", LabelTextKey = "Reports.Col.Unit",
+                Kind = RptFltKind.Text
+            });
+        if (columns.Overlaps(PriceColumns) &&
+            !keys.Contains("PriceFrom"))
+        {
+            Add(new RptFlt
+            {
+                Key = "CmnPriceFrom", LabelTextKey = "Reports.Filter.PriceFrom",
+                Kind = RptFltKind.Number
+            });
+            Add(new RptFlt
+            {
+                Key = "CmnPriceTo", LabelTextKey = "Reports.Filter.PriceTo",
+                Kind = RptFltKind.Number
+            });
+        }
+        if (columns.Overlaps(QtyColumns) &&
+            !keys.Contains("QtyFrom"))
+        {
+            Add(new RptFlt
+            {
+                Key = "CmnQtyFrom", LabelTextKey = "Reports.Filter.QtyFrom",
+                Kind = RptFltKind.Number
+            });
+            Add(new RptFlt
+            {
+                Key = "CmnQtyTo", LabelTextKey = "Reports.Filter.QtyTo",
+                Kind = RptFltKind.Number
+            });
+        }
+        if (columns.Contains("LastMovement"))
+            Add(new RptFlt
+            {
+                Key = "CmnStagnantDays",
+                LabelTextKey = "Reports.Filter.StagnantDays",
+                Kind = RptFltKind.Number
+            });
+        if (columns.Overlaps(AmountColumns) &&
+            !keys.Contains("AmountFrom"))
+        {
+            Add(new RptFlt
+            {
+                Key = "CmnAmountFrom",
+                LabelTextKey = "Reports.Filter.AmountFrom",
+                Kind = RptFltKind.Number
+            });
+            Add(new RptFlt
+            {
+                Key = "CmnAmountTo",
+                LabelTextKey = "Reports.Filter.AmountTo",
+                Kind = RptFltKind.Number
+            });
+        }
+        // A dated report with no period of its own still gets a
+        // real from/to pair (blank = all dates), stacked together.
+        if (!filters.Any(f => f.Kind is RptFltKind.DateFrom or RptFltKind.DateTo) &&
+            _def.Columns.Any(c => c.Type is RptColType.Date or RptColType.DateTime))
+        {
+            Add(new RptFlt
+            {
+                Key = "CmnDateFrom", LabelTextKey = "Reports.Filter.DateFrom",
+                Kind = RptFltKind.DateFrom
+            });
+            Add(new RptFlt
+            {
+                Key = "CmnDateTo", LabelTextKey = "Reports.Filter.DateTo",
+                Kind = RptFltKind.DateTo
+            });
+        }
+        if (_def.Columns.Any(c => RptRend.IsNumeric(c.Type)))
+            Add(new RptFlt
+            {
+                Key = "CmnNonZeroOnly",
+                LabelTextKey = "Reports.Filter.NonZeroOnly",
+                Kind = RptFltKind.Check, DefaultValue = false
+            });
+        Add(new RptFlt
+        {
+            Key = "CmnShowTotals",
+            LabelTextKey = "Reports.Filter.ShowTotals",
+            Kind = RptFltKind.Check, DefaultValue = true
+        });
+        if (columns.Overlaps(SourceColumns) &&
+            !keys.Any(k => k.StartsWith("Op", StringComparison.Ordinal)))
+        {
+foreach (var (key, label) in SourceFilters)
+                Add(new RptFlt
+                {
+                    Key = key, LabelTextKey = label,
+                    Kind = RptFltKind.Check, DefaultValue = true
+                });
+        }
+        return filters;
+    }
+
+    /// <summary>Applies the common rich filters to loaded rows:
+    /// multi-part search (any order, Arabic digits normalized),
+    /// unit, price/quantity ranges, stagnation days, and source
+    /// checkboxes. Totals recompute over the kept rows.</summary>
+    private static RptData ApplyCommonFilters(RptData data, RptFltValues filters)
+    {
+        var search = NormalizeSearch(filters.GetString("CmnSearch"));
+        var tokens = search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var unit = filters.GetString("CmnUnit")?.Trim();
+        var priceFrom = ParseCommonDec(filters.GetString("CmnPriceFrom"));
+        var priceTo = ParseCommonDec(filters.GetString("CmnPriceTo"));
+        var qtyFrom = ParseCommonDec(filters.GetString("CmnQtyFrom"));
+        var qtyTo = ParseCommonDec(filters.GetString("CmnQtyTo"));
+        var stagnant = ParseCommonDec(filters.GetString("CmnStagnantDays"));
+        var amountFrom = ParseCommonDec(filters.GetString("CmnAmountFrom"));
+        var amountTo = ParseCommonDec(filters.GetString("CmnAmountTo"));
+        var dateFrom = filters.GetDate("CmnDateFrom");
+        var dateTo = filters.GetDate("CmnDateTo");
+        var nonZeroOnly = filters.GetString("CmnNonZeroOnly") == "1";
+        var sources = SourceNames
+            .Where(name => filters.GetString("CmnSrc" + name) is not null)
+            .ToDictionary(name => name,
+                name => filters.GetString("CmnSrc" + name) == "1",
+                StringComparer.Ordinal);
+        if (tokens.Length == 0 && string.IsNullOrEmpty(unit) &&
+            priceFrom is null && priceTo is null && qtyFrom is null &&
+            qtyTo is null && stagnant is null &&
+            amountFrom is null && amountTo is null &&
+            dateFrom is null && dateTo is null && !nonZeroOnly &&
+            (sources.Count == 0 || sources.Values.All(v => v)))
+            return data;
+
+        decimal? CellDec(IReadOnlyDictionary<string, object?> row,
+            params string[] names)
+        {
+            foreach (var name in names)
+                if (row.TryGetValue(name, out var value) && value is not null &&
+                    decimal.TryParse(Convert.ToString(value,
+                        CultureInfo.InvariantCulture),
+                        NumberStyles.Number, CultureInfo.InvariantCulture,
+                        out var parsed))
+                    return parsed;
+            return null;
+        }
+        bool InRange(decimal? value, decimal? from, decimal? to)
+            => (from is null || (value is not null && value >= from)) &&
+               (to is null || (value is not null && value <= to));
+
+        var rows = data.Rows.Where(row =>
+        {
+            if (tokens.Length > 0)
+            {
+                var text = NormalizeSearch(string.Join(" ",
+                    row.Values.Select(v => Convert.ToString(v,
+                        CultureInfo.InvariantCulture))));
+                if (!tokens.All(text.Contains))
+                    return false;
+            }
+            if (!string.IsNullOrEmpty(unit) &&
+                !(row.GetValueOrDefault("Unit")?.ToString() ?? string.Empty)
+                    .Contains(unit, StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (!InRange(CellDec(row, PriceColumns),
+                    priceFrom, priceTo))
+                return false;
+            if (!InRange(CellDec(row, QtyColumns), qtyFrom, qtyTo))
+                return false;
+            if (!InRange(CellDec(row, AmountColumns), amountFrom, amountTo))
+                return false;
+            if (dateFrom is not null || dateTo is not null)
+            {
+                DateTime? rowDate = null;
+                foreach (var col in data.Columns.Where(c =>
+                             c.Type is RptColType.Date or RptColType.DateTime))
+                {
+                    var value = row.GetValueOrDefault(col.Key);
+                    rowDate = value switch
+                    {
+                        DateTime dt => dt,
+                        DateOnly d => d.ToDateTime(TimeOnly.MinValue),
+                        _ => DateTime.TryParse(
+                            Convert.ToString(value, CultureInfo.InvariantCulture),
+                            CultureInfo.InvariantCulture,
+                            DateTimeStyles.None, out var parsed)
+                            ? parsed : null
+                    };
+                    if (rowDate is not null)
+                        break;
+                }
+                if (rowDate is null ||
+                    (dateFrom is not null && rowDate.Value.Date < dateFrom.Value.Date) ||
+                    (dateTo is not null && rowDate.Value.Date > dateTo.Value.Date))
+                    return false;
+            }
+            if (nonZeroOnly && !data.Columns
+                    .Where(c => RptRend.IsNumeric(c.Type))
+                    .Any(c => (CellDec(row, c.Key) ?? 0m) != 0m))
+                return false;
+            if (stagnant is not null)
+            {
+                var last = row.GetValueOrDefault("LastMovement");
+                if (last is DateTime moved &&
+                    moved.Date > AppClock.Today.AddDays(-(double)stagnant.Value))
+                    return false;
+            }
+            if (sources.Count > 0 && !sources.Values.All(v => v))
+            {
+                var kind = ClassifySource(row);
+                if (kind is not null && !sources.GetValueOrDefault(kind, true))
+                    return false;
+            }
+            return true;
+        }).ToList();
+
+        IReadOnlyDictionary<string, object?>? totals = data.Totals;
+        if (totals is not null)
+        {
+            var recomputed = new Dictionary<string, object?>(StringComparer.Ordinal);
+            foreach (var (key, value) in totals)
+            {
+                var column = data.Columns.FirstOrDefault(c => c.Key == key);
+                recomputed[key] = column is not null &&
+                    IsSummableColumn(column)
+                    ? rows.Sum(row => CellDec(row, key) ?? 0m)
+                    : value;
+            }
+            totals = recomputed;
+        }
+        return new RptData
+        {
+            Columns = data.Columns, Rows = rows,
+            Totals = totals, StatusNote = data.StatusNote
+        };
+    }
+
+    /// <summary>Columns a totals line may sum: money/counts, never
+    /// percents, averages, unit prices or rates (summing those
+    /// across rows is a false total).</summary>
+    internal static bool IsSummableColumn(RptCol col) =>
+        RptRend.IsNumeric(col.Type) &&
+        col.Type != RptColType.Percent &&
+        !col.Key.Contains("Avg", StringComparison.OrdinalIgnoreCase) &&
+        !col.Key.Contains("Price", StringComparison.OrdinalIgnoreCase) &&
+        !col.Key.Contains("Rate", StringComparison.OrdinalIgnoreCase) &&
+        !col.Key.Contains("Pct", StringComparison.OrdinalIgnoreCase) &&
+        !col.Key.Contains("Percent", StringComparison.OrdinalIgnoreCase) &&
+        !col.Key.Contains("Ratio", StringComparison.OrdinalIgnoreCase);
+
+    private static string? ClassifySource(
+        IReadOnlyDictionary<string, object?> row)
+    {
+        var text = string.Join(" ", SourceRowKeys
+            .Select(name => row.GetValueOrDefault(name)?.ToString()))
+            .ToUpperInvariant();
+        if (text.Contains("SRT") || text.Contains("PRT") ||
+            text.Contains("RETURN") || text.Contains("مرتجع"))
+            return "Returns";
+        if (text.Contains("PUR") || text.Contains("شراء"))
+            return "Purchases";
+        if (text.Contains("SAL") || text.Contains("POS") ||
+            text.Contains("بيع"))
+            return "Sales";
+        if (text.Contains("ENT") || text.Contains("إدخال") ||
+            text.Contains("STOCKIN") || text.Contains("STOCK IN"))
+            return "StockIn";
+        if (text.Contains("EXT") || text.Contains("إخراج") ||
+            text.Contains("STOCKOUT") || text.Contains("STOCK OUT"))
+            return "StockOut";
+        return null;
+    }
+
+    private static string NormalizeSearch(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return string.Empty;
+        var chars = text.Trim().ToLowerInvariant().Select(c => c switch
+        {
+            >= '٠' and <= '٩' => (char)('0' + (c - '٠')),
+            >= '۰' and <= '۹' => (char)('0' + (c - '۰')),
+            _ => c
+        });
+        return new string(chars.ToArray());
+    }
+
+    private static decimal? ParseCommonDec(string? value)
+        => decimal.TryParse(NormalizeSearch(value),
+            NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed : null;
+
+    // From/to pairs (dates, quantity, price) always stacked
+    // under each other in the same pair column, never split
+    // across sections/rows (Man 2026-12-25).
+    private void AddFilterFields(Grid bar, List<RptFlt> filters)
+    {
+        var pairCount = Math.Max(1, bar.ColumnDefinitions.Count / 2);
+        var occupied = new HashSet<(int Row, int Pair)>();
+        (int Row, int Pair) NextFree()
+        {
+            for (var row = 0; ; row++)
+                for (var pair = 0; pair < pairCount; pair++)
+                    if (occupied.Add((row, pair)))
+                        return (row, pair);
+        }
+        var placed = new HashSet<RptFlt>();
+        foreach (var flt in filters)
+        {
+            if (placed.Contains(flt))
+                continue;
+            var (row, pair) = NextFree();
+            AddFilterField(bar, row, pair, flt);
+            placed.Add(flt);
+            if (flt.Kind == RptFltKind.DateFrom ||
+                flt.Key.EndsWith("From", StringComparison.Ordinal))
+            {
+                var to = filters.FirstOrDefault(f =>
+                    !placed.Contains(f) &&
+                    ((flt.Kind == RptFltKind.DateFrom &&
+                      f.Kind == RptFltKind.DateTo) ||
+                     string.Equals(f.Key,
+                         flt.Key[..^4] + "To", StringComparison.Ordinal)));
+                if (to is not null && occupied.Add((row + 1, pair)))
+                {
+                    AddFilterField(bar, row + 1, pair, to);
+                    placed.Add(to);
+                }
+            }
+        }
+    }
+
+    // Owner 2026-12-25: field width suits its text, neither less
+    // nor more — a filter field never stretches across its star
+    // column (item-movement fields were huge). Width is measured
+    // from the longest choice/value text at the field font.
+    private double FitWidth(RptFlt flt, Control input)
+    {
+        var sample = flt.Kind switch
+        {
+            RptFltKind.DateFrom or RptFltKind.DateTo => "2026-12-25",
+            RptFltKind.Number => "123456789.00",
+            RptFltKind.Item => "123456 - Item name example text",
+            _ when input is ComboBox combo => combo.Items
+                .OfType<ComboBoxItem>()
+                .Select(i => i.Content?.ToString() ?? string.Empty)
+                .OrderByDescending(t => t.Length)
+                .FirstOrDefault() ?? "Choice",
+            _ => "Search text example"
+        };
+        var formatted = new System.Windows.Media.FormattedText(
+            sample, CultureInfo.CurrentUICulture, FlowDirection,
+            new System.Windows.Media.Typeface(
+                input.FontFamily, input.FontStyle,
+                input.FontWeight, input.FontStretch),
+            Math.Max(11, input.FontSize),
+            System.Windows.Media.Brushes.Black, 1.0);
+        var chrome = input is ComboBox ? 42 : input is DatePicker ? 34 : 16;
+        return Math.Clamp(formatted.Width + chrome, 104, 320);
+    }
+
+    private void AddFilterField(Grid bar, int row, int pair, RptFlt flt)
     {
             Control input = flt.Kind switch
             {
@@ -663,10 +1512,11 @@ public abstract class RptBase : BaseWin
                 RptFltKind.Check => new CheckBox
                 {
                     IsChecked = flt.DefaultValue is not bool startChecked || startChecked,
-                    VerticalAlignment = VerticalAlignment.Center
+                    VerticalAlignment = VerticalAlignment.Center,
+                    FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11)
                 },
                 RptFltKind.Unit => BuildCombo(LoadUnitChoices()),
-                RptFltKind.Item => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium, ToolTip = T("Inventory.ItemFilterHint") },
+                RptFltKind.Item => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort, ToolTip = T("Inventory.ItemFilterHint") },
                 RptFltKind.Number => new TextBox
                 {
                     MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort,
@@ -719,7 +1569,31 @@ public abstract class RptBase : BaseWin
 
             // Enter in any filter is wired once, centrally, by
             // AttachFilterEnter (owner search rule 2026-12-16).
-            AddFormField(bar, index / 3, index % 3, flt.LabelTextKey, filterCell);
+            if (input is not CheckBox)
+            {
+                input.MinWidth = FitWidth(flt, input);
+                input.Width = double.NaN;
+                input.HorizontalAlignment = HorizontalAlignment.Stretch;
+            }
+            // No visible Refresh button (Man 2026-12-25):
+            // changing a check/choice/date re-queries at once;
+            // text/number filters run on Enter.
+            switch (input)
+            {
+                case CheckBox check:
+                    check.Click += (_, _) =>
+                    { if (_filtersReady && !_optionsDialogOpen) _ = RefreshAsync(); };
+                    break;
+                case ComboBox choice:
+                    choice.SelectionChanged += (_, _) =>
+                    { if (_filtersReady && !_optionsDialogOpen) _ = RefreshAsync(); };
+                    break;
+                case DatePicker picker:
+                    picker.SelectedDateChanged += (_, _) =>
+                    { if (_filtersReady && !_optionsDialogOpen) _ = RefreshAsync(); };
+                    break;
+            }
+            AddFormField(bar, row, pair, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
             AttachFilterEnter(input, flt.Kind == RptFltKind.Item);
     }
@@ -732,7 +1606,7 @@ public abstract class RptBase : BaseWin
         // typing jumps to / narrows by the typed text, no side button.
         var combo = new ComboBox
         {
-            MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium,
+            MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort,
             IsEditable = true,
             IsTextSearchEnabled = true,
             StaysOpenOnEdit = true
@@ -797,6 +1671,11 @@ public abstract class RptBase : BaseWin
             if (input is ComboBox combo && combo.IsDropDownOpen)
                 return; // Enter picks the highlighted choice first.
             e.Handled = true;
+            if (_optionsDialogOpen)
+            {
+                _optionsAccept?.Invoke();
+                return;
+            }
             if (isItem && ItemFilterPicker && input is TextBox itemBox && itemBox.Tag is null
                 && !string.IsNullOrWhiteSpace(itemBox.Text))
             {
@@ -853,89 +1732,383 @@ public abstract class RptBase : BaseWin
         GridSearchBehavior.OpenSearch(_grid);
     }
 
-    /// <summary>Central report parameter dialog (Al-Ameen
-    /// pattern, Man 2026-12-24): the report's own options
-    /// (dates, warehouse, class, party, currency, checks...)
-    /// plus common output options; OK runs per the options.</summary>
+    /// <summary>Central report START / options window (Man
+    /// 2026-12-25, compared with Al-Ameen conditions window,
+    /// Dynamics request page, Odoo/ERPNext top filters — see
+    /// docs/REPORT_OPTIONS_RESEARCH_2026-12-25.md). Reports that
+    /// need a start window (final statements) open it first;
+    /// every other report opens directly and reaches the same
+    /// professional window from Options. One set of real fields,
+    /// grouped in purpose sections side by side; period presets;
+    /// range validation before running; Reset to the report's
+    /// defaults; last accepted options remembered per company/
+    /// user/report (Dynamics SaveValues, Al-Ameen saved options);
+    /// Cancel restores exactly what was there before — editing
+    /// in the dialog never re-queries behind it. Buttons follow
+    /// the report contract: Run / Preview / Print / Close.</summary>
+    private void RunAfterOptions()
+    {
+        if (_previewAfterRun)
+            OnPreviewClick(this, new RoutedEventArgs());
+        else if (_printAfterRun)
+            OnPrintClick(this, new RoutedEventArgs());
+        _previewAfterRun = false;
+        _printAfterRun = false;
+    }
+
+    private Dictionary<string, object?> SnapshotFilters()
+        => _filterControls.ToDictionary(
+            entry => entry.Key,
+            entry => CaptureFilterValue(entry.Value),
+            StringComparer.Ordinal);
+
+    private void RestoreSnapshot(Dictionary<string, object?> snapshot)
+    {
+        foreach (var (key, value) in snapshot)
+            if (_filterControls.TryGetValue(key, out var control))
+                RestoreFilterValue(control, value);
+    }
+
+    private void SaveStartOptions()
+    {
+        try
+        {
+            var values = new Dictionary<string, string?>(StringComparer.Ordinal);
+            foreach (var (key, control) in _filterControls)
+                values[key] = control switch
+                {
+                    DatePicker picker => picker.SelectedDate?.ToString(
+                        "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    CheckBox check => check.IsChecked == true ? "1" : "0",
+                    ComboBox combo => ComboValue(combo),
+                    TextBox text => text.Tag as string ?? text.Text,
+                    _ => null
+                };
+            WinPref.SaveValue(ColumnScope(), "StartOptions",
+                JsonSerializer.Serialize(values));
+        }
+        catch (Exception exSave)
+        {
+            AppHost.Errors.Report(ErrorCodes.SettingsSaveFailed,
+                exSave, "RptBase.SaveStartOptions");
+        }
+    }
+
+    private void LoadStartOptions()
+    {
+        try
+        {
+            var json = WinPref.LoadValue(ColumnScope(), "StartOptions");
+            if (string.IsNullOrWhiteSpace(json))
+                return;
+            var values = JsonSerializer.Deserialize<Dictionary<string, string?>>(json);
+            if (values is null)
+                return;
+            foreach (var (key, value) in values)
+            {
+                if (!_filterControls.TryGetValue(key, out var control))
+                    continue;
+                switch (control)
+                {
+                    case DatePicker picker:
+                        picker.SelectedDate = DateTime.TryParseExact(value,
+                            "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                            DateTimeStyles.None, out var date) ? date : null;
+                        break;
+                    case CheckBox check:
+                        check.IsChecked = value == "1";
+                        break;
+                    case ComboBox combo:
+                        RestoreFilterValue(combo, value ?? string.Empty);
+                        break;
+                    case TextBox text:
+                        text.Text = value ?? string.Empty;
+                        text.Tag = null;
+                        break;
+                }
+            }
+        }
+        catch (Exception exLoad)
+        {
+            AppHost.Errors.Report(ErrorCodes.SettingsLoadFailed,
+                exLoad, "RptBase.LoadStartOptions");
+        }
+    }
+
+    /// <summary>Range validation before running (Dynamics request
+    /// page validates From &lt;= To in its contract): every
+    /// date pair and numeric from/to pair, and every numeric
+    /// field must hold a number. Returns the offending control
+    /// so the dialog can focus it; null means valid.</summary>
+    private Control? ValidateStartOptions(out string errorKey)
+    {
+        errorKey = string.Empty;
+        var filters = EffectiveFilters();
+        foreach (var flt in filters)
+        {
+            if (!_filterControls.TryGetValue(flt.Key, out var control))
+                continue;
+            if (flt.Kind == RptFltKind.Number &&
+                control is TextBox number &&
+                !string.IsNullOrWhiteSpace(number.Text) &&
+                ParseCommonDec(number.Text) is null)
+            {
+                errorKey = "Reports.StartInvalidNumber";
+                return control;
+            }
+            if (flt.Kind == RptFltKind.DateFrom &&
+                control is DatePicker fromPicker)
+            {
+                var toFlt = filters.FirstOrDefault(f =>
+                    f.Kind == RptFltKind.DateTo);
+                if (toFlt is not null &&
+                    _filterControls.TryGetValue(toFlt.Key, out var toControl) &&
+                    toControl is DatePicker toPicker &&
+                    fromPicker.SelectedDate is { } fromDate &&
+                    toPicker.SelectedDate is { } toDate &&
+                    fromDate.Date > toDate.Date)
+                {
+                    errorKey = "Reports.StartInvalidRange";
+                    return toControl;
+                }
+            }
+            if (flt.Key.EndsWith("From", StringComparison.Ordinal) &&
+                control is TextBox fromBox)
+            {
+                var toKey = flt.Key[..^4] + "To";
+                if (_filterControls.TryGetValue(toKey, out var toControl) &&
+                    toControl is TextBox toBox &&
+                    ParseCommonDec(fromBox.Text) is { } fromValue &&
+                    ParseCommonDec(toBox.Text) is { } toValue &&
+                    fromValue > toValue)
+                {
+                    errorKey = "Reports.StartInvalidRange";
+                    return toControl;
+                }
+            }
+        }
+        return null;
+    }
+
     private async Task<bool> ShowReportOptionsAsync(bool firstRequest)
     {
         try
         {
             await PrepareFiltersAsync(CancellationToken.None);
             _def ??= BuildDefinition();
-            if (_filterControls.Count == 0 && _def.Filters.Count > 0)
+            if (_filterControls.Count == 0)
                 BuildFilters();
-            var totals = new CheckBox
+            if (firstRequest)
+                LoadStartOptions();
+            var snapshot = SnapshotFilters();
+            var error = new TextBlock
             {
-                Content = T("Reports.ShowTotals"),
-                IsChecked = _showTotals,
-                Margin = new Thickness(0, 8, 0, 0)
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 8, 0, 0),
+                Visibility = Visibility.Collapsed
             };
-            var preview = new CheckBox
+            error.SetResourceReference(
+                TextBlock.ForegroundProperty, "ErrorBrush");
+            Button MakeButton(string key, bool isDefault = false,
+                bool isCancel = false)
             {
-                Content = T("Reports.PreviewAfter"),
-                IsChecked = _previewAfterRun,
-                Margin = new Thickness(0, 4, 0, 0)
-            };
-            var ok = new Button
-            {
-                Content = T("Reports.Run"),
-                IsDefault = true,
-                MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
-                Margin = new Thickness(8, 0, 0, 0)
-            };
-            var cancel = new Button
-            {
-                Content = T("Common.Cancel"),
-                IsCancel = true,
-                MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
-                Margin = new Thickness(8, 0, 0, 0)
-            };
-            ok.SetResourceReference(StyleProperty, "VisuButtonStyle");
-            cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                var button = new Button
+                {
+                    Content = T(key),
+                    IsDefault = isDefault,
+                    IsCancel = isCancel,
+                    MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
+                    Margin = new Thickness(8, 0, 0, 0)
+                };
+                button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                return button;
+            }
+            var run = MakeButton("Reports.Run", isDefault: true);
+            var preview = MakeButton("Common.Preview");
+            var print = MakeButton("Common.Print");
+            var close = MakeButton("Common.Close", isCancel: true);
+            var reset = MakeButton("Reports.ResetDefaults");
+            reset.Margin = new Thickness(0);
             var buttons = new StackPanel
             {
-                Orientation = Orientation.Horizontal,
-                Margin = new Thickness(0, 12, 0, 0)
+                Orientation = Orientation.Horizontal
             };
             FlowAlign.End(buttons);
-            buttons.Children.Add(ok);
-            buttons.Children.Add(cancel);
+            buttons.Children.Add(run);
+            buttons.Children.Add(preview);
+            buttons.Children.Add(print);
+            buttons.Children.Add(close);
+            var footer = new Grid { Margin = new Thickness(0, 12, 0, 0) };
+            footer.ColumnDefinitions.Add(
+                new ColumnDefinition { Width = GridLength.Auto });
+            footer.ColumnDefinitions.Add(
+                new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            Grid.SetColumn(reset, 0);
+            Grid.SetColumn(buttons, 1);
+            footer.Children.Add(reset);
+            footer.Children.Add(buttons);
+            // Header expresses the report's purpose, like every
+            // report's first window must (Man 2026-12-25).
+            var heading = new TextBlock
+            {
+                Text = T(_def.TitleTextKey),
+                FontWeight = FontWeights.SemiBold,
+                FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(13),
+                TextWrapping = TextWrapping.Wrap
+            };
+            var hint = new TextBlock
+            {
+                Text = T("Reports.StartHint"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 2, 0, 8)
+            };
+            hint.SetResourceReference(
+                TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            // Period presets (Odoo/Dynamics): one click sets the
+            // from/to pair; the fields stay editable after.
+            var presets = new WrapPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            var datePickers = EffectiveFilters()
+                .Where(f => f.Kind is RptFltKind.DateFrom or RptFltKind.DateTo)
+                .Select(f => _filterControls.GetValueOrDefault(f.Key) as DatePicker)
+                .OfType<DatePicker>().ToList();
+            if (datePickers.Count >= 2)
+            {
+                void Preset(string key, DateTime? from, DateTime? to)
+                {
+                    var button = MakeButton(key);
+                    button.Margin = new Thickness(0, 0, 8, 0);
+                    button.Click += (_, _) =>
+                    {
+                        datePickers[0].SelectedDate = from;
+                        datePickers[1].SelectedDate = to;
+                        error.Visibility = Visibility.Collapsed;
+                    };
+                    presets.Children.Add(button);
+                }
+                var today = AppClock.Today;
+                Preset("Reports.PeriodToday", today, today);
+                Preset("Reports.PeriodThisMonth",
+                    new DateTime(today.Year, today.Month, 1), today);
+                Preset("Reports.PeriodThisYear",
+                    new DateTime(today.Year, 1, 1), today);
+                Preset("Reports.PeriodAll", null, null);
+            }
             // Host the report's real filter controls in the dialog,
             // then return them to the window: one set of fields,
             // values identical in dialog and report.
             _root.Children.Remove(_filterHost);
-            var body = new StackPanel { Margin = new Thickness(12) };
-            if (_def.Filters.Count > 0)
+            var body = new StackPanel { Margin = new Thickness(8) };
+            body.Children.Add(heading);
+            body.Children.Add(hint);
+            if (presets.Children.Count > 0)
+                body.Children.Add(presets);
+            if (_filterControls.Count > 0)
                 body.Children.Add(_filterHost);
-            body.Children.Add(totals);
-            body.Children.Add(preview);
-            body.Children.Add(buttons);
+            body.Children.Add(error);
+            body.Children.Add(footer);
+            // Size to the report's own fields: a small report gets
+            // a small start window, a rich one the vertical
+            // taller-than-wide window (Man 2026-12-25), always
+            // inside the work area.
+            var filterCount = Math.Max(1, _filterControls.Count);
+            var work = SystemParameters.WorkArea;
+            var width = Math.Min(820,
+                Math.Min(Math.Max(560, filterCount > 8 ? 820 : 640),
+                    Math.Max(360, work.Width - 32)));
+            var height = Math.Min(920,
+                Math.Min(Math.Max(420, 300 + filterCount * 34),
+                    Math.Max(360, work.Height - 32)));
             var dialog = new Window
             {
-                Title = T("Reports.Options") + " - " + Title,
+                Title = T("Reports.Options") + " - " + T(_def.TitleTextKey),
                 Owner = this,
-                Width = 760,
-                SizeToContent = SizeToContent.Height,
-                MaxHeight = 720,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Width = width,
+                MinWidth = Math.Min(560, width),
+                Height = height,
+                MaxHeight = Math.Min(920, Math.Max(360, work.Height - 32)),
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 FlowDirection = FlowDirection,
-                Content = new ScrollViewer { Content = body }
+                FontFamily = FontFamily,
+                FontSize = FontSize,
+                ShowInTaskbar = false,
+                ResizeMode = ResizeMode.CanResizeWithGrip,
+                Content = new ScrollViewer
+                {
+                    Content = body,
+                    HorizontalScrollBarVisibility =
+                        ScrollBarVisibility.Disabled,
+                    VerticalScrollBarVisibility =
+                        ScrollBarVisibility.Auto
+                }
             };
-            ok.Click += (_, _) => dialog.DialogResult = true;
-            var accepted = dialog.ShowDialog() == true;
-            body.Children.Remove(_filterHost);
-            Grid.SetRow(_filterHost, 1);
-            _root.Children.Add(_filterHost);
+            dialog.SetResourceReference(
+                Window.BackgroundProperty, "DialogSurfaceBrush");
+            dialog.SetResourceReference(
+                Window.ForegroundProperty, "TextBrush");
+            void Accept(bool previewAfter, bool printAfter)
+            {
+                if (ValidateStartOptions(out var errorKey) is { } bad)
+                {
+                    error.Text = T(errorKey);
+                    error.Visibility = Visibility.Visible;
+                    bad.Focus();
+                    return;
+                }
+                _previewAfterRun = previewAfter;
+                _printAfterRun = printAfter;
+                dialog.DialogResult = true;
+            }
+            run.Click += (_, _) => Accept(false, false);
+            preview.Click += (_, _) => Accept(true, false);
+            print.Click += (_, _) => Accept(false, true);
+            reset.Click += (_, _) =>
+            {
+                // Back to the definition's defaults; Cancel still
+                // restores the pre-dialog values from the snapshot.
+                BuildFilters();
+                error.Visibility = Visibility.Collapsed;
+            };
+            _optionsAccept = () => Accept(false, false);
+            _optionsDialogOpen = true;
+            dialog.Loaded += (_, _) =>
+                _filterControls.Values.FirstOrDefault()?.Focus();
+            bool accepted;
+            try
+            {
+                accepted = dialog.ShowDialog() == true;
+            }
+            finally
+            {
+                _optionsDialogOpen = false;
+                _optionsAccept = null;
+                body.Children.Remove(_filterHost);
+                Grid.SetRow(_filterHost, 1);
+                _root.Children.Add(_filterHost);
+            }
             if (accepted)
             {
-                _showTotals = totals.IsChecked == true;
-                _previewAfterRun = preview.IsChecked == true;
+                _showTotals =
+                    !_filterControls.TryGetValue("CmnShowTotals", out var totalsControl) ||
+                    totalsControl is not CheckBox totalsCheck ||
+                    totalsCheck.IsChecked == true;
+                SaveStartOptions();
+            }
+            else
+            {
+                RestoreSnapshot(snapshot);
+                _previewAfterRun = false;
+                _printAfterRun = false;
             }
             return accepted;
         }
         catch (Exception exOptions)
         {
+            _optionsDialogOpen = false;
+            _optionsAccept = null;
             if (exOptions is not ShouTech.Domain.AppError)
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
                     exOptions, "RptBase.ShowReportOptions");
@@ -952,7 +2125,7 @@ public abstract class RptBase : BaseWin
         try
         {
             _def ??= BuildDefinition();
-            if (_filterControls.Count == 0 && _def.Filters.Count > 0)
+            if (_filterControls.Count == 0)
                 BuildFilters();
             _data = new RptData
             {
@@ -999,7 +2172,7 @@ public abstract class RptBase : BaseWin
             // surface through this same path now that RptQuery throws
             // cataloged errors instead of returning empty sets (RC-5).
             _def ??= BuildDefinition();
-            if (_filterControls.Count == 0 && _def.Filters.Count > 0)
+            if (_filterControls.Count == 0)
                 BuildFilters();
             else if (_filterControls.Count > 0 && HasChoiceFilters())
             {
@@ -1027,15 +2200,22 @@ public abstract class RptBase : BaseWin
             // appear on Refresh. Off-thread windows run the whole
             // query+map on a worker so the UI never blocks.
             var filters = CollectFilters();
-            _data = LoadOffUiThread
-                ? await Task.Run(() => LoadDataAsync(filters, cts.Token), cts.Token)
-                : await LoadDataAsync(filters, cts.Token);
+            if (filters.GetString("CmnShowTotals") is { } showTotals)
+                _showTotals = showTotals == "1";
+            _data = ApplyCommonFilters(
+                LoadOffUiThread
+                    ? await Task.Run(() => LoadDataAsync(filters, cts.Token), cts.Token)
+                    : await LoadDataAsync(filters, cts.Token),
+                filters);
             if (seq != _refreshSeq)
                 return; // superseded while loading
+            LoadAuditMarks();
             ApplyColumnLayout();
             BindGrid();
+            DataGridTableBehavior.RefreshRowNumbers(_grid);
             RenderTotals();
             BindAnalysis();
+            OnDataLoaded(_data);
         }
         catch (OperationCanceledException) when (seq != _refreshSeq)
         {
@@ -1093,7 +2273,7 @@ public abstract class RptBase : BaseWin
         _analysis.Bind(
             new RptAnV.Context(_def.ReportKey, T(_def.TitleTextKey),
                 CurrentCompanyDisplay, CurrentUserDisplay,
-                UsrPref.Load().CurrencyCode, this),
+                CoCcy.Code(), this),
             fields, _data.Rows);
     }
 
@@ -1256,13 +2436,19 @@ public abstract class RptBase : BaseWin
         var view = CollectionViewSource.GetDefaultView(_grid.ItemsSource);
         if (view is null)
             return;
-        view.Filter = _headerFilters.Count == 0
+        // Header filters and the audit filter compose: a row must
+        // pass both, neither replaces the other.
+        view.Filter = _headerFilters.Count == 0 &&
+                      _auditFilter == AuditFilterMode.All
             ? null
             : item => item is IReadOnlyDictionary<string, object?> row &&
                       _headerFilters.All(filter =>
                           _def!.Columns.FirstOrDefault(c => c.Key == filter.Key) is { } col &&
                           filter.Value.Contains(RptRend.FormatCell(
-                              row.GetValueOrDefault(filter.Key), col)));
+                              row.GetValueOrDefault(filter.Key), col))) &&
+                      (_auditFilter == AuditFilterMode.All ||
+                       (AuditMarkOf(row) is not null) ==
+                           (_auditFilter == AuditFilterMode.Audited));
     }
 
     private void ClearHeaderFilters()
@@ -1470,16 +2656,16 @@ public abstract class RptBase : BaseWin
         }
 
         var parts = new List<string>();
-        if (_headerFilters.Count > 0)
+        if (_headerFilters.Count > 0 || _auditFilter != AuditFilterMode.All)
         {
-            // Header-filtered table: totals follow the visible rows,
+            // Filtered table: totals follow the visible rows,
             // never the full loaded set under a filtered table.
             var visible = _grid.Items.Cast<object>()
                 .OfType<IReadOnlyDictionary<string, object?>>().ToList();
             foreach (var col in _orderedAll)
             {
                 if (!_visibility.GetValueOrDefault(col.Key) ||
-                    !RptRend.IsNumeric(col.Type) ||
+                    !IsSummableColumn(col) ||
                     _data.Totals?.ContainsKey(col.Key) != true)
                     continue;
                 var sum = visible.Sum(row =>
@@ -1516,7 +2702,7 @@ public abstract class RptBase : BaseWin
                 : _data.Rows.Cast<System.Collections.Generic.IReadOnlyDictionary<string, object?>>().ToList();
             foreach (var col in _orderedAll)
             {
-                if (!_visibility.GetValueOrDefault(col.Key) || !RptRend.IsNumeric(col.Type))
+                if (!_visibility.GetValueOrDefault(col.Key) || !IsSummableColumn(col))
                     continue;
                 decimal sum = 0;
                 var any = false;
@@ -1543,14 +2729,32 @@ public abstract class RptBase : BaseWin
 
     private void UpdateStatus()
     {
-        var count = _headerFilters.Count > 0
+        var count = _headerFilters.Count > 0 ||
+                    _auditFilter != AuditFilterMode.All
             ? _grid.Items.Count
             : _data?.Rows.Count ?? 0;
-        var format = StatusFormats.GetOrAdd(T("Report.StatusLine"), CompositeFormat.Parse);
+        var format = LocalizedFormats.GetOrAdd(T("Report.StatusLine"), CompositeFormat.Parse);
         _status.Text = string.Format(
             CultureInfo.CurrentCulture,
             format,
             count, CurrentCompanyDisplay, CurrentUserDisplay);
+        // Audited counter over the shown rows that carry a source
+        // identity; reports with none show no counter.
+        var shownIdentities = ShownRows()
+            .Where(row => RptAudit.IdentityOf(row) is not null)
+            .ToList();
+        if (shownIdentities.Count > 0)
+        {
+            var audited = shownIdentities.Count(
+                row => AuditMarkOf(row) is not null);
+            _status.Text += "  ·  " + string.Format(
+                CultureInfo.InvariantCulture,
+                LocalizedFormats.GetOrAdd(
+                    T("Reports.AuditCounter"), CompositeFormat.Parse),
+                audited, shownIdentities.Count);
+        }
+        if (_auditLoadFailed)
+            _status.Text += $"  ·  {T("Reports.AuditFailed")}";
         if (!string.IsNullOrWhiteSpace(_data?.StatusNote))
             _status.Text += $"  ·  {_data.StatusNote}";
     }
@@ -1616,7 +2820,7 @@ public abstract class RptBase : BaseWin
         menu.Items.Add(MenuItem("Export.Txt", (_, _) => XptServ.ExportTxt(this, BuildExportModel())));
         menu.Items.Add(new Separator());
         menu.Items.Add(MenuItem("Export.DataEncrypted", (_, _) => XptServ.ExportEncrypted(this, BuildExportModel())));
-        menu.PlacementTarget = _export;
+        menu.PlacementTarget = _grid;
         menu.Placement = PlacementMode.Bottom;
         menu.IsOpen = true;
     }
@@ -1633,6 +2837,38 @@ public abstract class RptBase : BaseWin
         var visibleCols = _orderedAll
             .Where(c => _visibility.GetValueOrDefault(c.Key))
             .ToList();
+        // Print/export what the user sees: filtered rows when a
+        // header or audit filter is active.
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> rows =
+            _headerFilters.Count > 0 || _auditFilter != AuditFilterMode.All
+                ? ShownRows()
+                : _data!.Rows;
+        // Small check mark in print/export (no highlight), only
+        // when at least one shown row is audited and the user has
+        // not hidden it from the right-mouse menu. Values go into
+        // copies; the loaded rows are never mutated.
+        if (_auditShowInPrint &&
+            rows.Any(row => AuditMarkOf(row) is not null))
+        {
+            visibleCols = visibleCols
+                .Append(new RptCol
+                {
+                    Key = "__RowAudit",
+                    HeaderTextKey = "Reports.AuditColumn",
+                    Type = RptColType.Text,
+                    Width = 180
+                })
+                .ToList();
+            rows = rows.Select(row =>
+            {
+                var copy = new Dictionary<string, object?>(
+                    row, StringComparer.Ordinal);
+                copy["__RowAudit"] = AuditMarkOf(row) is { } mark
+                    ? $"\u2713 {AuditedByText(mark)}"
+                    : string.Empty;
+                return (IReadOnlyDictionary<string, object?>)copy;
+            }).ToList();
+        }
 
         return new XptServ.ExportModel
         {
@@ -1642,12 +2878,7 @@ public abstract class RptBase : BaseWin
             GeneratedBy = CurrentUserDisplay,
             FilterSummary = FilterSummary(),
             Columns = visibleCols,
-            // Print/export what the user sees: header-filtered rows
-            // when a header filter is active.
-            Rows = _headerFilters.Count > 0
-                ? _grid.Items.Cast<object>()
-                    .OfType<IReadOnlyDictionary<string, object?>>().ToList()
-                : _data!.Rows,
+            Rows = rows,
             Totals = _data!.Totals,
             Rtl = FlowDirection == FlowDirection.RightToLeft,
             Translate = T
@@ -1660,7 +2891,7 @@ public abstract class RptBase : BaseWin
             return string.Empty;
 
         var parts = new List<string>();
-        foreach (var flt in _def.Filters)
+        foreach (var flt in EffectiveFilters())
         {
             if (!_filterControls.TryGetValue(flt.Key, out var control))
                 continue;
@@ -1670,6 +2901,7 @@ public abstract class RptBase : BaseWin
                 DatePicker dp when dp.SelectedDate.HasValue => dp.SelectedDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ComboBox cb => (cb.SelectedItem as ComboBoxItem)?.Content?.ToString(),
                 TextBox tb when !string.IsNullOrWhiteSpace(tb.Text) => tb.Text.Trim(),
+                CheckBox check when check.IsChecked != true => "0",
                 _ => null
             };
             if (!string.IsNullOrEmpty(value))

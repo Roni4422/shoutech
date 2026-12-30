@@ -423,7 +423,7 @@ public sealed class HrRepository : IHrRepository
         SalaryMode = ReadString(reader, 32) ?? HrSalaryModes.Bank, BankName = ReadString(reader, 33),
         BankAccountNo = ReadString(reader, 34), BankIban = ReadString(reader, 35),
         BaseSalary = ReadDecimal(reader, 36),
-        CurrencyCode = ReadString(reader, 37) ?? "SAR", UserId = ReadString(reader, 38),
+        CurrencyCode = ReadString(reader, 37) ?? string.Empty, UserId = ReadString(reader, 38),
         Notes = ReadString(reader, 39)
     };
 
@@ -1229,7 +1229,7 @@ public sealed class HrRepository : IHrRepository
                 Id = ReadGuid(reader, 0), EmployeeId = ReadGuidOrNull(reader, 1),
                 DesignationId = ReadGuidOrNull(reader, 2), StructureId = ReadGuid(reader, 3),
                 StructureCode = ReadString(reader, 4), BaseSalary = ReadDecimal(reader, 5),
-                CurrencyCode = ReadString(reader, 6) ?? "SAR", FromDate = ReadString(reader, 7) ?? string.Empty,
+                CurrencyCode = ReadString(reader, 6) ?? string.Empty, FromDate = ReadString(reader, 7) ?? string.Empty,
                 ToDate = ReadString(reader, 8), IsActive = ReadBool(reader, 9)
             });
         return result;
@@ -1606,7 +1606,7 @@ public sealed class HrRepository : IHrRepository
         FirstRecoveryDate = ReadString(reader, 12) ?? string.Empty,
         ReceivableAccount = ReadString(reader, 13) ?? HrGlAccounts.EmployeeAdvances,
         PaymentAccount = ReadString(reader, 14) ?? HrGlAccounts.Cash,
-        CurrencyCode = ReadString(reader, 15) ?? "SAR",
+        CurrencyCode = ReadString(reader, 15) ?? string.Empty,
         Status = ReadString(reader, 16) ?? HrLoanStatuses.Active,
         JournalDocNo = ReadString(reader, 17), Notes = ReadString(reader, 18)
     };
@@ -1700,7 +1700,7 @@ public sealed class HrRepository : IHrRepository
                 Add(insert, "@first", loan.FirstRecoveryDate.Trim());
                 Add(insert, "@receivable", receivable);
                 Add(insert, "@payment", payment);
-                Add(insert, "@currency", (NullIfBlank(loan.CurrencyCode) ?? "SAR").ToUpperInvariant());
+                Add(insert, "@currency", CoCur.Normalize(loan.CurrencyCode));
                 Add(insert, "@notes", (object?)NullIfBlank(loan.Notes) ?? DBNull.Value);
                 Add(insert, "@actor", userId.Trim());
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -1711,7 +1711,7 @@ public sealed class HrRepository : IHrRepository
                 new GlDocumentRequest(companyGuid, disbursed,
                     $"Employee {loan.Kind.ToLowerInvariant()} {loan.LoanNo.Trim()}",
                     "HR-LOAN", loan.Id.ToString("D"), loan.LoanNo.Trim(),
-                    (NullIfBlank(loan.CurrencyCode) ?? "SAR").ToUpperInvariant(), 0m,
+                    CoCur.Normalize(loan.CurrencyCode), 0m,
                     new[]
                     {
                         new GlLineRequest(receivable, PayrollCalculator.Round(loan.Principal), 0m, null, loan.LoanNo.Trim()),
@@ -1853,7 +1853,7 @@ public sealed class HrRepository : IHrRepository
                 runId = Guid.NewGuid();
                 await using var insertRun = CreateCommand(connection, transaction, $"""
                     INSERT INTO hr_payroll_runs (id, company_id, run_no, period_year, period_month, period_from, period_to, period_divisor, status, currency_code, created_by)
-                    VALUES (@id, @company, @no, @year, @month, @from, @to, @divisor, 'Draft', 'SAR', @actor)
+                    VALUES (@id, @company, @no, @year, @month, @from, @to, @divisor, 'Draft', @currency, @actor)
                     """);
                 Add(insertRun, "@id", FormatGuid(runId));
                 Add(insertRun, "@company", companyId.Trim());
@@ -1863,6 +1863,7 @@ public sealed class HrRepository : IHrRepository
                 Add(insertRun, "@from", from);
                 Add(insertRun, "@to", to);
                 Add(insertRun, "@divisor", divisor);
+                Add(insertRun, "@currency", CoCur.Resolve(connection, transaction, _provider, companyId) ?? string.Empty);
                 Add(insertRun, "@actor", userId.Trim());
                 await insertRun.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -1892,7 +1893,7 @@ public sealed class HrRepository : IHrRepository
                     {
                         Id = ReadGuid(reader, 0), EmployeeId = ReadGuidOrNull(reader, 1),
                         DesignationId = ReadGuidOrNull(reader, 2), StructureId = ReadGuid(reader, 3),
-                        BaseSalary = ReadDecimal(reader, 4), CurrencyCode = ReadString(reader, 5) ?? "SAR",
+                        BaseSalary = ReadDecimal(reader, 4), CurrencyCode = ReadString(reader, 5) ?? string.Empty,
                         FromDate = ReadString(reader, 6) ?? string.Empty, ToDate = ReadString(reader, 7),
                         IsActive = true
                     });
@@ -2084,7 +2085,7 @@ public sealed class HrRepository : IHrRepository
                 ("@gross", (object)totalGross), ("@ded", (object)totalDeductions), ("@net", (object)totalNet),
                 ("@divisor", (object)divisor),
                 ("@er", (object)totalEmployer), ("@count", (object)employees.Count),
-                ("@currency", (object)(runCurrency ?? "SAR")), ("@actor", (object)userId.Trim()),
+                ("@currency", (object)CoCur.OrCompany(runCurrency, CoCur.Resolve(connection, transaction, _provider, companyId))), ("@actor", (object)userId.Trim()),
                 ("@company", companyId.Trim()), ("@id", FormatGuid(runId))).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -2235,7 +2236,7 @@ public sealed class HrRepository : IHrRepository
         TotalGross = ReadDecimal(reader, 7), TotalDeductions = ReadDecimal(reader, 8),
         TotalNet = ReadDecimal(reader, 9), TotalEmployer = ReadDecimal(reader, 10),
         EmployeeCount = Convert.ToInt32(reader.GetValue(11), CultureInfo.InvariantCulture),
-        CurrencyCode = ReadString(reader, 12) ?? "SAR",
+        CurrencyCode = ReadString(reader, 12) ?? string.Empty,
         JournalEntryId = ReadGuidOrNull(reader, 13), JournalDocNo = ReadString(reader, 14),
         ReversedJournalDocNo = ReadString(reader, 15), Notes = ReadString(reader, 16),
         PostedBy = ReadString(reader, 17), PostedAt = ReadString(reader, 18),
@@ -2644,7 +2645,7 @@ public sealed class HrRepository : IHrRepository
         NetAmount = ReadDecimal(reader, 26),
         ExpenseAccount = ReadString(reader, 27) ?? HrGlAccounts.SalaryExpense,
         PayableAccount = ReadString(reader, 28) ?? HrGlAccounts.SalariesPayable,
-        CurrencyCode = ReadString(reader, 29) ?? "SAR",
+        CurrencyCode = ReadString(reader, 29) ?? string.Empty,
         Status = ReadString(reader, 30) ?? HrSettlementStatuses.Draft,
         JournalDocNo = ReadString(reader, 31), ReversedJournalDocNo = ReadString(reader, 32),
         Notes = ReadString(reader, 33), PostedBy = ReadString(reader, 34),
@@ -2944,7 +2945,7 @@ public sealed class HrRepository : IHrRepository
                 + settlement.OtherEarnings - settlement.LoanDeductions - settlement.OtherDeductions);
             settlement.ExpenseAccount = settings.EosExpenseAccount.Trim();
             settlement.PayableAccount = settings.EosPayableAccount.Trim();
-            settlement.CurrencyCode = (NullIfBlank(employee.CurrencyCode) ?? "SAR").ToUpperInvariant();
+            settlement.CurrencyCode = CoCur.Normalize(employee.CurrencyCode);
             settlement.Status = HrSettlementStatuses.Draft;
             settlement.JournalDocNo = null;
             settlement.ReversedJournalDocNo = null;

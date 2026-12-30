@@ -81,6 +81,35 @@ public sealed class LoginPerformanceTests
     }
 
     [Fact]
+    public void CompanySavePaths_NeverRunSchemaCheckOnUiThread()
+    {
+        // Man live 2026-12-25: editing company info froze the window
+        // until the saved notice. The synchronous schema/permission
+        // check must stay behind the off-thread wrapper on every
+        // company save/load path, with visible progress in ComWin.
+        var root = FindRepoRoot();
+        foreach (var rel in new[] { "app/SvcApp/Company.cs", "app/SvcApp/Permissions.cs" })
+        {
+            var src = File.ReadAllText(Path.Combine(root, rel));
+            Assert.DoesNotContain("SqliteSchemaBootstrapper.EnsureDatabase(", src);
+            Assert.Contains("EnsureDatabaseAsync(", src);
+        }
+        var comWin = File.ReadAllText(Path.Combine(root, "app/Views/ComWin.xaml.cs"));
+        Assert.Contains("editSaveProgress.Visibility = Visibility.Visible", comWin);
+        Assert.Contains("_savingCompanyEdit", comWin);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null
+            && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        return dir?.FullName
+            ?? throw new InvalidOperationException("repo root not found");
+    }
+
+    [Fact]
     public async Task RecycleBinCount_IsDirect_AndAuditTriggersAreNoOpWhenCurrent()
     {
         using var db = await MigratedDbAsync();

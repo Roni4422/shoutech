@@ -452,3 +452,265 @@ public static class GridBindingPath
         return segments;
     }
 }
+
+/// <summary>
+/// Man 2026-12-30: ShouTech's OWN shortcut map. The functional
+/// principle only is Alt + a mnemonic Arabic letter on the left /
+/// left-centre of the physical keyboard, so the right hand stays
+/// on the mouse / numeric pad; the visible map, letters and help
+/// text are original ShouTech choices from its own Arabic action
+/// names, not a copied competitor map. Alt+ت edit and Alt+ط print
+/// use the obvious first letter of تعديل/طباعة; save deliberately
+/// takes ف of احفظ on T. The chord is recognized by
+/// PHYSICAL key position (WPF Key), never by the produced
+/// character, so it works identically with an Arabic or an
+/// English keyboard layout: ف sits on T, ص on W, ث on E, ق on R,
+/// ل on G, غ on Y, ش on A, س on S, ب on F, ت on J, خ on O,
+/// ذ on the grave key (Oem3), ط on the quote key (OemQuotes).
+/// ت/ط are not far-left but Man named them, so they are fixed.
+/// Clipboard/undo chords (Ctrl+A/C/V/X/Z), Tab/arrows/Enter and
+/// the POS operator keys are never claimed; POS opts out.
+/// Pure seam: no WPF types, unit-tested directly.
+/// </summary>
+public static class WindowShortcuts
+{
+    public readonly record struct Def(
+        string Action, string Arabic, string Key, string Zone)
+    {
+        public string Gesture => "Alt+" + Arabic;
+    }
+
+    public static readonly IReadOnlyList<Def> All = new[]
+    {
+        // ص of إنشاء (create), W: far left.
+        new Def("New",          "ص", "W",         "Left"),
+        // ت, first letter of تعديل (edit), J.
+        new Def("Edit",         "ت", "J",         "Man"),
+        // ف of احفظ (save), T: left-centre, ShouTech's own choice.
+        new Def("Save",         "ف", "T",         "LeftCentre"),
+        // ذ of حذف (delete), grave key: far left.
+        new Def("Delete",       "ذ", "Oem3",      "Left"),
+        // غ of إلغاء (cancel), Y: left-centre.
+        new Def("Cancel",       "غ", "Y",         "LeftCentre"),
+        // ق of إغلاق (close), R: left.
+        new Def("Close",        "ق", "R",         "Left"),
+        // ب of بحث (search), F: left home row.
+        new Def("Search",       "ب", "F",         "Left"),
+        // ش of مشاهدة (preview), A: far left.
+        new Def("Preview",      "ش", "A",         "Left"),
+        // ط, first letter of طباعة (print), quote key.
+        new Def("Print",        "ط", "OemQuotes", "Man"),
+        // ث of تحديث (refresh), E: left.
+        new Def("Refresh",      "ث", "E",         "Left"),
+        // س of أقساط (installments), S: left home row.
+        new Def("Installments", "س", "S",         "Left"),
+        // ل of تحصيل (collect/payment), G: left-centre.
+        new Def("Collect",      "ل", "G",         "LeftCentre"),
+        // خ of خصم (discount), O: centre, mnemonic first letter.
+        new Def("Discount",     "خ", "O",         "LeftCentre"),
+    };
+
+    /// <summary>Physical keys of the left / left-centre board,
+    /// plus the two first-letter exceptions (J for ت, quote for ط).</summary>
+    public const string LeftSideKeys =
+        "Oem3,Q,W,E,R,T,Y,A,S,F,G,Z,X,C,V,B,O,J,OemQuotes";
+
+    public static string? ActionFor(bool ctrl, bool alt, bool shift, string? key)
+    {
+        // Alt + physical key only: Ctrl/Shift variants and the
+        // bare key are never claimed, so text editing, Tab,
+        // arrows and Enter keep their meanings in both layouts.
+        if (ctrl || !alt || shift || string.IsNullOrEmpty(key))
+            return null;
+        foreach (var def in All)
+            if (string.Equals(def.Key, key, StringComparison.OrdinalIgnoreCase))
+                return def.Action;
+        return null;
+    }
+
+    /// <summary>The Arabic letter of the chord, for help/tooltip
+    /// text and for proving the Arabic-layout letter and the
+    /// English-layout physical key name the same action.</summary>
+    public static string? ActionForArabic(string? arabic)
+    {
+        if (string.IsNullOrEmpty(arabic))
+            return null;
+        foreach (var def in All)
+            if (string.Equals(def.Arabic, arabic, StringComparison.Ordinal))
+                return def.Action;
+        return null;
+    }
+
+    public static string? GestureFor(string? action)
+    {
+        foreach (var def in All)
+            if (string.Equals(def.Action, action, StringComparison.Ordinal))
+                return def.Gesture;
+        return null;
+    }
+}
+
+/// <summary>
+/// POS operator commands (Man 2026-12-30, Phenix till pattern):
+/// "+number" sets the current line's unit price, "*number" sets
+/// its quantity, "/number" selects the line's unit by its number
+/// in the item's unit list ("/" then Enter alone opens the unit
+/// list). Pure value parsing/validation seam: Arabic-Indic and
+/// Eastern Arabic digits and the Arabic decimal separator are
+/// normalized to Western digits, a comma decimal separator is
+/// accepted, quantity must be positive, price may be zero (a free
+/// service line) but never negative, and a unit number is a
+/// positive whole number. An invalid value changes nothing.
+/// </summary>
+public static class PosOperator
+{
+    public static string Normalize(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return string.Empty;
+        var chars = new char[raw.Length];
+        for (var i = 0; i < raw.Length; i++)
+        {
+            var ch = raw[i];
+            chars[i] = ch switch
+            {
+                >= '٠' and <= '٩' => (char)('0' + (ch - '٠')),
+                >= '۰' and <= '۹' => (char)('0' + (ch - '۰')),
+                '٫' or ',' => '.',
+                _ => ch
+            };
+        }
+        return new string(chars).Trim();
+    }
+
+    public static bool TryValue(char command, string? raw, out decimal value)
+    {
+        value = 0m;
+        var text = Normalize(raw);
+        if (text.Length == 0 ||
+            !decimal.TryParse(text,
+                System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out value))
+            return false;
+        return command switch
+        {
+            '*' => value > 0m,
+            '+' => value >= 0m,
+            '/' => value >= 1m && value == decimal.Truncate(value),
+            _ => false
+        };
+    }
+}
+
+/// <summary>
+/// Man 2026-12-30: arrows and Enter are a sensitive, central
+/// subject in accounting programs and their behaviour must be ONE
+/// in every window. This is that single contract as a pure
+/// decision seam (no WPF types, unit-tested directly); BaseWin
+/// classifies the focused element into a context and executes
+/// the decided action, the grid engine and the search-suggestion
+/// control execute their own contexts, and no window invents a
+/// local variant.
+///
+/// The contract in one line: Enter commits and advances in entry
+/// order and never saves/closes a document by itself; arrows
+/// navigate inside the current control; Tab crosses controls
+/// (grid = one stop, Man 2026-12-30); Esc cancels the innermost
+/// thing first. Declared exceptions only: multi-line text (Enter
+/// is a newline), short modal dialogs and the login/company/
+/// language windows (Enter is the safe default button), report
+/// windows (Enter executes/refreshes the read-only report), and
+/// POS (scan box and +number/*number//number operators).
+/// </summary>
+public static class KeyContract
+{
+    public enum Context
+    {
+        Field,          // single-line text / password / number field
+        SearchField,    // designated lookup field with suggestions
+        ComboClosed,    // combo box, drop-down closed
+        ComboOpen,      // combo / date / search popup open
+        DateField,      // date segments own the arrows
+        CheckOrRadio,   // Space toggles (Windows), Enter advances
+        EntryGrid,      // editable schedule: grid engine executes
+        BrowseGrid,     // read-only report/picker grid
+        ListOrTree,     // list, tree, tab header: native inner keys
+        Button,         // focused button: Enter/Space activate it
+        MultiLine,      // declared exception: Enter is a newline
+        DialogDefault,  // declared exception: Enter = safe default
+        Pos,            // declared exception: till keys
+    }
+
+    public enum Action
+    {
+        Yield,          // native control / owning handler decides
+        Advance,        // commit, move to next field in Tab order
+        Retreat,        // commit, move to previous field
+        AcceptAndAdvance, // popup accepts its choice, then advance
+        OpenSuggestions,  // Down in a closed search field opens them
+    }
+
+    /// <summary>Decides one key press. <paramref name="key"/> is the
+    /// key name ("Enter", "Up", "Down", "Left", "Right", "Escape",
+    /// "Home", "End", "PageUp", "PageDown", "Space", "Tab").</summary>
+    public static Action Decide(
+        Context context, string? key, bool shift, bool ctrl, bool alt)
+    {
+        if (ctrl || alt || string.IsNullOrEmpty(key))
+            return Action.Yield;
+        return context switch
+        {
+            // Ordinary field: Enter/Down advance, Shift+Enter/Up
+            // retreat — the Al-Ameen left-hand entry flow. Left/
+            // Right/Home/End keep caret duty in the text.
+            Context.Field => key switch
+            {
+                "Enter" => shift ? Action.Retreat : Action.Advance,
+                "Down" when !shift => Action.Advance,
+                "Up" when !shift => Action.Retreat,
+                _ => Action.Yield
+            },
+            // Search field: Enter and the arrows belong to the
+            // suggestion/contextual-search handler (unique match in
+            // place, several/none open search, arrows choose);
+            // Down with the list closed opens the suggestions.
+            // Shift+Enter retreats like any field.
+            Context.SearchField => key switch
+            {
+                "Enter" when shift => Action.Retreat,
+                "Down" => Action.OpenSuggestions,
+                _ => Action.Yield
+            },
+            // Closed combo: Enter advances (Alt+Down/F4 open it,
+            // arrows keep changing the selection — Windows).
+            Context.ComboClosed => key switch
+            {
+                "Enter" => shift ? Action.Retreat : Action.Advance,
+                _ => Action.Yield
+            },
+            // Open popup: Enter accepts the highlighted choice and
+            // then advances; arrows/Esc are the popup's own.
+            Context.ComboOpen => key switch
+            {
+                "Enter" when !shift => Action.AcceptAndAdvance,
+                _ => Action.Yield
+            },
+            // Date: arrows step/move the day-month-year segments
+            // (central DateArw); Enter commits and advances.
+            Context.DateField => key switch
+            {
+                "Enter" => shift ? Action.Retreat : Action.Advance,
+                _ => Action.Yield
+            },
+            Context.CheckOrRadio => key switch
+            {
+                "Enter" => shift ? Action.Retreat : Action.Advance,
+                _ => Action.Yield
+            },
+            // Grids, lists, trees, tabs, buttons, multi-line text,
+            // dialogs and POS execute their declared context
+            // contract in their owning central handler / natively.
+            _ => Action.Yield
+        };
+    }
+}

@@ -6,6 +6,7 @@
     <EnableWindowsTargeting Condition="'$(DatabaseOnly)' != 'true'">true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <DefineConstants Condition="'$(DatabaseOnly)' == 'true'">$(DefineConstants);SHOUTECH_DATABASE_ONLY</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
@@ -18,6 +19,12 @@
     <Compile Include="..\..\svc\WebSig.cs" Link="WebhookSigner.cs" Condition="'$(DatabaseOnly)' != 'true'" />
     <Compile Remove="**\*.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="OpsSvT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <!-- Issue 37: installment cycle (SQLite executed here; the
+         PostgreSQL cycle test inside is env-gated like OpsSvT). -->
+    <Compile Include="DefSvT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="TstMig.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="..\..\app\SvcApp\SchMig.cs" Link="SchMig.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="YrCloseT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="PermPoT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="DocSrchT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="MntT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
@@ -28,14 +35,24 @@
     <Compile Include="MenuSalesPosT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="MenuMfgHrCrmT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="MenuCrmRptToolsT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="GlossT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="PerfBudgetT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="WpfTmpT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="CmbSrchRtrT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="GrdCmbT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="PgSqlT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="ScInvT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="ScMonT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="WrtGateT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="TstAsm.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="Sec41T.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <!-- Ultimate 2.11: rollover currency + no-assumed-currency service
+         tests are Infra/App only; run them in the Linux job too. -->
+    <Compile Include="RolT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="ErpSvT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <!-- Field/label density contract: pure logic + source guards, Linux job too. -->
+    <Compile Include="FldLblT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="..\..\app\SvcApp\FldLbl.cs" Link="FldLbl.cs" Condition="'$(DatabaseOnly)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\ShouTech.ERP.csproj" Condition="'$(DatabaseOnly)' != 'true'" />

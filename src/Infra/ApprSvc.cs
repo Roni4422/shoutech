@@ -117,7 +117,7 @@ public static class ApprSvc
         if (existing is { Status: ApprStatus.Approved } && Round2(existing.Amount) == Round2(amountBase))
             return new ApprSubmitResult(ApprStatus.Approved, existing.RequestId, existing.TotalSteps);
 
-        var now = DateTime.UtcNow;
+        var now = AppClock.UtcNow;
         var requestId = Guid.NewGuid().ToString("D");
         await using (var insert = Cmd(connection, transaction, """
             INSERT INTO appr_requests
@@ -177,7 +177,7 @@ public static class ApprSvc
                 $"Approval request for '{request.DocNo}' is '{request.Status}' and cannot be decided.",
                 request.DocNo, request.Status);
 
-        var now = DateTime.UtcNow;
+        var now = AppClock.UtcNow;
         if (request.ExpiresAt is not null && ParseIso(request.ExpiresAt) <= now)
         {
             await UpdateRequestAsync(connection, transaction, request.RequestId,
@@ -327,7 +327,7 @@ public static class ApprSvc
                 UPDATE appr_requests SET status = 'Invalidated', decided_at = @at, decided_by = @actor
                 WHERE request_id = @id AND status IN ('Pending', 'Approved')
                 """);
-            Add(update, "@at", Iso(DateTime.UtcNow));
+            Add(update, "@at", Iso(AppClock.UtcNow));
             Add(update, "@actor", (actor ?? string.Empty).Trim());
             Add(update, "@id", id);
             await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -347,7 +347,7 @@ public static class ApprSvc
         if (!PartyLedger.TableExists(connection, transaction, provider, "appr_requests"))
             return 0;
         var company = await CompanyKeyAsync(connection, transaction, provider, companyKey, cancellationToken).ConfigureAwait(false);
-        var now = Iso(DateTime.UtcNow);
+        var now = Iso(AppClock.UtcNow);
         var overdue = new List<(string Id, string Kind, string DocKey, string DocNo)>();
         await using (var read = Cmd(connection, transaction, $"""
             SELECT request_id, doc_kind, doc_key, doc_no FROM appr_requests
@@ -417,7 +417,7 @@ public static class ApprSvc
         var company = await CompanyKeyAsync(connection, transaction, provider, companyKey, cancellationToken).ConfigureAwait(false);
         var existing = await LoadPolicyAsync(connection, transaction, provider, company, kind, cancellationToken).ConfigureAwait(false);
         var policyId = existing?.PolicyId ?? Guid.NewGuid().ToString("D");
-        var now = Iso(DateTime.UtcNow);
+        var now = Iso(AppClock.UtcNow);
         if (existing is null)
         {
             await using var insert = Cmd(connection, transaction, """
@@ -566,7 +566,7 @@ public static class ApprSvc
         Add(insert, "@to", delegation.ValidTo);
         Add(insert, "@active", Bool(provider, true));
         Add(insert, "@actor", actor.Trim());
-        Add(insert, "@at", Iso(DateTime.UtcNow));
+        Add(insert, "@at", Iso(AppClock.UtcNow));
         await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         await AuditTx.WriteAsync(connection, transaction, provider, company, actor,
             "APPROVAL_DELEGATION_SAVED",
@@ -799,7 +799,7 @@ public static class ApprSvc
         string company, string kind, string actor, CancellationToken cancellationToken)
     {
         var result = new List<string>();
-        var now = Iso(DateTime.UtcNow);
+        var now = Iso(AppClock.UtcNow);
         await using var read = Cmd(connection, transaction, $"""
             SELECT delegator FROM appr_delegations
             WHERE company_key = @company AND lower(delegate_user) = lower(@actor)

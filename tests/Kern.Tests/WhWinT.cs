@@ -34,13 +34,43 @@ public sealed class WhWinT
         var baseWin = Read("app", "Views", "BaseWin.cs");
         Assert.Contains("EnsureBottomCloseBar();", baseWin);
         Assert.Contains("IsCancel = true", baseWin);
-        // Close/Cancel outrank Delete/Print in overflow ranking, so
-        // the More menu can never bury the close button.
-        var rank = baseWin.IndexOf("EssentialSegmentPriority", StringComparison.Ordinal);
-        var close = baseWin.IndexOf("\"Close\"", rank, StringComparison.Ordinal);
-        var delete = baseWin.IndexOf("\"Delete\"", rank, StringComparison.Ordinal);
-        Assert.True(close >= 0 && delete > close,
-            "Close must rank ahead of Delete in EssentialSegmentPriority");
+        // Button contract (2026-12-25, no More): Close is a
+        // contract verb kept visible by MinimizePanel; only
+        // undeclared extras overflow to the right-click menu
+        // anchored on Close, so Close can never be buried.
+        Assert.Contains(
+            "MainButtonVerbs =\n        { \"New\", \"Edit\", \"Delete\", \"Cancel\", \"Close\" }",
+            baseWin);
+        var minimize = baseWin.IndexOf("private void MinimizePanel",
+            StringComparison.Ordinal);
+        Assert.True(minimize >= 0, "MinimizePanel not found");
+        var panel = baseWin[minimize..];
+        Assert.Contains(
+            "MainVerbForSegment(PrimarySegment(b)) == \"Close\"", panel);
+        Assert.Contains("anchored on Close", panel);
+    }
+
+    [Fact]
+    public void RibbonWindowsOpenActiveHeavyPassDeferred()
+    {
+        // Man 2026-12-25: ribbon windows appeared gray ~1s then
+        // activated. Heavy central tree-walk passes must stay out
+        // of the synchronous Loaded path (first paint/activation
+        // first), queued sliced at Background priority.
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        var loaded = baseWin.IndexOf("private void OnBaseLoaded",
+            StringComparison.Ordinal);
+        var queue = baseWin.IndexOf("QueueCentralPassSlices();",
+            loaded, StringComparison.Ordinal);
+        Assert.True(loaded >= 0 && queue > loaded);
+        var sync = baseWin[loaded..queue];
+        Assert.DoesNotContain("AttachGridSearch(this);", sync);
+        Assert.DoesNotContain("ApplyCompactFields();", sync);
+        Assert.DoesNotContain("EnsureMainButtons();", sync);
+        Assert.Contains("DispatcherPriority.Background", baseWin);
+        Assert.Contains("WindowOpenTiming", baseWin);
+        var visu = Read("app", "SvcApp", "VisuId.cs");
+        Assert.Contains("DispatcherPriority.Background", visu);
     }
 
     [Fact]
@@ -48,7 +78,11 @@ public sealed class WhWinT
     {
         var rpt = Read("app", "Views", "RptBase.cs");
         Assert.Contains("_close.Click += (_, _) => Close();", rpt);
-        Assert.Contains("_refresh.IsDefault = true;", rpt);
+        // Arrows/Enter contract (Man 2026-12-30): refresh is not
+        // the default button; report Enter executes through the
+        // report's own path, never a silent default-button press.
+        Assert.DoesNotContain("_refresh.IsDefault = true;", rpt);
+        Assert.Contains("EnterContractEnabled => false", rpt);
         // Enter is wired centrally for every filter; item
         // filters additionally open the item search window.
         Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Item);", rpt);
@@ -110,20 +144,82 @@ public sealed class WhWinT
     }
 
     [Fact]
-    public void ReadOnlyGridsSelectWholeRowAndCellPaintsSelected()
+    public void ItemMovementChartIsGraphWithSeriesChecks()
+    {
+        // Owner 2026-12-25: مخطط حركة مادة is a graph, not a
+        // table with a lone year field. Item search, stacked
+        // from/to, warehouse/unit, many small series check boxes
+        // (sale/purchase/returns/offers/orders/balance/avg/value),
+        // chart above the monthly table, options persisted.
+        var win = Read("app", "Views", "MatMoveWin.cs");
+        var start = win.IndexOf("class MatMoveChartWin", StringComparison.Ordinal);
+        var end = win.IndexOf("class MatMoveFlt", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var chart = win[start..end];
+        Assert.Contains("BuildChartPanel", chart);
+        Assert.Contains("DrawChart", chart);
+        Assert.Contains("Polyline", chart);
+        Assert.Contains("Key = \"Item\"", chart);
+        Assert.Contains("RptFltKind.Item", chart);
+        Assert.Contains("Key = \"Warehouse\"", chart);
+        Assert.Contains("Key = \"Unit\"", chart);
+        foreach (var series in new[]
+        {
+            "Sales", "Purchases", "SalesReturns", "PurchaseReturns",
+            "StockIn", "StockOut", "Transfers", "Adjustments",
+            "Offers", "SalesOrders", "PurchaseOrders", "Balance",
+            "AvgPrice", "Value"
+        })
+            Assert.Contains($"\"{series}\"", chart);
+        Assert.Contains("RptFltKind.Check", chart);
+        Assert.Contains("MatMoveChartOptions", chart);
+        Assert.Contains("ItemMovementChartAsync(", chart);
+        // From above To in filter order (stacked, owner rule):
+        // From is filter 3, To filter 6 in the 3-pair grid.
+        Assert.True(chart.IndexOf("Key = \"From\"", StringComparison.Ordinal)
+            < chart.IndexOf("Key = \"To\"", StringComparison.Ordinal));
+
+        var rpt = Read("app", "Views", "RptBase.cs");
+        Assert.Contains("BuildChartPanel() => null", rpt);
+        Assert.Contains("OnDataLoaded(_data)", rpt);
+        // Series check boxes use the central check-filter size:
+        // the 2026-12-25 whole-program proportions pass normalized
+        // it to the app font 11 (titles 13), superseding the
+        // earlier a-little-smaller 10.
+        Assert.Contains("RptFltKind.Check => new CheckBox", rpt);
+        Assert.Contains("ResolveFontSize(11)", rpt);
+
+        var q = Read("app", "SvcApp", "Rpt.cs");
+        Assert.Contains("\"QUO\"", q);
+        Assert.Contains("\"SO\"", q);
+        Assert.Contains("\"PO\"", q);
+        Assert.Contains("Opening", q);
+    }
+
+    [Fact]
+    public void ReadOnlyGridsSelectWholeRowAndCellNeverPaints()
     {
         var engine = Read("app", "SvcApp", "GridEngine.cs");
-        // Merged GridEngine form: read-only grids get FullRow,
-        // editable grids keep cell selection (ternary, not if).
-        Assert.Contains("grid.SelectionUnit = grid.IsReadOnly", engine);
-        Assert.Contains("? DataGridSelectionUnit.FullRow", engine);
-        Assert.Contains(": DataGridSelectionUnit.CellOrRowHeader;", engine);
+        // Selection follows IsReadOnly centrally (2026-12-30):
+        // construction order must not freeze a report grid into
+        // cell selection or an entry grid into FullRow.
+        Assert.Contains("NormalizeSelectionContract(grid)", engine);
+        var behavior = Read("app", "GrdTbB.cs");
+        Assert.Contains("grid.SelectionUnit = DataGridSelectionUnit.FullRow;", behavior);
+        Assert.Contains("grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;", behavior);
         var theme = Read("app", "Themes", "VisuId.xaml");
-        var cell = theme.IndexOf("VisuDataGridCellStyle", StringComparison.Ordinal);
-        var selected = theme.IndexOf("IsSelected", cell, StringComparison.Ordinal);
-        var brush = theme.IndexOf("TableSelectedBrush", selected, StringComparison.Ordinal);
-        Assert.True(selected >= 0 && brush > selected,
-            "selected cell must paint TableSelectedBrush, not Transparent");
+        var cell = theme.IndexOf("x:Key=\"VisuDataGridCellStyle\"", StringComparison.Ordinal);
+        var cellEnd = theme.IndexOf("VisuDataGridNumericCellStyle", cell, StringComparison.Ordinal);
+        var cellStyle = theme.Substring(cell, cellEnd - cell);
+        // Man 2026-12-26: the cell being written in is never
+        // coloured; only the whole selected row paints.
+        Assert.DoesNotContain("<Trigger Property=\"IsSelected\"", cellStyle);
+        // Editing paints the plain surface, never selection colour;
+        // active cell border darkens slightly (Man 2026-12-30).
+        Assert.Contains("TableSurfaceBrush", cellStyle);
+        Assert.Contains("IsKeyboardFocusWithin", cellStyle);
+        Assert.Contains("BorderStrongBrush", cellStyle);
+        Assert.Contains("AncestorType={x:Type DataGridRow}", cellStyle);
     }
 
     [Fact]
@@ -133,7 +229,9 @@ public sealed class WhWinT
         Assert.Contains("TxtSearch_PreviewKeyDown", Read("app", "Views", "MtDrW.xaml.cs"));
         Assert.Contains("BtnClose", Read("app", "Views", "MtDrW.xaml"));
         Assert.Contains("_txtSearch.PreviewKeyDown", Read("app", "Views", "BcdGenWin.cs"));
-        Assert.Contains("TxtSearch_PreviewKeyDown", Read("app", "Views", "MtGrW.xaml.cs"));
+        // Items Groups: no separate search field; the ItemName
+        // column itself is the item search (Man 2026-12-26).
+        Assert.Contains("Binding=\"{Binding ItemName", Read("app", "Views", "MtGrW.xaml"));
         var whs = Read("app", "Views", "WhsWin.xaml.cs");
         Assert.Contains("itemFilter.PreviewKeyDown", whs);
         Assert.Contains("_sourceItem.PreviewKeyDown", whs);
@@ -156,6 +254,14 @@ public sealed class WhWinT
         var repo = Read("app", "SvcApp", "Inventory.cs");
         Assert.Contains("public static List<SerialRec> LoadSerials()", repo);
         Assert.Contains("public static bool RenameSerial(long serialId, string newSerialNo)", repo);
+        // SYS-0002 family (Man 2026-12-25): SerWin handlers never
+        // reach the dispatcher unhandled, and row selection is
+        // SelectionUnit-safe (Cell grids select the cell).
+        Assert.Contains("SelectRowItem", ser);
+        Assert.Contains("ClearRowSelection", ser);
+        Assert.Contains("DataGridSelectionUnit.Cell", ser);
+        Assert.DoesNotContain("DgResults.SelectedIndex =", ser);
+        Assert.Contains("catch (Exception ex) { LogError(nameof(TxtSearch_TextChanged), ex); }", ser);
     }
 
     [Fact]
@@ -207,11 +313,17 @@ public sealed class WhWinT
             && count < color && color < size && size < barcode,
             "Print Barcode columns must be name, unit, count, color, size, barcode");
         Assert.Contains("SearchRowItem(row, query)", bar);
-        Assert.Contains("ScheduleGrid_PreviewMouseLeftButtonDown", bar);
-        Assert.Contains("combo.IsDropDownOpen = true", bar);
-        Assert.Contains("ComboBox.IsEditableProperty", bar);
+        // 2026-12-25: unit/color/size/barcode are search-and-insert
+        // text cells, no combos — Enter/cell-commit searches the
+        // typed part within the item's values and inserts it.
+        Assert.Contains("SearchColumn(\"Invoice.Col.Unit\"", bar);
+        Assert.Contains("SearchColumn(\"Inventory.Barcode\"", bar);
+        Assert.Contains(
+            "_scheduleGrid.PreviewKeyDown += ScheduleGrid_PreviewKeyDown", bar);
+        Assert.Contains("SearchInsertCell(row, columnIndex, query)", bar);
+        Assert.DoesNotContain("combo.IsDropDownOpen", bar);
         Assert.Contains("SwitchVariant(row)", bar);
-        Assert.Contains("row.Barcodes", bar);
+        Assert.Contains("UnitBarcodes(item)", bar);
     }
 
     [Fact]
@@ -576,7 +688,9 @@ public sealed class WhWinT
     {
         // Owner 2026-12-18: items in the whole project, not
         // materials; class for صنف. Legacy import aliases and
-        // "materialize" are the only justified residuals.
+        // "materialize", and the manufacturing accounting term
+        // "raw materials" (not the item entity) are the only
+        // justified residuals.
         foreach (var text in new[]
                  {
                      Read("app", "SvcApp", "DtExS.cs"),
@@ -584,6 +698,7 @@ public sealed class WhWinT
                  })
         {
             var cleaned = text
+                .Replace("raw materials", string.Empty, StringComparison.OrdinalIgnoreCase)
                 .Replace("materialize", string.Empty, StringComparison.OrdinalIgnoreCase)
                 .Replace("materialized", string.Empty, StringComparison.OrdinalIgnoreCase)
                 .Replace("materialid", string.Empty, StringComparison.OrdinalIgnoreCase)
@@ -829,6 +944,111 @@ public sealed class WhWinT
     }
 #endif
 
+    // Owner live error 2026-12-25: INV-CNT-002 "already the
+    // logical child of another element" - costCenterRow was
+    // added to Advanced, removed from the wrong parent, then
+    // added to searchStack. Header rows parent exactly once.
+    [Fact]
+    public void StockCountHeaderRowsAreParentedExactlyOnce()
+    {
+        var code = Read("app", "Views", "WhsWin.xaml.cs");
+        var start = code.IndexOf("public static void OpenStockCount",
+            StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        var end = code.IndexOf("private sealed class StockCountRow",
+            start, StringComparison.Ordinal);
+        Assert.True(end > start);
+        var segment = code.Substring(start, end - start);
+        // Modeless (Man 2026-12-30): result travels by callback,
+        // never by a modal DialogResult.
+        Assert.Contains("Action<bool>? onClosed", segment);
+        Assert.DoesNotContain("dialog.DialogResult", segment);
+        foreach (var row in new[]
+                 {
+                     "warehouseRow", "itemSearchRow",
+                     "classSearchRow", "costCenterRow"
+                 })
+        {
+            var adds = 0;
+            var at = 0;
+            while ((at = segment.IndexOf(
+                       $".Children.Add({row})", at,
+                       StringComparison.Ordinal)) >= 0)
+            {
+                adds++;
+                at++;
+            }
+            Assert.True(adds == 1,
+                $"{row} parented {adds} times, expected exactly once");
+            Assert.DoesNotContain($".Children.Remove({row})", segment,
+                StringComparison.Ordinal);
+        }
+        Assert.Contains("searchStack.Children.Add(costCenterRow)",
+            segment, StringComparison.Ordinal);
+        Assert.DoesNotContain("advPanel.Children.Add(costCenterRow)",
+            segment, StringComparison.Ordinal);
+    }
+
+
+    // Man 2026-12-25: every Warehouse window must express its
+    // purpose. Item comparison chooses 2+ items in the first
+    // (options) window; no warehouse report opens with an empty,
+    // unrelated options window; service items show no stock.
+    [Fact]
+    public void WarehouseWindowsExpressTheirPurpose()
+    {
+        var mat = Read("app", "Views", "MatMoveWin.cs");
+        var compareStart = mat.IndexOf("public sealed class MatCompareWin",
+            StringComparison.Ordinal);
+        var compareEnd = mat.IndexOf("public sealed class MatListWin",
+            compareStart, StringComparison.Ordinal);
+        var compare = mat.Substring(compareStart, compareEnd - compareStart);
+        for (var i = 1; i <= 6; i++)
+            Assert.Contains($"Key = \"Item{i}\"", compare, StringComparison.Ordinal);
+        Assert.Contains("ItemCompareSelectedAsync", compare, StringComparison.Ordinal);
+        Assert.DoesNotContain("P2From", compare, StringComparison.Ordinal);
+        foreach (var column in new[]
+                 {
+                     "QtySold", "Revenue", "QtyPurchased", "PurchaseAmount",
+                     "QtySalesReturn", "QtyPurchaseReturn", "MoveCount",
+                     "Turnover", "DaysCover", "Stagnation", "OnHand"
+                 })
+            Assert.Contains($"\"{column}\"", compare, StringComparison.Ordinal);
+
+        foreach (var window in new[]
+                 {
+                     "BatchBalWin", "BranchMatWin", "ExpiredWin",
+                     "NegativeStockWin", "ServiceMatWin"
+                 })
+        {
+            var start = mat.IndexOf($"public sealed class {window}",
+                StringComparison.Ordinal);
+            Assert.True(start >= 0, window);
+            var segment = mat.Substring(start,
+                Math.Min(6000, mat.Length - start));
+            Assert.DoesNotContain("Filters = Array.Empty<RptFlt>()",
+                segment, StringComparison.Ordinal);
+        }
+
+        var serviceStart = mat.IndexOf("public sealed class ServiceMatWin",
+            StringComparison.Ordinal);
+        var serviceEnd = mat.IndexOf("public sealed class ShortListWin",
+            serviceStart, StringComparison.Ordinal);
+        var service = mat.Substring(serviceStart, serviceEnd - serviceStart);
+        Assert.DoesNotContain("\"QtyIn\"", service, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"QtyOut\"", service, StringComparison.Ordinal);
+        Assert.Contains("\"QtySold\"", service, StringComparison.Ordinal);
+        Assert.Contains("\"QtyPurchased\"", service, StringComparison.Ordinal);
+
+        var sup = Read("app", "Views", "SupAgingWin.cs");
+        var ageStart = sup.IndexOf("public sealed class InvoiceAgeWin",
+            StringComparison.Ordinal);
+        var age = sup.Substring(ageStart, Math.Min(5000, sup.Length - ageStart));
+        Assert.Contains("Key = \"AsOf\"", age, StringComparison.Ordinal);
+        Assert.DoesNotContain("Filters = Array.Empty<RptFlt>()",
+            age, StringComparison.Ordinal);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -836,4 +1056,47 @@ public sealed class WhWinT
             dir = dir.Parent;
         return dir?.FullName ?? throw new InvalidOperationException("repo root not found");
     }
+    [Fact]
+    public void AnalysisTabNeverUsesCellSelectionUnitOrDialogCascade()
+    {
+        // Man 2026-12-25: invoice-aging / service-items Analysis
+        // queued repeated SYS-0002 dialogs then crashed. Root:
+        // pivot SelectionUnit.Cell + central row selection throws.
+        var analysis = Read("app", "Views", "RptAnV.cs");
+        Assert.DoesNotContain(
+            "SelectionUnit = DataGridSelectionUnit.Cell;", analysis);
+        Assert.Contains(
+            "_pivotGrid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;",
+            analysis);
+        // Responsive: controls wrap (no horizontal scroll hiding
+        // fields), chart stacks under the pivot when narrow.
+        Assert.DoesNotContain("HorizontalScrollBarVisibility = ScrollBarVisibility.Auto",
+            analysis);
+        Assert.Contains("ApplyResponsive", analysis);
+        Assert.Contains("_narrowLayout", analysis);
+        // Central selection never assigns SelectedItem outside the
+        // SelectionUnit-aware helper.
+        var behavior = Read("app", "GrdTbB.cs");
+        Assert.Contains("internal static void SelectItem", behavior);
+        Assert.Contains(
+            "grid.SelectionUnit == DataGridSelectionUnit.Cell", behavior);
+        var assigns = 0;
+        foreach (var line in behavior.Split('\n'))
+            if (line.Contains("grid.SelectedItem =") &&
+                !line.Contains("grid.SelectedItem =="))
+                assigns++;
+        Assert.True(assigns <= 2,
+            $"SelectedItem assigned {assigns} times outside SelectItem");
+        var search = Read("app", "SvcApp", "GridSearchBehavior.cs");
+        Assert.Contains("DataGridTableBehavior.SelectItem(_grid, item)", search);
+        // Global error dialog: single + same-code burst dedupe.
+        var app = Read("App.xaml.cs");
+        Assert.Contains("_errorDialogOpen", app);
+        Assert.Contains("_lastErrorDialogCode", app);
+        Assert.Contains("TimeSpan.FromSeconds(15)", app);
+        // Report filters scroll inside a capped host on shrink.
+        var rpt = Read("app", "Views", "RptBase.cs");
+        Assert.Contains("MaxHeight = 150", rpt);
+    }
+
 }

@@ -295,7 +295,7 @@ public sealed class QcInspectWin : BaseWin
             _grid.ItemsSource = null;
             _grid.ItemsSource = _inspections;
             var overdue = await _service.GetOverdueInspectionsAsync(company,
-                DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             _statusBar.Text = Tf("Quality.StatusLine", _inspections.Count, overdue.Count);
         }
         catch (Exception ex)

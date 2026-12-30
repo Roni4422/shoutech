@@ -109,7 +109,7 @@ public static class DocBinSvc
         var policy = DocArchive.LoadPolicyAsync(c, tx, ProviderName, Company)
             .GetAwaiter().GetResult();
         DocArchive.GuardPurgeAsync(c, tx, ProviderName, Company, CompanyKeys(c, tx),
-            table, key, policy, DateOnly.FromDateTime(DateTime.UtcNow))
+            table, key, policy, AppClock.BusinessDate)
             .GetAwaiter().GetResult();
     }
 
@@ -118,7 +118,7 @@ public static class DocBinSvc
             .GetAwaiter().GetResult();
 
     private static string NowText()
-        => DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+        => AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
 
     private static AppError NotFound() => new(ErrorCodes.BinItemNotFound,
         "The item was not found in the recycle bin.");

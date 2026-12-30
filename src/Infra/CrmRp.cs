@@ -485,7 +485,7 @@ public sealed class CrmRepository : ICrmRepository
                 StageId = firstOpen.Id,
                 Probability = firstOpen.Probability,
                 ExpectedAmount = 0m,
-                CurrencyCode = string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim(),
+                CurrencyCode = CoCur.Normalize(currencyCode),
                 OppType = CrmOpportunityTypes.NewBusiness,
                 Source = lead.Source,
                 Campaign = lead.Campaign,
@@ -803,7 +803,7 @@ public sealed class CrmRepository : ICrmRepository
             if (string.Equals(opp.StageType, CrmStageTypes.Lost, StringComparison.OrdinalIgnoreCase))
                 throw new AppError(ErrorCodes.CrmOpportunityStageInvalid,
                     $"Opportunity '{opp.Title}' is Lost and cannot be quoted; reopen it first.", opp.Title);
-            if (validTill is { } till && till < DateOnly.FromDateTime(DateTime.Today))
+            if (validTill is { } till && till < DateOnly.FromDateTime(AppClock.Today))
                 throw new AppError(ErrorCodes.CrmQuotationInvalid,
                     $"The quotation validity date {till.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} is before today.",
                     till.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
@@ -886,7 +886,7 @@ public sealed class CrmRepository : ICrmRepository
                         """);
                     Add(codesCommand, "@c", companyId.Trim());
                     Add(codesCommand, "@program", taxProgram);
-                    Add(codesCommand, "@date", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                    Add(codesCommand, "@date", AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
                     await using var codesReader = await codesCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                     while (await codesReader.ReadAsync(cancellationToken).ConfigureAwait(false))
                     {
@@ -928,12 +928,12 @@ public sealed class CrmRepository : ICrmRepository
             // ACC-5015 is recorded as rate 0 ("no document rate" — the
             // OrderDocumentRepository convention, resolved at posting)
             // instead of fabricating 1.
-            var currency = string.IsNullOrWhiteSpace(opp.CurrencyCode) ? "SAR" : opp.CurrencyCode.Trim();
+            var currency = CoCur.Normalize(opp.CurrencyCode);
             decimal exchangeRate;
             try
             {
                 exchangeRate = FxRates.ResolveByCompanyCode(connection, transaction, _provider,
-                    companyId.Trim(), currency, DateOnly.FromDateTime(DateTime.Today), 0m).Rate;
+                    companyId.Trim(), currency, DateOnly.FromDateTime(AppClock.Today), 0m).Rate;
             }
             catch (AppError ex) when (ex.Code == ErrorCodes.ExchangeRateMissing)
             {
@@ -960,7 +960,7 @@ public sealed class CrmRepository : ICrmRepository
             {
                 Add(insert, "@guid", companyGuid.ToString("D"));
                 Add(insert, "@no", docNo);
-                Add(insert, "@date", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                Add(insert, "@date", AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
                 Add(insert, "@party", opp.PartyLedgerId.Value);
                 Add(insert, "@pname", (object?)opp.PartyName ?? DBNull.Value);
                 Add(insert, "@cur", currency);
@@ -1730,7 +1730,7 @@ public sealed class CrmRepository : ICrmRepository
     private async Task<string> AllocateServiceRequestNoAsync(DbConnection connection, DbTransaction transaction,
         string companyId, CancellationToken cancellationToken)
     {
-        var year = DateTime.Today.Year;
+        var year = AppClock.Today.Year;
         var prefix = $"SR-{year}-";
         var suffixStart = prefix.Length + 1;
         var numericPredicate = IsPg
@@ -1972,7 +1972,7 @@ public sealed class CrmRepository : ICrmRepository
         Add(insert, "@stage", FormatGuidOrNull(o.StageId));
         Add(insert, "@prob", o.Probability);
         Add(insert, "@amount", o.ExpectedAmount);
-        Add(insert, "@currency", string.IsNullOrWhiteSpace(o.CurrencyCode) ? "SAR" : o.CurrencyCode.Trim());
+        Add(insert, "@currency", CoCur.Normalize(o.CurrencyCode));
         Add(insert, "@close", (object?)NullIfBlank(o.ExpectedCloseDate) ?? DBNull.Value);
         Add(insert, "@type", (object?)NullIfBlank(o.OppType) ?? DBNull.Value);
         Add(insert, "@source", (object?)NullIfBlank(o.Source) ?? DBNull.Value);
@@ -2127,7 +2127,7 @@ public sealed class CrmRepository : ICrmRepository
         Add(command, "@party", FormatGuidOrNull(o.PartyId));
         Add(command, "@lead", FormatGuidOrNull(o.LeadId));
         Add(command, "@amount", o.ExpectedAmount);
-        Add(command, "@currency", string.IsNullOrWhiteSpace(o.CurrencyCode) ? "SAR" : o.CurrencyCode.Trim());
+        Add(command, "@currency", CoCur.Normalize(o.CurrencyCode));
         Add(command, "@close", (object?)NullIfBlank(o.ExpectedCloseDate) ?? DBNull.Value);
         Add(command, "@type", (object?)NullIfBlank(o.OppType) ?? DBNull.Value);
         Add(command, "@source", (object?)NullIfBlank(o.Source) ?? DBNull.Value);
@@ -2198,7 +2198,7 @@ public sealed class CrmRepository : ICrmRepository
     private async Task<string> AllocateQuotationDocNoAsync(DbConnection connection, DbTransaction transaction,
         string companyId, Guid companyGuid, CancellationToken cancellationToken)
     {
-        var year = DateTime.Today.Year;
+        var year = AppClock.Today.Year;
         var documentPrefix = $"QUO-{year}-";
         var suffixStart = documentPrefix.Length + 1;
         var numericSuffixPredicate = IsPg
@@ -2426,7 +2426,7 @@ public sealed class CrmRepository : ICrmRepository
         StageType = ReadString(reader, 8),
         Probability = Convert.ToDecimal(reader.GetValue(9), CultureInfo.InvariantCulture),
         ExpectedAmount = Convert.ToDecimal(reader.GetValue(10), CultureInfo.InvariantCulture),
-        CurrencyCode = ReadString(reader, 11) ?? "SAR",
+        CurrencyCode = ReadString(reader, 11) ?? string.Empty,
         ExpectedCloseDate = ReadString(reader, 12),
         OppType = ReadString(reader, 13),
         Source = ReadString(reader, 14),

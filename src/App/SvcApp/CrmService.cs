@@ -183,7 +183,7 @@ public sealed class CrmService
                 throw DuplicateError(lead, duplicate);
         }
         return await _repository.ConvertLeadAsync(company, leadId, RequireUser(userId),
-            string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim(), cancellationToken).ConfigureAwait(false);
+            currencyCode?.Trim() ?? string.Empty, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Converts a lead by LINKING an existing party (gap G2):
@@ -195,7 +195,7 @@ public sealed class CrmService
         if (existingPartyId == Guid.Empty) throw new ArgumentException("Existing party is required.", nameof(existingPartyId));
         RequirePermission("CRM.LEAD.CONVERT");
         return _repository.ConvertLeadToExistingPartyAsync(RequireCompany(companyId), leadId, existingPartyId, RequireUser(userId),
-            string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim(), cancellationToken);
+            currencyCode?.Trim() ?? string.Empty, cancellationToken);
     }
 
     // ---- Opportunities ---------------------------------------------------------
@@ -399,7 +399,7 @@ public sealed class CrmService
                 throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
                     $"Service request '{request.Subject}' cannot be resolved or closed without resolution notes.", request.Subject);
             if (string.IsNullOrWhiteSpace(request.ResolvedDate))
-                request.ResolvedDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+                request.ResolvedDate = DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd");
             if (!DateOnly.TryParseExact(request.ResolvedDate, "yyyy-MM-dd", out var resolved) || resolved < opened)
                 throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
                     $"Service request '{request.Subject}' has an invalid resolved date.", request.Subject);

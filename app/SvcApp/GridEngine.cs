@@ -20,7 +20,10 @@ public static class GridEngine
         "SalesReturn" => "DocSalesReturnRowBrush",
         "PurchaseReturn" => "DocPurchaseReturnRowBrush",
         "Voucher" or "CashVoucher" => "DocVoucherRowBrush",
+        "ReceiptVoucher" => "DocReceiptRowBrush",
+        "PaymentVoucher" => "DocPaymentRowBrush",
         "Journal" => "DocJournalRowBrush",
+        "DailyJournal" => "DocDailyJournalRowBrush",
         "Cheque" => "DocChequeRowBrush",
         "StockIn" or "StockOut" or "StockTransfer" or "OpeningStock"
             or "InventoryCount" => "DocStockRowBrush",
@@ -36,6 +39,14 @@ public static class GridEngine
         bool enableContextMenu = true)
     {
         ArgumentNullException.ThrowIfNull(grid);
+        // Whole-program table contract (Man 2026-12-25): a table
+        // fills its area, never begins mid-window at column width.
+        grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+        grid.VerticalAlignment = VerticalAlignment.Stretch;
+        if (double.IsFinite(grid.Width))
+            grid.Width = double.NaN;
+        if (double.IsFinite(grid.Height))
+            grid.Height = double.NaN;
         grid.AutoGenerateColumns = false;
         grid.AlternationCount = 2;
         // Editable tables behave like spreadsheets: cells, not
@@ -44,14 +55,7 @@ public static class GridEngine
         // row visibly changes color. A window that explicitly
         // chose its contract locally (picker/search: FullRow)
         // always wins over both defaults.
-        if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
-            grid.SelectionUnit = grid.IsReadOnly
-                ? DataGridSelectionUnit.FullRow
-                : DataGridSelectionUnit.CellOrRowHeader;
-        if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
-            grid.SelectionMode = grid.IsReadOnly
-                ? DataGridSelectionMode.Single
-                : DataGridSelectionMode.Extended;
+        DataGridTableBehavior.NormalizeSelectionContract(grid);
         grid.EnableRowVirtualization = true;
         grid.EnableColumnVirtualization = true;
         VirtualizingPanel.SetIsVirtualizing(grid, true);
@@ -59,8 +63,10 @@ public static class GridEngine
         ScrollViewer.SetCanContentScroll(grid, true);
         if (grid.ReadLocalValue(DataGrid.HeadersVisibilityProperty) == DependencyProperty.UnsetValue)
             grid.HeadersVisibility = showRowNumbers ? DataGridHeadersVisibility.All : DataGridHeadersVisibility.Column;
-        if (showRowNumbers || double.IsNaN(grid.RowHeaderWidth))
-            grid.RowHeaderWidth = showRowNumbers ? 38 : 0;
+        if (showRowNumbers)
+            DataGridTableBehavior.ApplyRowHeaderWidth(grid);
+        else if (double.IsNaN(grid.RowHeaderWidth))
+            grid.RowHeaderWidth = 0;
         grid.CanUserResizeRows = false;
         grid.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
         grid.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
@@ -77,5 +83,9 @@ public static class GridEngine
             DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
         GridSortBehavior.Attach(grid);
         GridSearchBehavior.Attach(grid);
+        DataGridTableBehavior.EnsureCentralStyles(grid);
+        // Caller may flip IsReadOnly after this call (F2Ui did);
+        // the central behavior re-normalizes on that flip.
+        DataGridTableBehavior.NormalizeSelectionContract(grid);
     }
 }

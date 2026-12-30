@@ -37,7 +37,7 @@ namespace ShouTech.App.Views;
 /// user-visible string through <see cref="T(string)"/>. No literal UI text is
 /// allowed in any derived window.
 /// </summary>
-public abstract class BaseWin : Window
+public abstract class BaseWin : Window, IUnsavedWork
 {
     private bool _geometryWired;
     private EventHandler? _langHandler;
@@ -55,14 +55,21 @@ public abstract class BaseWin : Window
     protected virtual string? ScheduleTintName => null;
 
     /// <summary>
-    /// Button-minimum rule (owner directive 2026-12-01): a window's
-    /// bottom action bar carries at most six visible buttons. A
-    /// window may declare its essential action keys here (full
-    /// localization keys); declared keys stay visible ahead of the
-    /// central priority ranking, and the rest move into the bar's
-    /// overflow ("More") menu without losing any function.
+    /// Essential actions of a tool/dialog window (full
+    /// localization keys) stay visible; undeclared extras move
+    /// to the action bar's right-click menu without losing any
+    /// function. Entry/report/card windows follow the contract
+    /// verbs instead (Man 2026-12-25).
     /// </summary>
     protected virtual string[]? EssentialActionKeys => null;
+
+    /// <summary>Document working date (Man 2026-12-26): an invoice or
+    /// voucher window opens on today; once the user changes its date,
+    /// New — and the fresh document opened after Save — keeps that
+    /// chosen date instead of jumping back to today. A cleared field
+    /// falls back to today, the opening default.</summary>
+    protected static DateTime PreservedDocumentDate(DatePicker datePicker)
+        => (datePicker.SelectedDate ?? AppClock.Today).Date;
 
     /// <summary>
     /// Exempts the window from the button-minimum pass. Reserved for
@@ -81,12 +88,31 @@ public abstract class BaseWin : Window
     /// button-minimum overflow cap still apply.</summary>
     protected virtual bool CloseOnlyActionBar => false;
 
-    /// <summary>Report windows carry only Preview / Refresh /
-    /// Print / Close (owner rule 2026-12-17); every other window,
-    /// cards included, carries the six main buttons New / Edit /
-    /// Delete / Preview / Save / Close. RptBase sets this; a
-    /// read-only report/list window outside RptBase overrides it.</summary>
+    /// <summary>Report windows carry only Preview / Print / Close
+    /// as visible buttons (Man 2026-12-25). Entry windows and
+    /// cards carry New / Edit / Delete / Cancel / Close, with
+    /// Save replacing Edit inside the new/edit flow; invoices,
+    /// vouchers and other printable entry documents add Preview
+    /// and Print. RptBase sets this; a read-only report/list
+    /// window outside RptBase overrides it.</summary>
     protected virtual bool IsReportWindow => false;
+
+    /// <summary>Whole-program button contract (Man 2026-12-25).
+    /// Auto classifies from the window family and the actions it
+    /// really provides, so tool/dialog windows never grow fake
+    /// New/Edit/Delete buttons. A window may state its kind
+    /// explicitly when its name/actions would misclassify it.</summary>
+    protected enum WindowButtonKind
+    {
+        Auto,
+        Entry,
+        PrintableEntry,
+        Card,
+        Report,
+        Tool
+    }
+
+    protected virtual WindowButtonKind ButtonKind => WindowButtonKind.Auto;
 
     /// <summary>Card windows (owner 2026-12-18): item card, class
     /// card, customer card and other cards do NOT print — no
@@ -117,12 +143,11 @@ public abstract class BaseWin : Window
             || segment.StartsWith("Design", StringComparison.Ordinal));
 
     internal static readonly string[] CardButtonVerbs =
-        { "New", "Edit", "Delete", "Save", "Close" };
+        { "New", "Edit", "Delete", "Cancel", "Close" };
 
-    /// <summary>True when the window itself already places the
-    /// Refresh button (icon + word) at the top inside the window
-    /// (RptBase); otherwise the central pass adds it there for
-    /// report windows.</summary>
+    /// <summary>Legacy marker: report windows show no visible
+    /// Refresh button (Man 2026-12-25); refresh runs from filter
+    /// Enter/change and the grid right-click menu.</summary>
     protected virtual bool HasTopRefresh => false;
 
     /// <summary>The print-design target bound to this window
@@ -136,8 +161,17 @@ public abstract class BaseWin : Window
     /// surfaces that are not printable documents.</summary>
     protected virtual bool HasPrintDesign => true;
 
+    /// <summary>The five entry buttons, in Man's order. Save is
+    /// deliberately absent: it replaces Edit while a new/edit
+    /// flow is active instead of expanding the row.</summary>
     internal static readonly string[] MainButtonVerbs =
-        { "New", "Edit", "Delete", "Preview", "Save", "Close" };
+        { "New", "Edit", "Delete", "Cancel", "Close" };
+
+    /// <summary>Invoices/vouchers/printable entry documents:
+    /// the five entry buttons plus Preview and Print, Close last
+    /// as in reports.</summary>
+    internal static readonly string[] PrintableButtonVerbs =
+        { "New", "Edit", "Delete", "Cancel", "Preview", "Print", "Close" };
 
     internal static readonly string[] ReportButtonVerbs =
         { "Preview", "Print", "Close" };
@@ -147,7 +181,8 @@ public abstract class BaseWin : Window
     /// opens a small window asking whether to print, with exactly
     /// three buttons Print / Design / Close. Cards never print
     /// (owner 2026-12-18), and the designer itself has no print
-    /// design, so those keep More. Pure seams for tests.</summary>
+    /// design. Cards and tools never keep a More button either:
+    /// secondary actions move to right-click. Pure seam.</summary>
     internal static readonly string[] PrintDialogButtons =
         { "Print", "Design", "Close" };
 
@@ -164,21 +199,33 @@ public abstract class BaseWin : Window
         // EditItem / EditCard etc. are the Edit verb
         // (owner 2026-12-18: MatCard Edit looked dead because the
         // central pass injected a second, unwired Edit).
-        "Edit" or "Open" or "Modify" => "Edit",
+        // Open is NOT Edit: PurchaseAttachments.Open became the
+        // invoice Edit button under the old synonym (audit
+        // 2026-12-25). AddLine/AddRow are secondary row actions,
+        // not the window's New.
+        "Edit" or "Modify" => "Edit",
         _ when segment is not null && segment.StartsWith("Edit", StringComparison.Ordinal) => "Edit",
-        _ when segment is not null && segment.StartsWith("Add", StringComparison.Ordinal) => "New",
+        "AddNew" => "New",
         "Delete" or "DeleteToBin" or "Remove" or "Purge" => "Delete",
         "Preview" or "PrintPreview" => "Preview",
-        "Save" or "Post" or "Apply" => "Save",
+        "Save" or "Post" => "Save",
         // SaveDesign / SaveCard etc. are the Save verb (same
         // duplicate-injection defect as EditItem above).
         _ when segment is not null && segment.StartsWith("Save", StringComparison.Ordinal) => "Save",
         // StockCountPost etc. fulfil Save (owner 2026-12-18: the
         // count window grew a duplicate injected Save bar).
         _ when segment is not null && segment.EndsWith("Post", StringComparison.Ordinal) => "Save",
-        "Close" or "Cancel" => "Close",
+        "Close" => "Close",
+        "Cancel" => "Cancel",
         "Print" => "Print",
         "Refresh" => "Refresh",
+        // Invoice recurring actions (Alt+س/ل/خ): only fire when
+        // the window really carries that button.
+        _ when segment is not null &&
+            segment.StartsWith("Installment", StringComparison.Ordinal)
+            => "Installments",
+        "Collect" or "PayMethodsButton" => "Collect",
+        "Discount" => "Discount",
         _ => null
     };
 
@@ -239,6 +286,28 @@ public abstract class BaseWin : Window
     /// swallow the key before the window's own handler runs.</summary>
     protected virtual bool RegionCycleKeyEnabled => true;
 
+    /// <summary>Man 2026-12-30: program action shortcuts are
+    /// Alt + Arabic letter on the left of the keyboard
+    /// (ShouTech's own map: Alt+ف save, Alt+ط print, Alt+ت edit;
+    /// full map in WindowShortcuts) and invoke this window's own
+    /// buttons, so permissions and enabled state govern exactly
+    /// as a click does. Recognized by physical key, so the chord
+    /// survives switching Arabic/English layout. POS opts out:
+    /// the till has its own operator keys (+ price, * quantity,
+    /// / unit).</summary>
+    protected virtual bool WindowActionShortcutsEnabled => true;
+
+    /// <summary>Man 2026-12-30: arrows and Enter behave as ONE
+    /// contract in every window (KeyContract): Enter commits the
+    /// field and advances in Tab order, Shift+Enter/Up retreat,
+    /// Down advances; Enter never saves or closes a document by
+    /// itself. Declared exceptions opt out here and are named in
+    /// the contract: POS (scan box, +/*// operators) and report
+    /// windows (Enter executes the read-only report). Short modal
+    /// dialogs and login/company/language are plain Windows with
+    /// a safe IsDefault button and never reach this handler.</summary>
+    protected virtual bool EnterContractEnabled => true;
+
     protected BaseWin()
     {
         // Direction FIRST, before the derived constructor builds any
@@ -294,6 +363,14 @@ public abstract class BaseWin : Window
         PreviewKeyDown += OnHelpPreviewKeyDown;
         PreviewKeyDown += OnInfoPreviewKeyDown;
         KeyDown += OnInfoKeyDown;
+        PreviewKeyDown += OnTabPreviewKeyDown;
+        // Arrows in the tunnel (a text box would otherwise eat
+        // Up/Down as caret moves); Enter on the bubble, so a
+        // field's own semantic Enter handler (load this invoice,
+        // ask, pick) runs first and the contract only advances
+        // when nobody claimed the key.
+        PreviewKeyDown += OnEnterContractPreviewKeyDown;
+        KeyDown += OnEnterContractPreviewKeyDown;
         PreviewKeyDown += OnShortcutPreviewKeyDown;
         ContextMenuOpening += OnCentralContextMenuOpening;
         Loaded += OnBaseLoaded;
@@ -319,7 +396,7 @@ public abstract class BaseWin : Window
         try
         {
             var help = new HelpWin(HelpTopicKey) { Owner = this };
-            help.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(help, this);
         }
         catch (Exception ex)
         {
@@ -391,6 +468,11 @@ public abstract class BaseWin : Window
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         try
         {
+            if (TryWindowActionShortcut(ctrl, alt, shift, key))
+            {
+                e.Handled = true;
+                return;
+            }
             if (ctrl && key == Key.F && !alt)
             {
                 // Field/table search priority (Microsoft phase
@@ -445,7 +527,7 @@ public abstract class BaseWin : Window
             else if (shift && key == Key.F3 && this is not OptWin)
             {
                 e.Handled = true;
-                new OptWin { Owner = this }.ShowDialog();
+                ShouTech.App.Services.WindowActivator.ShowModeless(new OptWin(), this);
             }
             else if (ctrl && key == Key.F11 && this is not CoaWin)
             {
@@ -484,6 +566,458 @@ public abstract class BaseWin : Window
         }
     }
 
+
+    /// <summary>
+    /// Man 2026-12-30: Tab moves field to field at WINDOW level.
+    /// Reaching a grid lands on its first cell only; the next Tab
+    /// leaves the grid for the fields/buttons below it (Shift+Tab
+    /// reverses). Moving inside the grid is the arrows' and
+    /// Enter's job, never Tab's. Field-to-field Tab outside grids
+    /// keeps the native WPF order; only grid entry/exit is
+    /// intercepted here, centrally for every window including
+    /// late-created grids and tab pages. A multi-line editor that
+    /// accepts Tab keeps it as text.
+    /// </summary>
+    private void OnTabPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var key = e.Key switch
+        {
+            Key.ImeProcessed => e.ImeProcessedKey,
+            Key.System => e.SystemKey,
+            _ => e.Key
+        };
+        if (key != Key.Tab || e.IsRepeat)
+            return;
+        var modifiers = Keyboard.Modifiers;
+        if ((modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0)
+            return;
+        if (Keyboard.FocusedElement is TextBoxBase { AcceptsTab: true })
+            return;
+        try
+        {
+            var reverse = (modifiers & ModifierKeys.Shift) != 0;
+            var stops = WindowTabStops();
+            if (stops.Count == 0)
+                return;
+            var focused = Keyboard.FocusedElement as DependencyObject;
+            var grid = AncestorDataGrid(focused);
+            if (grid != null)
+            {
+                var at = stops.IndexOf(grid);
+                if (at < 0)
+                    return;
+                var target = stops[
+                    (at + (reverse ? -1 : 1) + stops.Count) % stops.Count];
+                e.Handled = true;
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    // A failed commit (unconvertible number,
+                    // unresolved search cell) keeps the user in
+                    // the cell, exactly as Enter does.
+                    if (!grid.IsReadOnly &&
+                        (!grid.CommitEdit(DataGridEditingUnit.Cell, true) ||
+                         !grid.CommitEdit(DataGridEditingUnit.Row, true)))
+                        return;
+                    FocusTabStop(target);
+                }), System.Windows.Threading.DispatcherPriority.Input);
+                return;
+            }
+            var index = TabStopIndexOf(stops, focused);
+            if (index < 0)
+                return;
+            var next = stops[
+                (index + (reverse ? -1 : 1) + stops.Count) % stops.Count];
+            if (next is DataGrid nextGrid)
+            {
+                e.Handled = true;
+                Dispatcher.BeginInvoke(new Action(() =>
+                    ShouTech.App.Interaction.DataGridTableBehavior
+                        .FocusFirstCell(nextGrid)),
+                    System.Windows.Threading.DispatcherPriority.Input);
+            }
+            // Otherwise native WPF Tab order moves field to field.
+        }
+        catch (Exception exTab)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exTab, "BaseWin.TabNavigation");
+        }
+    }
+
+    /// <summary>Window tab stops in WPF order (explicit TabIndex
+    /// first, then tree order), with every grid counting as ONE
+    /// stop: its cells are reached by arrows/Enter, not Tab.
+    /// Hidden, disabled and non-tab-stop elements never appear.</summary>
+    private List<UIElement> WindowTabStops()
+    {
+        var stops = new List<UIElement>();
+        void Walk(DependencyObject node)
+        {
+            if (node is DataGrid grid)
+            {
+                if (grid.IsVisible && grid.IsEnabled && grid.Focusable &&
+                    grid.IsTabStop)
+                    stops.Add(grid);
+                return;
+            }
+            if (node is UIElement element && node is not Window &&
+                element.Focusable && element.IsEnabled && element.IsVisible &&
+                (element is not Control control || control.IsTabStop))
+                stops.Add(element);
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                Walk(VisualTreeHelper.GetChild(node, i));
+        }
+        Walk(this);
+        return stops
+            .Select((element, order) => (element, order,
+                index: KeyboardNavigation.GetTabIndex(element)))
+            .OrderBy(stop => stop.index == int.MaxValue ? 1 : 0)
+            .ThenBy(stop => stop.index)
+            .ThenBy(stop => stop.order)
+            .Select(stop => stop.element)
+            .ToList();
+    }
+
+    private static int TabStopIndexOf(
+        List<UIElement> stops, DependencyObject? focused)
+    {
+        for (var node = focused; node != null;
+             node = WpfTree.ParentOf(node))
+            if (node is UIElement element && stops.IndexOf(element) is var at
+                && at >= 0)
+                return at;
+        return -1;
+    }
+
+    private static DataGrid? AncestorDataGrid(DependencyObject? node)
+    {
+        for (var current = node; current != null && current is not Window;
+             current = WpfTree.ParentOf(current))
+            if (current is DataGrid grid)
+                return grid;
+        return null;
+    }
+
+    private static void FocusTabStop(UIElement target)
+    {
+        if (target is DataGrid grid)
+        {
+            ShouTech.App.Interaction.DataGridTableBehavior
+                .FocusFirstCell(grid);
+            return;
+        }
+        target.Focus();
+        Keyboard.Focus(target);
+        if (target is TextBox box)
+            box.SelectAll();
+    }
+
+    /// <summary>
+    /// Man 2026-12-30, the unified arrows+Enter contract
+    /// (KeyContract) executed centrally for every window,
+    /// including late-created fields and tab pages: Enter in an
+    /// ordinary field commits its binding and moves to the next
+    /// field in the same logical order Tab uses (a grid is the
+    /// next stop's first cell); Shift+Enter and Up move back,
+    /// Down moves forward. A binding/validation failure keeps
+    /// the user in the field — Enter never advances past an
+    /// invalid value, and never saves or closes the document.
+    /// Search fields, grids, lists, trees, tabs, buttons,
+    /// multi-line text and open popups keep their declared
+    /// context behaviour in their owning handler.
+    /// </summary>
+    private void OnEnterContractPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!EnterContractEnabled || e.IsRepeat)
+            return;
+        var key = e.Key switch
+        {
+            Key.ImeProcessed => e.ImeProcessedKey,
+            Key.System => e.SystemKey,
+            _ => e.Key
+        };
+        if (key is not (Key.Enter or Key.Return or Key.Up or Key.Down))
+            return;
+        // Phase split (see registration): arrows tunnel, Enter
+        // bubbles after local semantic handlers.
+        if (e.RoutedEvent == PreviewKeyDownEvent
+            && key is Key.Enter or Key.Return
+            && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+            return;
+        // Shift+Enter is previous-field in every field context:
+        // it tunnels here first so a local semantic Enter handler
+        // (search/fetch/open) never fires on Shift+Enter.
+        if (e.RoutedEvent == KeyDownEvent
+            && key is Key.Up or Key.Down)
+            return;
+        if (e.Handled)
+            return;
+        var modifiers = Keyboard.Modifiers;
+        var shift = (modifiers & ModifierKeys.Shift) != 0;
+        var ctrl = (modifiers & ModifierKeys.Control) != 0;
+        var alt = (modifiers & ModifierKeys.Alt) != 0;
+        if (ctrl || alt)
+            return;
+        try
+        {
+            var focused = Keyboard.FocusedElement as DependencyObject;
+            if (focused == null || AncestorDataGrid(focused) != null)
+                return; // grid engine / report drill owns the key
+            var context = EnterContextOf(focused);
+            var action = ShouTech.App.Interaction.KeyContract.Decide(
+                context,
+                key is Key.Enter or Key.Return ? "Enter" : key.ToString(),
+                shift, ctrl, alt);
+            switch (action)
+            {
+                case ShouTech.App.Interaction.KeyContract.Action.Advance:
+                    e.Handled = true;
+                    AdvanceFieldFrom(focused, +1);
+                    break;
+                case ShouTech.App.Interaction.KeyContract.Action.Retreat:
+                    e.Handled = true;
+                    AdvanceFieldFrom(focused, -1);
+                    break;
+                case ShouTech.App.Interaction.KeyContract.Action.AcceptAndAdvance:
+                    // Let the open popup accept its highlighted
+                    // choice natively first; advance only if focus
+                    // stayed on the same control afterwards.
+                    var stay = focused;
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (Keyboard.FocusedElement is DependencyObject now
+                            && (ReferenceEquals(now, stay) ||
+                                IsDescendantOf(now, stay)))
+                            AdvanceFieldFrom(stay, +1);
+                    }), System.Windows.Threading.DispatcherPriority.Input);
+                    break;
+                // OpenSuggestions and Yield belong to the owning
+                // search/native handler further down the tunnel.
+            }
+        }
+        catch (Exception exEnter)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exEnter, "BaseWin.EnterContract");
+        }
+    }
+
+    private static ShouTech.App.Interaction.KeyContract.Context
+        EnterContextOf(DependencyObject focused)
+    {
+        for (var node = focused; node != null && node is not Window;
+             node = WpfTree.ParentOf(node))
+        {
+            switch (node)
+            {
+                case TextBox { AcceptsReturn: true }:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.MultiLine;
+                case DatePicker { IsDropDownOpen: true }:
+                case ComboBox { IsDropDownOpen: true }:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.ComboOpen;
+                case DatePicker:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.DateField;
+                case ComboBox:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.ComboClosed;
+                case TextBox textBox:
+                    return ContextualSearchRegistry.OwnsEnter(textBox) ||
+                           ContextualSearchRegistry.IsRegistered(textBox)
+                        ? ShouTech.App.Interaction.KeyContract
+                            .Context.SearchField
+                        : ShouTech.App.Interaction.KeyContract
+                            .Context.Field;
+                case PasswordBox:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.Field;
+                case CheckBox:
+                case RadioButton:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.CheckOrRadio;
+                case Button:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.Button;
+                case ListBox:
+                case TreeView:
+                case TabControl:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.ListOrTree;
+            }
+        }
+        return ShouTech.App.Interaction.KeyContract.Context.ListOrTree;
+    }
+
+    /// <summary>Commits the focused field's binding, then moves
+    /// focus one stop in Tab order (wrapping like Tab; a grid
+    /// stop lands on its first editable cell). A validation
+    /// error keeps the user in the field with the value selected
+    /// for correction. Also called by the search-suggestion
+    /// control after a chosen/unique match is placed, so a
+    /// search field continues the same entry flow.</summary>
+    internal void AdvanceFieldFrom(DependencyObject from, int direction)
+    {
+        if (!CommitFieldBinding(from))
+            return;
+        var stops = WindowTabStops();
+        if (stops.Count == 0)
+            return;
+        var index = TabStopIndexOf(stops, from);
+        if (index < 0)
+            return;
+        var target = stops[
+            (index + direction + stops.Count) % stops.Count];
+        Dispatcher.BeginInvoke(new Action(() =>
+            FocusTabStop(target)),
+            System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>Pushes the field's edited value through its
+    /// binding now (Enter commits, it does not wait for focus
+    /// loss). Returns false when validation rejects the value:
+    /// the user stays in the field, exactly as a failed grid
+    /// commit keeps the user in the cell.</summary>
+    private static bool CommitFieldBinding(DependencyObject focused)
+    {
+        DependencyObject? field = null;
+        DependencyProperty? property = null;
+        for (var node = focused; node != null && node is not Window;
+             node = WpfTree.ParentOf(node))
+        {
+            switch (node)
+            {
+                case TextBox:
+                    field = node;
+                    property = TextBox.TextProperty;
+                    break;
+                case ComboBox combo:
+                    field = node;
+                    property = combo.IsEditable
+                        ? ComboBox.TextProperty
+                        : Selector.SelectedItemProperty;
+                    break;
+                case DatePicker:
+                    field = node;
+                    property = DatePicker.SelectedDateProperty;
+                    break;
+                case CheckBox:
+                case RadioButton:
+                    field = node;
+                    property = ToggleButton.IsCheckedProperty;
+                    break;
+            }
+            if (field != null)
+                break;
+        }
+        if (field == null || property == null)
+            return true;
+        BindingOperations.GetBindingExpression(field, property)
+            ?.UpdateSource();
+        if (!Validation.GetHasError(field))
+            return true;
+        if (field is TextBox box)
+            box.SelectAll();
+        return false;
+    }
+
+    /// <summary>Alt+Arabic action shortcut (WindowShortcuts map):
+    /// invokes this window's own button for the verb — the same
+    /// handler, permission and enabled state as a click. A
+    /// disabled or absent action swallows the chord and does
+    /// nothing; it never bypasses the button. Search opens the
+    /// central window search; Close falls back to closing the
+    /// window when it carries no Close button of its own.</summary>
+    private bool TryWindowActionShortcut(
+        bool ctrl, bool alt, bool shift, Key key)
+    {
+        if (!WindowActionShortcutsEnabled || this is HelpWin)
+            return false;
+        var action = ShouTech.App.Interaction.WindowShortcuts.ActionFor(
+            ctrl, alt, shift, key.ToString());
+        if (action == null)
+            return false;
+        if (action == "Search")
+        {
+            OpenWindowSearch();
+            return true;
+        }
+        if (action == "Save" && _editCarrierShowsSave &&
+            _hiddenSaveButton is { IsEnabled: true } hiddenSave)
+        {
+            InvokeOverflowAction(hiddenSave);
+            Dispatcher.BeginInvoke(new Action(SyncEditCarrier),
+                System.Windows.Threading.DispatcherPriority.Background);
+            return true;
+        }
+        var candidates = new List<Button>();
+        CollectButtons(this, candidates);
+        foreach (var (_, entries) in _overflowMenus)
+            foreach (var (source, _) in entries)
+                if (!candidates.Contains(source))
+                    candidates.Add(source);
+        var matches = candidates
+            .Where(b => MainVerbForSegment(PrimarySegment(b)) == action)
+            .ToList();
+        // While the Edit button carries Save, Alt+ت must not
+        // press it (that would save); Edit is unavailable then.
+        if (action == "Edit" && _editCarrierShowsSave)
+            matches.RemoveAll(b => ReferenceEquals(b, _editCarrierButton));
+        var button = matches.FirstOrDefault(
+                b => b.IsVisible && b.IsEnabled)
+            ?? matches.FirstOrDefault(b => b.IsEnabled);
+        if (button != null)
+            InvokeOverflowAction(button);
+        else if (action == "Close")
+            Close();
+        return true;
+    }
+
+    private readonly Dictionary<Button, string?> _shortcutTipBase = new();
+
+    /// <summary>Shows each action button's Alt+Arabic shortcut in
+    /// its tooltip, in the active language, so the map is
+    /// discoverable on the button itself.</summary>
+    private void ApplyShortcutToolTips()
+    {
+        if (!WindowActionShortcutsEnabled)
+            return;
+        try
+        {
+            var buttons = new List<Button>();
+            CollectButtons(this, buttons);
+            foreach (var button in buttons)
+            {
+                var verb = ReferenceEquals(button, _editCarrierButton) &&
+                           _editCarrierShowsSave
+                    ? "Save"
+                    : MainVerbForSegment(PrimarySegment(button));
+                var gesture = ShouTech.App.Interaction.WindowShortcuts
+                    .GestureFor(verb);
+                if (gesture == null)
+                    continue;
+                if (!_shortcutTipBase.TryGetValue(button, out var baseTip))
+                {
+                    baseTip = button.ToolTip as string;
+                    _shortcutTipBase[button] = baseTip;
+                }
+                var label = ButtonLabelText(button) ??
+                            AutomationProperties.GetName(button);
+                button.ToolTip = string.IsNullOrWhiteSpace(baseTip)
+                    ? string.IsNullOrWhiteSpace(label)
+                        ? gesture
+                        : $"{label} ({gesture})"
+                    : $"{baseTip} ({gesture})";
+            }
+        }
+        catch (Exception exTip)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exTip, "BaseWin.ApplyShortcutToolTips");
+        }
+    }
+
     // Phenix-10 right-mouse pattern (2026-12-09): Info Window /
     // properties on top for the selected item, then actions fitting
     // the clicked field/list/window. Central menu for ALL BaseWin
@@ -496,7 +1030,7 @@ public abstract class BaseWin : Window
             FrameworkElement? element = null;
             for (var node = e.OriginalSource as DependencyObject;
                  node != null && node != this;
-                 node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+                 node = WpfTree.ParentOf(node))
             {
                 if (node is FrameworkElement fe)
                 {
@@ -568,7 +1102,7 @@ public abstract class BaseWin : Window
             DependencyObject? lookupField = null;
             for (var node = e.OriginalSource as DependencyObject;
                  node != null && node != this;
-                 node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+                 node = WpfTree.ParentOf(node))
             {
                 if (ContextualSearchRegistry.IsRegistered(node))
                 {
@@ -585,7 +1119,7 @@ public abstract class BaseWin : Window
             if (datePicker != null)
             {
                 var editableDate = datePicker.IsEnabled;
-                Add("Common.Today", () => datePicker.SelectedDate = DateTime.Today,
+                Add("Common.Today", () => datePicker.SelectedDate = AppClock.Today,
                     editableDate);
                 Add("Context.Clear", () => datePicker.SelectedDate = null,
                     editableDate && datePicker.SelectedDate != null);
@@ -623,9 +1157,9 @@ public abstract class BaseWin : Window
             if (lookupField == null)
                 Add("Common.Search", OpenWindowSearch);
             if (this is not OptWin && !EffectiveShellConfined)
-                Add("Options.Title", () => new OptWin { Owner = this }.ShowDialog());
+                Add("Options.Title", () => ShouTech.App.Services.WindowActivator.ShowModeless(new OptWin(), this));
             if (this is not HelpWin && AppHost.Permissions.Has(PermCat.Help.View))
-                Add("Menu.Help", () => new HelpWin(HelpTopicKey) { Owner = this }.ShowDialog());
+                Add("Menu.Help", () => ShouTech.App.Services.WindowActivator.ShowModeless(new HelpWin(HelpTopicKey), this));
             if (menu.Items.Count == 0) return;
             element.ContextMenu = menu;
             menu.PlacementTarget = element;
@@ -646,7 +1180,7 @@ public abstract class BaseWin : Window
         where TElement : DependencyObject
     {
         for (var current = node; current != null;
-             current = VisualTreeHelper.GetParent(current) ?? LogicalTreeHelper.GetParent(current))
+             current = WpfTree.ParentOf(current))
         {
             if (current is TElement match) return match;
             if (current is Window) return null;
@@ -880,23 +1414,41 @@ public abstract class BaseWin : Window
     // RTL and pushed Arabic labels to the far edge of their columns.
     // ================================================================
 
-    /// <summary>One-pixel spacing below every form field.</summary>
-    protected static readonly Thickness FormFieldMargin = new(0, 0, 0, 1);
+    /// <summary>Man 2026-12-30 density: exactly 2px vertically
+    /// below every form field row (vertical only). One central
+    /// number (FldLbl.FormRowGap); no window declares its
+    /// own row spacing.</summary>
+    protected static readonly Thickness FormFieldMargin =
+        new(0, 0, 0, FldLbl.FormRowGap);
 
-    /// <summary>Compact label alignment within each field row.</summary>
-    protected static readonly Thickness FormLabelMargin = new(2, 0, 2, 0);
+    /// <summary>Label beside its field: one small fixed horizontal
+    /// gap on the logical end side (the field side; mirrors in
+    /// RTL) plus the same 2px row gap below. The colon itself is
+    /// appended centrally by ApplyFieldLabelContract.</summary>
+    protected static readonly Thickness FormLabelMargin =
+        new(0, 0, FldLbl.FormLabelGap, FldLbl.FormRowGap);
 
     /// <summary>
     /// Creates the one shared column grid of a form: <paramref name="pairs"/>
     /// repetitions of (label column = FormLabelWidth, field column = *).
     /// </summary>
     protected static Grid CreateFormGrid(int pairs)
+        => CreateFormGrid(Enumerable.Repeat(1.0, pairs).ToArray());
+
+    /// <summary>Proportional variant: each pair's field column
+    /// carries its own star weight, so a currency/rate field is
+    /// narrow and a memo wide instead of every field stretching
+    /// to the same width (Man 2026-12-25, journal header).</summary>
+    protected static Grid CreateFormGrid(params double[] fieldWeights)
     {
         var grid = new Grid { Tag = "SharedFormGrid" };
-        for (var i = 0; i < pairs; i++)
+        foreach (var weight in fieldWeights)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(VisuId.FormLabelWidth) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition
+            {
+                Width = new GridLength(Math.Max(0.2, weight), GridUnitType.Star)
+            });
         }
         return grid;
     }
@@ -913,7 +1465,7 @@ public abstract class BaseWin : Window
         EnsureFormRow(grid, row);
         var label = new TextBlock
         {
-            Text = T(key),
+            Text = FldLbl.WithColon(T(key), ShellContext.LanguageCode),
             Tag = key,
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
@@ -942,7 +1494,7 @@ public abstract class BaseWin : Window
         EnsureFormRow(grid, row);
         var label = new TextBlock
         {
-            Text = T(key),
+            Text = FldLbl.WithColon(T(key), ShellContext.LanguageCode),
             Tag = key,
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
@@ -992,7 +1544,7 @@ public abstract class BaseWin : Window
 
     /// <summary>
     /// Applies the central input style for the control type, so every field
-    /// in every form carries the compact height (FieldHeight = 24) from
+    /// in every form carries the dynamic minimum height (FieldHeight token) from
     /// the theme instead of a local size.
     /// </summary>
     protected static void ApplyFieldStyle(UIElement control)
@@ -1213,6 +1765,7 @@ public abstract class BaseWin : Window
                 Text = T("RecordNavigation.Number"),
                 Tag = "RecordNavigation.Number",
                 VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.NoWrap,
                 Margin = new Thickness(0, 0, 4, 0)
             };
             label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
@@ -1461,10 +2014,10 @@ public abstract class BaseWin : Window
     {
         var key = NavArrowKey(offset);
         button.Tag = key;
-        button.Width = 22;
-        button.MinWidth = 22;
-        button.Height = 22;
-        button.MinHeight = 22;
+        button.Width = 26;
+        button.MinWidth = 26;
+        button.SetResourceReference(FrameworkElement.HeightProperty, "ControlHeight");
+        button.SetResourceReference(FrameworkElement.MinHeightProperty, "ControlHeight");
         button.Padding = new Thickness(0);
         button.Margin = new Thickness(1, 0, 1, 0);
         button.ToolTip = T(key);
@@ -1609,9 +2162,45 @@ public abstract class BaseWin : Window
     {
         foreach (UIElement child in grid.Children)
         {
-            if (child is FrameworkElement element)
-                element.Margin = new Thickness(0, 0, 0, 2);
+            if (child is not FrameworkElement element)
+                continue;
+            // Label cells (even columns) keep the fixed 4px gap to
+            // their field; wiping every margin to (0,0,0,2) made
+            // label text touch the field while the column floor
+            // pushed short labels away from the start edge
+            // (Man 2026-12-30: name beside its field, neither far
+            // nor touching). Both sides carry the 2px row gap.
+            var isLabelCell = Grid.GetColumn(element) % 2 == 0 &&
+                              element is TextBlock or Label;
+            element.Margin = isLabelCell ? FormLabelMargin : FormFieldMargin;
         }
+    }
+
+    /// <summary>Children for the central form passes: logical
+    /// AND visual, deduplicated by the caller's seen set. The
+    /// visual tree alone misses every field on an unselected tab
+    /// (a TabControl realizes only the selected tab), so those
+    /// header fields missed compact height/font, label style and
+    /// proportional measurement and appeared in a different size
+    /// when the tab was finally opened (Man 2026-12-25
+    /// residual). Item containers, combo items, menus and the
+    /// ribbon are pruned: their content is template/item data,
+    /// never form fields, and a realized grid can hold thousands
+    /// of rows.</summary>
+    private static IEnumerable<DependencyObject> FormTreeChildren(
+        DependencyObject current)
+    {
+        if (current is DataGrid or TreeView or ListBox or ComboBox
+            or Menu or System.Windows.Controls.ContextMenu
+            or System.Windows.Controls.Ribbon.Ribbon
+            or ToolBar)
+            yield break;
+        foreach (var child in LogicalTreeHelper.GetChildren(current))
+            if (child is DependencyObject dependency)
+                yield return dependency;
+        var visualCount = VisualTreeHelper.GetChildrenCount(current);
+        for (var i = 0; i < visualCount; i++)
+            yield return VisualTreeHelper.GetChild(current, i);
     }
 
     /// <summary>
@@ -1623,11 +2212,14 @@ public abstract class BaseWin : Window
     private void ApplyFormLabelStyles()
     {
         var pending = new Stack<DependencyObject>();
+        var seen = new HashSet<DependencyObject>();
         pending.Push(this);
 
         while (pending.Count > 0)
         {
             var current = pending.Pop();
+            if (!seen.Add(current))
+                continue;
             if (current is Grid grid)
             {
                 foreach (UIElement child in grid.Children)
@@ -1650,15 +2242,203 @@ public abstract class BaseWin : Window
                 }
             }
 
-            // Do not descend into item containers: their rows/cells are
-            // template-generated (TemplatedParent != null, never form
-            // labels) and a realized grid can hold thousands of them.
-            if (current is DataGrid or TreeView or ListBox)
-                continue;
-            var childCount = VisualTreeHelper.GetChildrenCount(current);
-            for (var i = childCount - 1; i >= 0; i--)
-                pending.Push(VisualTreeHelper.GetChild(current, i));
+            foreach (var child in FormTreeChildren(current))
+                pending.Push(child);
         }
+    }
+
+
+    /// <summary>
+    /// Field/label density contract (Man 2026-12-30), one central
+    /// pass for every BaseWin/RptBase window: a field name sits
+    /// beside its field with the fixed 4px horizontal gap, ends
+    /// with one colon in all four languages, field rows are
+    /// separated by exactly 2px vertically, and field sections
+    /// (Border/GroupBox padding, root margin, fixed form-row
+    /// heights) shrink to their content so the table, not the
+    /// header/totals framing, owns the window. A label is only
+    /// treated when it is provably paired with an input: same
+    /// Grid row with an input in a later column, or immediately
+    /// before a single-input sibling in a panel. Headings, hints,
+    /// statuses, suffix labels after a field and totals carrying
+    /// values are never touched. Runs after localization and
+    /// compact-field passes, before proportion measurement, on
+    /// load, language switch and late tab realization.
+    /// </summary>
+    private void ApplyFieldLabelContract()
+    {
+        if (IsPosTouchSurface())
+            return;
+        try
+        {
+            var language = ShellContext.LanguageCode;
+            if (Content is FrameworkElement rootElement)
+                rootElement.Margin = new Thickness(
+                    Math.Min(rootElement.Margin.Left, 6),
+                    Math.Min(rootElement.Margin.Top, 6),
+                    Math.Min(rootElement.Margin.Right, 6),
+                    Math.Min(rootElement.Margin.Bottom, 6));
+
+            var pending = new Stack<DependencyObject>();
+            var seen = new HashSet<DependencyObject>();
+            pending.Push(this);
+            while (pending.Count > 0)
+            {
+                var current = pending.Pop();
+                if (!seen.Add(current))
+                    continue;
+                switch (current)
+                {
+                    case Grid grid when grid.TemplatedParent == null:
+                        ApplyGridLabelContract(grid, language);
+                        break;
+                    case StackPanel stack when stack.TemplatedParent == null:
+                        ApplyPanelLabelContract(stack, language,
+                            stack.Orientation == Orientation.Horizontal);
+                        break;
+                    case WrapPanel wrap when wrap.TemplatedParent == null:
+                        ApplyPanelLabelContract(wrap, language, side: true);
+                        break;
+                    case Border border when border.TemplatedParent == null
+                                            && ContainsField(border):
+                        border.Padding = CapSectionPadding(border.Padding);
+                        break;
+                    case GroupBox group when group.TemplatedParent == null
+                                             && ContainsField(group):
+                        group.Padding = CapSectionPadding(group.Padding);
+                        break;
+                }
+                foreach (var child in FormTreeChildren(current))
+                    pending.Push(child);
+            }
+        }
+        catch (Exception exLabel)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exLabel, GetType().Name + ".ApplyFieldLabelContract");
+        }
+    }
+
+    private static Thickness CapSectionPadding(Thickness padding) => new(
+        Math.Min(padding.Left, 6), Math.Min(padding.Top, 4),
+        Math.Min(padding.Right, 6), Math.Min(padding.Bottom, 4));
+
+    private static void ApplyGridLabelContract(Grid grid, string language)
+    {
+        foreach (UIElement child in grid.Children)
+        {
+            if (child is not (TextBlock or Label) ||
+                Grid.GetColumnSpan(child) != 1)
+                continue;
+            var row = Grid.GetRow(child);
+            var column = Grid.GetColumn(child);
+            var paired = grid.Children.Cast<UIElement>().Any(candidate =>
+                !ReferenceEquals(candidate, child) &&
+                Grid.GetRow(candidate) == row &&
+                Grid.GetColumn(candidate) > column &&
+                ContainsInput(candidate));
+            if (paired)
+                TreatFieldLabel((FrameworkElement)child, language, side: true);
+        }
+        // A fixed form-row height taller than field + 2px is
+        // vertical spread between field rows: shrink it to
+        // content. Section/table/chart rows (tall, or holding a
+        // table/tree/canvas/tab) keep their declared height.
+        for (var row = 0; row < grid.RowDefinitions.Count; row++)
+        {
+            var definition = grid.RowDefinitions[row];
+            if (!definition.Height.IsAbsolute ||
+                definition.Height.Value <= VisuId.FieldHeight + FldLbl.FormRowGap ||
+                definition.Height.Value >= 60)
+                continue;
+            var inRow = grid.Children.Cast<UIElement>()
+                .Where(c => Grid.GetRow(c) == row)
+                .ToList();
+            if (inRow.Any(ContainsInput) &&
+                !inRow.Any(c => ContainsOutsideTabs(c, typeof(DataGrid)) ||
+                                ContainsOutsideTabs(c, typeof(TreeView)) ||
+                                ContainsOutsideTabs(c, typeof(Canvas)) ||
+                                ContainsOutsideTabs(c, typeof(TabControl))))
+                definition.Height = GridLength.Auto;
+        }
+    }
+
+    private static void ApplyPanelLabelContract(Panel panel, string language, bool side)
+    {
+        for (var i = 0; i + 1 < panel.Children.Count; i++)
+        {
+            if (panel.Children[i] is not FrameworkElement label ||
+                label is not (TextBlock or Label) ||
+                panel.Children[i + 1] is not FrameworkElement next ||
+                CountInputs(next, 2) != 1)
+                continue;
+            TreatFieldLabel(label, language, side);
+        }
+    }
+
+    private static int CountInputs(DependencyObject node, int limit)
+    {
+        var count = 0;
+        var pending = new Stack<DependencyObject>();
+        var seen = new HashSet<DependencyObject>();
+        pending.Push(node);
+        while (pending.Count > 0 && count < limit)
+        {
+            var current = pending.Pop();
+            if (!seen.Add(current))
+                continue;
+            if (current is TextBox or ComboBox or DatePicker or PasswordBox)
+                count++;
+            foreach (var child in FormTreeChildren(current))
+                pending.Push(child);
+        }
+        return count;
+    }
+
+    private static void TreatFieldLabel(
+        FrameworkElement label, string language, bool side)
+    {
+        switch (label)
+        {
+            case TextBlock textBlock:
+                if (textBlock.FontSize > 12.5 ||
+                    IsSymbolFont(textBlock.FontFamily) ||
+                    !FldLbl.IsFieldLabelText(textBlock.Text))
+                    return;
+                textBlock.Text =
+                    FldLbl.WithColon(textBlock.Text, language);
+                if (side)
+                    // Logical end = the field side in LTR and RTL
+                    // alike; a start-aligned local style is exactly
+                    // how a name ended up far from its field.
+                    textBlock.TextAlignment = TextAlignment.Right;
+                break;
+            case Label control:
+                if (control.FontSize > 12.5 ||
+                    control.Content is not string text ||
+                    !FldLbl.IsFieldLabelText(text))
+                    return;
+                control.Content =
+                    FldLbl.WithColon(text, language);
+                if (side)
+                    control.HorizontalContentAlignment =
+                        HorizontalAlignment.Right;
+                control.Padding = new Thickness(0);
+                break;
+            default:
+                return;
+        }
+        // A fixed/minimum label width wider than its column (or a
+        // cap narrower than the text) separates name and field or
+        // clips the name; the column measurement owns the width.
+        label.Width = double.NaN;
+        label.MinWidth = 0;
+        label.MaxWidth = double.PositiveInfinity;
+        label.Margin = side
+            ? FormLabelMargin
+            : new Thickness(0, 0, 0, FldLbl.FormRowGap);
+        if (side)
+            label.VerticalAlignment = VerticalAlignment.Center;
     }
 
     /// <summary>
@@ -1680,10 +2460,13 @@ public abstract class BaseWin : Window
             return;
 
         var pending = new Stack<(DependencyObject Node, bool InsideDataGrid)>();
+        var seen = new HashSet<DependencyObject>();
         pending.Push((this, false));
         while (pending.Count > 0)
         {
             var (current, insideDataGrid) = pending.Pop();
+            if (!seen.Add(current))
+                continue;
             var childInsideDataGrid = insideDataGrid || current is DataGrid;
 
             if (!insideDataGrid && current is Panel panel &&
@@ -1710,23 +2493,47 @@ public abstract class BaseWin : Window
                 element.TemplatedParent == null &&
                 IsCompactField(element))
             {
-                var isCompositeChild = VisualTreeHelper.GetParent(element) is Panel parentPanel &&
+                var isCompositeChild = WpfTree.ParentOf(element) is Panel parentPanel &&
                     !string.Equals(parentPanel.Tag as string, "SharedFormGrid", StringComparison.Ordinal) &&
                     parentPanel.Children.Count > 1;
                 element.Margin = isCompositeChild ? new Thickness(0) : new Thickness(0, 0, 0, 2);
-                element.ClearValue(FrameworkElement.MinHeightProperty);
                 element.ClearValue(FrameworkElement.MaxHeightProperty);
                 var multiline = element is TextBox textBox && textBox.AcceptsReturn;
-                element.SetResourceReference(FrameworkElement.HeightProperty,
+                // Dynamic height (owner 2026-12-25): the token is a
+                // minimum only; UiScaleSvc then measures the real
+                // font/language and content may grow past it. A
+                // fixed Height clipped Arabic text at 24/22.
+                if (multiline)
+                    element.SetResourceReference(FrameworkElement.HeightProperty,
+                        "MultilineFieldHeight");
+                else
+                    element.ClearValue(FrameworkElement.HeightProperty);
+                element.SetResourceReference(FrameworkElement.MinHeightProperty,
                     multiline ? "MultilineFieldHeight" : "FieldHeight");
                 var grandTotal = element.Style is not null &&
                     ReferenceEquals(element.Style, TryFindResource("VisuGrandTotalStyle"));
                 element.SetResourceReference(Control.FontSizeProperty,
                     grandTotal ? "TitleFontSize" : "FieldFontSize");
                 if (element is Control control)
+                {
                     control.Padding = element is DatePicker
                         ? new Thickness(3, 0, 1, 0)
                         : new Thickness(3, 0, 3, 0);
+                    // Field colors come only from central theme
+                    // files (Man 2026-12-23/25): a local hard
+                    // background/foreground/border in one window
+                    // is exactly the inconsistency he kept
+                    // meeting. Grand-total emphasis keeps its
+                    // central style; everything else takes the
+                    // central field style for its type.
+                    if (!grandTotal)
+                    {
+                        ApplyFieldStyle(control);
+                        control.ClearValue(Control.BackgroundProperty);
+                        control.ClearValue(Control.ForegroundProperty);
+                        control.ClearValue(Control.BorderBrushProperty);
+                    }
+                }
             }
             else if (!insideDataGrid &&
                 current is FrameworkElement textElement &&
@@ -1750,15 +2557,8 @@ public abstract class BaseWin : Window
                 ApplyTypeScale(label);
             }
 
-            // Prune item containers: everything inside a grid/tree/list
-            // is template-generated and skipped by the checks above, so
-            // walking its realized rows/cells is pure cost (Dec-16
-            // regression: central passes now run in every window).
-            if (current is DataGrid or TreeView or ListBox)
-                continue;
-            var childCount = VisualTreeHelper.GetChildrenCount(current);
-            for (var i = childCount - 1; i >= 0; i--)
-                pending.Push((VisualTreeHelper.GetChild(current, i), childInsideDataGrid));
+            foreach (var child in FormTreeChildren(current))
+                pending.Push((child, childInsideDataGrid));
         }
     }
 
@@ -1816,19 +2616,33 @@ public abstract class BaseWin : Window
             return true;
 
         var pending = new Stack<DependencyObject>();
+        var seen = new HashSet<DependencyObject>();
         pending.Push(node);
         while (pending.Count > 0)
         {
             var current = pending.Pop();
-            var count = VisualTreeHelper.GetChildrenCount(current);
-            for (var i = 0; i < count; i++)
+            if (!seen.Add(current))
+                continue;
+            // Logical children too: a wrapper on an unselected
+            // tab has no visual children yet, but its field is
+            // still a form field for proportion measurement.
+            foreach (var child in FormTreeChildren(current))
             {
-                var child = VisualTreeHelper.GetChild(current, i);
                 if (child is TextBox or ComboBox or DatePicker or PasswordBox or CheckBox or RadioButton)
                     return true;
                 pending.Push(child);
             }
         }
+        return false;
+    }
+
+    private static bool ContainsTable(DependencyObject node)
+    {
+        if (node is DataGrid or TreeView or ListBox)
+            return true;
+        foreach (var child in LogicalTreeHelper.GetChildren(node))
+            if (child is DependencyObject dependency && ContainsTable(dependency))
+                return true;
         return false;
     }
 
@@ -1845,6 +2659,272 @@ public abstract class BaseWin : Window
         if (node is Decorator decorator && decorator.Child != null)
             return ContainsField(decorator.Child);
         return false;
+    }
+
+    /// <summary>
+    /// Whole-program header/form proportions (Man 2026-12-25:
+    /// fields at the top of every window proportional and
+    /// consistent, never a chaotic mix of large and small).
+    /// Shared form grids get ONE label-column width measured
+    /// from the longest visible label in this window/language
+    /// (clamped, so a short label does not waste a wide column
+    /// and a long Arabic label is not clipped), and their field
+    /// cells stretch to the star column instead of keeping a
+    /// local fixed width. Plain label+field grids that bypassed
+    /// CreateFormGrid are normalized the same way: label columns
+    /// measured, field columns star-sized in proportion to the
+    /// widths the window declared. Horizontal filter/header
+    /// panels keep compact code/rate fields but let name/combo
+    /// fields fit their longest choice. Layouts that are not
+    /// forms (directories beside cards, designers, POS, grids,
+    /// splitters) are deliberately untouched.
+    /// </summary>
+    private void ApplyFormProportions()
+    {
+        if (IsPosTouchSurface())
+            return;
+        try
+        {
+            var grids = new List<Grid>();
+            var panels = new List<Panel>();
+            CollectLayoutNodes(this, grids, panels,
+                new HashSet<DependencyObject>());
+
+            var shared = grids.Where(g =>
+                string.Equals(g.Tag as string, "SharedFormGrid",
+                    StringComparison.Ordinal)).ToList();
+            // Label column measured per form group (grids sharing
+            // one parent form one group, so stacked header grids
+            // keep aligned field edges; a filter card or tab with
+            // short labels no longer inherits the widest label of
+            // another section). Only actually visible labels
+            // count, and there is no width floor: the column is
+            // the longest visible label (colon included, the
+            // contract pass ran first) plus the fixed 4px gap
+            // (Man 2026-12-30).
+            foreach (var group in shared.GroupBy(
+                         g => WpfTree.ParentOf(g) ?? (DependencyObject)g))
+            {
+                var widths = group
+                    .SelectMany(g => g.Children.OfType<TextBlock>())
+                    .Where(IsFormLabel)
+                    .Select(MeasureTextWidth)
+                    .ToList();
+                if (widths.Count == 0)
+                    continue;
+                var labelWidth =
+                    FldLbl.LabelColumnWidth(widths.Max());
+                foreach (var grid in group)
+                {
+                    for (var column = 0;
+                         column < grid.ColumnDefinitions.Count;
+                         column += 2)
+                    {
+                        var definition = grid.ColumnDefinitions[column];
+                        definition.Width = new GridLength(labelWidth);
+                        definition.MinWidth =
+                            Math.Min(definition.MinWidth, labelWidth);
+                        if (double.IsFinite(definition.MaxWidth) &&
+                            definition.MaxWidth < labelWidth)
+                            definition.MaxWidth = labelWidth;
+                    }
+                    foreach (UIElement child in grid.Children)
+                    {
+                        if (child is not FrameworkElement element ||
+                            Grid.GetColumn(element) % 2 == 0)
+                            continue;
+                        StretchFormField(element);
+                    }
+                }
+            }
+
+            foreach (var grid in grids.Where(g => !shared.Contains(g)))
+                NormalizePlainFormGrid(grid);
+
+            foreach (var panel in panels)
+                NormalizeHeaderPanel(panel);
+        }
+        catch (Exception exForm)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exForm, GetType().Name + ".ApplyFormProportions");
+        }
+    }
+
+    private static void CollectLayoutNodes(
+        DependencyObject root, List<Grid> grids, List<Panel> panels,
+        HashSet<DependencyObject> seen)
+    {
+        if (!seen.Add(root) || root is DataGrid or TreeView or ListBox)
+            return;
+        if (root is Grid grid && grid.TemplatedParent == null)
+            grids.Add(grid);
+        else if (root is Panel panel && panel.TemplatedParent == null)
+            panels.Add(panel);
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+            if (child is DependencyObject dependency)
+                CollectLayoutNodes(dependency, grids, panels, seen);
+        // XAML tab contents and template-free visual children are
+        // not always in the logical tree before selection.
+        var visualCount = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < visualCount; i++)
+            CollectLayoutNodes(VisualTreeHelper.GetChild(root, i),
+                grids, panels, seen);
+    }
+
+    private static bool IsFormLabel(TextBlock label) =>
+        label.TemplatedParent == null &&
+        label.Visibility == Visibility.Visible &&
+        !string.IsNullOrWhiteSpace(label.Text) &&
+        !IsSymbolFont(label.FontFamily);
+
+    private double MeasureTextWidth(TextBlock label)
+    {
+        var formatted = new FormattedText(label.Text,
+            CultureInfo.CurrentUICulture, FlowDirection,
+            new Typeface(label.FontFamily, label.FontStyle,
+                label.FontWeight, label.FontStretch),
+            Math.Max(11, label.FontSize), Brushes.Black, 1.0);
+        return formatted.Width;
+    }
+
+    private static void StretchFormField(FrameworkElement element)
+    {
+        if (element is CheckBox or RadioButton or Button)
+            return;
+        element.HorizontalAlignment = HorizontalAlignment.Stretch;
+        if (double.IsFinite(element.Width))
+            element.Width = double.NaN;
+        if (element.MinWidth > 260)
+            element.MinWidth = 260;
+        if (double.IsFinite(element.MaxWidth) && element.MaxWidth < 120)
+            element.MaxWidth = double.PositiveInfinity;
+    }
+
+    private void NormalizePlainFormGrid(Grid grid)
+    {
+        var columns = grid.ColumnDefinitions.Count;
+        if (columns is < 2 or > 8 || grid.Children.Count < 4)
+            return;
+        // A layout grid whose sections contain tables is not a
+        // form grid (Man 2026-12-26, Items Groups): treating its
+        // two section columns as label/field columns rewrote the
+        // star proportions and shrank a section below its
+        // content minimum. That is guarded per column below —
+        // a column holding a table/tree/list/canvas/tab/splitter
+        // section is never rewritten — instead of bailing out on
+        // the whole grid, which left card windows with a lines
+        // grid below (MatCard 136px, WhsWin 108px label columns)
+        // with unmeasured, far-away labels (Man 2026-12-30).
+        var labels = grid.Children.OfType<TextBlock>()
+            .Where(IsFormLabel).ToList();
+        var fields = grid.Children.Cast<UIElement>()
+            .Where(ContainsInput).ToList();
+        if (labels.Count < 2 || fields.Count < 3)
+            return;
+
+        for (var column = 0; column < columns; column++)
+        {
+            var inColumn = grid.Children.Cast<UIElement>()
+                .Where(child => Grid.GetColumn(child) == column &&
+                                Grid.GetColumnSpan(child) == 1)
+                .ToList();
+            if (inColumn.Count == 0)
+                continue;
+            var definition = grid.ColumnDefinitions[column];
+            var labelCount = inColumn.OfType<TextBlock>()
+                .Count(IsFormLabel);
+            var fieldCount = inColumn.Count(ContainsInput);
+            var sectionColumn = inColumn.Any(child =>
+                child is DataGrid or TreeView or ListBox or TabControl
+                    or GridSplitter or Canvas or GroupBox ||
+                ContainsTable(child));
+            if (sectionColumn)
+                continue;
+            if (labelCount > 0 && fieldCount == 0)
+            {
+                var width = FldLbl.LabelColumnWidth(
+                    inColumn.OfType<TextBlock>().Where(IsFormLabel)
+                        .Select(MeasureTextWidth).Max());
+                definition.Width = new GridLength(width);
+                definition.MinWidth = Math.Min(definition.MinWidth, width);
+                if (double.IsFinite(definition.MaxWidth) &&
+                    definition.MaxWidth < width)
+                    definition.MaxWidth = width;
+            }
+            else if (fieldCount > 0)
+            {
+                var declared = definition.Width.IsAbsolute &&
+                               double.IsFinite(definition.Width.Value)
+                    ? definition.Width.Value
+                    : definition.ActualWidth;
+                // A narrow declared field (currency, rate, code)
+                // stays narrow; a wide one becomes a proportional
+                // star column so the header stretches and shrinks
+                // with the window instead of leaving a void.
+                if (declared > 96)
+                    definition.Width = new GridLength(
+                        Math.Clamp(declared / 140, 0.7, 3),
+                        GridUnitType.Star);
+                foreach (var field in inColumn.OfType<FrameworkElement>())
+                    StretchFormField(field);
+            }
+        }
+    }
+
+    private void NormalizeHeaderPanel(Panel panel)
+    {
+        if (panel is not StackPanel { Orientation: Orientation.Horizontal }
+            and not WrapPanel)
+            return;
+        if (string.Equals(panel.Tag as string, "RecordNavigationBar",
+                StringComparison.Ordinal))
+            return;
+        var fields = panel.Children.Cast<UIElement>()
+            .Where(child => child is TextBox or ComboBox or DatePicker
+                            or PasswordBox)
+            .OfType<FrameworkElement>()
+            .ToList();
+        if (fields.Count < 2)
+            return;
+        foreach (var field in fields)
+        {
+            // Compact declared fields (code, currency, rate,
+            // quantity) keep their fit; wider fields fit their
+            // content/choices instead of a stale fixed width.
+            if (double.IsFinite(field.Width) && field.Width <= 96)
+                continue;
+            var fit = field switch
+            {
+                ComboBox combo => ComboFitWidth(combo),
+                DatePicker => 118,
+                _ => Math.Clamp(field.MinWidth, 96, 220)
+            };
+            field.Width = double.NaN;
+            field.MinWidth = Math.Clamp(fit, 84, 260);
+        }
+    }
+
+    private double ComboFitWidth(ComboBox combo)
+    {
+        var widest = 96d;
+        foreach (var item in combo.Items)
+        {
+            var text = item switch
+            {
+                ComboBoxItem comboItem => comboItem.Content?.ToString(),
+                _ => item?.ToString()
+            };
+            if (string.IsNullOrWhiteSpace(text))
+                continue;
+            var formatted = new FormattedText(text,
+                CultureInfo.CurrentUICulture, FlowDirection,
+                new Typeface(combo.FontFamily, combo.FontStyle,
+                    combo.FontWeight, combo.FontStretch),
+                Math.Max(11, combo.FontSize), Brushes.Black, 1.0);
+            widest = Math.Max(widest, formatted.Width + 34);
+        }
+        return widest;
     }
 
     /// <summary>Options behavior consumers (OptWin control-center
@@ -2047,35 +3127,35 @@ public abstract class BaseWin : Window
         _ => null
     };
 
+    private bool _centralPassQueued;
+
     private void OnBaseLoaded(object sender, RoutedEventArgs e)
     {
+        // Man 2026-12-25: every ribbon window appeared gray /
+        // inactive for about a second, then activated. Cause: the
+        // whole central pass (many full visual+logical tree walks:
+        // compact fields, UI scale, grid attach, automation names,
+        // contextual-search wiring, button passes) ran synchronously
+        // inside Loaded, before first render/activation could be
+        // processed, so Windows showed the frame inactive while the
+        // UI thread was busy. Fix centrally: only what the first
+        // paint needs to be correct runs now (direction, localized
+        // text, geometry, language hook); the heavy tree-walk
+        // passes are queued at Background priority in slices, after
+        // the window has rendered and activated, so it opens active
+        // immediately and each slice yields to input/render.
         // Central pass must never take the window down: a throw in
         // any step is catalog-reported and the window still opens.
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
             ApplyBehaviorPreferences();
             ApplyBackdropKind();
             ApplyFlowDirection();
-            ApplyFormLabelStyles();
-            ApplyCompactFields();
-            UiScaleSvc.ApplyWindow(this);
-            ApplyScheduleTint();
-            AttachGridSearch(this);
             ApplyLocalizedText();
-            ApplyAutomationNames(this);
-            // Contextual search in EVERY window: designated lookup
-            // fields (customer/item/account/...) that the window
-            // did not wire itself get the central F9/Enter behaviour.
-            ContextualSearchAutoWire.AttachWindow(this);
-            ApplyPrimaryButtonConvention();
-            EnsureMainButtons();
-            EnsureBottomCloseBar();
-            ApplyButtonMinimum();
-            // Sizing/state last: only now do Design, the overflow
-            // More and a central Close exist in their final panels.
-            ApplyButtonSizing();
-            ApplyMainButtonStates(CollectMainButtons());
-            FocusFirstFieldIfUnfocused();
+            // Grid-dominant rows before first paint, so the table
+            // is already the largest section when the window shows.
+            ApplyGridDominantLayout();
             HookLanguageChanged();
             // Owner rule (2026-11-24): a saved user geometry WINS — the
             // 50% work-area cap is the FIRST-OPEN default only, so the
@@ -2084,15 +3164,116 @@ public abstract class BaseWin : Window
             // they open at the main window's full bounds every time.
             if (OpenFullOwnerBounds)
                 FitOwnerBounds();
-            else if (!_geometryRestored)
+            else
                 ClampToWorkArea();
-    
+            // Man 2026-12-30: every window opens in the middle of
+            // the screen regardless of the main window's place.
+            // Saved size/state survive; saved position does not.
+            if (WindowState == WindowState.Normal)
+                WindowCentering.CenterOnScreen(this);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
                 GetType().Name + ".OnBaseLoaded");
         }
+        LogOpenTiming("first-paint", started);
+        QueueCentralPassSlices();
+    }
+
+    private void LogOpenTiming(string phase, long started)
+    {
+        try
+        {
+            var ms = System.Diagnostics.Stopwatch
+                .GetElapsedTime(started).TotalMilliseconds;
+            if (ms >= 50)
+                AppHost.Logging?.LogLifecycle("WindowOpenTiming",
+                    $"{GetType().Name} {phase} {ms:0}ms");
+        }
+        catch (Exception exLog)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exLog, GetType().Name + ".LogOpenTiming");
+        }
+    }
+
+    /// <summary>Heavy central tree-walk passes, deferred past first
+    /// render/activation and sliced so no single slice can gray the
+    /// window again. Order matches the old synchronous pass; no
+    /// derived window reads these results inside its own Loaded
+    /// handler (audited 2026-12-25), and Background priority runs
+    /// before idle, so the window is fully wired moments after it
+    /// appears active. A closed window skips remaining slices.</summary>
+    private void QueueCentralPassSlices()
+    {
+        if (_centralPassQueued)
+            return;
+        _centralPassQueued = true;
+        var slices = new Action[]
+        {
+            () =>
+            {
+                ApplyGridDominantLayout();
+                ApplyFormLabelStyles();
+                ApplyCompactFields();
+                ApplyFieldLabelContract();
+                ApplyFormProportions();
+                UiScaleSvc.ApplyWindow(this);
+                ApplyScheduleTint();
+            },
+            () => AttachGridSearch(this),
+            () =>
+            {
+                ApplyAutomationNames(this);
+                // Contextual search in EVERY window: designated
+                // lookup fields (customer/item/account/...) that
+                // the window did not wire itself get the central
+                // F9/Enter behaviour.
+                ContextualSearchAutoWire.AttachWindow(this);
+            },
+            () =>
+            {
+                NormalizeButtonColors();
+                EnsureMainButtons();
+                EnsureBottomCloseBar();
+                ApplyButtonMinimum();
+                // Sizing/state last: only now do the contract
+                // buttons, right-click overflow and a central
+                // Close exist in their final panels. There is
+                // never a visible More button (Man 2026-12-25).
+                ApplyButtonSizing();
+                ApplyMainButtonStates(CollectMainButtons());
+                ApplyShortcutToolTips();
+                FocusFirstFieldIfUnfocused();
+            }
+        };
+        var index = 0;
+        void RunSlice()
+        {
+            if (!IsLoaded || index >= slices.Length)
+                return;
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            try
+            {
+                slices[index]();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.WindowOperationFailed, ex,
+                    GetType().Name + ".OnBaseLoaded.Deferred");
+            }
+            LogOpenTiming($"slice{index}", started);
+            index++;
+            if (index < slices.Length)
+                Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Background,
+                    new Action(RunSlice));
+        }
+        Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.Background,
+            new Action(RunSlice));
     }
     /// <summary>Places the window exactly over its owner's bounds
     /// (the main window), or over the work area when ownerless.</summary>
@@ -2101,18 +3282,16 @@ public abstract class BaseWin : Window
         try
         {
             WindowState = WindowState.Normal;
+            // Size follows the owner/work area; POSITION is the
+            // screen centre (Man 2026-12-30), applied by the caller.
             if (Owner is { } owner && owner.ActualWidth > 0 && owner.ActualHeight > 0)
             {
-                Left = owner.Left;
-                Top = owner.Top;
                 Width = Math.Max(MinWidth, owner.ActualWidth);
                 Height = Math.Max(MinHeight, owner.ActualHeight);
             }
             else
             {
                 var area = SystemParameters.WorkArea;
-                Left = area.Left;
-                Top = area.Top;
                 Width = Math.Max(MinWidth, area.Width);
                 Height = Math.Max(MinHeight, area.Height);
             }
@@ -2168,6 +3347,123 @@ public abstract class BaseWin : Window
         }), System.Windows.Threading.DispatcherPriority.Background);
     }
 
+    // Late-created grids (Man 2026-12-25 residual): a table built
+    // after its window loaded — tab content realized on selection,
+    // a dialog sub-grid, a board rebuilt on refresh — never met
+    // the one-time AttachGridSearch tree walk, so it kept only
+    // the style switches and missed stretch/fill-column, entry
+    // shape, document tint, layout persistence, initial-row
+    // highlight and contextual first-cell search. One class
+    // handler for every DataGrid Loaded in the program routes
+    // each grid to its owning BaseWin exactly once, whenever it
+    // is created; re-Loaded (tab switch back) only refreshes the
+    // shape/fill, which late columns may have disturbed.
+    static BaseWin()
+    {
+        EventManager.RegisterClassHandler(typeof(DataGrid),
+            FrameworkElement.LoadedEvent,
+            new RoutedEventHandler(OnAnyGridLoaded), true);
+        // A tab realized after the central pass (late content)
+        // gets the same field measurement as every other tab;
+        // unselected tabs are already measured through the
+        // logical tree in the central passes themselves.
+        EventManager.RegisterClassHandler(typeof(TabControl),
+            System.Windows.Controls.Primitives.Selector
+                .SelectionChangedEvent,
+            new SelectionChangedEventHandler(OnAnyTabSelected), true);
+    }
+
+    private readonly HashSet<DataGrid> _attachedGrids = new();
+    private readonly HashSet<DataGrid> _gridShapeQueued = new();
+    private readonly HashSet<object> _measuredTabContents = new();
+
+    private static void OnAnyGridLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not DataGrid grid ||
+            Window.GetWindow(grid) is not BaseWin owner)
+            return;
+        try
+        {
+            if (owner._attachedGrids.Contains(grid))
+                owner.QueueGridShape(grid);
+            else
+                owner.AttachTableGrid(grid, owner.StableGridOrdinal(grid));
+        }
+        catch (Exception exLate)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exLate, owner.GetType().Name + ".LateGridAttach");
+        }
+    }
+
+    private static void OnAnyTabSelected(object sender,
+        SelectionChangedEventArgs e)
+    {
+        if (sender is not TabControl tabs ||
+            Window.GetWindow(tabs) is not BaseWin owner ||
+            tabs.SelectedItem is not TabItem { Content: { } content } ||
+            !owner._measuredTabContents.Add(content))
+            return;
+        // Deferred past realization: the newly shown tab's fields
+        // and grids exist in the visual tree only now. Grids also
+        // arrive through OnAnyGridLoaded; fields need this pass
+        // when the tab content itself was created late.
+        owner.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!owner.IsLoaded)
+                return;
+            owner.ApplyFormLabelStyles();
+            owner.ApplyCompactFields();
+            owner.ApplyFieldLabelContract();
+            owner.ApplyFormProportions();
+            UiScaleSvc.ApplyWindow(owner);
+            owner.AttachGridSearch(owner);
+        }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>Coalesced shape/fill refresh for a grid whose
+    /// columns arrived or changed after attach (report
+    /// definitions, late tab columns): the name-search column
+    /// first, fill column, and ancestors must hold for the
+    /// columns the grid has NOW, not only at first attach.</summary>
+    private void QueueGridShape(DataGrid grid)
+    {
+        if (!_gridShapeQueued.Add(grid))
+            return;
+        grid.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            _gridShapeQueued.Remove(grid);
+            EnforceEntryTableShape(grid);
+            ApplyCentralDocumentTint(grid);
+            NormalizeGridAncestors(grid);
+            EnsureGridFillColumn(grid);
+        }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>Every grid of this window in ONE deterministic
+    /// order: logical tree first (structure order, unselected
+    /// tabs included, independent of which tab is selected or
+    /// which grid happened to Load first), then any visual-only
+    /// remainder. The ordinal is the grid's persisted identity
+    /// (layout/search preferences), so it must never depend on
+    /// Loaded order — a late tab grid attaching with
+    /// count-at-the-time shifted identities between sessions and
+    /// applied one table's saved layout to another.</summary>
+    private List<DataGrid> OrderedGrids()
+    {
+        var grids = new List<DataGrid>();
+        var seen = new HashSet<DataGrid>();
+        CollectGrids(this, grids, seen, visual: false);
+        CollectGrids(this, grids, seen, visual: true);
+        return grids;
+    }
+
+    private int StableGridOrdinal(DataGrid grid)
+    {
+        var index = OrderedGrids().IndexOf(grid);
+        return index >= 0 ? index : _attachedGrids.Count;
+    }
+
     private void AttachGridSearch(DependencyObject root)
     {
         // Visual tree alone misses grids on unselected tabs (a
@@ -2175,12 +3471,19 @@ public abstract class BaseWin : Window
         // never got Ctrl+F search, layout persistence, or the Excel
         // cell contract. Walk the logical tree as well and attach to
         // every distinct grid exactly once, in encounter order.
-        var grids = new List<DataGrid>();
-        var seen = new HashSet<DataGrid>();
-        CollectGrids(root, grids, seen, visual: true);
-        CollectGrids(root, grids, seen, visual: false);
-        for (var ordinal = 0; ordinal < grids.Count; ordinal++)
-            AttachTableGrid(grids[ordinal], ordinal);
+        if (!ReferenceEquals(root, this))
+        {
+            var grids = new List<DataGrid>();
+            var seen = new HashSet<DataGrid>();
+            CollectGrids(root, grids, seen, visual: false);
+            CollectGrids(root, grids, seen, visual: true);
+            foreach (var grid in grids)
+                AttachTableGrid(grid, StableGridOrdinal(grid));
+            return;
+        }
+        var ordered = OrderedGrids();
+        for (var ordinal = 0; ordinal < ordered.Count; ordinal++)
+            AttachTableGrid(ordered[ordinal], ordinal);
     }
 
     /// <summary>Central table contract for one grid: search, layout
@@ -2193,16 +3496,20 @@ public abstract class BaseWin : Window
     /// board) call this so their tables are not second-class.</summary>
     protected void AttachTableGrid(DataGrid grid, int ordinal)
     {
+            if (!_attachedGrids.Add(grid))
+            {
+                QueueGridShape(grid);
+                return;
+            }
+            // Columns built after attach re-run the shape pass.
+            grid.Columns.CollectionChanged -= OnGridColumnsChanged;
+            grid.Columns.CollectionChanged += OnGridColumnsChanged;
             // Selection contract for grids whose window never called
             // GridEngine.ApplyStandard (audit 2026-12-17: 17 grids).
-            if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
-                grid.SelectionUnit = grid.IsReadOnly
-                    ? DataGridSelectionUnit.FullRow
-                    : DataGridSelectionUnit.CellOrRowHeader;
-            if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
-                grid.SelectionMode = grid.IsReadOnly
-                    ? DataGridSelectionMode.Single
-                    : DataGridSelectionMode.Extended;
+            ShouTech.App.Interaction.DataGridTableBehavior
+                .EnsureCentralStyles(grid);
+            ShouTech.App.Interaction.DataGridTableBehavior
+                .NormalizeSelectionContract(grid);
             if (grid.AlternationCount == 0)
                 grid.AlternationCount = 2;
             GridSearchBehavior.Attach(grid,
@@ -2224,6 +3531,37 @@ public abstract class BaseWin : Window
                     grid,
                     ShouTech.App.Interaction.DataGridTableBehavior.FamilyForWindow(this));
             GridSortBehavior.Attach(grid);
+            // Whole-program table contract (Man 2026-12-25, after
+            // the same defect in window after window): every
+            // table fills its area, carries the service
+            // row-number column, and shows banded numbered empty
+            // rows instead of an inactive void. Only an explicit
+            // local ShowRowNumbers=false opts out of numbering.
+            grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+            grid.VerticalAlignment = VerticalAlignment.Stretch;
+            if (double.IsFinite(grid.Width))
+                grid.Width = double.NaN;
+            if (double.IsFinite(grid.Height))
+                grid.Height = double.NaN;
+            // A height/width cap freezes the table while the
+            // window resizes (Man 2026-12-30).
+            grid.MaxWidth = double.PositiveInfinity;
+            grid.MaxHeight = double.PositiveInfinity;
+            if (grid.ReadLocalValue(
+                    ShouTech.App.Interaction.DataGridTableBehavior
+                        .ShowRowNumbersProperty) == DependencyProperty.UnsetValue)
+                ShouTech.App.Interaction.DataGridTableBehavior
+                    .SetShowRowNumbers(grid, true);
+            ShouTech.App.Interaction.DataGridTableBehavior
+                .SetEnableScheduleFill(grid, true);
+            EnforceEntryTableShape(grid);
+            ApplyCentralDocumentTint(grid);
+            NormalizeGridAncestors(grid);
+            EnsureGridFillColumn(grid);
+            grid.Loaded -= OnGridLoadedFillColumn;
+            grid.Loaded += OnGridLoadedFillColumn;
+            grid.SizeChanged -= OnGridSizeFillColumn;
+            grid.SizeChanged += OnGridSizeFillColumn;
             // Recycling virtualization for every schedule, not only
             // GridEngine windows: long warehouse/report grids must
             // scroll without realizing every row.
@@ -2236,12 +3574,708 @@ public abstract class BaseWin : Window
             VirtualizingPanel.SetIsVirtualizing(grid, true);
             VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
             ScrollViewer.SetCanContentScroll(grid, true);
+            // Scrollbar contract (Man 2026-12-30): Auto both ways
+            // centrally — the star fill prevents the horizontal
+            // bar in the normal range, genuine overflow stays
+            // reachable, no local Disabled can strand columns.
+            ScrollViewer.SetHorizontalScrollBarVisibility(
+                grid, ScrollBarVisibility.Auto);
+            ScrollViewer.SetVerticalScrollBarVisibility(
+                grid, ScrollBarVisibility.Auto);
             AttachInitialRowSelection(grid);
             // Designated schedule cells (account/item/party/
             // warehouse columns) get contextual search centrally;
             // a window's own cell wiring registers first and wins.
             grid.PreparingCellForEdit -= OnGridPreparingCellForEdit;
             grid.PreparingCellForEdit += OnGridPreparingCellForEdit;
+    }
+
+    private void OnGridColumnsChanged(object? sender,
+        NotifyCollectionChangedEventArgs e)
+    {
+        // Sender is the column collection, not the grid: find the
+        // attached grid that owns it (few grids per window).
+        foreach (var grid in _attachedGrids)
+            if (ReferenceEquals(grid.Columns, sender))
+            {
+                QueueGridShape(grid);
+                return;
+            }
+    }
+
+    private void OnGridLoadedFillColumn(object sender, RoutedEventArgs e)
+    {
+        if (sender is DataGrid grid)
+            // After layout restore (which rewrites saved widths
+            // and order) the entry-table shape and the fill
+            // column must still hold.
+            grid.Dispatcher.BeginInvoke(
+                new Action(() =>
+                {
+                    EnforceEntryTableShape(grid);
+                    EnsureGridFillColumn(grid);
+                }),
+                System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    // Bound, combo and template columns alike (template via
+    // ClipboardContentBinding/SortMemberPath): a name column
+    // built as a template is still the name-search column.
+    private static string? ColumnPath(DataGridColumn column)
+        => GridSearchBehavior.ColumnPath(column)?.Split('.')[^1];
+
+    private static bool IsNameSearchColumn(DataGridColumn column)
+        => ColumnPath(column) is "Description" or "Name"
+            or "ItemName" or "ItemDescription" or "MaterialName"
+            or "AccountName" or "PartyName" or "CustomerName"
+            or "SupplierName" or "EmployeeName";
+
+    /// <summary>Entry-table shape, centrally for every window
+    /// (Man 2026-12-25, whole-program grid audit — the same
+    /// defect in window after window for two months): the first
+    /// data column after the service row-number column is the
+    /// Name search column. Generated windows put LineNo / ItemId
+    /// / code first and the name later (sometimes read-only, so
+    /// the first cell could not search at all). In an editable
+    /// grid: internal line-number/id columns hide (the service
+    /// numbering column already numbers the rows), the
+    /// name-search column moves first and becomes editable so
+    /// typing part of a name searches and fills the row.
+    /// Read-only report grids are untouched: their first column
+    /// is whatever the report means.</summary>
+    private static void EnforceEntryTableShape(DataGrid grid)
+    {
+        try
+        {
+            if (grid.IsReadOnly || grid.Columns.Count == 0)
+                return;
+            foreach (var column in grid.Columns)
+                if (ColumnPath(column) is "LineNo" or "LineId"
+                        or "ItemId" or "SourceLineNo")
+                    column.Visibility = Visibility.Collapsed;
+            var name = grid.Columns
+                .Where(c => c.Visibility == Visibility.Visible
+                    && IsNameSearchColumn(c))
+                .OrderBy(c => c.DisplayIndex)
+                .FirstOrDefault();
+            if (name is null)
+                return;
+            // A name column beside a code column is a search
+            // cell, not a display: make it writable (the search
+            // fills the code). A lone Name with only a Code
+            // sibling is a definition card's identity — it is
+            // already writable there and stays as designed.
+            var siblings = grid.Columns
+                .Select(ColumnPath)
+                .Where(p => p is not null)
+                .ToHashSet(StringComparer.Ordinal);
+            // Returns/POS-exchange lines bind the item code as
+            // plain Code beside Unit (sales/purchase returns):
+            // Description beside Code+Unit is the item name
+            // search. Name beside Code+Unit is NOT (POS/QC/
+            // barcode definitions keep their identity name).
+            var codeSibling = siblings.Contains("ItemCode")
+                || siblings.Contains("AccountCode")
+                || siblings.Contains("PartyCode")
+                || siblings.Contains("CustomerCode")
+                || siblings.Contains("SupplierCode")
+                || (ColumnPath(name) == "Description"
+                    && siblings.Contains("Code")
+                    && siblings.Contains("Unit"));
+            if (name.IsReadOnly && codeSibling)
+                name.IsReadOnly = false;
+            // Name-first is the default shape, not a cage: once
+            // the user saved their own column order (header drag
+            // / reorder dialog), reopening or switching tabs must
+            // not force the name back to front and re-save over
+            // their choice (issue 40 audit).
+            // A declared numbering column stays before the name
+            // column (reading-start strip, Man 2026-12-26 Items
+            // Groups): name-first means first DATA column.
+            var firstDataIndex = grid.Columns
+                .OrderBy(c => c.DisplayIndex)
+                .FirstOrDefault() is { } first
+                && ColumnPath(first) is "Number" or "RowNumber"
+                ? 1 : 0;
+            if (name.DisplayIndex != firstDataIndex
+                && !GridLayoutBehavior.HasSavedLayout(grid))
+                name.DisplayIndex = firstDataIndex;
+        }
+        catch (Exception exShape)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exShape, "BaseWin.EnforceEntryTableShape");
+        }
+    }
+
+    private void OnGridSizeFillColumn(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is DataGrid grid && e.WidthChanged)
+            EnsureGridFillColumn(grid);
+    }
+
+    // Designed MinWidth of star/fill columns, captured before the
+    // first narrow-window pass lowers the effective minimum, so
+    // widening restores it instead of ratcheting down to 60.
+    private static readonly System.Runtime.CompilerServices
+        .ConditionalWeakTable<DataGrid,
+            Dictionary<DataGridColumn, double>> _fillDesignedMin = new();
+
+    /// <summary>A table never begins mid-window or leaves half
+    /// its area empty (Man 2026-12-25/30): one fill column always
+    /// exists — the name/statement column first, else the widest
+    /// uncapped column — as a star, even when fixed columns
+    /// currently overflow, so resizing is continuous in both
+    /// directions with no pop-in. The effective minimum is
+    /// recomputed every pass from the true viewport (template
+    /// ScrollViewer, so the vertical bar and row-number gutter
+    /// are already excluded): narrow windows lower it toward 60
+    /// so numbering and the first column stay at the reading
+    /// start, wide windows restore the designed minimum.</summary>
+    private static void EnsureGridFillColumn(DataGrid grid)
+    {
+        try
+        {
+            if (grid.ActualWidth <= 0 || grid.Columns.Count == 0)
+                return;
+            var visible = grid.Columns
+                .Where(c => c.Visibility == Visibility.Visible)
+                .ToList();
+            if (visible.Count == 0)
+                return;
+            var designed = _fillDesignedMin.GetOrCreateValue(grid);
+            var starColumns = visible
+                .Where(c => c.Width.UnitType ==
+                    DataGridLengthUnitType.Star)
+                .ToList();
+            if (starColumns.Count == 0)
+            {
+                var fill = visible
+                    .Where(c => c is not DataGridCheckBoxColumn
+                        && c.MaxWidth >= 400)
+                    .OrderByDescending(c =>
+                        IsNameSearchColumn(c) || IsNameLikeColumn(c))
+                    .ThenByDescending(c => Math.Max(c.ActualWidth,
+                        c.Width.UnitType == DataGridLengthUnitType.Pixel
+                            ? c.Width.Value : 0))
+                    .FirstOrDefault()
+                    ?? visible.FirstOrDefault(
+                        c => c is not DataGridCheckBoxColumn);
+                if (fill is null)
+                    return;
+                var declared = fill.Width.UnitType ==
+                               DataGridLengthUnitType.Pixel &&
+                               double.IsFinite(fill.Width.Value)
+                    ? fill.Width.Value
+                    : 120;
+                if (!designed.ContainsKey(fill))
+                    designed[fill] = Math.Max(fill.MinWidth,
+                        Math.Clamp(declared, 120, 180));
+                fill.Width = new DataGridLength(
+                    1, DataGridLengthUnitType.Star);
+                starColumns = new List<DataGridColumn> { fill };
+            }
+            foreach (var star in starColumns)
+                if (!designed.ContainsKey(star))
+                    designed[star] = Math.Max(star.MinWidth, 120);
+            var viewport = GridViewportWidth(grid);
+            var fixedOnly = visible
+                .Where(c => c.Width.UnitType !=
+                    DataGridLengthUnitType.Star)
+                .Sum(c => c.Width.UnitType ==
+                            DataGridLengthUnitType.Pixel &&
+                        double.IsFinite(c.Width.Value)
+                    ? c.Width.Value
+                    : c.ActualWidth);
+            var room = viewport - fixedOnly;
+            var totalWeight = starColumns.Sum(
+                c => Math.Max(0.1, c.Width.Value));
+            foreach (var star in starColumns)
+            {
+                var share = room
+                    * Math.Max(0.1, star.Width.Value) / totalWeight;
+                star.MinWidth = Math.Min(designed[star],
+                    Math.Max(60, share));
+            }
+            // Numbering gutter grows with the row count so 5-6
+            // digit numbers never clip at bold 11.
+            if (grid.HeadersVisibility is
+                    DataGridHeadersVisibility.All
+                    or DataGridHeadersVisibility.Row)
+            {
+                // Computed number-only width (Man 2026-12-30),
+                // plus audit check space only while audited
+                // rows exist — never the old fixed 38 floor.
+                ShouTech.App.Interaction.DataGridTableBehavior
+                    .ApplyRowHeaderWidth(grid);
+            }
+        }
+        catch (Exception exFill)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exFill, "BaseWin.EnsureGridFillColumn");
+        }
+    }
+
+    /// <summary>True columns viewport: the template ScrollViewer
+    /// already excludes row header, vertical scrollbar and
+    /// border. Falls back to ActualWidth minus gutter/bar.</summary>
+    private static double GridViewportWidth(DataGrid grid)
+    {
+        var pending = new Stack<DependencyObject>();
+        pending.Push(grid);
+        while (pending.Count > 0)
+        {
+            var node = pending.Pop();
+            if (node is ScrollViewer scroll
+                && !ReferenceEquals(node, grid)
+                && scroll.ViewportWidth > 0)
+                return scroll.ViewportWidth;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                pending.Push(VisualTreeHelper.GetChild(node, i));
+        }
+        var headerWidth = grid.HeadersVisibility is
+                DataGridHeadersVisibility.All
+                or DataGridHeadersVisibility.Row
+            ? grid.RowHeaderWidth
+            : 0;
+        return Math.Max(0, grid.ActualWidth - headerWidth
+            - SystemParameters.VerticalScrollBarWidth);
+    }
+
+    private static bool IsNameLikeColumn(DataGridColumn column)
+    {
+        var identity = (column.SortMemberPath ?? string.Empty) + " " +
+                       (column.Header?.ToString() ?? string.Empty);
+        return identity.Contains("Name", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Statement", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Description", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Item", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Account", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Customer", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Supplier", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Warehouse", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("الاسم", StringComparison.Ordinal) ||
+               identity.Contains("البيان", StringComparison.Ordinal) ||
+               identity.Contains("المادة", StringComparison.Ordinal) ||
+               identity.Contains("الحساب", StringComparison.Ordinal);
+    }
+
+    /// <summary>Document-type table color centrally for the
+    /// order/receipt/payment/settlement families that used the
+    /// generic zebra (Man 2026-12-24: each document type its
+    /// own clearly contrasting color). Invoice/journal/cash/
+    /// cheque windows choose their exact kind themselves.</summary>
+    private void ApplyCentralDocumentTint(DataGrid grid)
+    {
+        var kind = GetType().Name switch
+        {
+            "OrdWin" or "PurchaseRequisitionWin"
+                or "SupplierQuotationEntryWin" => "Order",
+            "SalesDeliveryWin" => "SalesInvoice",
+            "SalesReturnWin" => "SalesReturn",
+            "PurchaseReturnWin" or "PurchaseReceiptReturnWin"
+                => "PurchaseReturn",
+            "PayRecWin" => "ReceiptVoucher",
+            "InvPayWin" => "PaymentVoucher",
+            "SetlWin" => "Voucher",
+            "JobCardWin" => "Order",
+            _ => null
+        };
+        if (kind != null)
+            grid.SetResourceReference(
+                DataGrid.AlternatingRowBackgroundProperty,
+                GridEngine.DocumentTintKey(kind));
+    }
+
+    /// <summary>
+    /// Grid resize contract (Man 2026-12-30): a table expands and
+    /// shrinks with its window and never begins mid-window. The
+    /// whole ancestor chain is normalized, not only the root:
+    /// every ancestor stretches to its section edge (reading-start
+    /// in RTL and LTR alike), fixed sizes and height/width caps on
+    /// the chain are cleared, a Grid track holding a table becomes
+    /// the star track (several table rows share the remaining
+    /// height; header/totals star bands shrink to content), a
+    /// DockPanel table host becomes the filling last child, a
+    /// StackPanel holding tables becomes a Grid whose table rows
+    /// are star (a stack measures children at desired height, so
+    /// the table could never grow), and a ScrollViewer host pins
+    /// its content minimum to the viewport so the table fills a
+    /// large window yet scrolls on a small one. Splitter layouts
+    /// keep their proportions; tree/list/canvas/tab shares keep
+    /// theirs. Declared fixed-purpose exceptions: none — a table
+    /// that must stay small is a design defect under this rule.
+    /// </summary>
+    private static readonly System.Runtime.CompilerServices
+        .ConditionalWeakTable<ScrollViewer, object> _scrollFillHooked = new();
+    private static readonly System.Runtime.CompilerServices
+        .ConditionalWeakTable<StackPanel, object> _stackFillHooked = new();
+
+    private static void NormalizeGridAncestors(DataGrid grid)
+    {
+        try
+        {
+            DependencyObject? current = grid;
+            while (current != null && current is not Window)
+            {
+                var parent = WpfTree.ParentOf(current);
+                if (parent == null)
+                    break;
+                if (current is FrameworkElement element &&
+                    element.TemplatedParent == null)
+                {
+                    element.HorizontalAlignment =
+                        HorizontalAlignment.Stretch;
+                    element.VerticalAlignment =
+                        VerticalAlignment.Stretch;
+                    // A fixed size or cap anywhere on the chain
+                    // (grid MaxHeight=140, host Height=260, ...)
+                    // freezes the table while the window resizes.
+                    if (double.IsFinite(element.Width))
+                        element.Width = double.NaN;
+                    if (double.IsFinite(element.Height))
+                        element.Height = double.NaN;
+                    element.MaxWidth = double.PositiveInfinity;
+                    element.MaxHeight = double.PositiveInfinity;
+                    if (parent is Grid host)
+                        NormalizeGridTracks(host);
+                    else if (parent is DockPanel dock)
+                        MakeDockFill(dock, element);
+                    else if (parent is StackPanel stack)
+                    {
+                        var replaced = TransformStackToGrid(stack);
+                        if (replaced != null)
+                        {
+                            current = replaced;
+                            continue;
+                        }
+                        HookStackFill(stack);
+                    }
+                    else if (parent is ScrollViewer scroll)
+                        HookScrollFill(scroll);
+                }
+                current = parent;
+            }
+        }
+        catch (Exception exAnc)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exAnc, "BaseWin.NormalizeGridAncestors");
+        }
+    }
+
+    /// <summary>Every track holding a table becomes star; empty
+    /// star tracks before it (the spacer that made the table
+    /// begin mid-window) collapse to Auto; non-table star rows
+    /// shrink to content unless they hold a tree/list/canvas/tab
+    /// share. Table columns become star so the table fills its
+    /// section width from the reading-start edge.</summary>
+    private static void NormalizeGridTracks(Grid host)
+    {
+        if (host.Children.Cast<UIElement>().Any(c => c is GridSplitter))
+            return;
+        var gridRows = new HashSet<int>();
+        var keepRows = new HashSet<int>();
+        var gridCols = new HashSet<int>();
+        var occupiedRows = new HashSet<int>();
+        var occupiedCols = new HashSet<int>();
+        foreach (UIElement child in host.Children)
+        {
+            if (child.Visibility == Visibility.Collapsed)
+                continue;
+            var row = Grid.GetRow(child);
+            var col = Grid.GetColumn(child);
+            for (var r = row; r < row + Math.Max(1, Grid.GetRowSpan(child)); r++)
+            {
+                occupiedRows.Add(r);
+                if (ContainsOutsideTabs(child, typeof(DataGrid)))
+                    gridRows.Add(r);
+                else if (ContainsOutsideTabs(child, typeof(TreeView))
+                         || ContainsOutsideTabs(child, typeof(ListBox))
+                         || ContainsOutsideTabs(child, typeof(Canvas))
+                         || ContainsOutsideTabs(child, typeof(TabControl)))
+                    keepRows.Add(r);
+            }
+            for (var c = col; c < col + Math.Max(1, Grid.GetColumnSpan(child)); c++)
+            {
+                occupiedCols.Add(c);
+                if (ContainsOutsideTabs(child, typeof(DataGrid)))
+                    gridCols.Add(c);
+            }
+        }
+        if (gridRows.Count == 0 && gridCols.Count == 0)
+            return;
+        for (var i = 0; i < host.RowDefinitions.Count; i++)
+        {
+            var def = host.RowDefinitions[i];
+            if (gridRows.Contains(i))
+            {
+                var weight = def.Height.IsStar
+                    ? Math.Max(0.5, def.Height.Value)
+                    : def.Height.IsAbsolute
+                        ? Math.Clamp(def.Height.Value / 300.0, 0.5, 2.0)
+                        : 1.0;
+                def.Height = new GridLength(weight, GridUnitType.Star);
+                if (def.MinHeight < 120)
+                    def.MinHeight = 120;
+                if (def.MinHeight > 240)
+                    def.MinHeight = 240;
+                def.MaxHeight = double.PositiveInfinity;
+            }
+            else if (def.Height.IsStar
+                     && (!occupiedRows.Contains(i)
+                         || !keepRows.Contains(i)))
+            {
+                def.Height = GridLength.Auto;
+                // A scrolling header/totals band is capped so it
+                // can never squeeze the table away when small.
+                if (host.Children.Cast<UIElement>().Any(c =>
+                        Grid.GetRow(c) == i
+                        && ContainsOutsideTabs(c, typeof(ScrollViewer)))
+                    && def.MaxHeight > 300)
+                    def.MaxHeight = 300;
+            }
+        }
+        for (var i = 0; i < host.ColumnDefinitions.Count; i++)
+        {
+            var def = host.ColumnDefinitions[i];
+            if (gridCols.Contains(i))
+            {
+                var weight = def.Width.IsStar
+                    ? Math.Max(0.5, def.Width.Value)
+                    : def.Width.IsAbsolute
+                        ? Math.Clamp(def.Width.Value / 400.0, 0.5, 2.0)
+                        : 1.0;
+                def.Width = new GridLength(weight, GridUnitType.Star);
+                if (def.MinWidth > 240)
+                    def.MinWidth = 240;
+                def.MaxWidth = double.PositiveInfinity;
+            }
+            else if (def.Width.IsStar && !occupiedCols.Contains(i))
+                def.Width = GridLength.Auto;
+        }
+    }
+
+    /// <summary>A docked table host keeps its declared size; the
+    /// filling last child takes every remaining pixel. Move the
+    /// table host last (docked siblings keep their edges).</summary>
+    private static void MakeDockFill(DockPanel dock, FrameworkElement element)
+    {
+        if (!dock.LastChildFill
+            || dock.Children.Count < 2
+            || ReferenceEquals(dock.Children[^1], element))
+            return;
+        dock.Children.Remove(element);
+        dock.Children.Add(element);
+    }
+
+    /// <summary>A StackPanel measures children at desired size:
+    /// a table inside can never expand with the window. Replace
+    /// an unnamed stack holding tables with a Grid — table rows
+    /// star (min 120), everything else Auto — preserving order,
+    /// margins and attached placement. Named stacks keep their
+    /// identity (code may add children later) and get the
+    /// size-distribution hook instead.</summary>
+    private static Grid? TransformStackToGrid(StackPanel stack)
+    {
+        if (!string.IsNullOrEmpty(stack.Name)
+            || stack.Children.Count < 2
+            || stack.Children.Cast<UIElement>()
+                .Any(c => c is GridSplitter)
+            || !stack.Children.Cast<UIElement>().Any(c =>
+                ContainsOutsideTabs(c, typeof(DataGrid))))
+            return null;
+        var vertical = stack.Orientation == Orientation.Vertical;
+        var grid = new Grid
+        {
+            Margin = stack.Margin,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            FlowDirection = stack.FlowDirection,
+            Visibility = stack.Visibility,
+            IsEnabled = stack.IsEnabled,
+            Background = stack.Background,
+            Tag = stack.Tag
+        };
+        var children = stack.Children.Cast<UIElement>().ToList();
+        foreach (var child in children)
+        {
+            var isTable = ContainsOutsideTabs(child, typeof(DataGrid));
+            if (vertical)
+                grid.RowDefinitions.Add(isTable
+                    ? new RowDefinition
+                    {
+                        Height = new GridLength(1, GridUnitType.Star),
+                        MinHeight = 120
+                    }
+                    : new RowDefinition { Height = GridLength.Auto });
+            else
+                grid.ColumnDefinitions.Add(isTable
+                    ? new ColumnDefinition
+                    {
+                        Width = new GridLength(1, GridUnitType.Star),
+                        MinWidth = 160
+                    }
+                    : new ColumnDefinition { Width = GridLength.Auto });
+        }
+        stack.Children.Clear();
+        for (var i = 0; i < children.Count; i++)
+        {
+            if (vertical)
+                Grid.SetRow(children[i], i);
+            else
+                Grid.SetColumn(children[i], i);
+            if (children[i] is FrameworkElement fe)
+            {
+                fe.HorizontalAlignment = HorizontalAlignment.Stretch;
+                if (vertical
+                    && ContainsOutsideTabs(fe, typeof(DataGrid)))
+                    fe.VerticalAlignment = VerticalAlignment.Stretch;
+            }
+            grid.Children.Add(children[i]);
+        }
+        // Attached placement of the stack itself moves to the grid.
+        Grid.SetRow(grid, Grid.GetRow(stack));
+        Grid.SetColumn(grid, Grid.GetColumn(stack));
+        Grid.SetRowSpan(grid, Grid.GetRowSpan(stack));
+        Grid.SetColumnSpan(grid, Grid.GetColumnSpan(stack));
+        DockPanel.SetDock(grid, DockPanel.GetDock(stack));
+        var parent = WpfTree.ParentOf(stack);
+        switch (parent)
+        {
+            case Panel panel:
+                var index = panel.Children.IndexOf(stack);
+                if (index < 0)
+                    return null;
+                panel.Children.RemoveAt(index);
+                panel.Children.Insert(index, grid);
+                return grid;
+            case Border border:
+                border.Child = grid;
+                return grid;
+            case ScrollViewer scroll:
+                scroll.Content = grid;
+                return grid;
+            case ContentControl content:
+                content.Content = grid;
+                return grid;
+            case Decorator decorator:
+                decorator.Child = grid;
+                return grid;
+            default:
+                // Unknown host: put the children back untouched.
+                grid.Children.Clear();
+                foreach (var child in children)
+                    stack.Children.Add(child);
+                return null;
+        }
+    }
+
+    /// <summary>Named stack fallback: distribute the stack's
+    /// extra height (window enlarged) to its table children and
+    /// take it back first when the window shrinks, floor 120, so
+    /// fields and buttons never disappear before the table.</summary>
+    private static void HookStackFill(StackPanel stack)
+    {
+        if (_stackFillHooked.TryGetValue(stack, out _))
+            return;
+        _stackFillHooked.Add(stack, new object());
+        var bases = new Dictionary<UIElement, double>();
+        var busy = false;
+        stack.SizeChanged += (_, _) =>
+        {
+            if (busy || stack.ActualHeight <= 0)
+                return;
+            busy = true;
+            try
+            {
+                var vertical =
+                    stack.Orientation == Orientation.Vertical;
+                var available = vertical
+                    ? stack.ActualHeight
+                    : stack.ActualWidth;
+                double Base(UIElement c)
+                {
+                    if (!bases.TryGetValue(c, out var b))
+                    {
+                        b = vertical
+                            ? Math.Max(c.DesiredSize.Height,
+                                (c as FrameworkElement)?.ActualHeight ?? 0)
+                            : Math.Max(c.DesiredSize.Width,
+                                (c as FrameworkElement)?.ActualWidth ?? 0);
+                        bases[c] = b;
+                    }
+                    return b;
+                }
+                var tables = stack.Children.Cast<UIElement>()
+                    .Where(c => c.Visibility != Visibility.Collapsed
+                        && ContainsOutsideTabs(c, typeof(DataGrid)))
+                    .ToList();
+                if (tables.Count == 0)
+                    return;
+                var others = stack.Children.Cast<UIElement>()
+                    .Where(c => c.Visibility != Visibility.Collapsed
+                        && !tables.Contains(c))
+                    .Sum(c => Base(c)
+                        + (c is FrameworkElement fe
+                            ? vertical
+                                ? fe.Margin.Top + fe.Margin.Bottom
+                                : fe.Margin.Left + fe.Margin.Right
+                            : 0));
+                var tableMargins = tables.Sum(c =>
+                    c is FrameworkElement fe
+                        ? vertical
+                            ? fe.Margin.Top + fe.Margin.Bottom
+                            : fe.Margin.Left + fe.Margin.Right
+                        : 0);
+                var share = Math.Max(vertical ? 120 : 160,
+                    (available - others - tableMargins)
+                    / tables.Count);
+                foreach (var table in tables)
+                    if (table is FrameworkElement fe)
+                    {
+                        if (vertical)
+                            fe.Height = share;
+                        else
+                            fe.Width = share;
+                    }
+            }
+            catch (Exception exStack)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.WindowOperationFailed, exStack,
+                    "BaseWin.HookStackFill");
+            }
+            finally
+            {
+                busy = false;
+            }
+        };
+    }
+
+    /// <summary>Inside a ScrollViewer content is measured with
+    /// infinite height, so a star table row collapses to desired
+    /// size. Pin the content minimum to the viewport: large
+    /// window, table fills; small window, content scrolls.</summary>
+    private static void HookScrollFill(ScrollViewer scroll)
+    {
+        if (_scrollFillHooked.TryGetValue(scroll, out _))
+            return;
+        _scrollFillHooked.Add(scroll, new object());
+        void Apply()
+        {
+            if (scroll.Content is FrameworkElement content)
+            {
+                if (scroll.ViewportHeight > 0)
+                    content.MinHeight = scroll.ViewportHeight;
+                if (scroll.ViewportWidth > 0)
+                    content.MinWidth = scroll.ViewportWidth;
+            }
+        }
+        scroll.SizeChanged += (_, _) => Apply();
+        scroll.Loaded += (_, _) => Apply();
+        Apply();
     }
 
     private void OnGridPreparingCellForEdit(
@@ -2336,63 +4370,110 @@ public abstract class BaseWin : Window
     }
 
     // ================================================================
-    // ACCENTED-PRIMARY CONVENTION (docs/WINDOW_PROPORTIONS.md §2.2)
+    // BUTTON CONTRACT + ONE BUTTON COLOR (Man 2026-12-23/25)
     //
-    // The primary action of a window's bottom command bar carries the
-    // central accent treatment (VisuAccentButtonStyle +
-    // PrimaryButtonMinWidth); every other action stays on the plain
-    // button style. Windows used to apply this by hand, so most bars
-    // shipped with no primary distinction at all (acceptance sweep,
-    // visual audits: "no primary-button distinction anywhere").
-    //
-    // The convention is now applied centrally, here, from the one
-    // signal every button already carries: its localization key
-    // (LocProps.Key in XAML, or the Tag the code-built StyleButton
-    // helpers store the key in). Priority: a Post action outranks a
-    // Save action (posting is the culminating act of a document
-    // window); at most ONE button per window is accented. A window
-    // that already accents a button itself (DatWin's Start, WhsWin's
-    // Post, …) is respected untouched.
+    // Reports: Preview / Print / Close only. Cards and entry
+    // windows: New / Edit / Delete / Cancel / Close, with Save
+    // replacing Edit in the new/edit flow. Invoices, vouchers
+    // and printable entry documents add Preview and Print.
+    // Tool/dialog windows keep their real essential actions and
+    // Close; they never grow fake entry buttons. Secondary
+    // actions live on right-click — there is no More button.
+    // Button colors come only from central theme files: every
+    // button one color, only Delete near-red.
     // ================================================================
 
-    private static readonly string[] PrimaryKeySegments = { "Post", "Save" };
+    /// <summary>Printable entry documents by window type: the
+    /// invoice/voucher/order families Man named for Preview and
+    /// Print. Pure seam for tests.</summary>
+    internal static bool IsPrintableEntryWindowName(string? name) => name is
+        "InvoiceWin" or "JrnWin" or "CashJournalWin" or "CshWin" or
+        "ChqWin" or "OrdWin" or "SetlWin" or "InvPayWin" or
+        "PayRecWin" or "SalesDeliveryWin" or "SalesReturnWin" or
+        "PurchaseReturnWin" or "PurchaseReceiptReturnWin" or
+        "SupplierQuotationEntryWin" or "JobCardWin";
 
-    private void ApplyPrimaryButtonConvention()
+    private WindowButtonKind ResolveButtonKind(List<Button> buttons)
     {
+        if (ButtonKind != WindowButtonKind.Auto)
+            return ButtonKind;
+        if (IsReportWindow)
+            return WindowButtonKind.Report;
+        if (IsCardWindow)
+            return WindowButtonKind.Card;
+        if (IsPrintableEntryWindowName(GetType().Name))
+            return WindowButtonKind.PrintableEntry;
+        var verbs = buttons
+            .Where(b => b.Visibility == Visibility.Visible)
+            .Select(b => MainVerbForSegment(PrimarySegment(b)))
+            .Where(v => v != null)
+            .ToHashSet(StringComparer.Ordinal);
+        var entrySignals = verbs.Count(v =>
+            v is "New" or "Edit" or "Delete" or "Save");
+        var declaredEntry = (EssentialActionKeys ?? Array.Empty<string>())
+            .Select(key => MainVerbForSegment(
+                key[(key.LastIndexOf('.') + 1)..]))
+            .Count(v => v is "New" or "Edit" or "Delete" or "Save");
+        return entrySignals + declaredEntry >= 2
+            ? WindowButtonKind.Entry
+            : WindowButtonKind.Tool;
+    }
+
+    private static string[] ContractVerbs(WindowButtonKind kind) => kind switch
+    {
+        WindowButtonKind.Report => ReportButtonVerbs,
+        WindowButtonKind.Card => CardButtonVerbs,
+        WindowButtonKind.PrintableEntry => PrintableButtonVerbs,
+        WindowButtonKind.Entry => MainButtonVerbs,
+        _ => Array.Empty<string>()
+    };
+
+    private void NormalizeButtonColors()
+    {
+        if (ButtonMinimumExempt)
+            return;
         try
         {
             var buttons = new List<Button>();
             CollectButtons(this, buttons);
-            if (buttons.Count == 0)
-                return;
-
-            if (TryFindResource("VisuAccentButtonStyle") is not Style accentStyle)
-                return;
-            var primaryStyle = TryFindResource("PrimaryButtonStyle") as Style;
-
-            // Respect a window's own accent choice.
             foreach (var button in buttons)
             {
-                if (StyleChainContains(button.Style, accentStyle) ||
-                    (primaryStyle != null && StyleChainContains(button.Style, primaryStyle)))
-                    return;
-            }
-
-            foreach (var segment in PrimaryKeySegments)
-            {
-                var candidate = buttons.FirstOrDefault(b => PrimarySegment(b) == segment);
-                if (candidate == null)
+                if (button.TemplatedParent != null ||
+                    IsFixedAffordanceButton(button))
                     continue;
-                candidate.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
-                if (candidate.MinWidth < VisuId.PrimaryButtonMinWidth)
-                    candidate.MinWidth = VisuId.PrimaryButtonMinWidth;
-                return;
+                var verb = MainVerbForSegment(PrimarySegment(button));
+                button.SetResourceReference(StyleProperty,
+                    verb == "Delete"
+                        ? "VisuDangerButtonStyle"
+                        : "VisuButtonStyle");
+                button.ClearValue(Control.BackgroundProperty);
+                button.ClearValue(Control.ForegroundProperty);
+                button.ClearValue(Control.BorderBrushProperty);
+                if (button.MinWidth > 0 && verb != null)
+                    button.MinWidth = 0;
             }
         }
-        catch (Exception exPrimary)
+        catch (Exception exColor)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exPrimary, "BaseWin.ApplyPrimaryButtonConvention");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exColor, "BaseWin.NormalizeButtonColors");
         }
+    }
+
+    private static bool IsFixedAffordanceButton(Button button)
+    {
+        if (string.Equals(button.Tag as string, "FixedSizeButton",
+                StringComparison.Ordinal))
+            return true;
+        var key = ActionKey(button);
+        if (key != null && key.StartsWith("RecordNavigation.",
+                StringComparison.Ordinal))
+            return true;
+        // Icon/glyph squares and designer color swatches are the
+        // interface itself, not action-bar buttons.
+        return double.IsFinite(button.Width) && button.Width <= 48 &&
+               !IsSizableButtonText(ButtonLabelText(button),
+                   PrimarySegment(button));
     }
 
     private static string? PrimarySegment(Button button)
@@ -2419,16 +4500,6 @@ public abstract class BaseWin : Window
         }
         var dot = key.LastIndexOf('.');
         return dot >= 0 ? key[(dot + 1)..] : key;
-    }
-
-    private static bool StyleChainContains(Style? style, Style target)
-    {
-        for (var current = style; current != null; current = current.BasedOn)
-        {
-            if (ReferenceEquals(current, target))
-                return true;
-        }
-        return false;
     }
 
     private static void CollectButtons(DependencyObject root, List<Button> into)
@@ -2515,36 +4586,19 @@ public abstract class BaseWin : Window
     }
 
     // ================================================================
-    // BUTTON-MINIMUM CONVENTION (owner directive 2026-12-01,
-    // docs/BUTTON_MINIMUM_STUDY.md)
+    // BUTTON CONTRACT (Man 2026-12-25, docs/BUTTON_MINIMUM_STUDY.md)
     //
-    // A window's action bar carries at most six visible buttons:
-    // the essential verbs stay visible and every secondary action
-    // moves into one overflow ("More") menu in the same bar. No
-    // function is lost — overflow entries invoke the original
+    // The contract buttons stay visible and every secondary
+    // action moves to the bar's right-click menu. No More
+    // button exists. No function is lost — entries invoke the original
     // buttons, so handlers, permissions (enabled state), and
     // visibility rules behave exactly as before. Field and grid
     // affordances (record-navigation arrows, the column chooser,
     // search icons) are not action buttons and never count.
     // ================================================================
 
-    // Six main buttons stay visible; the overflow ("More") button
-    // is the seventh visible slot when secondary actions exist.
-    private const int MaxVisibleActionButtons = 7;
-
-    private static readonly string[] EssentialSegmentPriority =
-    {
-        // Close/Cancel rank directly after Save/Post: the owner
-        // found warehouse windows with no visible close button
-        // because overflow buried it behind More (2026-12-16).
-        // Secondary ranking only: the six main verbs rank first
-        // through MainButtonVerbs in EssentialRank. Close/Cancel
-        // still rank ahead of Delete here so overflow never buries
-        // the way out (owner defect 2026-12-16).
-        "Post", "Save", "Close", "Cancel", "New", "Add", "Create",
-        "Delete", "Preview", "Print", "Collect", "Approve", "OK",
-        "Refresh", "Search", "Edit", "Open"
-    };
+    // Contract buttons stay visible; secondary actions overflow
+    // to right-click. There is never a visible More button.
 
     private readonly List<(Button More, List<(Button Source, MenuItem Item)> Entries)> _overflowMenus = new();
 
@@ -2582,13 +4636,12 @@ public abstract class BaseWin : Window
     // ================================================================
 
     // ================================================================
-    // MAIN BUTTONS GUARANTEE (owner rule 2026-12-17)
+    // MAIN BUTTONS GUARANTEE (Man 2026-12-25)
     //
-    // Every non-report window -- cards and windows without a table
-    // included -- carries the six main buttons New / Edit / Delete /
-    // Preview / Save / Close. Report windows carry only Preview /
-    // Refresh / Print / Close, with Refresh (icon + the word
-    // Refresh inside it) at the top inside the window. A verb the
+    // Entry windows and cards carry New / Edit / Delete / Cancel /
+    // Close, Save replacing Edit in the new/edit flow; invoices
+    // and vouchers add Preview/Print; reports only Preview/Print/
+    // Close; tools keep their real actions. A verb the
     // window already provides under a synonym (Add, Post, Open,
     // Remove) gets a main button invoking that very action, so no
     // function is duplicated or lost; a verb with no underlying
@@ -2598,7 +4651,7 @@ public abstract class BaseWin : Window
     // confirmation, New adds a grid row) and is disabled with an
     // explanatory tooltip where none exists (Save/New on a window
     // with nothing to save or create) -- never a dead-looking
-    // enabled button. Secondary actions overflow into More.
+    // enabled button. Secondary actions overflow to right-click.
     // ================================================================
 
     private readonly List<(Button Button, string Key)> _centralMainButtons = new();
@@ -2634,7 +4687,8 @@ public abstract class BaseWin : Window
             MinHeight = VisuId.ControlHeight,
             Margin = new Thickness(8, 0, 0, 0),
         };
-        button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        button.SetResourceReference(StyleProperty,
+            verb == "Delete" ? "VisuDangerButtonStyle" : "VisuButtonStyle");
         AutomationProperties.SetName(button, T(key));
         if (synonym != null)
         {
@@ -2669,6 +4723,9 @@ public abstract class BaseWin : Window
                     break;
                 case "Delete":
                     button.Click += (_, _) => DeleteSelectedGridRow();
+                    break;
+                case "Cancel":
+                    button.Click += (_, _) => CancelCentralEdit();
                     break;
                 case "New" when FindAddableGrid() != null:
                     button.Click += (_, _) => AddGridRow();
@@ -2814,6 +4871,122 @@ public abstract class BaseWin : Window
         }
     }
 
+    /// <summary>Central Cancel fallback for an entry window
+    /// with no Cancel action of its own: abandon the grid edit
+    /// in progress, clear the dirty flag and return focus to
+    /// the first field. It never closes the window — Close is
+    /// its own button in the five.</summary>
+    private void CancelCentralEdit()
+    {
+        try
+        {
+            foreach (var grid in AllGrids().Where(g => !g.IsReadOnly))
+            {
+                grid.CancelEdit(DataGridEditingUnit.Cell);
+                grid.CancelEdit(DataGridEditingUnit.Row);
+            }
+            WarnDirty = false;
+            RestoreEditButton();
+            FocusFirstInput();
+        }
+        catch (Exception exCancel)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exCancel, "BaseWin.CancelCentralEdit");
+        }
+    }
+
+    // Save-in-edit-flow (Man 2026-12-25): the window's own
+    // Save/Post button is hidden and the Edit button carries
+    // its label and action while a new/edit flow is active, so
+    // the row stays at five (seven printable) buttons. The
+    // original handlers, permissions and enabled state are the
+    // window's own — only the visible carrier changes.
+    private Button? _editCarrierButton;
+    private Button? _hiddenSaveButton;
+    private object? _editCarrierContent;
+    private bool _editCarrierShowsSave;
+
+    private void WireSaveIntoEditFlow(List<Button> buttons)
+    {
+        var save = buttons.FirstOrDefault(b =>
+            MainVerbForSegment(PrimarySegment(b)) == "Save" &&
+            b.Visibility == Visibility.Visible);
+        var edit = buttons.FirstOrDefault(b =>
+            MainVerbForSegment(PrimarySegment(b)) == "Edit" &&
+            b.Visibility == Visibility.Visible);
+        if (save == null || edit == null || ReferenceEquals(save, edit))
+            return;
+        if (_hiddenSaveButton != null)
+            return;
+        _hiddenSaveButton = save;
+        _editCarrierButton = edit;
+        _editCarrierContent = edit.Content;
+        save.Visibility = Visibility.Collapsed;
+        save.IsEnabledChanged += (_, _) => SyncEditCarrier();
+        edit.AddHandler(PreviewMouseLeftButtonDownEvent,
+            new MouseButtonEventHandler((_, e) =>
+            {
+                if (!_editCarrierShowsSave || !edit.IsEnabled)
+                    return;
+                e.Handled = true;
+                InvokeOverflowAction(save);
+                Dispatcher.BeginInvoke(new Action(SyncEditCarrier),
+                    System.Windows.Threading.DispatcherPriority.Background);
+            }), true);
+        edit.PreviewKeyDown += (_, e) =>
+        {
+            if (!_editCarrierShowsSave || !edit.IsEnabled ||
+                e.Key is not (Key.Enter or Key.Space))
+                return;
+            e.Handled = true;
+            InvokeOverflowAction(save);
+            Dispatcher.BeginInvoke(new Action(SyncEditCarrier),
+                System.Windows.Threading.DispatcherPriority.Background);
+        };
+        // New/Edit start the flow; Cancel ends it. Their own
+        // handlers run first (Click), then the carrier syncs
+        // from the Save button's enabled state.
+        foreach (var starter in buttons.Where(b =>
+                     MainVerbForSegment(PrimarySegment(b)) is
+                         "New" or "Edit" or "Cancel"))
+            starter.Click += (_, _) => Dispatcher.BeginInvoke(
+                new Action(SyncEditCarrier),
+                System.Windows.Threading.DispatcherPriority.Background);
+        SyncEditCarrier();
+    }
+
+    private void SyncEditCarrier()
+    {
+        if (_editCarrierButton == null || _hiddenSaveButton == null)
+            return;
+        var showSave = _hiddenSaveButton.IsEnabled;
+        _editCarrierShowsSave = showSave;
+        if (showSave)
+        {
+            _editCarrierButton.Content = _hiddenSaveButton.Content;
+            AutomationProperties.SetName(_editCarrierButton,
+                ButtonLabelText(_hiddenSaveButton) ?? T("Common.Save"));
+            _editCarrierButton.IsEnabled = true;
+        }
+        else
+        {
+            RestoreEditButton();
+        }
+        ApplyButtonSizing();
+        ApplyShortcutToolTips();
+    }
+
+    private void RestoreEditButton()
+    {
+        if (_editCarrierButton == null)
+            return;
+        _editCarrierShowsSave = false;
+        _editCarrierButton.Content = _editCarrierContent;
+        AutomationProperties.SetName(_editCarrierButton,
+            ButtonLabelText(_editCarrierButton) ?? T("Common.Edit"));
+    }
+
     /// <summary>Visual print preview of the window itself: the
     /// current content rendered into a paged preview window with
     /// Print and Close, for windows without their own preview.</summary>
@@ -2854,7 +5027,7 @@ public abstract class BaseWin : Window
                 FlowDirection = FlowDirection,
                 SizeToContent = SizeToContent.WidthAndHeight,
                 ResizeMode = ResizeMode.NoResize,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 ShowInTaskbar = false,
                 Content = root
             };
@@ -2920,8 +5093,13 @@ public abstract class BaseWin : Window
 
     private void HookPrintAndMoreButtons(List<Button> buttons)
     {
-        if (!ShouldReplaceMoreWithPrint(IsCardWindow, HasPrintDesign,
-                CloseOnlyActionBar))
+        // Print/Design dialog only where Print belongs:
+        // reports, printable entry documents, and tools that
+        // carry their own Print. Entry windows and cards never
+        // grow a Print button from a former More button.
+        if (CloseOnlyActionBar || !HasPrintDesign ||
+            _resolvedButtonKind is WindowButtonKind.Card or
+                WindowButtonKind.Entry)
             return;
         foreach (var button in buttons.Where(b =>
                      b.Visibility == Visibility.Visible
@@ -3034,7 +5212,7 @@ public abstract class BaseWin : Window
     protected void OpenPrintDesigner()
     {
         var designer = new PrnDesWin(PrintDesignTarget) { Owner = this };
-        designer.ShowDialog();
+        ShouTech.App.Services.WindowActivator.ShowModeless(designer, this);
     }
 
     /// <summary>Owner 2026-12-18: Preview (زر معاينة) in every
@@ -3274,14 +5452,15 @@ public abstract class BaseWin : Window
             if (actions.Count == 0)
                 continue;
             var score = actions.Count
-                + (actions.Any(b => MainVerbForSegment(PrimarySegment(b)) is "Close" or "Save") ? 10 : 0);
+                + (actions.Any(b => MainVerbForSegment(PrimarySegment(b))
+                    is "Close" or "Cancel" or "Save") ? 10 : 0);
             if (score >= bestScore)
             {
                 bestScore = score;
                 best = panel;
             }
         }
-        return bestScore >= 3 ? best : null;
+        return bestScore >= 2 ? best : null;
     }
 
     /// <summary>State feedback (owner 2026-12-18): Edit/Save
@@ -3295,24 +5474,22 @@ public abstract class BaseWin : Window
     {
         if (ButtonMinimumExempt)
             return;
-        var list = buttons.ToList();
-        var saveEnabled = list.Any(b =>
-            MainVerbForSegment(PrimarySegment(b)) == "Save" && b.IsEnabled);
-        foreach (var button in list)
+        // Man 2026-12-23/25: only Delete is a different
+        // near-red color; every other button — Save and Edit
+        // included — is the one central button color. State is
+        // carried by the Edit->Save label swap and by enabled
+        // state, never by a second button color.
+        foreach (var button in buttons)
         {
             var verb = MainVerbForSegment(PrimarySegment(button));
             if (verb is null) continue;
             if (_stateHookedButtons.Add(button))
                 button.IsEnabledChanged += (_, _) =>
                     ApplyMainButtonStates(CollectMainButtons());
-            var style = verb switch
-            {
-                "Save" when button.IsEnabled => "VisuAccentButtonStyle",
-                "Edit" when saveEnabled => "VisuAccentButtonStyle",
-                "Delete" when button.IsEnabled => "VisuDangerButtonStyle",
-                _ => "VisuButtonStyle"
-            };
-            button.SetResourceReference(StyleProperty, style);
+            button.SetResourceReference(StyleProperty,
+                verb == "Delete"
+                    ? "VisuDangerButtonStyle"
+                    : "VisuButtonStyle");
         }
     }
 
@@ -3430,6 +5607,8 @@ public abstract class BaseWin : Window
         return label.Length == 0 ? null : label;
     }
 
+    private WindowButtonKind _resolvedButtonKind = WindowButtonKind.Auto;
+
     private void EnsureMainButtons()
     {
         if (_ensuringMainButtons || ButtonMinimumExempt || CloseOnlyActionBar)
@@ -3437,136 +5616,114 @@ public abstract class BaseWin : Window
         try
         {
             _ensuringMainButtons = true;
-            var verbs = IsReportWindow ? ReportButtonVerbs
-                : IsCardWindow ? CardButtonVerbs : MainButtonVerbs;
             var buttons = new List<Button>();
             CollectButtons(this, buttons);
-            if (IsCardWindow)
+            _resolvedButtonKind = ResolveButtonKind(buttons);
+            var kind = _resolvedButtonKind;
+            var verbs = ContractVerbs(kind);
+
+            if (kind == WindowButtonKind.Card)
                 foreach (var cardButton in buttons.Where(b =>
                              IsCardHiddenSegment(PrimarySegment(b))))
                     cardButton.Visibility = Visibility.Collapsed;
-            // Small OK/Cancel dialogs (owner 2026-12-18 نقل حركة
-            // مادة): موافق/إلغاء/إغلاق only — never inject the
-            // six main buttons into a dialog that already carries
-            // OK + Cancel and no main verb of its own.
-            if (!IsReportWindow
-                && buttons.Any(b => PrimarySegment(b) == "OK" && b.Visibility == Visibility.Visible)
-                && buttons.Any(b => PrimarySegment(b) == "Cancel" && b.Visibility == Visibility.Visible)
-                && !buttons.Any(b => MainButtonVerbs.Contains(PrimarySegment(b) ?? string.Empty)
-                    && b.Visibility == Visibility.Visible))
+
+            // Tool/dialog windows keep their real actions. No
+            // fake New/Edit/Delete row is injected into About,
+            // Options, designers or OK/Cancel dialogs; Close is
+            // guaranteed by EnsureBottomCloseBar and secondary
+            // actions overflow to right-click in MinimizePanel.
+            if (kind == WindowButtonKind.Tool)
+            {
+                HookPrintAndMoreButtons(buttons);
                 return;
+            }
+
             var missing = new List<Button>();
             foreach (var verb in verbs)
             {
-                if (buttons.Any(b => PrimarySegment(b) == verb && b.Visibility == Visibility.Visible))
+                if (buttons.Any(b => PrimarySegment(b) == verb &&
+                                     b.Visibility == Visibility.Visible))
                     continue;
                 var synonym = buttons.FirstOrDefault(b =>
-                    MainVerbForSegment(PrimarySegment(b)) == verb
-                    && PrimarySegment(b) != verb
-                    && b.Visibility == Visibility.Visible);
-                // EditItem/DeleteToBin/SaveCard already ARE the verb
-                // under a longer name: reuse that button instead of
-                // adding a twin Edit/Delete/Save beside it.
-                if (synonym != null
-                    && (PrimarySegment(synonym)?.StartsWith(verb, StringComparison.Ordinal) ?? false))
+                    MainVerbForSegment(PrimarySegment(b)) == verb &&
+                    PrimarySegment(b) != verb &&
+                    b.Visibility == Visibility.Visible);
+                // EditItem/DeleteToBin already ARE the verb under
+                // a longer name: reuse that button instead of
+                // adding a twin beside it.
+                if (synonym != null &&
+                    (PrimarySegment(synonym)?.StartsWith(
+                        verb, StringComparison.Ordinal) ?? false))
                     continue;
                 missing.Add(CreateMainButton(verb, synonym));
             }
 
-            // Report Refresh: icon + word at the top inside the
-            // window. RptBase places its own; other report windows
-            // get the central top bar invoking their Refresh/Search.
-            Button? topRefresh = null;
-            if (IsReportWindow && !HasTopRefresh)
-            {
-                var existingRefresh = buttons.FirstOrDefault(b =>
-                    PrimarySegment(b) == "Refresh" && b.Visibility == Visibility.Visible);
-                if (existingRefresh?.Parent is Panel refreshParent)
-                    refreshParent.Children.Remove(existingRefresh);
-                // Refresh fallback is never the Search button:
-                // searching a grid is not re-querying the report.
-                topRefresh = existingRefresh ?? CreateMainButton("Refresh", null);
-                if (existingRefresh != null)
-                {
-                    existingRefresh.Content = MainButtonContent("Common.Refresh");
-                    _centralMainButtons.Add((existingRefresh, "Common.Refresh"));
-                }
-            }
-
-            // Owner 2026-12-23: More is replaced by Print in most
-            // windows and Design lives inside the small
-            // Print/Design/Close window, so no standalone Design
-            // button is injected any more. A printable non-card
-            // window without its own Print button gets the central
-            // one; its own Print/More buttons are hooked to the
-            // same dialog. Cards never print.
             HookPrintAndMoreButtons(buttons);
             var panel = FindActionPanel();
-            if (panel != null
-                && ShouldReplaceMoreWithPrint(IsCardWindow, HasPrintDesign,
-                    CloseOnlyActionBar)
-                && !buttons.Any(b => PrimarySegment(b) == "Print"
-                    && b.Visibility == Visibility.Visible))
+            var allButtons = buttons.Concat(missing).ToList();
+            if (panel != null)
             {
-                var print = CreateMainButton("Print", null);
-                panel.Children.Add(print);
-                buttons.Add(print);
-            }
-            if (panel != null && missing.Count > 0)
-            {
-                foreach (var button in missing)
+                // Action buttons at the bottom (Man): contract
+                // buttons a window placed in a header/editor
+                // panel move into the bottom action panel.
+                foreach (var button in allButtons.Where(b =>
+                             b.Visibility == Visibility.Visible &&
+                             verbs.Contains(
+                                 MainVerbForSegment(PrimarySegment(b)) ??
+                                 string.Empty) &&
+                             b.Parent is Panel parent &&
+                             !ReferenceEquals(parent, panel)))
+                {
+                    ((Panel)button.Parent).Children.Remove(button);
+                    panel.Children.Add(button);
+                }
+                foreach (var button in missing.Where(b =>
+                             b.Parent == null))
                     panel.Children.Add(button);
                 ReorderMainButtons(panel, verbs);
             }
-            else if (panel != null)
-            {
-                ReorderMainButtons(panel, verbs);
-            }
-
-            ApplyMainButtonStates(buttons.Concat(missing));
-            if ((panel == null && missing.Count > 0) || topRefresh != null)
+            else if (missing.Count > 0)
             {
                 if (Content is not UIElement content)
                     return;
                 Content = null;
                 var root = new Grid();
-                var row = 0;
-                if (topRefresh != null)
-                {
-                    root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                    var topBar = new StackPanel { Orientation = Orientation.Horizontal };
-                    FlowAlign.End(topBar);
-                    topBar.Children.Add(topRefresh);
-                    Grid.SetRow(topBar, row++);
-                    root.Children.Add(topBar);
-                }
-                root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-                Grid.SetRow(content, row++);
+                root.RowDefinitions.Add(new RowDefinition
+                    { Height = new GridLength(1, GridUnitType.Star) });
+                root.RowDefinitions.Add(new RowDefinition
+                    { Height = GridLength.Auto });
+                Grid.SetRow(content, 0);
                 root.Children.Add(content);
-                if (panel == null && missing.Count > 0)
+                var bar = new WrapPanel
+                    { Orientation = Orientation.Horizontal };
+                FlowAlign.End(bar);
+                foreach (var button in missing)
+                    bar.Children.Add(button);
+                var host = new Border
                 {
-                    root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                    var bar = new WrapPanel { Orientation = Orientation.Horizontal };
-                    FlowAlign.End(bar);
-                    foreach (var button in missing)
-                        bar.Children.Add(button);
-                    var host = new Border
-                    {
-                        Child = bar,
-                        BorderThickness = new Thickness(0, 1, 0, 0),
-                        Padding = new Thickness(8, 6, 8, 6)
-                    };
-                    host.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-                    host.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
-                    Grid.SetRow(host, row);
-                    root.Children.Add(host);
-                }
+                    Child = bar,
+                    BorderThickness = new Thickness(0, 1, 0, 0),
+                    Padding = new Thickness(8, 6, 8, 6)
+                };
+                host.SetResourceReference(
+                    Border.BorderBrushProperty, "BorderBrush");
+                host.SetResourceReference(
+                    Border.BackgroundProperty, "SurfaceBrush");
+                Grid.SetRow(host, 1);
+                root.Children.Add(host);
                 Content = root;
             }
+
+            if (kind is WindowButtonKind.Entry or
+                WindowButtonKind.PrintableEntry or
+                WindowButtonKind.Card)
+                WireSaveIntoEditFlow(allButtons);
+            ApplyMainButtonStates(allButtons);
         }
         catch (Exception exMain)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exMain, "BaseWin.EnsureMainButtons");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exMain, "BaseWin.EnsureMainButtons");
         }
         finally
         {
@@ -3581,25 +5738,13 @@ public abstract class BaseWin : Window
         foreach (var verb in verbs)
         {
             var main = children.OfType<Button>().FirstOrDefault(b =>
-                           PrimarySegment(b) == verb && !ordered.Contains(b))
+                           PrimarySegment(b) == verb &&
+                           !ordered.Contains(b))
                        ?? children.OfType<Button>().FirstOrDefault(b =>
-                           MainVerbForSegment(PrimarySegment(b)) == verb
-                           && !ordered.Contains(b));
+                           MainVerbForSegment(PrimarySegment(b)) == verb &&
+                           !ordered.Contains(b));
             if (main != null)
                 ordered.Add(main);
-        }
-        // Print sits right after Preview (owner 2026-12-23), not
-        // after Close where a plain append would leave it.
-        var printButton = children.OfType<Button>().FirstOrDefault(b =>
-            PrimarySegment(b) == "Print" && !ordered.Contains(b));
-        if (printButton != null)
-        {
-            var previewIndex = ordered.FindIndex(c => c is Button b
-                && PrimarySegment(b) == "Preview");
-            if (previewIndex >= 0)
-                ordered.Insert(previewIndex + 1, printButton);
-            else
-                ordered.Add(printButton);
         }
         ordered.AddRange(children.Where(c => !ordered.Contains(c)));
         panel.Children.Clear();
@@ -3692,71 +5837,81 @@ public abstract class BaseWin : Window
 
     private void MinimizePanel(Panel panel)
     {
-        var actions = new List<Button>();
-        foreach (var child in panel.Children)
-        {
-            if (child is Button button && IsActionButton(button))
-                actions.Add(button);
-        }
-        var declared = EssentialActionKeys;
-        var ranked = actions
-            .OrderBy(b => EssentialRank(b, declared))
-            .ThenBy(b => actions.IndexOf(b))
+        var actions = panel.Children.OfType<Button>()
+            .Where(b => b.Visibility == Visibility.Visible &&
+                        IsActionButton(b))
             .ToList();
-        // Non-report: the six main buttons plus Print stay visible
-        // (owner 2026-12-23: Print replaces More), secondary
-        // actions overflow. Report: only Preview/Print/Close stay
-        // visible in the bottom bar (Refresh is at the top), every
-        // other command (Columns/Export/Search/extras) overflows.
-        var replaceMore = ShouldReplaceMoreWithPrint(IsCardWindow,
-            HasPrintDesign, CloseOnlyActionBar);
-        var keepCount = IsReportWindow
-            ? ranked.Count(b => ReportButtonVerbs.Contains(PrimarySegment(b) ?? string.Empty))
-            : MaxVisibleActionButtons - 1 + (replaceMore ? 1 : 0);
-        if (actions.Count <= keepCount)
+        if (actions.Count == 0)
             return;
-        var keep = new HashSet<Button>(ranked.Take(keepCount));
-        // Print itself never overflows in a printable window.
-        if (replaceMore)
-            foreach (var print in actions.Where(b => PrimarySegment(b) == "Print"))
-                keep.Add(print);
-        var overflow = actions.Where(b => !keep.Contains(b)).ToList();
-        if (overflow.Count == 0)
-            return;
-
-        // Owner 2026-12-23: no More button in a printable window.
-        // The overflow menu hangs on the Print button's right-click
-        // instead, so secondary actions stay reachable and Print
-        // opens the Print/Design/Close window on a normal click.
-        // Cards (no print) keep their More button.
-        var printAnchor = replaceMore
-            ? actions.FirstOrDefault(b => PrimarySegment(b) == "Print"
-                && keep.Contains(b))
-            : null;
-        Button more;
-        if (printAnchor != null)
+        var kind = _resolvedButtonKind == WindowButtonKind.Auto
+            ? ResolveButtonKind(actions)
+            : _resolvedButtonKind;
+        var verbs = ContractVerbs(kind);
+        var declared = EssentialActionKeys ?? Array.Empty<string>();
+        var keep = new HashSet<Button>();
+        if (CloseOnlyActionBar)
         {
-            more = printAnchor;
+            var close = actions.FirstOrDefault(b =>
+                MainVerbForSegment(PrimarySegment(b)) == "Close");
+            if (close != null)
+                keep.Add(close);
+        }
+        else if (kind == WindowButtonKind.Tool)
+        {
+            // A tool/dialog keeps its real essential actions and
+            // Close; only undeclared extras and any More button
+            // overflow to right-click.
+            foreach (var button in actions.Where(b =>
+                         PrimarySegment(b) != "More" &&
+                         (declared.Length == 0 ||
+                          declared.Contains(ActionKey(b) ?? string.Empty) ||
+                          MainVerbForSegment(PrimarySegment(b)) is
+                              "Close" or "Cancel" or "Save" ||
+                          PrimarySegment(b) == "OK")))
+                keep.Add(button);
         }
         else
         {
-            more = new Button
+            foreach (var verb in verbs)
             {
-                Content = T("Common.More"),
-                Tag = "Common.More",
-                MinHeight = VisuId.ControlHeight,
-                Margin = new Thickness(8, 0, 0, 0),
-            };
-            more.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                var main = actions.FirstOrDefault(b =>
+                               PrimarySegment(b) == verb)
+                           ?? actions.FirstOrDefault(b =>
+                               MainVerbForSegment(PrimarySegment(b)) == verb);
+                if (main != null)
+                    keep.Add(main);
+            }
+            // A Save with no Edit carrier (WireSaveIntoEditFlow
+            // could not fold it) stays visible: losing Save is
+            // never an acceptable price for the button count.
+            var save = actions.FirstOrDefault(b =>
+                MainVerbForSegment(PrimarySegment(b)) == "Save");
+            if (save != null && _hiddenSaveButton == null)
+                keep.Add(save);
         }
+        var overflow = actions.Where(b => !keep.Contains(b)).ToList();
+        if (overflow.Count == 0 || keep.Count == 0)
+            return;
 
+        // Man 2026-12-25: always delete the More button.
+        // Secondary actions live on the right-click menu of the
+        // action bar itself (anchored on Close, else the last
+        // kept button), invoking the original buttons so
+        // handlers, permissions and enabled state are unchanged.
+        var anchor = actions.LastOrDefault(b => keep.Contains(b) &&
+                         MainVerbForSegment(PrimarySegment(b)) == "Close")
+                     ?? actions.Last(b => keep.Contains(b));
         var entries = new List<(Button, MenuItem)>();
-        var menu = new ContextMenu { FlowDirection = FlowDirection };
+        var menu = anchor.ContextMenu ??
+                   new ContextMenu { FlowDirection = FlowDirection };
+        if (menu.Items.Count > 0)
+            menu.Items.Add(new Separator());
         foreach (var source in overflow)
         {
             var item = new MenuItem
             {
-                Header = source.Content as string ?? ActionKey(source) ?? string.Empty,
+                Header = ButtonLabelText(source) ??
+                         ActionKey(source) ?? string.Empty,
                 ToolTip = source.ToolTip
             };
             var captured = source;
@@ -3765,19 +5920,10 @@ public abstract class BaseWin : Window
             entries.Add((source, item));
         }
         menu.Opened += (_, _) => RefreshOverflowEntries(entries);
-        more.ContextMenu = menu;
-        if (printAnchor == null)
-            more.Click += (_, _) =>
-            {
-                menu.PlacementTarget = more;
-                menu.IsOpen = true;
-            };
-
+        anchor.ContextMenu = menu;
         foreach (var source in overflow)
             panel.Children.Remove(source);
-        if (printAnchor == null)
-            panel.Children.Add(more);
-        _overflowMenus.Add((more, entries));
+        _overflowMenus.Add((anchor, entries));
     }
 
     private static void InvokeOverflowAction(Button source)
@@ -3797,42 +5943,15 @@ public abstract class BaseWin : Window
         {
             item.IsEnabled = source.IsEnabled;
             item.Visibility = source.Visibility;
-            if (source.Content is string text)
+            if (ButtonLabelText(source) is { } text)
                 item.Header = text;
         }
     }
 
     private void RelocalizeOverflowMenus()
     {
-        foreach (var (more, entries) in _overflowMenus)
-        {
-            // A Print anchor keeps its Print label (owner
-            // 2026-12-23); only a real More button relocalizes.
-            if (PrimarySegment(more) == "More")
-                more.Content = T("Common.More");
+        foreach (var (_, entries) in _overflowMenus)
             RefreshOverflowEntries(entries);
-        }
-    }
-
-    private int EssentialRank(Button button, string[]? declared)
-    {
-        var segment = PrimarySegment(button);
-        var verbs = IsReportWindow ? ReportButtonVerbs
-            : IsCardWindow ? CardButtonVerbs : MainButtonVerbs;
-        var verbIndex = segment == null ? -1 : Array.IndexOf(verbs, segment);
-        if (verbIndex < 0 && MainVerbForSegment(segment) is { } mainVerb)
-            verbIndex = Array.IndexOf(verbs, mainVerb);
-        if (verbIndex >= 0)
-            return verbIndex;
-        var key = ActionKey(button);
-        if (key != null && declared != null)
-        {
-            var declaredIndex = Array.IndexOf(declared, key);
-            if (declaredIndex >= 0)
-                return 100 + declaredIndex;
-        }
-        var index = segment == null ? -1 : Array.IndexOf(EssentialSegmentPriority, segment);
-        return index >= 0 ? 200 + index : 1000;
     }
 
     private static string? ActionKey(Button button)
@@ -3849,7 +5968,7 @@ public abstract class BaseWin : Window
         // Preview/Print/Close/More visible (owner 2026-12-18).
         if (key.StartsWith("RecordNavigation.", StringComparison.Ordinal))
             return false;
-        if (key is "Common.First" or "Common.Last" or "Common.More")
+        if (key is "Common.First" or "Common.Last")
             return false;
         return true;
     }
@@ -3881,6 +6000,145 @@ public abstract class BaseWin : Window
     /// </summary>
     private const double WorkAreaSizeCapFraction = 0.5;
 
+    /// <summary>Opening floor for grid work windows (Man
+    /// 2026-12-30): the table is the largest section at open.</summary>
+    internal const double GridWindowWidthFraction = 0.84;
+    internal const double GridWindowHeightFraction = 0.86;
+
+    private bool? _gridDominant;
+
+    /// <summary>A persisted work window carrying a table (invoice,
+    /// voucher, report, entry list): its grid must dominate the
+    /// opening layout. Short dialogs (no geometry persistence) and
+    /// the POS touch surface keep their own sizing.</summary>
+    private bool IsGridDominantWindow()
+    {
+        if (_gridDominant is { } cached)
+            return cached;
+        var result = PersistGeometry && !IsPosTouchSurface()
+                     && OrderedGrids().Count > 0;
+        _gridDominant = result;
+        return result;
+    }
+
+    /// <summary>
+    /// Man 2026-12-30: the top and bottom sections took a large
+    /// share of the window and the table stayed small. Centrally:
+    /// in a multi-row root grid, the row holding the table is the
+    /// ONLY star row — header/totals/action rows shrink to their
+    /// content (Auto) and the table takes every remaining pixel.
+    /// Only the unambiguous shape is rewritten: exactly one root
+    /// row contains a DataGrid and no root row hosts a TabControl
+    /// (tabbed windows keep their declared split). Field heights
+    /// and button sizes are untouched; sections keep their fields,
+    /// they only stop stretching.
+    /// </summary>
+    private void ApplyGridDominantLayout()
+    {
+        try
+        {
+            if (!IsGridDominantWindow())
+                return;
+            // Oversized root framing is section bulk too: cap it so
+            // the table, not the margin, owns the window edge.
+            if (Content is FrameworkElement rootElement)
+                rootElement.Margin = new Thickness(
+                    Math.Min(rootElement.Margin.Left, 6),
+                    Math.Min(rootElement.Margin.Top, 6),
+                    Math.Min(rootElement.Margin.Right, 6),
+                    Math.Min(rootElement.Margin.Bottom, 6));
+            // Candidate layout grids: the root grid itself, or the
+            // filling body grid of a DockPanel root (the voucher /
+            // order family shape). Master-detail grids with more
+            // than one table row keep their declared split.
+            var candidates = new List<Grid>();
+            if (Content is Grid rootGrid)
+                candidates.Add(rootGrid);
+            else if (Content is DockPanel dock)
+                candidates.AddRange(dock.Children.OfType<Grid>());
+            foreach (var grid in candidates)
+                ApplyGridDominantRows(grid);
+        }
+        catch (Exception exLayout)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exLayout, "BaseWin.ApplyGridDominantLayout");
+        }
+    }
+
+    private static void ApplyGridDominantRows(Grid root)
+    {
+        if (root.RowDefinitions.Count < 2)
+            return;
+        var gridRows = new HashSet<int>();
+        var scrollRows = new HashSet<int>();
+        foreach (UIElement child in root.Children)
+        {
+            if (Grid.GetRowSpan(child) > 1
+                || ContainsOutsideTabs(child, typeof(TabControl))
+                || ContainsOutsideTabs(child, typeof(GridSplitter)))
+                return;
+            var row = Grid.GetRow(child);
+            if (ContainsOutsideTabs(child, typeof(DataGrid)))
+                gridRows.Add(row);
+            else if (ContainsOutsideTabs(child, typeof(Canvas))
+                     || ContainsOutsideTabs(child, typeof(TreeView))
+                     || ContainsOutsideTabs(child, typeof(ListBox)))
+                return; // preview/tree rows keep their declared share
+            if (ContainsOutsideTabs(child, typeof(ScrollViewer)))
+                scrollRows.Add(row);
+        }
+        if (gridRows.Count != 1)
+            return;
+        var gridRow = gridRows.First();
+        for (var i = 0; i < root.RowDefinitions.Count; i++)
+        {
+            if (i == gridRow)
+            {
+                root.RowDefinitions[i].Height =
+                    new GridLength(1, GridUnitType.Star);
+                if (root.RowDefinitions[i].MinHeight < 120)
+                    root.RowDefinitions[i].MinHeight = 120;
+            }
+            else if (root.RowDefinitions[i].Height.IsStar)
+            {
+                // Only star sections shrink to content; a declared
+                // fixed band (chart/preview) keeps its size. A
+                // scrolling header/totals band is capped so it can
+                // never squeeze the table away on a small window.
+                root.RowDefinitions[i].Height = GridLength.Auto;
+                if (scrollRows.Contains(i)
+                    && root.RowDefinitions[i].MaxHeight > 300)
+                    root.RowDefinitions[i].MaxHeight = 300;
+            }
+        }
+    }
+
+    private static bool ContainsOutsideTabs(DependencyObject root, Type sought)
+    {
+        if (sought.IsInstanceOfType(root))
+            return true;
+        if (root is TabControl)
+            return false;
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+            if (child is DependencyObject dependency
+                && ContainsOutsideTabs(dependency, sought))
+                return true;
+        return false;
+    }
+
+    /// <summary>Declared-minimum caps (screen-fit contract,
+    /// tools/verify_screenfit.py): at 1366x768 the 50% cap is
+    /// 684x384, so no child window may declare a minimum above
+    /// it — a larger minimum floors the clamp and defeats the
+    /// cap. Enforced centrally in ClampToWorkArea so a future
+    /// window cannot reintroduce the MsgWin 680x420 failure
+    /// (Windows CI run 51842305687) even if the static harness
+    /// misses its declaration shape; content taller than the
+    /// minimum scrolls, per the program-wide layout rule.</summary>
+    internal const double ScreenFitMinWidthCap = 684;
+    internal const double ScreenFitMinHeightCap = 384;
+
     /// <summary>
     /// Window sizing policy (owner rule, 2026-11-17 — supersedes the
     /// earlier comfort-margin cap): only the main shell window is meant
@@ -3895,11 +6153,10 @@ public abstract class BaseWin : Window
     /// afterwards, geometry persistence keeps whatever size they leave
     /// the window at, and the same trim applies again on the next load
     /// only if that size still exceeds the cap. Never grows a window and
-    /// never touches a maximized/minimized window. One exception: a
-    /// window is never shrunk below its declared MinWidth/MinHeight, so
-    /// a window whose minimum size exceeds the cap opens at its minimum
-    /// instead (the acceptance sweep catalogues those windows; reducing
-    /// their minimums is a separate layout pass).
+    /// never touches a maximized/minimized window. The declared
+    /// minimum itself is first clamped to the screen-fit caps
+    /// (684x384) for non-exempt windows, so a minimum can never
+    /// defeat the cap; exempt/full-owner windows keep theirs.
     /// </summary>
     private void ClampToWorkArea()
     {
@@ -3914,6 +6171,33 @@ public abstract class BaseWin : Window
             // the 50% cap but are still trimmed to the work area
             // itself and pulled inside it, so a tall opening size
             // can never push the bottom Close bar off a small screen.
+            // Minimum-vs-cap contract, enforced centrally: a
+            // declared minimum above 684x384 would floor every
+            // clamp below and open the window past the cap
+            // (MsgWin 680x420, CI run 51842305687). Clamp the
+            // minimum itself; taller content scrolls.
+            if (!WorkAreaCapExempt && !OpenFullOwnerBounds)
+            {
+                if (MinWidth > ScreenFitMinWidthCap)
+                    MinWidth = ScreenFitMinWidthCap;
+                if (MinHeight > ScreenFitMinHeightCap)
+                    MinHeight = ScreenFitMinHeightCap;
+            }
+            // Man 2026-12-30: in invoices, vouchers and every
+            // grid work window the table is the largest section at
+            // open. The old 50% first-open cap starved it, and the
+            // small size it imposed was then saved as geometry, so
+            // grid windows open at a large floor of the work area
+            // (a larger saved size still wins; free resize after
+            // opening is untouched).
+            if (IsGridDominantWindow())
+            {
+                Width = Math.Min(area.Width,
+                    Math.Max(Width, area.Width * GridWindowWidthFraction));
+                Height = Math.Min(area.Height,
+                    Math.Max(Height, area.Height * GridWindowHeightFraction));
+                return;
+            }
             var fraction = WorkAreaCapExempt ? 1.0 : WorkAreaSizeCapFraction;
             var maxWidth = Math.Max(MinWidth, area.Width * fraction);
             if (Width > maxWidth)
@@ -3928,14 +6212,8 @@ public abstract class BaseWin : Window
                 Math.Min(area.Height, Math.Max(area.Height * fraction, 640)));
             if (Height > maxHeight)
                 Height = maxHeight;
-            if (Left < area.Left)
-                Left = area.Left;
-            if (Top < area.Top)
-                Top = area.Top;
-            if (Left + Width > area.Right)
-                Left = Math.Max(area.Left, area.Right - Width);
-            if (Top + Height > area.Bottom)
-                Top = Math.Max(area.Top, area.Bottom - Height);
+            // Position is owned by WindowCentering (screen centre,
+            // Man 2026-12-30); no pull toward the old place here.
         }
         catch (Exception exClamp)
         {
@@ -3963,10 +6241,17 @@ public abstract class BaseWin : Window
         _langHandler = (_, _) => Dispatcher.BeginInvoke(new Action(() =>
         {
             ApplyFlowDirection();
+            // Localized text FIRST: windows that rebuild their
+            // filters/fields in ApplyLocalizedText (reports)
+            // must not escape the compact/proportion/scale
+            // passes with the newly built controls.
+            ApplyLocalizedText();
             ApplyFormLabelStyles();
             ApplyCompactFields();
+            ApplyFieldLabelContract();
+            ApplyFormProportions();
             UiScaleSvc.ApplyWindow(this);
-            ApplyLocalizedText();
+            NormalizeButtonColors();
             ApplyAutomationNames(this);
             RelocalizeOverflowMenus();
             foreach (var (button, key) in _centralMainButtons)
@@ -3979,10 +6264,14 @@ public abstract class BaseWin : Window
                 _centralCloseButton.Content = T("Common.Close");
                 AutomationProperties.SetName(_centralCloseButton, T("Common.Close"));
             }
+            if (_editCarrierButton != null && !_editCarrierShowsSave)
+                _editCarrierContent = _editCarrierButton.Content;
+            SyncEditCarrier();
             // Labels changed length with the language: re-average
-            // row widths and re-apply Edit/Save/Delete state colors.
+            // row widths and re-apply button state colors.
             ApplyButtonSizing();
             ApplyMainButtonStates(CollectMainButtons());
+            ApplyShortcutToolTips();
             OnLanguageChanged();
         }));
         loc.LanguageChanged += _langHandler;
@@ -4088,6 +6377,13 @@ public abstract class BaseWin : Window
     /// cancel confirmation: entry windows set it on edit and
     /// clear it after save/post/load.</summary>
     protected bool WarnDirty { get; set; }
+
+    /// <summary>Exclusive-gate view of unsaved input (Man
+    /// 2026-12-30): company creation / backup close other windows
+    /// first, but never silently discard this window's edits.</summary>
+    public bool HasUnsavedWork => WarnDirty;
+
+    public void AcceptDiscard() => WarnDirty = false;
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {

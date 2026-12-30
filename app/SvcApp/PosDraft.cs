@@ -227,7 +227,7 @@ public static class PosCartDraftStore
         Add(cmd, "$party", draft.PartyId);
         Add(cmd, "$pcode", draft.PartyCode);
         Add(cmd, "$pname", draft.PartyName);
-        Add(cmd, "$currency", string.IsNullOrWhiteSpace(draft.CurrencyCode) ? "SAR" : draft.CurrencyCode);
+        Add(cmd, "$currency", CoCcy.OrCompany(draft.CurrencyCode));
         Add(cmd, "$discount", draft.BillDiscount);
         Add(cmd, "$method", draft.PaymentMethodCode);
     }

@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Globalization;
 using System.Text.Json;
+using ShouTech.Domain;
 
 namespace ShouTech.Infrastructure;
 
@@ -153,7 +154,7 @@ public static class CustPriceHist
                     Dec(reader, 8), Text(reader, 9), Text(reader, 10),
                     Convert.ToInt32(reader.GetValue(11), CultureInfo.InvariantCulture)));
         }
-        var today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var today = AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var recorded = 0;
         foreach (var o in originals)
         {

@@ -395,18 +395,20 @@ public sealed class PrnDesWin : BaseWin
     private void BuildElementColumns()
     {
         _elementsGrid.Columns.Clear();
-        _elementsGrid.Columns.Add(new DataGridComboBoxColumn
-        {
-            Header = T("PrnDes.ElementKind"), Width = new DataGridLength(90),
-            ItemsSource = PageSetup.ReceiptElementKinds,
-            SelectedItemBinding = new Binding(nameof(RcptEl.Kind))
-        });
-        _elementsGrid.Columns.Add(new DataGridComboBoxColumn
-        {
-            Header = T("PrnDes.TabVariables"), Width = new DataGridLength(130),
-            ItemsSource = RcptVars.All.Select(v => v.Key).ToList(),
-            SelectedItemBinding = new Binding(nameof(RcptEl.VariableKey))
-        });
+        // Search cells, never combo columns (Man 2026-12-25).
+        var kindColumn = GridSrchCell.Column(
+            T("PrnDes.ElementKind"), 90, nameof(RcptEl.Kind));
+        _elementsGrid.Columns.Add(kindColumn);
+        GridSrchCell.Attach<string>(_elementsGrid, kindColumn,
+            () => PageSetup.ReceiptElementKinds, k => k, k => k,
+            (row, match) => ((RcptEl)row).Kind = match);
+        var variableColumn = GridSrchCell.Column(
+            T("PrnDes.TabVariables"), 130, nameof(RcptEl.VariableKey));
+        _elementsGrid.Columns.Add(variableColumn);
+        GridSrchCell.Attach<string>(_elementsGrid, variableColumn,
+            () => RcptVars.All.Select(v => v.Key), k => k, k => k,
+            (row, match) => ((RcptEl)row).VariableKey = match,
+            row => ((RcptEl)row).VariableKey = string.Empty);
         _elementsGrid.Columns.Add(new DataGridTextColumn
         {
             Header = T("PrnDes.ElementText"), Width = new DataGridLength(1, DataGridLengthUnitType.Star),
@@ -431,12 +433,12 @@ public sealed class PrnDesWin : BaseWin
         });
 
         _colsGrid.Columns.Clear();
-        _colsGrid.Columns.Add(new DataGridComboBoxColumn
-        {
-            Header = T("InvDesigner.Field"), Width = new DataGridLength(130),
-            ItemsSource = RcptDes.ItemFieldKeys,
-            SelectedItemBinding = new Binding(nameof(RcptCol.FieldKey))
-        });
+        var fieldColumn = GridSrchCell.Column(
+            T("InvDesigner.Field"), 130, nameof(RcptCol.FieldKey));
+        _colsGrid.Columns.Add(fieldColumn);
+        GridSrchCell.Attach<string>(_colsGrid, fieldColumn,
+            () => RcptDes.ItemFieldKeys, k => k, k => k,
+            (row, match) => ((RcptCol)row).FieldKey = match);
         _colsGrid.Columns.Add(new DataGridTextColumn
         {
             Header = T("InvDesigner.Caption"), Width = new DataGridLength(1, DataGridLengthUnitType.Star),

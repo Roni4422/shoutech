@@ -334,7 +334,8 @@ namespace Kern.Tests
             while (dir != null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
                 dir = dir.Parent;
             Assert.NotNull(dir);
-            return File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+            return File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()))
+                .Replace("\r\n", "\n");
         }
 
         [Fact]
@@ -342,17 +343,93 @@ namespace Kern.Tests
         {
             var xaml = Read("app", "Themes", "VisuId.xaml");
             var start = xaml.IndexOf("x:Key=\"VisuDataGridStyle\"", StringComparison.Ordinal);
-            Assert.True(start >= 0);
-            var segment = xaml.Substring(start, Math.Min(2600, xaml.Length - start));
-            Assert.Contains("Property=\"BorderThickness\"", segment, StringComparison.Ordinal);
-            Assert.Contains("Value=\"0\"", segment, StringComparison.Ordinal);
-            Assert.Contains("GridLinesVisibility", segment, StringComparison.Ordinal);
-            Assert.Contains("Value=\"None\"", segment, StringComparison.Ordinal);
+            var end = xaml.IndexOf("x:Key=\"VisuDataGridHeaderGripperStyle\"",
+                start, StringComparison.Ordinal);
+            Assert.True(start >= 0 && end > start);
+            // Bound the segment by the next style, not a fixed
+            // character count: the nested editor styles pushed
+            // GridLinesVisibility past the old 2600-char window
+            // although the setter itself never left the style.
+            var segment = xaml[start..end];
+            Assert.Contains("Property=\"BorderBrush\"\n            Value=\"Transparent\"",
+                segment, StringComparison.Ordinal);
+            Assert.Contains("Property=\"BorderThickness\"\n            Value=\"0\"",
+                segment, StringComparison.Ordinal);
+            Assert.Contains("Property=\"GridLinesVisibility\"\n            Value=\"None\"",
+                segment, StringComparison.Ordinal);
             // Cell borders only, editors borderless: no double lines.
             Assert.Contains("BorderThickness\" Value=\"0,0,1,1\"", xaml, StringComparison.Ordinal);
             var bar = Read("app", "Views", "BarWin.cs");
             Assert.Contains("var nameColumn = new DataGridTextColumn", bar, StringComparison.Ordinal);
             Assert.DoesNotContain("var nameColumn = new DataGridComboBoxColumn", bar, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void NoFocusBorderAndUniformOrangeRedRowHighlight()
+        {
+            // Man 2026-12-25 (item-search screenshot): navigating a
+            // table drew an outer border around the cell, and the
+            // selected row showed two colours (system highlight cell
+            // over slate row). Central fix: no focus rectangle or
+            // thickened border anywhere in a table, cell grid
+            // borders only, and the clicked row paints ONE uniform
+            // orange/red colour across every cell.
+            var xaml = Read("app", "Themes", "VisuId.xaml");
+            var cellStart = xaml.IndexOf("x:Key=\"VisuDataGridCellStyle\"", StringComparison.Ordinal);
+            var cellEnd = xaml.IndexOf("VisuDataGridNumericCellStyle", cellStart, StringComparison.Ordinal);
+            Assert.True(cellStart >= 0 && cellEnd > cellStart);
+            var cell = xaml.Substring(cellStart, cellEnd - cellStart);
+            Assert.Contains("FocusVisualStyle\" Value=\"{x:Null}\"", cell, StringComparison.Ordinal);
+            Assert.DoesNotContain("Win11FocusVisualStyle", cell, StringComparison.Ordinal);
+            Assert.DoesNotContain("BorderThickness\" Value=\"2\"", cell, StringComparison.Ordinal);
+            Assert.DoesNotContain("TableSelectedBorderBrush", cell, StringComparison.Ordinal);
+            // Whole-row uniform paint: every cell of the selected
+            // row, via the ancestor row, same brush as the row.
+            Assert.Contains("AncestorType={x:Type DataGridRow}", cell, StringComparison.Ordinal);
+            Assert.Contains("IsSelected, RelativeSource", cell, StringComparison.Ordinal);
+            // Man 2026-12-26 (barcode print): the cell being
+            // written in must not be coloured - no selected/
+            // editing cell paint, only the whole selected row.
+            // Grid rows 22, grid font bold 11.
+            Assert.DoesNotContain("<Trigger Property=\"IsSelected\"", cell, StringComparison.Ordinal);
+            // Editing paints the plain surface over the row colour,
+            // never the selection brush (2026-12-30 range fix).
+            Assert.Contains("<Trigger Property=\"IsEditing\" Value=\"True\">", cell, StringComparison.Ordinal);
+            Assert.Contains("TableSurfaceBrush", cell, StringComparison.Ordinal);
+            Assert.Contains("Property=\"FontWeight\" Value=\"Bold\"", cell, StringComparison.Ordinal);
+            var headerStart = xaml.IndexOf("x:Key=\"VisuDataGridHeaderStyle\"", StringComparison.Ordinal);
+            var header = xaml.Substring(headerStart, cellStart - headerStart);
+            Assert.Contains("Value=\"{DynamicResource TableFontSize}\"", header, StringComparison.Ordinal);
+            Assert.Contains("Property=\"FontWeight\" Value=\"Bold\"", header, StringComparison.Ordinal);
+            Assert.Contains("x:Key=\"TableRowHeight\">22<", xaml, StringComparison.Ordinal);
+            Assert.Contains("x:Key=\"TableFontSize\">11<", xaml, StringComparison.Ordinal);
+            // Custom cell/row templates: framework defaults repaint
+            // selection with the system highlight (second colour).
+            Assert.Contains("ControlTemplate TargetType=\"{x:Type DataGridCell}\"", cell, StringComparison.Ordinal);
+            var rowStart = xaml.IndexOf("x:Key=\"VisuDataGridRowStyle\"", StringComparison.Ordinal);
+            var row = xaml.Substring(rowStart, cellStart - rowStart);
+            Assert.Contains("ControlTemplate TargetType=\"{x:Type DataGridRow}\"", row, StringComparison.Ordinal);
+            Assert.Contains("FocusVisualStyle\" Value=\"{x:Null}\"", row, StringComparison.Ordinal);
+            // Orange/red family, not slate/gray/blue.
+            Assert.Contains("x:Key=\"TableSelectedBrush\"\n        Color=\"#F6BE96\"", xaml, StringComparison.Ordinal);
+            Assert.DoesNotContain("Color=\"#B9CFE8\"", xaml, StringComparison.Ordinal);
+            var visu = Read("app", "SvcApp", "VisuId.cs");
+            Assert.Contains("[\"TableSelectedBrush\"] = \"#7A3E1D\"", visu, StringComparison.Ordinal);
+            // Framework grid lines would double the cell borders.
+            var app = Read("App.xaml");
+            Assert.DoesNotContain("GridLinesVisibility\" Value=\"All\"", app, StringComparison.Ordinal);
+            Assert.Contains("GridLinesVisibility\" Value=\"None\"", app, StringComparison.Ordinal);
+            // No bare cell style anywhere bypasses the central one.
+            var ser = Read("app", "Views", "SerWin.xaml.cs");
+            Assert.Contains("TryFindResource(\"VisuDataGridCellStyle\")", ser, StringComparison.Ordinal);
+            Assert.DoesNotContain("new Style(typeof(DataGridCell));", ser, StringComparison.Ordinal);
+            // No field template may invent/thicken a focus border
+            // inside a borderless cell editor: focus recolours the
+            // field's own border only, at any thickness (the
+            // PasswordBox template still thickened to 1.5 after
+            // TextBox was fixed; group C 2026-12-26).
+            Assert.DoesNotContain("TargetName=\"FieldBorder\" Property=\"BorderThickness\"",
+                xaml, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -366,7 +443,7 @@ namespace Kern.Tests
             // Typing on a landed cell replaces/enters, any column kind.
             Assert.DoesNotContain("column is not DataGridTextColumn", code, StringComparison.Ordinal);
             // Read-only stays non-editable.
-            Assert.Contains("if (grid.IsReadOnly || !grid.IsEnabled || column.IsReadOnly)", code, StringComparison.Ordinal);
+            Assert.Contains("if (!IsEditableColumn(grid, column, item))", code, StringComparison.Ordinal);
         }
         [Fact]
         public void EnterHorizontalArrowsAllDirectionsRtlMirrored()
@@ -377,6 +454,170 @@ namespace Kern.Tests
             Assert.Contains("rtl ? 1 : -1", code, StringComparison.Ordinal);
             Assert.Contains("rtl ? -1 : 1", code, StringComparison.Ordinal);
             Assert.DoesNotContain("effectiveKey is Key.Left or Key.Right or Key.Home or Key.End", code, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void EnterAfterTypingMovesToNextEntryCellInEveryEntryGrid()
+        {
+            // Man 2026-12-26: in all entry grids, typing text or a
+            // number in a cell and pressing Enter moves to the next
+            // cell in the row. Centrally: Enter commits first, a
+            // cancelled commit (unresolved search / bad number) does
+            // not advance, and "next" skips computed/one-way/
+            // getter-only columns even when IsReadOnly was never set.
+            var code = Read("app", "GrdTbB.cs");
+            Assert.Contains("private static bool IsEditableColumn(", code, StringComparison.Ordinal);
+            Assert.Contains("binding.Mode is BindingMode.OneWay or BindingMode.OneTime", code, StringComparison.Ordinal);
+            Assert.Contains("ResolveTarget(column, item) is not null", code, StringComparison.Ordinal);
+            Assert.Contains("private static bool TryCommitEdit(DataGrid grid)", code, StringComparison.Ordinal);
+            Assert.Contains("if (!TryCommitEdit(grid))", code, StringComparison.Ordinal);
+            Assert.Contains("key != Key.Enter || !edit || IsEditableColumn(grid, c, sample)", code, StringComparison.Ordinal);
+            Assert.Contains("!edit || IsEditableColumn(grid, c, originItem)", code, StringComparison.Ordinal);
+            // The contract rides the implicit + keyed grid styles, so
+            // no entry window can opt out by style alone; read-only
+            // report/picker grids keep Enter for opening the record.
+            var app = Read("App.xaml");
+            Assert.Contains("EnableCellInteraction\" Value=\"True\"", app, StringComparison.Ordinal);
+            var xaml = Read("app", "Themes", "VisuId.xaml");
+            Assert.Contains("EnableCellInteraction\" Value=\"True\"", xaml, StringComparison.Ordinal);
+            Assert.Contains("Enter in a read-only grid belongs to the window", code, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void SelectionContractFollowsReadOnlyNotConstructionOrder()
+        {
+            // Man 2026-12-30: some grids not smooth / row not one
+            // colour. Root cause: F2Ui.ConfigureGrid applied the
+            // editable cell-selection contract BEFORE IsReadOnly, and
+            // attach only filled unset values, so ~98 report grids
+            // selected cells instead of the whole row forever.
+            var code = Read("app", "GrdTbB.cs");
+            Assert.Contains("public static void NormalizeSelectionContract(DataGrid grid)", code, StringComparison.Ordinal);
+            Assert.Contains("DataGridSelectionUnit.FullRow", code, StringComparison.Ordinal);
+            Assert.Contains("DataGridSelectionUnit.CellOrRowHeader", code, StringComparison.Ordinal);
+            Assert.Contains("GetPreserveSelectionContract(grid)", code, StringComparison.Ordinal);
+            Assert.Contains("NormalizeSelectionContract(grid);", code, StringComparison.Ordinal);
+            var f2 = Read("app", "Views", "F2WinUi.cs");
+            Assert.True(f2.IndexOf("grid.IsReadOnly = true;", StringComparison.Ordinal)
+                        < f2.IndexOf("GridEngine.ApplyStandard(grid);", StringComparison.Ordinal),
+                "read-only must be set before the standard contract");
+            // Declared exceptions only: pivot heat-map + commission
+            // multi-settle keep their deliberate selection.
+            Assert.Contains("SetPreserveSelectionContract(_pivotGrid, true)",
+                Read("app", "Views", "RptAnV.cs"), StringComparison.Ordinal);
+            Assert.Contains("SetPreserveSelectionContract(_entryGrid, true)",
+                Read("app", "Views", "CommWin.cs"), StringComparison.Ordinal);
+            // No window may force cell-only selection (row never
+            // paints as one) or framework grid lines locally.
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+                dir = dir.Parent;
+            Assert.NotNull(dir);
+            foreach (var file in Directory.EnumerateFiles(
+                         Path.Combine(dir!.FullName, "app"), "*.cs",
+                         SearchOption.AllDirectories)
+                     .Concat(Directory.EnumerateFiles(
+                         Path.Combine(dir.FullName, "app"), "*.xaml",
+                         SearchOption.AllDirectories)))
+            {
+                var text = File.ReadAllText(file);
+                Assert.DoesNotContain("= DataGridSelectionUnit.Cell;", text, StringComparison.Ordinal);
+                Assert.DoesNotContain("SelectionUnit=\"Cell\"", text, StringComparison.Ordinal);
+                Assert.DoesNotContain("GridLinesVisibility = DataGridGridLinesVisibility.All", text, StringComparison.Ordinal);
+                Assert.DoesNotContain("GridLinesVisibility=\"All\"", text, StringComparison.Ordinal);
+            }
+        }
+
+        [Fact]
+        public void ActivationIsSynchronousAndTypedTextIsBuffered()
+        {
+            // Fast typing raced the Background-queued BeginEdit:
+            // characters were overwritten by SelectAll. Activation
+            // is synchronous now and typed text buffers/appends.
+            var code = Read("app", "GrdTbB.cs");
+            Assert.Contains("private static void BeginEditSync(", code, StringComparison.Ordinal);
+            Assert.Contains("state.PendingText += typed;", code, StringComparison.Ordinal);
+            Assert.Contains("textBox.Text = state.PendingText;", code, StringComparison.Ordinal);
+            Assert.DoesNotContain("DiagEnter", code, StringComparison.Ordinal);
+            Assert.DoesNotContain("DispatcherPriority.ApplicationIdle", code, StringComparison.Ordinal);
+            // Row header selects, empty area lands in clicked column,
+            // already-editing click keeps the caret.
+            Assert.Contains("DataGridRowHeader", code, StringComparison.Ordinal);
+            Assert.Contains("ColumnAtPoint(grid, position)", code, StringComparison.Ordinal);
+            Assert.Contains("if (cell.IsEditing)", code, StringComparison.Ordinal);
+            // Escape cancels the cell only, F2 caret at end, editor
+            // clipboard stays the editor's.
+            Assert.DoesNotContain("CancelEdit(DataGridEditingUnit.Row);\n                e.Handled = true;", code, StringComparison.Ordinal);
+            Assert.Contains("StateOf(grid).CaretAtEndOnEdit = true;", code, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void CentralStyleCarriesRowCellHeaderAndBorderlessEditors()
+        {
+            var xaml = Read("app", "Themes", "VisuId.xaml");
+            var start = xaml.IndexOf("x:Key=\"VisuDataGridStyle\"", StringComparison.Ordinal);
+            var end = xaml.IndexOf("x:Key=\"VisuDataGridHeaderGripperStyle\"", start, StringComparison.Ordinal);
+            var segment = xaml[start..end];
+            Assert.Contains("Property=\"CellStyle\"", segment, StringComparison.Ordinal);
+            Assert.Contains("Property=\"RowStyle\"", segment, StringComparison.Ordinal);
+            Assert.Contains("Property=\"ColumnHeaderStyle\"", segment, StringComparison.Ordinal);
+            Assert.Contains("Property=\"RowHeaderStyle\"", segment, StringComparison.Ordinal);
+            // Range selection visible in the same one colour; the
+            // writing cell itself uncoloured.
+            var cellStart = xaml.IndexOf("x:Key=\"VisuDataGridCellStyle\"", StringComparison.Ordinal);
+            var cellEnd = xaml.IndexOf("VisuDataGridNumericCellStyle", cellStart, StringComparison.Ordinal);
+            var cell = xaml[cellStart..cellEnd];
+            Assert.Contains("<Condition Property=\"IsSelected\" Value=\"True\"/>", cell, StringComparison.Ordinal);
+            Assert.Contains("<Trigger Property=\"IsEditing\" Value=\"True\">", cell, StringComparison.Ordinal);
+            Assert.Contains("TableSurfaceBrush", cell, StringComparison.Ordinal);
+            // Every editor kind borderless inside the cell.
+            Assert.Contains("TargetType=\"{x:Type DatePicker}\"", segment, StringComparison.Ordinal);
+            Assert.Contains("TargetType=\"{x:Type CheckBox}\"", segment, StringComparison.Ordinal);
+            Assert.Contains("TargetType=\"{x:Type PasswordBox}\"", segment, StringComparison.Ordinal);
+            var code = Read("app", "GrdTbB.cs");
+            Assert.Contains("public static void EnsureCentralStyles(DataGrid grid)", code, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void ActiveCellBorderSlightlyDarkerNoExtraFrameNoFill()
+        {
+            // Man 2026-12-30 (Al-Ameen 7 video): the active cell's
+            // OWN border darkens slightly; no outer frame, no second
+            // inner editor border, no fill, no thick/dashed outline.
+            var xaml = Read("app", "Themes", "VisuId.xaml");
+            var cellStart = xaml.IndexOf("x:Key=\"VisuDataGridCellStyle\"", StringComparison.Ordinal);
+            var cellEnd = xaml.IndexOf("VisuDataGridNumericCellStyle", cellStart, StringComparison.Ordinal);
+            var cell = xaml[cellStart..cellEnd];
+            var active = cell.IndexOf("IsKeyboardFocusWithin", StringComparison.Ordinal);
+            Assert.True(active > 0);
+            var trigger = cell[active..];
+            Assert.Contains("BorderStrongBrush", trigger, StringComparison.Ordinal);
+            Assert.Contains("BorderThickness\" Value=\"1,1,1,1\"", trigger, StringComparison.Ordinal);
+            Assert.DoesNotContain("Background", trigger, StringComparison.Ordinal);
+            Assert.DoesNotContain("BorderThickness\" Value=\"2", cell, StringComparison.Ordinal);
+            Assert.DoesNotContain("StrokeDashArray", cell, StringComparison.Ordinal);
+            // Editors inside the cell stay borderless.
+            Assert.Contains("TargetType=\"{x:Type TextBox}\"", cell, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void LayoutPersistsOnlyOnRealUserChangeAndSuggestNeverStealsFocus()
+        {
+            // Studied picks from work/quality-gate-37-42 (their row
+            // 20 / dashed in-cell frame rejected by Man's rules):
+            // no layout save without a user change, and the
+            // suggestion list is not focusable / stale results drop.
+            var layout = Read("app", "SvcApp", "GridLayoutBehavior.cs");
+            Assert.Contains("public bool UserLayoutChanged { get; set; }", layout, StringComparison.Ordinal);
+            Assert.Contains("!state.UserLayoutChanged", layout, StringComparison.Ordinal);
+            Assert.Contains("public static void MarkUserLayoutChanged(DataGrid grid)", layout, StringComparison.Ordinal);
+            var suggest = Read("app", "Views", "LookupSuggest.cs");
+            Assert.Contains("Focusable = false", suggest, StringComparison.Ordinal);
+            Assert.Contains("!_target.IsKeyboardFocusWithin", suggest, StringComparison.Ordinal);
+            // Generalized empty line + typed qty/price/notes survive.
+            var code = Read("app", "GrdTbB.cs");
+            Assert.Contains("identityEditable", code, StringComparison.Ordinal);
+            Assert.Contains("sourcedOnly", code, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -392,6 +633,261 @@ namespace Kern.Tests
             Assert.DoesNotContain("EnableCellInteractionProperty, false", code, StringComparison.Ordinal);
         }
 
+        // Man 2026-12-30 keyboard contract.
+
+        [Fact]
+        public void WindowShortcutsAreAltArabicLeftHandAndNeverClaimEditingChords()
+        {
+            // ShouTech's own map: save is ف of احفظ, not a copied map.
+            Assert.Equal("Save", WindowShortcuts.ActionForArabic("ف"));
+            Assert.Null(WindowShortcuts.ActionForArabic("ض"));
+            Assert.Equal("Print", WindowShortcuts.ActionForArabic("ط"));
+            Assert.Equal("Edit", WindowShortcuts.ActionForArabic("ت"));
+            Assert.Equal(13, WindowShortcuts.All.Count);
+            var leftKeys = WindowShortcuts.LeftSideKeys.Split(',');
+            foreach (var def in WindowShortcuts.All)
+            {
+                Assert.Contains(def.Key, leftKeys);
+                Assert.Contains(def.Zone,
+                    new[] { "Left", "LeftCentre", "Man" });
+                Assert.Equal("Alt+" + def.Arabic, def.Gesture);
+                // Arabic-layout letter and English-layout physical
+                // key name the same action (layout-independent).
+                Assert.Equal(def.Action,
+                    WindowShortcuts.ActionFor(false, true, false, def.Key));
+                Assert.Equal(def.Action,
+                    WindowShortcuts.ActionForArabic(def.Arabic));
+                // Ctrl/Shift/bare variants are never claimed.
+                Assert.Null(WindowShortcuts.ActionFor(true, true, false, def.Key));
+                Assert.Null(WindowShortcuts.ActionFor(false, true, true, def.Key));
+                Assert.Null(WindowShortcuts.ActionFor(false, false, false, def.Key));
+            }
+            // Clipboard/undo, Excel fill-down, Tab/arrows/Enter and
+            // POS operator keys stay untouched.
+            foreach (var key in new[]
+                     { "A", "C", "V", "X", "Z", "D", "Tab", "Enter",
+                       "Up", "Down", "Left", "Right" })
+                Assert.Null(WindowShortcuts.ActionFor(true, false, false, key));
+            Assert.Equal("New", WindowShortcuts.ActionFor(false, true, false, "W"));
+            Assert.Equal("Delete", WindowShortcuts.ActionFor(false, true, false, "Oem3"));
+            Assert.Equal("Cancel", WindowShortcuts.ActionFor(false, true, false, "Y"));
+            Assert.Equal("Close", WindowShortcuts.ActionFor(false, true, false, "R"));
+            Assert.Equal("Search", WindowShortcuts.ActionFor(false, true, false, "F"));
+            Assert.Equal("Preview", WindowShortcuts.ActionFor(false, true, false, "A"));
+            Assert.Equal("Refresh", WindowShortcuts.ActionFor(false, true, false, "E"));
+            Assert.Equal("Installments", WindowShortcuts.ActionFor(false, true, false, "S"));
+            Assert.Equal("Collect", WindowShortcuts.ActionFor(false, true, false, "G"));
+            Assert.Equal("Save", WindowShortcuts.ActionFor(false, true, false, "T"));
+            Assert.Equal("Discount", WindowShortcuts.ActionFor(false, true, false, "O"));
+            Assert.Equal("Alt+ف", WindowShortcuts.GestureFor("Save"));
+            Assert.Equal("Alt+ط", WindowShortcuts.GestureFor("Print"));
+            Assert.Equal("Alt+ت", WindowShortcuts.GestureFor("Edit"));
+            // POS opts out of the window map entirely.
+            var pos = Read("app", "Views", "PosWin.cs");
+            Assert.Contains(
+                "WindowActionShortcutsEnabled => false", pos,
+                StringComparison.Ordinal);
+            // Four-language shortcut help keeps the Arabic letters.
+            foreach (var lang in new[] { "Ar", "En", "Fr", "Tr" })
+            {
+                var json = Read("app", "Resources", "Lang", lang + ".json");
+                Assert.Contains("\"ShortcutMap\"", json,
+                    StringComparison.Ordinal);
+                Assert.Contains("Alt+ف", json, StringComparison.Ordinal);
+                Assert.Contains("Alt+ط", json, StringComparison.Ordinal);
+                Assert.Contains("Alt+ت", json, StringComparison.Ordinal);
+            }
+        }
+
+        [Theory]
+        [InlineData('*', "3", true, "3")]
+        [InlineData('*', "2.5", true, "2.5")]
+        [InlineData('*', "٢٫٥", true, "2.5")]
+        [InlineData('*', "0", false, "0")]
+        [InlineData('*', "-1", false, "0")]
+        [InlineData('+', "0", true, "0")]
+        [InlineData('+', "12,75", true, "12.75")]
+        [InlineData('+', "١٢٫٧٥", true, "12.75")]
+        [InlineData('+', "-0.01", false, "0")]
+        [InlineData('/', "2", true, "2")]
+        [InlineData('/', "0", false, "0")]
+        [InlineData('/', "1.5", false, "0")]
+        [InlineData('*', "", false, "0")]
+        [InlineData('+', "abc", false, "0")]
+        public void PosOperatorValuesValidate(char command, string raw,
+            bool ok, string expected)
+        {
+            Assert.Equal(ok, PosOperator.TryValue(command, raw, out var value));
+            if (ok)
+                Assert.Equal(decimal.Parse(expected,
+                    System.Globalization.CultureInfo.InvariantCulture), value);
+        }
+
+        [Fact]
+        public void TabIsWindowNavigationNeverCellNavigation()
+        {
+            var grid = Read("app", "GrdTbB.cs");
+            // Tab leaves the grid; no Tab branch advances a cell.
+            Assert.Contains("ExitGridByTab(grid, shift)", grid,
+                StringComparison.Ordinal);
+            Assert.Contains("public static void FocusFirstCell(DataGrid grid)",
+                grid, StringComparison.Ordinal);
+            var baseWin = Read("app", "Views", "BaseWin.cs");
+            Assert.Contains("OnTabPreviewKeyDown", baseWin,
+                StringComparison.Ordinal);
+            Assert.Contains("WindowTabStops", baseWin,
+                StringComparison.Ordinal);
+            Assert.Contains("AcceptsTab: true", baseWin,
+                StringComparison.Ordinal);
+            // Shortcut invokes the window's own button, disabled
+            // buttons never fire, POS opts out of the map.
+            Assert.Contains("TryWindowActionShortcut", baseWin,
+                StringComparison.Ordinal);
+            Assert.Contains("b.IsVisible && b.IsEnabled", baseWin,
+                StringComparison.Ordinal);
+            var pos = Read("app", "Views", "PosWin.cs");
+            Assert.Contains("WindowActionShortcutsEnabled => false", pos,
+                StringComparison.Ordinal);
+        }
+
+    }
+
+    /// <summary>
+    /// Man 2026-12-30: arrows and Enter are ONE contract in
+    /// every window. Pure decision table plus source guards that
+    /// the central handler exists, declared exceptions opt out
+    /// by name, and search fields continue the entry flow.
+    /// </summary>
+    public class KeyContractTests
+    {
+        private static KeyContract.Action Decide(
+            KeyContract.Context context, string key,
+            bool shift = false, bool ctrl = false, bool alt = false)
+            => KeyContract.Decide(context, key, shift, ctrl, alt);
+
+        [Fact]
+        public void Field_EnterAndDownAdvance_ShiftEnterAndUpRetreat()
+        {
+            Assert.Equal(KeyContract.Action.Advance,
+                Decide(KeyContract.Context.Field, "Enter"));
+            Assert.Equal(KeyContract.Action.Retreat,
+                Decide(KeyContract.Context.Field, "Enter", shift: true));
+            Assert.Equal(KeyContract.Action.Advance,
+                Decide(KeyContract.Context.Field, "Down"));
+            Assert.Equal(KeyContract.Action.Retreat,
+                Decide(KeyContract.Context.Field, "Up"));
+            // Caret keys stay in the text; chords are never claimed.
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.Field, "Left"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.Field, "Right"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.Field, "Home"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.Field, "Enter", ctrl: true));
+        }
+
+        [Fact]
+        public void SearchField_EnterAndArrowsBelongToSuggestions()
+        {
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.SearchField, "Enter"));
+            Assert.Equal(KeyContract.Action.OpenSuggestions,
+                Decide(KeyContract.Context.SearchField, "Down"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.SearchField, "Up"));
+            Assert.Equal(KeyContract.Action.Retreat,
+                Decide(KeyContract.Context.SearchField, "Enter", shift: true));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.SearchField, "Escape"));
+        }
+
+        [Fact]
+        public void ComboDateCheck_EnterAdvances_ArrowsKeepOwnDuty()
+        {
+            Assert.Equal(KeyContract.Action.Advance,
+                Decide(KeyContract.Context.ComboClosed, "Enter"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.ComboClosed, "Down"));
+            Assert.Equal(KeyContract.Action.AcceptAndAdvance,
+                Decide(KeyContract.Context.ComboOpen, "Enter"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.ComboOpen, "Down"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.ComboOpen, "Escape"));
+            Assert.Equal(KeyContract.Action.Advance,
+                Decide(KeyContract.Context.DateField, "Enter"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.DateField, "Up"));
+            Assert.Equal(KeyContract.Action.Advance,
+                Decide(KeyContract.Context.CheckOrRadio, "Enter"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.CheckOrRadio, "Space"));
+        }
+
+        [Fact]
+        public void DeclaredContexts_NeverAdvanceFromCentralHandler()
+        {
+            foreach (var context in new[]
+            {
+                KeyContract.Context.EntryGrid,
+                KeyContract.Context.BrowseGrid,
+                KeyContract.Context.ListOrTree,
+                KeyContract.Context.Button,
+                KeyContract.Context.MultiLine,
+                KeyContract.Context.DialogDefault,
+                KeyContract.Context.Pos,
+            })
+            {
+                Assert.Equal(KeyContract.Action.Yield,
+                    Decide(context, "Enter"));
+                Assert.Equal(KeyContract.Action.Yield,
+                    Decide(context, "Down"));
+            }
+        }
+
+        [Fact]
+        public void CentralHandler_AndDeclaredExceptions_AreWired()
+        {
+            var root = FindRepoRoot();
+            string Read(params string[] parts) =>
+                File.ReadAllText(Path.Combine(
+                    new[] { root }.Concat(parts).ToArray()));
+            var baseWin = Read("app", "Views", "BaseWin.cs");
+            Assert.Contains("OnEnterContractPreviewKeyDown", baseWin,
+                StringComparison.Ordinal);
+            Assert.Contains("KeyContract.Decide", baseWin,
+                StringComparison.Ordinal);
+            // Validation failure keeps the user in the field.
+            Assert.Contains("Validation.GetHasError", baseWin,
+                StringComparison.Ordinal);
+            // Declared exceptions opt out by name only.
+            Assert.Contains("EnterContractEnabled => false",
+                Read("app", "Views", "PosWin.cs"),
+                StringComparison.Ordinal);
+            Assert.Contains("EnterContractEnabled => false",
+                Read("app", "Views", "RptBase.cs"),
+                StringComparison.Ordinal);
+            // Search fields own Enter and continue the flow.
+            var lookup = Read("app", "Views", "LookupSuggest.cs");
+            Assert.Contains("MarkEnterOwned(_target)", lookup,
+                StringComparison.Ordinal);
+            Assert.Contains("AdvanceAfterResolve", lookup,
+                StringComparison.Ordinal);
+            Assert.Contains("OpenSuggestionsAsync", lookup,
+                StringComparison.Ordinal);
+        }
+
+        private static string FindRepoRoot()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null &&
+                   !File.Exists(Path.Combine(dir.FullName,
+                       "ShouTech.ERP.csproj")))
+                dir = dir.Parent;
+            Assert.NotNull(dir);
+            return dir!.FullName;
+        }
     }
 
 }

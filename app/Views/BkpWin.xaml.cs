@@ -755,7 +755,7 @@ public partial class BkpWin : BaseWin
             var loginWindow = new LogWin
             {
                 Owner = main,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner
+                WindowStartupLocation = WindowStartupLocation.CenterScreen
             };
 
             // Main shell stays alive. Login owns the handoff; on successful
@@ -931,7 +931,7 @@ public partial class BkpWin : BaseWin
             Width = 440,
             SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             FlowDirection = FlowDirection,
             Content = panel,
         };
@@ -1076,6 +1076,36 @@ public partial class BkpWin : BaseWin
         }
 
         base.OnClosed(e);
+    }
+
+
+    private async void Backups_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (lstBackups.SelectedItem is not BkpRow row)
+        {
+            txtDetails.Text = string.Empty;
+            return;
+        }
+        try
+        {
+            var manifest = await SteiSvc.ReadManifestAsync(row.FilePath);
+            var complete = manifest.CompleteBackup;
+            txtDetails.Text = Lf("DetailsLine",
+                "{0} | Company: {1} ({2}) | Created: {3} | Version: {4} | Provider: {5} | Tables: {6} | Rows: {7} | Attachments: {8} | Files: {9} | Includes: {10} | Excluded: {11}",
+                complete ? L("DetailsComplete", "Complete backup (users and permissions included)")
+                         : L("DetailsLegacy", "Legacy backup — users/permissions NOT included"),
+                manifest.SourceCompanyName, manifest.SourceCompanyCode,
+                manifest.ExportedLocal, manifest.ApplicationVersion,
+                manifest.SourceDatabaseProvider, manifest.TableCount,
+                manifest.RowCount, manifest.AttachmentCount, manifest.FileCount,
+                string.Join(", ", manifest.IncludedStores),
+                string.Join(", ", manifest.ExcludedStores));
+        }
+        catch (Exception ex)
+        {
+            AppHost.Logging.LogError("BkpWin", "Backup manifest could not be read.", ex);
+            txtDetails.Text = L("DetailsUnreadable", "Backup details could not be read.");
+        }
     }
 
     private sealed class BkpRow

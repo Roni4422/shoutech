@@ -5,6 +5,7 @@ using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
+using ShouTech.Domain;
 
 namespace ShouTech.Infrastructure;
 
@@ -395,7 +396,7 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
         return new PurchaseMatchEvaluationSnapshot(
             evaluationId, invoiceDocId, evaluationVersion, policy.PolicyVersion,
             evaluation.Decision, evaluation.ReasonCodes, policySnapshot, resultSnapshot,
-            actor.Trim(), DateTime.UtcNow);
+            actor.Trim(), AppClock.UtcNow);
     }
 
     /// <summary>

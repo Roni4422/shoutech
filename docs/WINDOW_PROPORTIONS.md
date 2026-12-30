@@ -1,10 +1,143 @@
 # Window Proportions Standard
 
-Branch: `feat/window-proportions` (from main @ `05d9296`). Status: implemented,
-not merged — awaiting owner approval.
+## Current contract (Man 2026-12-25, whole-program improvement)
 
-This document defines the ONE proportion standard for every ShouTech window,
-what the audit found before it, and what changed window by window.
+Benchmarks compared: Microsoft Fluent/DataGrid, SAP Fiori, Odoo,
+ERPNext/Frappe, Al-Ameen, Phenix, Sahli Soft. Chosen pattern:
+one central contract per window kind, consistent form grids,
+visible grouped report filters, sticky bottom actions.
+
+- Header/form fields: one shared label+field grid per form;
+  label column measured from the longest visible label in the
+  window/language (clamped), field columns star-proportional;
+  plain label+field grids and horizontal header panels are
+  normalized centrally; local field colors are cleared to the
+  central theme. Field height 24 Arabic / 22 other at 11pt,
+  dynamic minimum growing with font/language/text.
+- Buttons: entry/cards New/Edit/Delete/Cancel/Close with Save
+  replacing Edit during new/edit; invoices/vouchers add
+  Preview/Print; reports only Preview/Print/Close; tools keep
+  real essential actions + Close. No More button anywhere;
+  secondary actions on right-click. Only Delete is near-red;
+  every other button is the one central button color. Button
+  width fits its text, equal in a row by average label length.
+- Tables: fill their area on resize (ancestor tracks
+  normalized), name/statement column is the fill column,
+  service row-number column first, banded numbered empty
+  rows, document-type zebra tint centrally (dark/high-contrast
+  variants included), clicked row uniform orange/red.
+- Reports: open directly; rich filters grouped by purpose in
+  visible side-by-side section cards (never hiding tabs),
+  period from/to stacked in one column, capped scroll host;
+  final statements keep the start-window exception with the
+  same fields on top afterwards. Title 13, content 11.
+
+## Window opening contract (Man 2026-12-30)
+
+- Top/bottom sections shrink to their fields/buttons; in
+  invoices, vouchers and every grid work window the table is the
+  largest section at open and takes all remaining height
+  (header/totals rows Auto, table row the only Star; grid windows
+  open at a large floor of the work area, 84% x 86%).
+- Every window opens in the middle of the screen regardless of
+  the main window's place. Saved size/maximized state survive;
+  saved position does not. No CenterOwner anywhere.
+- Work windows are modeless: the user opens other windows and
+  moves between them. The ONLY exclusive windows are company
+  creation (ComWin/StpWiz) and backup (BkpWin): opening one
+  closes the other work windows (unsaved work is asked about,
+  never silently discarded) and no other work window opens
+  while it works. Short result dialogs (search/choice/confirm/
+  print preview/file/login/payment) may stay modal.
+
+
+## Field/label density contract (Man 2026-12-30, stage 1)
+
+Directive: fields at the top and bottom of a window are not spread
+vertically — exactly 2px between field rows (vertical only); every
+field name sits beside its field, not far away left or right, and
+ends with a colon; top/bottom sections that hold fields stay small
+so entry/report tables get the height.
+
+### Research and alternatives (before code, 2026-12-30)
+
+| Reference | What it does | Adopt / reject for ShouTech |
+|---|---|---|
+| Microsoft Fluent 2 Field (fluent2.microsoft.design/components/web/react/core/field/usage) | Label above field by default for scanning; side labels only when space is limited and field type/width consistent; spacing ramp starts 2/4/6/8px | Adopt the 2px smallest step and proximity; reject label-above as the ERP default — it doubles header height and starves the invoice/report table, against Man's rule. Side labels with consistent columns are the documented limited-space case, which is exactly a dense ERP header. |
+| Microsoft Dynamics 365 forms (community.dynamics.com form label width/alignment threads) | Fixed label width per section; a too-wide label column leaves a huge gap between label text and entry area; labels move above when space is limited | Adopt the warning, not the mechanism: a fixed 108/128/136px label column is the proven cause of far labels here. Label column is measured from the longest actually visible label in that form group instead. |
+| Excel (row height / AutoFit) | Row height fits the font, no decorative blank rows; column width fits content (AutoFit) | Adopt fit-to-content for label columns and field rows: row = field height (24 Arabic / 22 other at 11pt, dynamic) + 2px, never a fixed taller row. |
+| Al-Ameen ERP 10 docs (docs.alameensoft.com) | Dense condition windows, fields grouped, buttons in a column beside fields in its own layout option; report options grouped in sections | Adopt density and grouping functionally; reject copying its layout identity or button column — ShouTech keeps bottom actions and its own identity. |
+| Phenix (Man's photos/videos + CSV comparison, function only) | One shared label/field column grid, labels beside fields, header/totals compact around a dominant lines table | Adopt the shared-grid geometry functionally (already the house rule); never its shape. Add Man's colon and 2px row gap, which neither benchmark imposes. |
+| French typographic convention (catalog evidence: Fr.json already writes "Note :") | Space before the colon | Adopt for fr only ("Name :"); ar/en/tr take the colon directly at the end of the text. One central formatter, idempotent, never a double colon. |
+
+Chosen ShouTech contract (one central pass in BaseWin, no per-window
+copies): vertical gap between field rows = 2px exactly; horizontal
+label-to-field gap = 4px fixed (logical end side, mirrors in RTL);
+label text ends with one colon in ar/en/fr/tr; label column =
+longest visible label of that form group + the 4px gap (no 64/72px
+floor wasting space, capped only against a pathological label, which
+then wraps instead of clipping); field-section padding capped small;
+header/totals rows Auto, table row the only star (existing
+grid-dominant pass); windows open screen-centred (existing).
+
+### Audit inventory at 1e821375e (before this change)
+
+- 237 work windows reach the central pass: 142 direct BaseWin +
+  95 RptBase reports. 8 plain Window classes sit outside it
+  (BaseWin itself, ComWin, Lang, LogWin, SplWin, StpWiz,
+  UnlicensedWin, VendorPgWin) — startup/shell surfaces, named as a
+  residual family, not claimed covered.
+- Shared form engine: 124 CreateFormGrid calls in 78 files, 513
+  AddFormField calls in 55 files, F2Ui used in 84 files. Causes found
+  centrally, not per window: (1) no colon anywhere — only 39 of
+  ~7,900 catalog strings per language end with one; (2) label margin
+  was wiped to (0,0,0,2) by ApplyFormGridSpacing, so label text
+  touched its field (0px horizontal) while the fixed/clamped label
+  column (108 token, 72..152 clamp, XAML 108/128/136 columns) left
+  short labels far from the column's start edge; (3) plain-grid
+  normalization bailed out entirely when any child contained a
+  table, so card windows with a units/lines grid below (MatCard
+  136px label column, WhsWin 108px) never got measured; (4) hidden
+  (collapsed/tab) labels counted in the measurement; (5) section
+  Border/GroupBox padding (PaddingCard 16) and root margins up to
+  14/16 were never capped, so top/bottom sections stayed large even
+  with Auto rows; (6) F2Ui/BaseWin field margin was 1px, and
+  non-form panels kept vertical margins of 3..16px between field
+  rows (760 cs + 202 xaml Thickness values with vertical > 2,
+  including print/designer surfaces that are not field rows).
+- Template-similarity classification (Man quality gate): the 95
+  RptBase reports share one shell by design — that is legitimate
+  only where each report's own filters/columns/totals follow its
+  purpose; reports whose filter set is the generic period+search
+  set with no purpose-specific filter are a named gap family for
+  the report cycle, not closed by this layout pass. Likewise
+  card windows built from the same label/field grid are one family;
+  their purpose-specific fields/columns/buttons and full
+  UI/DB/posting/persistence cycle are per-window acceptance, never
+  proven by this density pass. This change fixes layout centrally
+  and names the rest as gaps; no window is called finished here.
+
+
+### Per-family purpose gate (Man 2026-12-30, applied to this pass)
+
+No window is built or called finished without its own research:
+what the window is for, how Microsoft/Dynamics, Odoo, ERPNext,
+Al-Ameen, Phenix and GitHub patterns do it, which fields/columns/
+bottom buttons its purpose needs, its workflow, posting and
+downstream reports — then the best choice in ShouTech identity.
+For this density pass the touched families were reviewed against
+that gate before committing:
+
+| Family | Purpose | Fields/columns that must follow purpose | Bottom buttons | Verdict for this pass |
+|---|---|---|---|---|
+| Reports (95 RptBase) | Read/filter/print a defined dataset; never edit it | Purpose-specific grouped filters on top (period from/to stacked), report's own columns, totals/status below the table | Preview / Print / Close only — no New/Edit/Delete (existing IsReportWindow contract, verified in BaseWin/RptBase) | Layout only: filter/totals/action framing shrunk, table star. Generic-filter reports remain a named gap family above. |
+| Invoice/voucher entry | Post a document: header party/warehouse/accounts, lines, totals | Compact header band, dominant lines grid, compact totals band (InvoiceWin Auto/Star/Auto verified) | New/Edit/Delete/Cancel + Preview/Print + Close, Save while editing | Layout only: action-bar framing 8px -> 2px; header/totals already Auto. Posting/persistence cycle is its own acceptance, not claimed here. |
+| Cards (item/account/customer/...) | Maintain one master record and its sub-tables | Identity fields beside labels, purpose sub-grids (units, balances) below | New/Edit/Delete/Cancel/Close, no Print on cards | Layout only: plain-grid label measurement now reaches cards with a sub-table (MatCard/WhsWin cause). Per-card field completeness is its own gate. |
+| Tools/dialogs (options, designers, prompts) | One task, essential actions only | Task fields only, no fake entry template | Real essential actions + Close, OK/Cancel for prompts (existing Tool kind; DlgSvc prompt label now colon + 2px) | Layout only; no New/Edit/Delete injected. |
+| Startup/shell (ComWin/LogWin/Lang/StpWiz/MWin/SplWin) | Company/login/language/shell, outside BaseWin | Their own purpose fields | Their own actions | Named residual: not covered by the central pass, not claimed. |
+
+Everything below is the earlier study history; where it
+conflicts with the contract above, the contract wins.
 
 ---
 
@@ -48,15 +181,13 @@ theme system.
 
 | Token | Value | Meaning |
 |---|---|---|
-| `FieldHeight` | **22** | Height of every single-line TextBox, ComboBox, DatePicker and PasswordBox in all windows |\n| `ControlHeight` | **32** | Height of standard buttons and chrome controls |
+| `FieldHeight` | **24 Arabic / 22 other at 11pt (minimum)** | Dynamic minimum height of every single-line TextBox, ComboBox, DatePicker and PasswordBox; measured from font + language (owner 2026-12-25), content may grow past it |\n| `ControlHeight` | **24 Arabic / 22 other at 11pt** | Height of standard buttons and chrome controls |
 | `SmallControlHeight` | 24 | Compact button variant — grid pager buttons and dense toolbars |
 | `TouchControlHeight` | 40 | POS touch surfaces only |
 
 Before this pass the central styles disagreed with themselves: the `Visu*`
 styles used 32 while the `App*` styles used `AppTextInputHeight` 36,
-`PrimaryButtonHeight` 38 and `SecondaryButtonHeight` 34. The single-line input styles now resolve to `FieldHeight` (22) throughout
-all windows, including startup dialogs and inline table editors. Buttons
-remain 32px; table rows are 22px so inline editors fit without clipping.
+`PrimaryButtonHeight` 38 and `SecondaryButtonHeight` 34. Single-line inputs carry the dynamic `FieldHeight` minimum (24 Arabic / 22 other at 11pt, measured from the real font/language/text and growing with it) throughout all windows, including startup dialogs; table rows and headers are 24px Arabic / 22px other at 11pt, scaling with the grid font; the menu bar font is 14 over the 11pt ribbon so inline editors fit without clipping.
 
 ### 2.2 Buttons
 

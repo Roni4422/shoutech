@@ -51,7 +51,7 @@ public sealed class WhBinWin : BaseWin
         MinWidth = 660;
         MinHeight = 360;
         ResizeMode = ResizeMode.CanResize;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
         ApplyLocalizedText();
         Loaded += OnLoaded;

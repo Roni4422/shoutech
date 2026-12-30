@@ -5,6 +5,7 @@ using ShouTech.App.Configuration;
 using ShouTech.Application.Services;
 using ShouTech.Domain.Interfaces;
 using ShouTech.Infrastructure;
+using ShouTech.Infra;
 
 using ShouTech.Domain;
 namespace ShouTech.App.Services
@@ -77,6 +78,8 @@ namespace ShouTech.App.Services
         public static OperationsService? Operations { get; private set; }
         public static AccountingStructureRepository? AccountingStructure { get; private set; }
         public static IDatabaseHealth? DatabaseHealth { get; private set; }
+        /// <summary>Numbering configuration (Infra SeqSvc), bound to the active company scope.</summary>
+        public static SeqSvc? Numbering { get; private set; }
 
         public static ILocSvc Localization =>
             System.Windows.Application.Current is App app
@@ -263,7 +266,7 @@ namespace ShouTech.App.Services
             });
             services.AddScoped<DefinitionService>(sp => {
                 var db = GetCompanyDb(sp);
-                return new DefinitionService(new DefinitionRepository(db.Provider, db.Connection));
+                return new DefinitionService(new DefinitionRepository(db.Provider, db.Connection), Permissions.Has);
             });
             services.AddScoped<OperationsService>(sp => {
                 var db = GetCompanyDb(sp);
@@ -310,11 +313,21 @@ namespace ShouTech.App.Services
                 return new DatabaseHealth(db.Provider, db.Connection);
             });
             services.AddScoped<IDatabaseHealth>(sp => sp.GetRequiredService<DatabaseHealth>());
+            services.AddScoped<SeqSvc>(sp => {
+                var db = GetCompanyDb(sp);
+                return new SeqSvc(db.Provider, db.Connection);
+            });
 
             // Company-bound windows are created per navigation inside the active scope.
             services.AddTransient<BudgetWin>();
             services.AddTransient<MaintenanceWin>();
             services.AddTransient<JrnWin>();
+            services.AddKeyedTransient<JrnWin>(JrnKind.General, (sp, key) =>
+                new JrnWin((JrnKind)key!, sp.GetRequiredService<JournalService>(),
+                    sp.GetRequiredService<JournalRepository>()));
+            services.AddKeyedTransient<JrnWin>(JrnKind.Daily, (sp, key) =>
+                new JrnWin((JrnKind)key!, sp.GetRequiredService<JournalService>(),
+                    sp.GetRequiredService<JournalRepository>()));
             services.AddKeyedTransient<CshWin>(CshKind.Receipt, (sp, key) =>
                 new CshWin((CshKind)key!, sp.GetRequiredService<JournalService>(),
                     sp.GetRequiredService<JournalRepository>()));
@@ -398,7 +411,7 @@ namespace ShouTech.App.Services
             Planning = CreatePhase3Service((provider, connection) => new PlanningService(new PlanningRepository(provider, connection)), "Manufacturing Planning");
             Orders = CreatePhase3Service((provider, connection) => CreateOrderService(provider, connection), "Orders");
             PurchaseRequisitions = CreatePhase3Service((provider, connection) => new PurchaseRequisitionWorkflowService(new PurchaseRequisitionWorkflowRepository(provider, connection), Orders!, Permissions.Has), "Purchase Requisitions");
-            Definitions = CreatePhase3Service((provider, connection) => new DefinitionService(new DefinitionRepository(provider, connection)), "Definitions");
+            Definitions = CreatePhase3Service((provider, connection) => new DefinitionService(new DefinitionRepository(provider, connection), Permissions.Has), "Definitions");
             Operations = CreatePhase3Service((provider, connection) => new OperationsService(
                 new OperationsRepository(provider, connection),
                 async (company, from, reason, user, ct) =>
@@ -418,6 +431,7 @@ namespace ShouTech.App.Services
                     .GetOpenPeriodRangeAsync(company, ct)), "Operations");
             AccountingStructure = CreateAccountingStructureRepository();
             DatabaseHealth = CreateDatabaseHealth();
+            Numbering = CreatePhase3Service((provider, connection) => new SeqSvc(provider, connection), "Numbering");
             }
 
             if (serviceProvider is not null)
@@ -554,6 +568,7 @@ namespace ShouTech.App.Services
                 PurchaseLandedCosts = CreatePhase3Service((provider, connection) => new PurchaseLandedCostService(new PurchaseLandedCostRepository(provider, connection), Permissions.Has), "Purchase Landed Costs");
                 AccountingStructure = CreateAccountingStructureRepository();
                 DatabaseHealth = CreateDatabaseHealth();
+            Numbering = CreatePhase3Service((provider, connection) => new SeqSvc(provider, connection), "Numbering");
 
                 Logging.LogInfo(
                     "AppHost",
@@ -612,6 +627,7 @@ namespace ShouTech.App.Services
                 var landedCosts = sp.GetRequiredService<PurchaseLandedCostService>();
                 var accounting = sp.GetRequiredService<AccountingStructureRepository>();
                 var health = sp.GetRequiredService<IDatabaseHealth>();
+                var numbering = sp.GetRequiredService<SeqSvc>();
 
                 var previous = _companyScope;
                 _companyScope = next;
@@ -646,6 +662,7 @@ namespace ShouTech.App.Services
                 PurchaseLandedCosts = landedCosts;
                 AccountingStructure = accounting;
                 DatabaseHealth = health;
+                Numbering = numbering;
 
                 previous?.Dispose();
                 Logging.LogInfo("AppHost",
@@ -726,6 +743,7 @@ namespace ShouTech.App.Services
             Operations = null;
             AccountingStructure = null;
             DatabaseHealth = null;
+            Numbering = null;
         }
 
         private static JournalService? CreateJournalService()

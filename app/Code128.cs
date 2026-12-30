@@ -326,7 +326,11 @@ namespace ShouTech.App.Common
             double quietZone, Brush barBrush, Brush? backgroundBrush = null)
             => string.Equals(symbology, "CODE39", StringComparison.OrdinalIgnoreCase)
                 ? Code39.BuildVisual(code, moduleWidth, barHeight, quietZone, barBrush, backgroundBrush)
-                : Code128.BuildVisual(code, moduleWidth, barHeight, quietZone, barBrush, backgroundBrush);
+                : string.Equals(symbology, "EAN13", StringComparison.OrdinalIgnoreCase)
+                    ? Ean13.BuildVisual(code, moduleWidth, barHeight, quietZone, barBrush, backgroundBrush)
+                    : string.Equals(symbology, "QR", StringComparison.OrdinalIgnoreCase)
+                        ? QrCode.BuildVisual(code, moduleWidth, barHeight, quietZone, barBrush, backgroundBrush)
+                        : Code128.BuildVisual(code, moduleWidth, barHeight, quietZone, barBrush, backgroundBrush);
 
         /// <summary>
         /// Builds a printable label visual containing the item name,
@@ -492,7 +496,7 @@ namespace ShouTech.App.Common
             Line(style.ShowExpiryDate, style.ExpiryDateText);
             Line(style.ShowProductionDate, style.ProductionDateText);
             Line(style.ShowPrintDate,
-                DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+                AppClock.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
 
             return layout;
         }
@@ -871,6 +875,536 @@ namespace ShouTech.App.Common
             }
 
             return canvas;
+        }
+    }
+
+    /// <summary>EAN-13 (GS1) encoder/renderer: 12 digits gain the
+    /// standard check digit, 13 digits must already carry a valid
+    /// one; anything else is refused so a label never prints a
+    /// symbol scanners reject.</summary>
+    public static class Ean13
+    {
+        private static readonly string[] L =
+            { "0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011" };
+        private static readonly string[] G =
+            { "0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111" };
+        private static readonly string[] R =
+            { "1110010","1100110","1101100","1000010","1011100","1001110","1010000","1000100","1001000","1110100" };
+        private static readonly string[] Parity =
+            { "LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL" };
+
+        public static string Normalize(string data)
+        {
+            var digits = new string((data ?? string.Empty).Where(char.IsDigit).ToArray());
+            if (digits.Length == 12)
+                return Code128.BuildEan13(digits, 0)[..13];
+            if (digits.Length != 13)
+                throw new ArgumentException("EAN-13 needs 12 or 13 digits.", nameof(data));
+            var body = digits[..12];
+            if (Code128.BuildEan13(body, 0) != digits)
+                throw new ArgumentException("EAN-13 check digit is invalid.", nameof(data));
+            return digits;
+        }
+
+        /// <summary>95-module bit pattern (1 = bar).</summary>
+        public static string EncodeToModules(string data)
+        {
+            var code = Normalize(data);
+            var parity = Parity[code[0] - '0'];
+            var bits = new System.Text.StringBuilder("101");
+            for (var i = 0; i < 6; i++)
+                bits.Append(parity[i] == 'L' ? L[code[1 + i] - '0'] : G[code[1 + i] - '0']);
+            bits.Append("01010");
+            for (var i = 0; i < 6; i++)
+                bits.Append(R[code[7 + i] - '0']);
+            bits.Append("101");
+            return bits.ToString();
+        }
+
+        public static FrameworkElement BuildVisual(
+            string data, double moduleWidth = 2, double barHeight = 56,
+            double quietZone = 12, Brush? barBrush = null, Brush? backgroundBrush = null)
+        {
+            var modules = EncodeToModules(data);
+            var canvas = new Canvas
+            {
+                Width = quietZone * 2 + modules.Length * moduleWidth,
+                Height = barHeight,
+                Background = backgroundBrush ?? Brushes.White
+            };
+            var bars = barBrush ?? Brushes.Black;
+            bars.Freeze();
+            for (var i = 0; i < modules.Length; i++)
+            {
+                if (modules[i] != '1') continue;
+                var rect = new Rectangle
+                {
+                    Width = moduleWidth, Height = barHeight, Fill = bars,
+                    SnapsToDevicePixels = true
+                };
+                canvas.Children.Add(rect);
+                Canvas.SetLeft(rect, quietZone + i * moduleWidth);
+                Canvas.SetTop(rect, 0);
+            }
+            return canvas;
+        }
+    }
+
+    /// <summary>
+    /// QR Code encoder (ISO/IEC 18004), byte mode, error-correction
+    /// level M, versions 1-10, fully offline with no dependency
+    /// (Ultimate stage 4.4). Non-ASCII text (for example Arabic item
+    /// names) is sent as UTF-8 behind an ECI 26 designator so
+    /// scanners decode it as UTF-8 instead of guessing a legacy
+    /// code page. Text beyond version 10-M capacity is refused
+    /// explicitly; a label never prints a silently truncated symbol.
+    /// </summary>
+    public static class QrCode
+    {
+        // Level-M block table per version 1-10: error-correction
+        // codewords per block, then (block count, data codewords
+        // per block) groups in interleaving order.
+        private static readonly int[] EcPerBlock =
+            { 10, 16, 26, 18, 24, 16, 18, 22, 22, 26 };
+        private static readonly (int Count, int Data)[][] Groups =
+        {
+            new[] { (1, 16) }, new[] { (1, 28) }, new[] { (1, 44) },
+            new[] { (2, 32) }, new[] { (2, 43) }, new[] { (4, 27) },
+            new[] { (4, 31) }, new[] { (2, 38), (2, 39) },
+            new[] { (3, 36), (2, 37) }, new[] { (4, 43), (1, 44) }
+        };
+        private static readonly int[][] AlignCenters =
+        {
+            Array.Empty<int>(), new[] { 6, 18 }, new[] { 6, 22 },
+            new[] { 6, 26 }, new[] { 6, 30 }, new[] { 6, 34 },
+            new[] { 6, 22, 38 }, new[] { 6, 24, 42 },
+            new[] { 6, 26, 46 }, new[] { 6, 28, 50 }
+        };
+        private static readonly int[] RemainderBits =
+            { 0, 7, 7, 7, 7, 7, 0, 0, 0, 0 };
+
+        /// <summary>Largest byte payload version 10-M can carry
+        /// (ASCII; UTF-8 text with ECI carries slightly less).</summary>
+        public const int MaxBytes = 213;
+
+        private static int DataCodewords(int version)
+            => Groups[version - 1].Sum(g => g.Count * g.Data);
+
+        /// <summary>Encodes text into a module matrix
+        /// ([row, column], true = dark), choosing the smallest
+        /// version 1-10 that fits at level M and the mask with the
+        /// lowest ISO penalty score.</summary>
+        public static bool[,] Encode(string data, out int version)
+        {
+            if (string.IsNullOrEmpty(data))
+                throw new ArgumentException("QR data is empty.", nameof(data));
+            var bytes = System.Text.Encoding.UTF8.GetBytes(data);
+            var eci = data.Any(c => c > 0x7F);
+            version = 0;
+            for (var v = 1; v <= 10; v++)
+            {
+                var bits = (eci ? 12 : 0) + 4 + (v <= 9 ? 8 : 16) + bytes.Length * 8;
+                if (bits <= DataCodewords(v) * 8) { version = v; break; }
+            }
+            if (version == 0)
+                throw new ArgumentException(
+                    $"QR data exceeds version 10-M capacity ({MaxBytes} bytes).",
+                    nameof(data));
+
+            var codewords = BuildCodewords(bytes, eci, version);
+            var size = 17 + version * 4;
+            var modules = new bool[size, size];
+            var function = new bool[size, size];
+            DrawFunctionPatterns(modules, function, version);
+
+            bool[,]? best = null;
+            var bestPenalty = int.MaxValue;
+            for (var mask = 0; mask < 8; mask++)
+            {
+                var trial = (bool[,])modules.Clone();
+                PlaceData(trial, function, codewords, version, mask);
+                DrawFormatBits(trial, function, mask);
+                var penalty = Penalty(trial);
+                if (penalty < bestPenalty) { bestPenalty = penalty; best = trial; }
+            }
+            return best!;
+        }
+
+        private static byte[] BuildCodewords(byte[] bytes, bool eci, int version)
+        {
+            var bits = new List<bool>();
+            void Append(int value, int length)
+            {
+                for (var i = length - 1; i >= 0; i--)
+                    bits.Add(((value >>> i) & 1) != 0);
+            }
+            if (eci) { Append(0b0111, 4); Append(26, 8); }
+            Append(0b0100, 4);                       // byte mode
+            Append(bytes.Length, version <= 9 ? 8 : 16);
+            foreach (var b in bytes) Append(b, 8);
+
+            var capacity = DataCodewords(version) * 8;
+            Append(0, Math.Min(4, capacity - bits.Count));   // terminator
+            while (bits.Count % 8 != 0) bits.Add(false);
+            for (var pad = 0xEC; bits.Count < capacity; pad ^= 0xEC ^ 0x11)
+                Append(pad, 8);
+
+            var data = new byte[bits.Count / 8];
+            for (var i = 0; i < bits.Count; i++)
+                if (bits[i]) data[i / 8] |= (byte)(0x80 >>> (i % 8));
+
+            // Split into blocks, compute ECC, interleave.
+            var blocks = new List<byte[]>();
+            var eccs = new List<byte[]>();
+            var offset = 0;
+            foreach (var (count, length) in Groups[version - 1])
+                for (var i = 0; i < count; i++)
+                {
+                    var block = data[offset..(offset + length)];
+                    offset += length;
+                    blocks.Add(block);
+                    eccs.Add(ReedSolomon(block, EcPerBlock[version - 1]));
+                }
+            var result = new List<byte>();
+            for (var i = 0; i < blocks.Max(b => b.Length); i++)
+                foreach (var block in blocks)
+                    if (i < block.Length) result.Add(block[i]);
+            for (var i = 0; i < EcPerBlock[version - 1]; i++)
+                foreach (var ecc in eccs) result.Add(ecc[i]);
+            return result.ToArray();
+        }
+
+        // Reed-Solomon over GF(256) with primitive polynomial 0x11D.
+        private static readonly byte[] GfExp = BuildGfExp();
+        private static readonly byte[] GfLog = BuildGfLog();
+
+        private static byte[] BuildGfExp()
+        {
+            var exp = new byte[512];
+            var x = 1;
+            for (var i = 0; i < 255; i++)
+            {
+                exp[i] = (byte)x;
+                x <<= 1;
+                if ((x & 0x100) != 0) x ^= 0x11D;
+            }
+            for (var i = 255; i < 512; i++) exp[i] = exp[i - 255];
+            return exp;
+        }
+
+        private static byte[] BuildGfLog()
+        {
+            var log = new byte[256];
+            for (var i = 0; i < 255; i++) log[GfExp[i]] = (byte)i;
+            return log;
+        }
+
+        private static byte GfMul(byte a, byte b)
+            => a == 0 || b == 0 ? (byte)0 : GfExp[GfLog[a] + GfLog[b]];
+
+        private static byte[] ReedSolomon(byte[] data, int degree)
+        {
+            // Generator polynomial: product of (x - alpha^i), i = 0..degree-1,
+            // coefficients highest degree first, leading 1 omitted.
+            var generator = new byte[degree];
+            generator[degree - 1] = 1;
+            var root = (byte)1;
+            for (var i = 0; i < degree; i++)
+            {
+                for (var j = 0; j < generator.Length; j++)
+                {
+                    generator[j] = GfMul(generator[j], root);
+                    if (j + 1 < generator.Length)
+                        generator[j] ^= generator[j + 1];
+                }
+                root = GfMul(root, 2);
+            }
+            var remainder = new byte[degree];
+            foreach (var b in data)
+            {
+                var factor = (byte)(b ^ remainder[0]);
+                Array.Copy(remainder, 1, remainder, 0, degree - 1);
+                remainder[degree - 1] = 0;
+                for (var i = 0; i < degree; i++)
+                    remainder[i] ^= GfMul(generator[i], factor);
+            }
+            return remainder;
+        }
+
+        private static void Set(bool[,] m, bool[,] f, int x, int y, bool dark)
+        {
+            if (x < 0 || y < 0 || x >= m.GetLength(0) || y >= m.GetLength(0))
+                return;
+            m[y, x] = dark;
+            f[y, x] = true;
+        }
+
+        private static void DrawFunctionPatterns(bool[,] m, bool[,] f, int version)
+        {
+            var size = m.GetLength(0);
+            for (var i = 0; i < size; i++)
+            {
+                Set(m, f, 6, i, i % 2 == 0);   // timing
+                Set(m, f, i, 6, i % 2 == 0);
+            }
+            void Finder(int cx, int cy)
+            {
+                for (var dy = -4; dy <= 4; dy++)
+                    for (var dx = -4; dx <= 4; dx++)
+                    {
+                        var dist = Math.Max(Math.Abs(dx), Math.Abs(dy));
+                        Set(m, f, cx + dx, cy + dy, dist != 2 && dist != 4);
+                    }
+            }
+            Finder(3, 3);
+            Finder(size - 4, 3);
+            Finder(3, size - 4);
+
+            var centers = AlignCenters[version - 1];
+            for (var i = 0; i < centers.Length; i++)
+                for (var j = 0; j < centers.Length; j++)
+                {
+                    var corner = (i == 0 && j == 0)
+                        || (i == 0 && j == centers.Length - 1)
+                        || (i == centers.Length - 1 && j == 0);
+                    if (corner) continue;
+                    for (var dy = -2; dy <= 2; dy++)
+                        for (var dx = -2; dx <= 2; dx++)
+                            Set(m, f, centers[j] + dx, centers[i] + dy,
+                                Math.Max(Math.Abs(dx), Math.Abs(dy)) != 1);
+                }
+
+            DrawFormatBits(m, f, 0);   // reserve format modules
+            if (version >= 7)
+            {
+                var rem = version;
+                for (var i = 0; i < 12; i++)
+                    rem = (rem << 1) ^ (((rem >>> 11) & 1) * 0x1F25);
+                var bits = (version << 12) | (rem & 0xFFF);
+                for (var i = 0; i < 18; i++)
+                {
+                    var dark = ((bits >>> i) & 1) != 0;
+                    Set(m, f, size - 11 + i % 3, i / 3, dark);
+                    Set(m, f, i / 3, size - 11 + i % 3, dark);
+                }
+            }
+        }
+
+        private static void DrawFormatBits(bool[,] m, bool[,] f, int mask)
+        {
+            var size = m.GetLength(0);
+            var data = mask;   // level M format bits are 00
+            var rem = data;
+            for (var i = 0; i < 10; i++)
+                rem = (rem << 1) ^ (((rem >>> 9) & 1) * 0x537);
+            var bits = ((data << 10) | (rem & 0x3FF)) ^ 0x5412;
+            bool Bit(int i) => ((bits >>> i) & 1) != 0;
+            for (var i = 0; i <= 5; i++) Set(m, f, 8, i, Bit(i));
+            Set(m, f, 8, 7, Bit(6));
+            Set(m, f, 8, 8, Bit(7));
+            Set(m, f, 7, 8, Bit(8));
+            for (var i = 9; i < 15; i++) Set(m, f, 14 - i, 8, Bit(i));
+            for (var i = 0; i < 8; i++) Set(m, f, size - 1 - i, 8, Bit(i));
+            for (var i = 8; i < 15; i++) Set(m, f, 8, size - 15 + i, Bit(i));
+            Set(m, f, 8, size - 8, true);   // dark module
+        }
+
+        private static bool MaskBit(int mask, int x, int y) => mask switch
+        {
+            0 => (x + y) % 2 == 0,
+            1 => y % 2 == 0,
+            2 => x % 3 == 0,
+            3 => (x + y) % 3 == 0,
+            4 => (y / 2 + x / 3) % 2 == 0,
+            5 => (x * y) % 2 + (x * y) % 3 == 0,
+            6 => ((x * y) % 2 + (x * y) % 3) % 2 == 0,
+            _ => ((x + y) % 2 + (x * y) % 3) % 2 == 0
+        };
+
+        private static void PlaceData(
+            bool[,] m, bool[,] f, byte[] codewords, int version, int mask)
+        {
+            var size = m.GetLength(0);
+            var totalBits = codewords.Length * 8 + RemainderBits[version - 1];
+            var i = 0;
+            for (var right = size - 1; right >= 1; right -= 2)
+            {
+                if (right == 6) right = 5;   // skip timing column
+                for (var vert = 0; vert < size; vert++)
+                    for (var j = 0; j < 2; j++)
+                    {
+                        var x = right - j;
+                        var upward = ((right + 1) & 2) == 0;
+                        var y = upward ? size - 1 - vert : vert;
+                        if (f[y, x]) continue;
+                        var dark = i < codewords.Length * 8
+                            && ((codewords[i / 8] >>> (7 - i % 8)) & 1) != 0;
+                        if (MaskBit(mask, x, y)) dark = !dark;
+                        m[y, x] = dark;
+                        i++;
+                    }
+            }
+            if (i != totalBits)
+                throw new InvalidOperationException(
+                    "QR data placement did not fill the symbol.");
+        }
+
+        // ISO mask penalty: runs, 2x2 blocks, finder-like patterns,
+        // dark-module balance.
+        private static int Penalty(bool[,] m)
+        {
+            var size = m.GetLength(0);
+            var penalty = 0;
+            for (var y = 0; y < size; y++)
+            {
+                penalty += RunPenalty(Enumerable.Range(0, size).Select(x => m[y, x]));
+                penalty += RunPenalty(Enumerable.Range(0, size).Select(x => m[x, y]));
+            }
+            for (var y = 0; y < size - 1; y++)
+                for (var x = 0; x < size - 1; x++)
+                    if (m[y, x] == m[y, x + 1] && m[y, x] == m[y + 1, x]
+                        && m[y, x] == m[y + 1, x + 1])
+                        penalty += 3;
+            string[] patterns = { "10111010000", "00001011101" };
+            for (var y = 0; y < size; y++)
+                for (var x = 0; x + 11 <= size; x++)
+                    foreach (var pattern in patterns)
+                    {
+                        var row = true;
+                        var col = true;
+                        for (var k = 0; k < 11; k++)
+                        {
+                            if (m[y, x + k] != (pattern[k] == '1')) row = false;
+                            if (m[x + k, y] != (pattern[k] == '1')) col = false;
+                        }
+                        if (row) penalty += 40;
+                        if (col) penalty += 40;
+                    }
+            var dark = 0;
+            foreach (var cell in m) if (cell) dark++;
+            var total = size * size;
+            var balance = (Math.Abs(dark * 20 - total * 10) + total - 1) / total - 1;
+            if (balance > 0) penalty += balance * 10;
+            return penalty;
+        }
+
+        private static int RunPenalty(IEnumerable<bool> line)
+        {
+            var penalty = 0;
+            var runColor = false;
+            var run = 0;
+            foreach (var cell in line)
+            {
+                if (cell == runColor) run++;
+                else
+                {
+                    if (run >= 5) penalty += 3 + run - 5;
+                    runColor = cell;
+                    run = 1;
+                }
+            }
+            if (run >= 5) penalty += 3 + run - 5;
+            return penalty;
+        }
+
+        /// <summary>Renders the symbol square, with at least the
+        /// standard four-module quiet zone on every side whatever
+        /// quiet zone the caller asked for. Module width is the
+        /// caller's X-dimension; barHeight is ignored because a QR
+        /// symbol is square by definition (callers scale it with a
+        /// Viewbox to the label element).</summary>
+        public static FrameworkElement BuildVisual(
+            string data, double moduleWidth = 2, double barHeight = 56,
+            double quietZone = 12, Brush? barBrush = null,
+            Brush? backgroundBrush = null)
+        {
+            var modules = Encode(data, out _);
+            var size = modules.GetLength(0);
+            var module = Math.Max(0.5, moduleWidth);
+            var quiet = Math.Max(quietZone, 4 * module);
+            var side = quiet * 2 + size * module;
+            var canvas = new Canvas
+            {
+                Width = side,
+                Height = side,
+                Background = backgroundBrush ?? Brushes.White
+            };
+            var bars = barBrush ?? Brushes.Black;
+            bars.Freeze();
+            for (var y = 0; y < size; y++)
+            {
+                var x = 0;
+                while (x < size)
+                {
+                    if (!modules[y, x]) { x++; continue; }
+                    var start = x;
+                    while (x < size && modules[y, x]) x++;
+                    var rect = new Rectangle
+                    {
+                        Width = (x - start) * module,
+                        Height = module,
+                        Fill = bars,
+                        SnapsToDevicePixels = true
+                    };
+                    canvas.Children.Add(rect);
+                    Canvas.SetLeft(rect, quiet + start * module);
+                    Canvas.SetTop(rect, quiet + y * module);
+                }
+            }
+            return canvas;
+        }
+    }
+
+    /// <summary>
+    /// GS1 Digital Link builder for QR label payloads:
+    /// https://id.gs1.org/01/{GTIN-14}[/10/{lot}][/21/{serial}]
+    /// [?17={expiry YYMMDD}]. Returns null instead of inventing a
+    /// link when the barcode is not a valid GTIN (8/12/13/14 digits
+    /// with a correct Mod-10 check digit) or a qualifier breaks GS1
+    /// length/character rules.
+    /// </summary>
+    public static class Gs1Link
+    {
+        public static string? TryBuild(
+            string? gtin, string? lot = null, string? serial = null,
+            DateOnly? expiry = null, string domain = "https://id.gs1.org")
+        {
+            var digits = (gtin ?? string.Empty).Trim();
+            if (digits.Length is not (8 or 12 or 13 or 14)
+                || digits.Any(c => c is < '0' or > '9'))
+                return null;
+            var sum = 0;
+            for (var i = digits.Length - 2; i >= 0; i--)
+                sum += (digits[i] - '0') * ((digits.Length - 2 - i) % 2 == 0 ? 3 : 1);
+            if ((10 - sum % 10) % 10 != digits[^1] - '0')
+                return null;
+            if (!Qualifier(lot, out var lotPart)
+                || !Qualifier(serial, out var serialPart))
+                return null;
+            var host = (domain ?? string.Empty).Trim().TrimEnd('/');
+            if (!host.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                || host.Length <= 8 || host.Any(char.IsWhiteSpace))
+                return null;
+            var link = $"{host}/01/{digits.PadLeft(14, '0')}";
+            if (lotPart is not null) link += $"/10/{lotPart}";
+            if (serialPart is not null) link += $"/21/{serialPart}";
+            if (expiry is { } date)
+                link += $"?17={date.ToString("yyMMdd", CultureInfo.InvariantCulture)}";
+            return link;
+        }
+
+        private static bool Qualifier(string? value, out string? encoded)
+        {
+            encoded = null;
+            if (string.IsNullOrWhiteSpace(value)) return true;
+            var trimmed = value.Trim();
+            const string allowed = "!\"%&'()*+,-./:;<=>?_";
+            if (trimmed.Length > 20
+                || trimmed.Any(c => !char.IsAsciiLetterOrDigit(c)
+                    && !allowed.Contains(c)))
+                return false;
+            encoded = Uri.EscapeDataString(trimmed);
+            return true;
         }
     }
 

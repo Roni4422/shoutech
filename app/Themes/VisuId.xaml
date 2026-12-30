@@ -223,9 +223,11 @@
          them explicitly. -->
     <System:Double x:Key="StartupShellFontSize">11</System:Double>
     <System:Double x:Key="StartupShellTitleFontSize">13</System:Double>
-    <!-- Main menu titles slightly larger than ribbon text for
-         visual balance (owner 2026-12-17); gap metric unchanged. -->
-    <System:Double x:Key="MenuFontSize">16</System:Double>
+    <!-- Menu-bar titles larger than ribbon command text
+         (owner 2026-12-25: menu bar read smaller than the
+         ribbon): 14 over the 11pt ribbon base; UiScaleSvc keeps
+         menu captions at ribbon+3 or the larger Menus setting. -->
+    <System:Double x:Key="MenuFontSize">14</System:Double>
     <System:Double x:Key="StartupDialogFontSize">11</System:Double>
     <System:Double x:Key="StartupDialogTitleFontSize">13</System:Double>
     <System:Double x:Key="FontSize9">9</System:Double>
@@ -261,16 +263,19 @@
 
     <!-- Double values -->
     <System:Double x:Key="ControlHeight">22</System:Double>
-    <System:Double x:Key="SmallControlHeight">24</System:Double>
+    <System:Double x:Key="SmallControlHeight">22</System:Double>
     <System:Double x:Key="LargeControlHeight">22</System:Double>
-    <!-- Owner direction 2026-12-03: all single-line input fields use
-         one consistent 22px height in every window, including startup
-         dialogs and inline table editors. Buttons keep ControlHeight. -->
-    <!-- Arabic glyphs need vertical room (owner 2026-12-18):
-         25px fields, never clipped, still compact. -->
+    <!-- Owner direction 2026-12-25 (final): single-line fields
+         are 24px in Arabic, 22px in other languages at 11pt in
+         every window including startup dialogs, growing
+         dynamically with font/language/text (UiScaleSvc measures
+         the real glyphs; this token is the minimum).
+         ShellContext stamps the language value per window, these
+         defaults are the non-Arabic base. Vertical padding stays
+         zero so the whole height is text room. -->
     <System:Double x:Key="FieldHeight">22</System:Double>
     <System:Double x:Key="StartupFieldHeight">22</System:Double>
-    <System:Double x:Key="StartupMultilineFieldHeight">64</System:Double>
+    <System:Double x:Key="StartupMultilineFieldHeight">68</System:Double>
     <System:Double x:Key="StartupFormWidth">376</System:Double>
     <System:Double x:Key="StartupListItemHeight">34</System:Double>
     <System:Double x:Key="StartupCompanyWindowWidth">460</System:Double>
@@ -294,8 +299,8 @@
     <CornerRadius x:Key="Win11WindowCornerRadius">8</CornerRadius>
 
     <!-- Shared control metrics. Keep control sizing here, not duplicated in App.xaml.
-         Buttons and fields fit their text only (owner 2026-12-23):
-         Arabic 24, non-Arabic 22, set per window in ShellContext through the field styles below. The AppTextInputHeight and
+         Buttons and fields fit their text only (owner 2026-12-25):
+         Arabic 24, non-Arabic 22 at 11pt, set per window in ShellContext through the field styles below. The AppTextInputHeight and
          AppComboBoxHeight aliases stay pinned to FieldHeight so the
          App.xaml field styles resolve to the same compact height. -->
     <System:Double x:Key="PrimaryButtonHeight">22</System:Double>
@@ -326,12 +331,12 @@
     <System:Double x:Key="FieldWidthMedium">128</System:Double>
     <System:Double x:Key="FieldWidthLong">176</System:Double>
     <System:Double x:Key="FieldWidthWide">288</System:Double>
-    <System:Double x:Key="MultilineFieldHeight">36</System:Double>
+    <System:Double x:Key="MultilineFieldHeight">42</System:Double>
     <Thickness x:Key="MarginFormLabel">0,0,0,2</Thickness>
     <Thickness x:Key="MarginFormField">0,0,0,2</Thickness>
     <System:Double x:Key="IconButtonFontSize">14</System:Double>
     <System:Double x:Key="TableHeaderHeight">22</System:Double>
-    <System:Double x:Key="TableRowHeight">20</System:Double>
+    <System:Double x:Key="TableRowHeight">22</System:Double>
     <System:Double x:Key="TableFontSize">11</System:Double>
     <System:Double x:Key="CompactFontSize">11</System:Double>
     <System:Double x:Key="WindowChromeFontSize">11</System:Double>
@@ -558,10 +563,10 @@
         x:Key="TableSurfaceBrush"
         Color="#FFFFFF"/>
 
-    <!-- New look 2026.5: the schedule header carries the slate
-         identity (accent-dark), and selection/focus use the slate
-         wash instead of the pre-identity orange, so schedules,
-         fields and buttons speak one accent language. -->
+    <!-- Schedule header carries the slate identity (accent-dark);
+         the SELECTED ROW is orange/red (Man 2026-12-25: highlight
+         not gray, orange/red highlight colours), one uniform
+         colour across the whole clicked row. -->
     <SolidColorBrush
         x:Key="TableHeaderBrush"
         Color="{StaticResource AccentDarkColor}"/>
@@ -576,11 +581,11 @@
 
     <SolidColorBrush
         x:Key="TableSelectedBrush"
-        Color="#B9CFE8"/>
+        Color="#F6BE96"/>
 
     <SolidColorBrush
         x:Key="TableSelectedBorderBrush"
-        Color="{StaticResource AccentPrimaryColor}"/>
+        Color="#D95D26"/>
 
     <!-- Semantic document table tints (Man 2026-12-24): each
          document type has ONE distinct contrasting zebra tint
@@ -593,6 +598,9 @@
     <SolidColorBrush x:Key="DocPurchaseReturnRowBrush" Color="#F7ECD2"/>
     <SolidColorBrush x:Key="DocVoucherRowBrush" Color="#E6DFF5"/>
     <SolidColorBrush x:Key="DocJournalRowBrush" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="DocDailyJournalRowBrush" Color="#D9EAD3"/>
+    <SolidColorBrush x:Key="DocReceiptRowBrush" Color="#D5E8D4"/>
+    <SolidColorBrush x:Key="DocPaymentRowBrush" Color="#F8CECC"/>
     <SolidColorBrush x:Key="DocChequeRowBrush" Color="#D5F0EE"/>
     <SolidColorBrush x:Key="DocStockRowBrush" Color="#F0E6D2"/>
     <SolidColorBrush x:Key="DocOrderRowBrush" Color="#F5E0EC"/>
@@ -605,7 +613,7 @@
          are light Win11-harmonized pastels in the same lightness band
          as the default TableAlternateRowBrush (#F1F5F7), so body text
          keeps full contrast and the hover (Neutral150) and selection
-         (slate wash + slate border) states stay clearly
+         (orange/red wash) states stay clearly
          visible on top of every tint.
          ========================================================= -->
 
@@ -1184,6 +1192,10 @@
             Property="VerticalContentAlignment"
             Value="Center"/>
 
+        <Setter
+            Property="MinHeight"
+            Value="{DynamicResource FieldHeight}"/>
+
         <!-- The label fills its fixed column so every label in the
              column shares the same start edge; without Stretch the
              content alignment has no column edge to align to. -->
@@ -1221,6 +1233,10 @@
         <Setter
             Property="VerticalAlignment"
             Value="Center"/>
+
+        <Setter
+            Property="MinHeight"
+            Value="{DynamicResource FieldHeight}"/>
 
         <!-- The label fills its fixed column so every label in the
              column shares the same start edge; TextAlignment alone
@@ -1425,7 +1441,7 @@
         TargetType="{x:Type TextBox}">
 
         <Setter
-            Property="Height"
+            Property="MinHeight"
             Value="{DynamicResource FieldHeight}"/>
 
         <Setter
@@ -1486,9 +1502,13 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{DynamicResource FieldBorderHoverBrush}"/>
                         </Trigger>
+                        <!-- Focus recolours the field's own border only;
+                             it never thickens/invents one, so a
+                             borderless cell editor stays borderless
+                             (Man 2026-12-25: no borders on navigating
+                             a table, cell grid borders only). -->
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
-                            <Setter TargetName="FieldBorder" Property="BorderThickness" Value="1.5"/>
                         </Trigger>
                         <Trigger Property="IsReadOnly" Value="True">
                             <Setter TargetName="FieldBorder" Property="Background" Value="{DynamicResource FieldReadOnlyBrush}"/>
@@ -1556,7 +1576,7 @@
         TargetType="{x:Type PasswordBox}">
 
         <Setter
-            Property="Height"
+            Property="MinHeight"
             Value="{DynamicResource FieldHeight}"/>
 
         <Setter
@@ -1617,9 +1637,13 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{DynamicResource FieldBorderHoverBrush}"/>
                         </Trigger>
+                        <!-- Focus recolours the field's own border only;
+                             it never thickens/invents one, same rule as
+                             VisuTextBoxStyle, so no field template can
+                             draw a focus border inside a borderless
+                             cell editor (Man 2026-12-25). -->
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
-                            <Setter TargetName="FieldBorder" Property="BorderThickness" Value="1.5"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="FieldBorder" Property="Opacity" Value="0.65"/>
@@ -1762,7 +1786,7 @@
         TargetType="{x:Type ComboBox}">
 
         <Setter
-            Property="Height"
+            Property="MinHeight"
             Value="{DynamicResource FieldHeight}"/>
 
         <Setter
@@ -1831,14 +1855,26 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ComboBox}">
                     <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="28"/>
+                        </Grid.ColumnDefinitions>
                         <ToggleButton x:Name="ToggleButton"
+                                      Grid.ColumnSpan="2"
                                       Style="{StaticResource Win11ComboBoxToggleButtonStyle}"
                                       Background="{TemplateBinding Background}"
                                       BorderBrush="{TemplateBinding BorderBrush}"
                                       BorderThickness="{TemplateBinding BorderThickness}"
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                        <!-- Reserve the trailing chevron strip: the
+                             editable text box must not cover the
+                             toggle, or clicking the arrow only puts
+                             the caret in the text and the drop-down
+                             never opens (Man 2026-12-25: most
+                             report-option combos do not work). -->
                         <ContentPresenter x:Name="ContentSite"
-                                          Margin="{TemplateBinding Padding}"
+                                          Grid.Column="0"
+                                          Margin="2,0,26,0"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="Center"
                                           Content="{TemplateBinding SelectionBoxItem}"
@@ -1846,8 +1882,9 @@
                                           ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                                           IsHitTestVisible="False"/>
                         <TextBox x:Name="PART_EditableTextBox"
+                                 Grid.Column="0"
                                  Style="{StaticResource Win11EditableTextBoxStyle}"
-                                 Margin="{TemplateBinding Padding}"
+                                 Margin="2,0,26,0"
                                  HorizontalAlignment="Stretch"
                                  VerticalAlignment="Center"
                                  IsReadOnly="{TemplateBinding IsReadOnly}"
@@ -2156,15 +2193,51 @@
             <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource VisuTextBoxStyle}">
                 <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
                 <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+
+        <!-- Grid font bold 11 (owner 2026-12-26). -->
+        <Setter
+            Property="FontWeight"
+            Value="Bold"/>
                 <Setter Property="Padding" Value="1,0"/>
                 <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
             </Style>
             <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource VisuComboBoxStyle}">
                 <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
                 <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+                <Setter Property="FontWeight" Value="Bold"/>
                 <Setter Property="Padding" Value="1,0"/>
                 <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+            </Style>
+            <Style TargetType="{x:Type DatePicker}" BasedOn="{StaticResource Win11DatePickerStyle}">
+                <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
+                <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Padding" Value="1,0"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+            </Style>
+            <Style TargetType="{x:Type PasswordBox}" BasedOn="{StaticResource VisuPasswordBoxStyle}">
+                <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
+                <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Padding" Value="1,0"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+            </Style>
+            <Style TargetType="{x:Type CheckBox}" BasedOn="{StaticResource Win11CheckBoxStyle}">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
             </Style>
         </Style.Resources>
@@ -2196,10 +2269,15 @@
             Value="{DynamicResource TableFontSize}"/>
 
         <!-- Service row-number column before the name column
-             (Man 2026-12-24): always present, chrome not data. -->
+             (Man 2026-12-24): always present, chrome not data.
+             Only the one-digit minimum lives here; the central
+             behavior recomputes the exact width from the row
+             count (plus check space while audited rows exist),
+             so the column is never the old fixed 38
+             (Man 2026-12-30). -->
         <Setter
             Property="RowHeaderWidth"
-            Value="38"/>
+            Value="18"/>
 
         <Setter
             Property="GridLinesVisibility"
@@ -2239,6 +2317,15 @@
              virtualization on so thousands of banded rows scroll smoothly. -->
         <Setter Property="EnableRowVirtualization" Value="True"/>
         <Setter Property="EnableColumnVirtualization" Value="True"/>
+        <!-- The keyed grid style carries its chrome styles with it:
+             a code-built grid that references only VisuDataGridStyle
+             must not fall back to WPF default cell/row/header paint
+             (focus rectangle, system highlight, bordered editors). -->
+        <Setter Property="ColumnHeaderStyle" Value="{DynamicResource VisuDataGridHeaderStyle}"/>
+        <Setter Property="RowHeaderStyle" Value="{DynamicResource VisuDataGridRowHeaderStyle}"/>
+        <Setter Property="RowStyle" Value="{DynamicResource VisuDataGridRowStyle}"/>
+        <Setter Property="CellStyle" Value="{DynamicResource VisuDataGridCellStyle}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
     </Style>
 
@@ -2260,9 +2347,9 @@
     <Style x:Key="VisuDataGridHeaderStyle" TargetType="{x:Type DataGridColumnHeader}">
         <Setter Property="Background" Value="{DynamicResource TableHeaderBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextOnDarkBrush}"/>
-        <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamilyStrong}"/>
-        <Setter Property="FontSize" Value="{DynamicResource TitleFontSize}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
+        <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Padding" Value="3,0"/>
         <Setter Property="BorderBrush" Value="{DynamicResource TableHeaderBorderBrush}"/>
         <Setter Property="BorderThickness" Value="0,0,1,1"/>
@@ -2325,12 +2412,48 @@
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <!-- Template without selection triggers: the framework
+             default repainted a selected row with the system
+             highlight, splitting the row into two colours
+             (Man 2026-12-25). The style triggers below - one
+             uniform orange/red brush - are the only paint. -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type DataGridRow}">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            SnapsToDevicePixels="True">
+                        <SelectiveScrollingGrid>
+                            <SelectiveScrollingGrid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </SelectiveScrollingGrid.ColumnDefinitions>
+                            <SelectiveScrollingGrid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </SelectiveScrollingGrid.RowDefinitions>
+                            <DataGridRowHeader Grid.RowSpan="2"
+                                               SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical"
+                                               Visibility="{Binding HeadersVisibility, Converter={x:Static DataGrid.HeadersVisibilityConverter}, ConverterParameter={x:Static DataGridHeadersVisibility.Row}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"/>
+                            <DataGridCellsPresenter Grid.Column="1"
+                                                    ItemsPanel="{TemplateBinding ItemsPanel}"
+                                                    SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                            <DataGridDetailsPresenter Grid.Column="1" Grid.Row="1"
+                                                      Visibility="{TemplateBinding DetailsVisibility}"/>
+                        </SelectiveScrollingGrid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
             <Trigger Property="AlternationIndex" Value="1">
                 <Setter Property="Background" Value="{DynamicResource TableAlternateRowBrush}"/>
             </Trigger>
-            <!-- Selection is carried by the background and the
-                 focused-cell border, not a physical side bar: a
+            <!-- Selection is carried by the uniform orange/red
+                 row background alone (Man 2026-12-25), not a
+                 focused-cell border or a physical side bar: a
                  left border does not mirror in RTL
                  (UI_UPGRADE_STUDY finding 3). Schedules select by
                  cell (CellOrRowHeader), so the row holding the
@@ -2345,39 +2468,56 @@
     </Style>
 
     <!-- Row-number (service) column cells: header surface,
-         centred Western digits, cell borders only (right+bottom),
-         same metrics as the column headers. A marked line paints
-         its audit colour over this surface centrally. -->
+         centred Western digits, same metrics as the column
+         headers. A marked line paints its audit colour over
+         this surface centrally. Every number stands between
+         its own top and bottom border aligned with its row
+         (Man 2026-12-30): those two borders belong to the cell
+         content the central behavior paints, which fills the
+         cell because the content alignment below stretches;
+         this style carries ONLY the right border, so no edge
+         is ever drawn twice (the old style bottom border is
+         gone, replaced by the content's top+bottom pair). -->
     <Style x:Key="VisuDataGridRowHeaderStyle" TargetType="{x:Type DataGridRowHeader}">
+        <!-- Western row numbers read left-to-right in every
+             language: inheriting RTL mirrored the digits and
+             reversed their order (Man 2026-12-26). -->
+        <Setter Property="FlowDirection" Value="LeftToRight"/>
         <Setter Property="Background" Value="{DynamicResource TableHeaderBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextOnDarkBrush}"/>
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
         <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}"/>
-        <Setter Property="BorderThickness" Value="0,0,1,1"/>
+        <Setter Property="BorderThickness" Value="0,0,1,0"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
     </Style>
 
     <Style x:Key="VisuDataGridCellStyle" TargetType="{x:Type DataGridCell}">
-        <!-- Excel cell borders ONLY (Man 2026-12-23): the cell
-             carries right+bottom 1px, grid lines are off, and
-             editors inside the cell have no border/background of
-             their own — no inner or double borders. -->
+        <!-- Excel cell borders ONLY (Man 2026-12-23, reaffirmed
+             2026-12-25): the cell carries right+bottom 1px, grid
+             lines are off, editors inside the cell have no border
+             or focus rectangle of their own, and navigating to a
+             cell adds NO border around it. Selection paints the
+             whole clicked row one uniform orange/red colour. -->
         <Style.Resources>
             <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource VisuTextBoxStyle}">
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="Margin" Value="0"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             </Style>
             <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource VisuComboBoxStyle}">
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="Margin" Value="0"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             </Style>
         </Style.Resources>
         <Setter Property="Padding" Value="2,0"/>
@@ -2385,33 +2525,69 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource Win11FocusVisualStyle}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="TextBlock.TextAlignment" Value="{DynamicResource GridCellTextAlignment}"/>
+        <!-- Custom template with NO selection/focus triggers: the
+             framework default template repainted the selected cell
+             with the system highlight brush/text, so one row showed
+             two colours (Man screenshot 2026-12-25). Here the cell
+             paints exactly its Background/Border - the style
+             triggers below are the only selection paint. -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type DataGridCell}">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
-            <!-- Selected cell carries the selected-row color itself:
-                 DataGrid RowBackground/AlternatingRowBackground are
-                 local values that override the row style trigger, so
-                 a transparent selected cell meant NO visible row
-                 color change on selection (owner defect 2026-12-16). -->
-            <Trigger Property="IsSelected" Value="True">
+            <!-- Whole clicked row, one uniform orange/red colour:
+                 every cell of the selected row paints the same
+                 brush, not only the selected/focused cell. -->
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type DataGridRow}}}"
+                         Value="True">
                 <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
-            </Trigger>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            </DataTrigger>
+            <!-- A selected range (drag / Shift+arrows) must be
+                 visible in cell-selection grids, in the same one
+                 uniform brush as the selected row. -->
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsSelected" Value="True"/>
+                    <Condition Property="IsEditing" Value="False"/>
+                </MultiTrigger.Conditions>
                 <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
-                <Setter Property="BorderThickness" Value="2"/>
-            </Trigger>
-            <!-- Focus adds the border only; it must not erase the
-                 selected-cell background above. -->
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
-                <Setter Property="BorderThickness" Value="2"/>
-            </Trigger>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            </MultiTrigger>
+            <!-- The cell being written in is NEVER coloured
+                 (Man 2026-12-26): opaque surface over the selected
+                 row paint, no focus rectangle. -->
             <Trigger Property="IsEditing" Value="True">
-                <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
-                <Setter Property="BorderThickness" Value="2"/>
+                <Setter Property="Background" Value="{DynamicResource TableSurfaceBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            </Trigger>
+            <!-- Active cell (Man 2026-12-30, Al-Ameen 7 video): the
+                 cell's OWN border becomes slightly darker so the
+                 user feels which cell is active — no outer frame,
+                 no second inner editor border, no fill colour, no
+                 thick/dashed outline. Padding compensates the
+                 left 1px so content does not shift. -->
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}"/>
+                <Setter Property="BorderThickness" Value="1,1,1,1"/>
+                <Setter Property="Padding" Value="1,0"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -2916,7 +3092,7 @@
     <!-- DATEPICKER (keyed): field chrome matches TextBox; the
          calendar flyout uses the Win11 calendar family above. -->
     <Style x:Key="Win11DatePickerStyle" TargetType="{x:Type DatePicker}">
-        <Setter Property="Height" Value="{DynamicResource FieldHeight}"/>
+        <Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
         <Setter Property="Background" Value="{DynamicResource FieldBackgroundBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource FieldBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -2924,6 +3100,7 @@
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
         <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
         <Setter Property="Padding" Value="2,0,2,0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="HorizontalContentAlignment" Value="{DynamicResource FieldContentAlignment}"/>
         <Setter Property="CalendarStyle" Value="{StaticResource Win11CalendarStyle}"/>
         <Setter Property="Validation.ErrorTemplate" Value="{StaticResource VisuValidationErrorTemplate}"/>
@@ -3045,7 +3222,7 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="TextBlock.TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource Win11FocusVisualStyle}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ListBoxItem}">
@@ -3117,7 +3294,7 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="TextBlock.TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource Win11FocusVisualStyle}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ListViewItem}">
@@ -4156,7 +4333,17 @@
     <Style TargetType="{x:Type StatusBarItem}" BasedOn="{StaticResource VisuStatusBarItemStyle}"/>
 
     <!-- Implicit styles for the families whose App.xaml entries
-         are repointed at the keyed styles above. -->
+         are repointed at the keyed styles above. Context menus,
+         menus and tooltips live in popups outside the window tree;
+         their implicit styles must live in this central dictionary
+         itself, not only as keyed styles, or a popup created in
+         code can fall back to the default WPF light look in Dark
+         (owner 2026-12-30: dark levels, white text, ribbon and
+         every window). -->
+    <Style TargetType="{x:Type ContextMenu}" BasedOn="{StaticResource Win11ContextMenuStyle}"/>
+    <Style TargetType="{x:Type Menu}" BasedOn="{StaticResource Win11MenuStyle}"/>
+    <Style TargetType="{x:Type MenuItem}" BasedOn="{StaticResource Win11MenuItemStyle}"/>
+    <Style TargetType="{x:Type ToolTip}" BasedOn="{StaticResource Win11ToolTipStyle}"/>
     <Style TargetType="{x:Type ToolBar}" BasedOn="{StaticResource Win11ToolBarStyle}"/>
     <Style TargetType="{x:Type ToolBarTray}" BasedOn="{StaticResource Win11ToolBarTrayStyle}"/>
     <Style TargetType="{x:Type Expander}" BasedOn="{StaticResource Win11ExpanderStyle}"/>
@@ -4408,7 +4595,7 @@
     <!-- DATEPICKER (implicit): full Win11 field + calendar
          template from the keyed style above. -->
     <Style TargetType="{x:Type DatePicker}" BasedOn="{StaticResource Win11DatePickerStyle}">
-        <Setter Property="Height" Value="{DynamicResource FieldHeight}"/>
+        <Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
         <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>

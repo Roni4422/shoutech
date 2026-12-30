@@ -310,13 +310,13 @@ public sealed class InvDesWin : BaseWin
         F2Ui.ApplyTexts(_labels, _headers, buttons, T);
 
         _columnsGrid.Columns.Clear();
-        _columnsGrid.Columns.Add(new DataGridComboBoxColumn
-        {
-            Header = T("InvDesigner.Field"),
-            Width = new DataGridLength(140),
-            ItemsSource = DocDesign.LineFieldKeys,
-            SelectedItemBinding = new Binding(nameof(DocDesignColumn.FieldKey))
-        });
+        // Search cell, never a combo column (Man 2026-12-25).
+        var fieldColumn = GridSrchCell.Column(
+            T("InvDesigner.Field"), 140, nameof(DocDesignColumn.FieldKey));
+        _columnsGrid.Columns.Add(fieldColumn);
+        GridSrchCell.Attach<string>(_columnsGrid, fieldColumn,
+            () => DocDesign.LineFieldKeys, k => k, k => k,
+            (row, match) => ((DocDesignColumn)row).FieldKey = match);
         _columnsGrid.Columns.Add(new DataGridTextColumn
         {
             Header = T("InvDesigner.Caption"),
@@ -617,13 +617,20 @@ public sealed class InvDesWin : BaseWin
         try
         {
             var design = DesignFromForm();
-            var page = InvPrn.BuildPreviewPage(
+            var pages = InvPrn.BuildPreviewPages(
                 BuildSampleDoc(SelectedKind), CurrentCompanyDisplay, design, _companyAddress);
-            _previewHost.Child = new Viewbox
+            var stack = new StackPanel();
+            foreach (var page in pages)
+                stack.Children.Add(new Viewbox
+                {
+                    Child = page,
+                    Stretch = System.Windows.Media.Stretch.Uniform,
+                    Margin = new Thickness(8)
+                });
+            _previewHost.Child = new ScrollViewer
             {
-                Child = page,
-                Stretch = System.Windows.Media.Stretch.Uniform,
-                Margin = new Thickness(8)
+                Content = stack,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto
             };
         }
         catch (Exception ex)
@@ -650,11 +657,11 @@ public sealed class InvDesWin : BaseWin
                 InvDocKind.StockIn => "ENT",
                 _ => "EXT"
             }}-1001",
-            DocDate = DateTime.Today,
+            DocDate = AppClock.Today,
             PartyCode = purchase ? "S-100" : "C-100",
             PartyName = purchase ? "Sample Supplier" : "Sample Customer",
             WarehouseName = "Main Warehouse",
-            CurrencyCode = "SAR",
+            CurrencyCode = CoCcy.Code(),
             Notes = "Sample notes for preview."
         };
         doc.Lines.Add(new InvLine

@@ -91,6 +91,18 @@ public sealed class BcdDesWin : BaseWin
         ["EXPIRY_DATE"] = new(),
         ["PRODUCTION_DATE"] = new(),
         ["PRINT_DATE"] = new(),
+        ["COMPANY_TAX_NUMBER"] = new(),
+        ["COMPANY_EMAIL"] = new(),
+        ["COMPANY_WEBSITE"] = new(),
+        ["CURRENCY"] = new(),
+        ["DESCRIPTION"] = new(),
+        ["HALF_WHOLESALE_PRICE"] = new(),
+        ["PURCHASE_PRICE"] = new(),
+        ["COST_PRICE"] = new(),
+        ["SPECIAL_PRICE"] = new(),
+        ["COLOR"] = new(),
+        ["SIZE"] = new(),
+        ["MODEL"] = new(),
     };
     private static readonly Dictionary<string, string> ExtraCaptionKeys = new()
     {
@@ -106,6 +118,18 @@ public sealed class BcdDesWin : BaseWin
         ["EXPIRY_DATE"] = "BarcodeDesign.ShowExpiryDate",
         ["PRODUCTION_DATE"] = "BarcodeDesign.ShowProductionDate",
         ["PRINT_DATE"] = "BarcodeDesign.ShowPrintDate",
+        ["COMPANY_TAX_NUMBER"] = "BarcodeDesign.Var.CompanyTaxNumber",
+        ["COMPANY_EMAIL"] = "BarcodeDesign.Var.CompanyEmail",
+        ["COMPANY_WEBSITE"] = "BarcodeDesign.Var.CompanyWebsite",
+        ["CURRENCY"] = "BarcodeDesign.Var.Currency",
+        ["DESCRIPTION"] = "BarcodeDesign.Var.Description",
+        ["HALF_WHOLESALE_PRICE"] = "BarcodeDesign.Var.HalfWholesalePrice",
+        ["PURCHASE_PRICE"] = "BarcodeDesign.Var.PurchasePrice",
+        ["COST_PRICE"] = "BarcodeDesign.Var.CostPrice",
+        ["SPECIAL_PRICE"] = "BarcodeDesign.Var.SpecialPrice",
+        ["COLOR"] = "BarcodeDesign.Var.Color",
+        ["SIZE"] = "BarcodeDesign.Var.Size",
+        ["MODEL"] = "BarcodeDesign.Var.Model",
     };
     private readonly Button _btnNew = new();
     private readonly Button _btnEdit = new();
@@ -136,7 +160,7 @@ public sealed class BcdDesWin : BaseWin
 
     private readonly TextBox _txtName = new() { Width = VisuId.FieldWidthMedium, Text = "Sample Product" };
     private readonly TextBox _txtPrice = new() { Width = VisuId.FieldWidthTiny, Text = "25.00" };
-    private readonly TextBox _txtCode = new() { Width = VisuId.FieldWidthMedium, Text = "6281001234567" };
+    private readonly TextBox _txtCode = new() { Width = VisuId.FieldWidthMedium, Text = "6281001234562" };
 
     private readonly LabelDesignSurface _surface = new();
     private List<LabelDesignElement> _elements = new();
@@ -175,8 +199,13 @@ public sealed class BcdDesWin : BaseWin
 
     private static int UserId => int.TryParse(AppState.CurrentUser?.Id, out var id) ? id : 0;
 
-    private string CurrentSymbology =>
-        _cbSymbology.SelectedIndex == 1 ? LabelDesign.SymbologyCode39 : LabelDesign.SymbologyCode128;
+    private string CurrentSymbology => _cbSymbology.SelectedIndex switch
+    {
+        1 => LabelDesign.SymbologyCode39,
+        2 => LabelDesign.SymbologyEan13,
+        3 => LabelDesign.SymbologyQr,
+        _ => LabelDesign.SymbologyCode128
+    };
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -423,6 +452,8 @@ public sealed class BcdDesWin : BaseWin
         _cbSymbology.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
         _cbSymbology.Items.Add("Code 128 · ISO/IEC 15417");
         _cbSymbology.Items.Add("Code 39 · ISO/IEC 16388");
+        _cbSymbology.Items.Add("EAN-13 · GS1");
+        _cbSymbology.Items.Add("QR Code · ISO/IEC 18004");
         _cbSymbology.SelectedIndex = 0;
         _cbSymbology.SelectionChanged += (_, _) => UpdatePreview();
         symbologyRow.Children.Add(_cbSymbology);
@@ -532,20 +563,40 @@ public sealed class BcdDesWin : BaseWin
         bgRow.Children.Add(_cbBackground);
         panel.Children.Add(bgRow);
 
-        // Elements.
-        var elementRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
-        elementRow.Children.Add(MakeLabel(L("BarcodeDesign.Elements", "Elements:")));
-        elementRow.Children.Add(_chkShowName);
-        _chkShowPrice.Margin = new Thickness(10, 0, 0, 0);
-        elementRow.Children.Add(_chkShowPrice);
-        _chkShowCode.Margin = new Thickness(10, 0, 0, 0);
-        elementRow.Children.Add(_chkShowCode);
-        foreach (var extra in _extraElements.Values)
+        // Template fields, grouped the way the owner thinks of
+        // them: company data, item data, prices. Ticking a field
+        // puts it on the label template; at print time the Print
+        // Barcode window fills it from each item row (name, unit,
+        // copies) and the company record, once per copy.
+        panel.Children.Add(MakeLabel(L("BarcodeDesign.TemplateHint",
+            "Label template: tick the fields to print, drag them on the label, resize with the corner grip or the X/Y/width/height properties. Print Barcode fills them per item and copy.")));
+        void FieldGroup(string captionKey, string fallback, params CheckBox[] boxes)
         {
-            extra.Margin = new Thickness(10, 0, 0, 0);
-            elementRow.Children.Add(extra);
+            panel.Children.Add(MakeLabel(L(captionKey, fallback)));
+            var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+            foreach (var box in boxes)
+            {
+                box.Margin = new Thickness(0, 0, 10, 2);
+                row.Children.Add(box);
+            }
+            panel.Children.Add(row);
         }
-        panel.Children.Add(elementRow);
+        CheckBox ExtraBox(string key) => _extraElements[key];
+        FieldGroup("BarcodeDesign.SectionCompany", "Company data:",
+            ExtraBox("COMPANY_NAME"), ExtraBox("COMPANY_PHONE"),
+            ExtraBox("COMPANY_ADDRESS"), ExtraBox("COMPANY_TAX_NUMBER"),
+            ExtraBox("COMPANY_EMAIL"), ExtraBox("COMPANY_WEBSITE"),
+            ExtraBox("CURRENCY"));
+        FieldGroup("BarcodeDesign.SectionItem", "Item data:",
+            _chkShowName, _chkShowCode, ExtraBox("ITEM_CODE"),
+            ExtraBox("UNIT"), ExtraBox("DESCRIPTION"), ExtraBox("CLASS"),
+            ExtraBox("ITEMS_GROUP"), ExtraBox("BRAND"), ExtraBox("COLOR"),
+            ExtraBox("SIZE"), ExtraBox("MODEL"), ExtraBox("EXPIRY_DATE"),
+            ExtraBox("PRODUCTION_DATE"), ExtraBox("PRINT_DATE"));
+        FieldGroup("BarcodeDesign.SectionPrices", "Prices:",
+            _chkShowPrice, ExtraBox("HALF_WHOLESALE_PRICE"),
+            ExtraBox("WHOLESALE_PRICE"), ExtraBox("PURCHASE_PRICE"),
+            ExtraBox("COST_PRICE"), ExtraBox("SPECIAL_PRICE"));
 
         // Sample content.
         var sep = new Border
@@ -653,6 +704,7 @@ public sealed class BcdDesWin : BaseWin
         ["ITEM_NAME"] = _txtName.Text,
         ["ITEM_CODE"] = "MAT-0001",
         ["BARCODE"] = _txtCode.Text,
+        ["GS1_LINK"] = Gs1Link.TryBuild(_txtCode.Text) ?? string.Empty,
         ["SALE_PRICE"] = _txtPrice.Text,
         ["COMPANY_NAME"] = _companyName,
         ["COMPANY_ADDRESS"] = _companyAddress,
@@ -660,7 +712,18 @@ public sealed class BcdDesWin : BaseWin
         ["CURRENCY"] = _companyCurrency,
         ["COMPANY_TAX_NUMBER"] = _companyTaxNumber,
         ["COMPANY_EMAIL"] = _companyEmail,
-        ["COMPANY_WEBSITE"] = _companyWebsite
+        ["COMPANY_WEBSITE"] = _companyWebsite,
+        ["DESCRIPTION"] = "Sample description",
+        ["CLASS"] = "Class", ["ITEMS_GROUP"] = "Group",
+        ["BRAND"] = "Brand", ["COLOR"] = "Color",
+        ["SIZE"] = "Size", ["MODEL"] = "Model", ["UNIT"] = "PCS",
+        ["WHOLESALE_PRICE"] = "20.00", ["HALF_WHOLESALE_PRICE"] = "22.00",
+        ["PURCHASE_PRICE"] = "15.00", ["COST_PRICE"] = "16.00",
+        ["SPECIAL_PRICE"] = "23.00", ["TAX_RATE"] = "0",
+        ["BRANCH"] = string.Empty,
+        ["EXPIRY_DATE"] = AppClock.Today.AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        ["PRODUCTION_DATE"] = AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        ["PRINT_DATE"] = AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
     };
 
     private void UpdatePreview()
@@ -737,7 +800,7 @@ public sealed class BcdDesWin : BaseWin
             Height = 560;
             MinWidth = 420;
             MinHeight = 360;
-            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Title = T("Common.Preview");
 
             var root = new DockPanel { Margin = new Thickness(12) };
@@ -903,7 +966,7 @@ public sealed class BcdDesWin : BaseWin
                     case "barHeight" when !sawBarHeightMm:
                         _txtBarHeight.Text = FormatMm(PageSetup.DipToMm(ParseOr(value, 44)));
                         break;
-                    case "symbology": _cbSymbology.SelectedIndex = value == LabelDesign.SymbologyCode39 ? 1 : 0; break;
+                    case "symbology": _cbSymbology.SelectedIndex = value == LabelDesign.SymbologyCode39 ? 1 : value == LabelDesign.SymbologyEan13 ? 2 : value == LabelDesign.SymbologyQr ? 3 : 0; break;
                     case "font": SelectItem(_cbFont, value); break;
                     case "fontSize": SelectItem(_cbFontSize, value); break;
                     case "bold": _chkBold.IsChecked = value == "True"; break;
@@ -1019,6 +1082,13 @@ public sealed class BcdDesWin : BaseWin
             ShowExpiryDate = Extra("EXPIRY_DATE"),
             ShowProductionDate = Extra("PRODUCTION_DATE"),
             ShowPrintDate = Extra("PRINT_DATE"),
+            ShowHalfWholesalePrice = Extra("HALF_WHOLESALE_PRICE"),
+            ShowPurchasePrice = Extra("PURCHASE_PRICE"),
+            ShowCostPrice = Extra("COST_PRICE"),
+            ShowSpecialPrice = Extra("SPECIAL_PRICE"),
+            ShowColor = Extra("COLOR"),
+            ShowSize = Extra("SIZE"),
+            ShowModel = Extra("MODEL"),
             RollColumns = int.TryParse(_txtRollColumns.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var rollColumns)
                 ? Math.Clamp(rollColumns, 1, 12)
                 : 1,
@@ -1184,7 +1254,7 @@ public sealed class BcdDesWin : BaseWin
         _elements = design.Elements ?? new List<LabelDesignElement>();
         LabelDesignSurface.EnsureStarterElements(design);
         _elements = design.Elements ?? new List<LabelDesignElement>();
-        _cbSymbology.SelectedIndex = design.Symbology == LabelDesign.SymbologyCode39 ? 1 : 0;
+        _cbSymbology.SelectedIndex = design.Symbology == LabelDesign.SymbologyCode39 ? 1 : design.Symbology == LabelDesign.SymbologyEan13 ? 2 : design.Symbology == LabelDesign.SymbologyQr ? 3 : 0;
         design.Normalized();
         _loadedStockKind = design.StockKind;
         _loadedSheetRows = design.SheetRows;
@@ -1216,6 +1286,13 @@ public sealed class BcdDesWin : BaseWin
         _extraElements["EXPIRY_DATE"].IsChecked = design.ShowExpiryDate;
         _extraElements["PRODUCTION_DATE"].IsChecked = design.ShowProductionDate;
         _extraElements["PRINT_DATE"].IsChecked = design.ShowPrintDate;
+        _extraElements["HALF_WHOLESALE_PRICE"].IsChecked = design.ShowHalfWholesalePrice;
+        _extraElements["PURCHASE_PRICE"].IsChecked = design.ShowPurchasePrice;
+        _extraElements["COST_PRICE"].IsChecked = design.ShowCostPrice;
+        _extraElements["SPECIAL_PRICE"].IsChecked = design.ShowSpecialPrice;
+        _extraElements["COLOR"].IsChecked = design.ShowColor;
+        _extraElements["SIZE"].IsChecked = design.ShowSize;
+        _extraElements["MODEL"].IsChecked = design.ShowModel;
         foreach (var (key, box) in _extraElements)
             if (_elements.Any(e => e.Kind == "FIELD" && e.FieldKey == key))
                 box.IsChecked = _elements.Any(
@@ -1423,7 +1500,7 @@ public sealed class BcdDesWin : BaseWin
         _chkCutAfterLabel.IsChecked = false;
         _txtName.Text = "Sample Product";
         _txtPrice.Text = "25.00";
-        _txtCode.Text = "6281001234567";
+        _txtCode.Text = "6281001234562";
         var starter = new LabelDesign { WidthMm = 38, HeightMm = 50, ShowName = true, ShowPrice = true, ShowCode = true };
         LabelDesignSurface.EnsureStarterElements(starter);
         _elements = starter.Elements;

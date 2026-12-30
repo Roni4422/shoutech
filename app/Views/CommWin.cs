@@ -261,6 +261,7 @@ public sealed class CommWin : BaseWin
         panel.Children.Add(bar);
 
         ConfigureGrid(_entryGrid);
+        DataGridTableBehavior.SetPreserveSelectionContract(_entryGrid, true);
         _entryGrid.SelectionMode = DataGridSelectionMode.Extended;
         _entryGrid.Columns.Add(TextCol("Comm.Col.Date", nameof(CommEntry.PeriodDate), 90));
         _entryGrid.Columns.Add(TextCol("Comm.Col.Rep", nameof(CommEntry.RepCode), 80));

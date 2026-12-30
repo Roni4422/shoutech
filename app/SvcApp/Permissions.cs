@@ -620,6 +620,10 @@ namespace ShouTech.App.Services
             public const string SessionOpen = "POS.SESSION.OPEN";
             public const string SessionClose = "POS.SESSION.CLOSE";
             public const string SessionReopen = "POS.SESSION.REOPEN";
+            /// <summary>POS activity audit history (migration 220,
+            /// sensitive): before/after trail of line voids, price/
+            /// quantity/unit changes, clears and session events.</summary>
+            public const string ActivityView = "POS.ACTIVITY.VIEW";
 
             public const string InvoiceCreate = "POS.INVOICE.CREATE";
             public const string InvoiceDelete = "POS.INVOICE.DELETE";
@@ -829,6 +833,12 @@ namespace ShouTech.App.Services
             public const string OutboxApprove = "REPORT.OUTBOX.APPROVE";
             public const string RoleCenterView = "REPORT.ROLECENTER.VIEW";
             public const string RoleCenterManage = "REPORT.ROLECENTER.MANAGE";
+
+            // Report row audit marks (migration 219): MARK places
+            // the auditor's reviewed mark on a report row's source
+            // document; CLEAR removes marks and is sensitive.
+            public const string AuditMark = "REPORTS.AUDIT.MARK";
+            public const string AuditClear = "REPORTS.AUDIT.CLEAR";
         }
 
         // =====================================================================
@@ -921,6 +931,15 @@ namespace ShouTech.App.Services
         // =====================================================================
         // SYSTEM HELP
         // =====================================================================
+
+        // Messaging (migration 213): view queue/settings, manage
+        // providers + secret references, send to parties.
+        public static class Messaging
+        {
+            public const string View = "MSG.VIEW";
+            public const string Manage = "MSG.MANAGE";
+            public const string Send = "MSG.SEND";
+        }
 
         public static class Help
         {
@@ -1407,7 +1426,7 @@ public sealed class PermServ : IPermServ
 
     private async Task LoadPostgresAsync(string connectionString, CancellationToken ct)
     {
-        await using var connection = new NpgsqlConnection(connectionString);
+        await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
         await connection.OpenAsync(ct).ConfigureAwait(false);
 
         Guid resolvedId;
@@ -1508,7 +1527,7 @@ public sealed class PermServ : IPermServ
 
     private async Task LoadSqliteAsync(string connectionString, CancellationToken ct)
     {
-        SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+        await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString).ConfigureAwait(false);
         await using var connection = new SqliteConnection(connectionString);
         await connection.OpenAsync(ct).ConfigureAwait(false);
 
@@ -1626,6 +1645,13 @@ public sealed class PermServ : IPermServ
 
     public async Task<PermExplanation> ExplainAsync(string userId, string permissionKey, CancellationToken ct = default)
     {
+        // Issue 41: explaining another user's grants is a permission-
+        // matrix read; same service-boundary gate as PermAdminSvc.
+        if (!UsrSession.IsAdministrator
+            || !(AppHost.Permissions.Has(PermCat.System.PermissionsView)
+                 || AppHost.Permissions.Has(PermCat.System.PermissionsManage)
+                 || AppHost.Permissions.Has(PermCat.System.PermissionTemplatesManage)))
+            throw new UnauthorizedAccessException("Only an Administrator with permission-view rights can inspect user permissions.");
         if (string.IsNullOrWhiteSpace(userId))
             throw new ArgumentException("User ID is required.", nameof(userId));
         if (string.IsNullOrWhiteSpace(permissionKey))
@@ -1645,7 +1671,7 @@ public sealed class PermServ : IPermServ
 
     private static async Task<PermExplanation> ExplainPostgresAsync(string connectionString, string userId, string key, CancellationToken ct)
     {
-        await using var connection = new NpgsqlConnection(connectionString);
+        await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
         await connection.OpenAsync(ct).ConfigureAwait(false);
 
         Guid resolvedId;
@@ -1835,8 +1861,22 @@ public sealed class PermAdminSvc
     public sealed record PermissionItem(long Id, string Code, string Feature, string Operation, string Group,
         string Name, string NameEn, bool Sensitive, bool BaselineAllowed, bool EffectiveAllowed);
 
+    // Issue 41 (RBAC at the service boundary, not only the window):
+    // reading another user's permission matrix is itself privileged.
+    // The template window also lists groups, so its manage right
+    // qualifies too.
+    private static void EnsurePermissionViewer()
+    {
+        if (!UsrSession.IsAdministrator
+            || !(AppHost.Permissions.Has(PermCat.System.PermissionsView)
+                 || AppHost.Permissions.Has(PermCat.System.PermissionsManage)
+                 || AppHost.Permissions.Has(PermCat.System.PermissionTemplatesManage)))
+            throw new UnauthorizedAccessException("Only an Administrator with permission-view rights can read user permissions.");
+    }
+
     public static async Task<IReadOnlyList<PermissionGroup>> LoadGroupsAsync(CancellationToken ct = default)
     {
+        EnsurePermissionViewer();
         var provider = DatabaseRuntime.GetProvider();
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs)) throw new InvalidOperationException("Permission administration requires a database connection.");
@@ -1849,6 +1889,7 @@ public sealed class PermAdminSvc
 
     public static async Task<IReadOnlyList<PermissionItem>> LoadForUserAsync(string userId, CancellationToken ct = default)
     {
+        EnsurePermissionViewer();
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("UserId is required.", nameof(userId));
         var provider = DatabaseRuntime.GetProvider();
         var cs = DatabaseRuntime.GetConnectionString();
@@ -1889,7 +1930,7 @@ public sealed class PermAdminSvc
 
     private static async Task<IReadOnlyList<PermissionGroup>> LoadGroupsPostgresAsync(string cs, CancellationToken ct)
     {
-        await using var c = new NpgsqlConnection(cs); await c.OpenAsync(ct);
+        await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs)); await c.OpenAsync(ct);
         await using var cmd = new NpgsqlCommand("SELECT group_code,name_ar,name_en,display_order FROM permission_groups WHERE is_active=TRUE ORDER BY display_order,group_code", c);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         var result = new List<PermissionGroup>();
@@ -1955,7 +1996,7 @@ ORDER BY p.display_order,p.permission_code;
 
     private static async Task<IReadOnlyList<PermissionItem>> LoadPostgresAsync(string cs, string userId, CancellationToken ct)
     {
-        await using var c = new NpgsqlConnection(cs); await c.OpenAsync(ct);
+        await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs)); await c.OpenAsync(ct);
         var uid = await ResolvePostgresUserIdAsync(c, userId, ct);
         const string sql = @"
 SELECT p.permission_id,p.permission_code,p.feature_code,p.operation_code,p.group_code,p.name_ar,p.name_en,p.is_sensitive,
@@ -1983,10 +2024,26 @@ ORDER BY p.display_order,p.permission_code;
         await using var tx = c.BeginTransaction();
         await EnsureNotAdministratorSqlite(c, tx, userId, ct);
         const string baselineSql = "SELECT COUNT(*) FROM role_permissions rp INNER JOIN user_roles ur ON ur.role_id=rp.role_id WHERE ur.user_id=@uid AND rp.permission_id=@pid";
+        var changes = new List<string>();
         foreach (var pair in effective)
         {
             await using var b = new SqliteCommand(baselineSql,c,(SqliteTransaction)tx); b.Parameters.AddWithValue("@uid",userId); b.Parameters.AddWithValue("@pid",pair.Key);
             var baseline = Convert.ToInt64(await b.ExecuteScalarAsync(ct), System.Globalization.CultureInfo.InvariantCulture) > 0;
+            // Issue 41: record what actually changed (code=allow/deny)
+            // for the in-transaction PERMISSION_CHANGED audit row.
+            await using (var cur = new SqliteCommand(
+                "SELECT p.permission_code, up.effect FROM permissions p LEFT JOIN user_permissions up ON up.permission_id=p.permission_id AND up.user_id=@uid WHERE p.permission_id=@pid", c, (SqliteTransaction)tx))
+            {
+                cur.Parameters.AddWithValue("@uid", userId);
+                cur.Parameters.AddWithValue("@pid", pair.Key);
+                await using var r = await cur.ExecuteReaderAsync(ct);
+                if (await r.ReadAsync(ct))
+                {
+                    var current = r.IsDBNull(1) ? baseline : r.GetInt64(1) != 0;
+                    if (current != pair.Value)
+                        changes.Add(r.GetString(0) + (pair.Value ? "=allow" : "=deny"));
+                }
+            }
             if (baseline == pair.Value)
             {
                 await using var d = new SqliteCommand("DELETE FROM user_permissions WHERE user_id=@uid AND permission_id=@pid",c,(SqliteTransaction)tx); d.Parameters.AddWithValue("@uid",userId); d.Parameters.AddWithValue("@pid",pair.Key); await d.ExecuteNonQueryAsync(ct);
@@ -1997,20 +2054,99 @@ ORDER BY p.display_order,p.permission_code;
                 u.Parameters.AddWithValue("@uid",userId); u.Parameters.AddWithValue("@pid",pair.Key); u.Parameters.AddWithValue("@effect",pair.Value?1:0); await u.ExecuteNonQueryAsync(ct);
             }
         }
+        if (changes.Count > 0)
+            await AuditPermissionChangeSqliteAsync(c, (SqliteTransaction)tx, userId, changes, ct);
         await tx.CommitAsync(ct);
+    }
+
+    // Issue 41: a permission change and its chained security-audit
+    // row commit together or not at all (same pattern as the
+    // permission-template audit). Details name the target user and
+    // every changed code; no secret material is involved.
+    private static async Task AuditPermissionChangeSqliteAsync(
+        SqliteConnection c, SqliteTransaction tx, string targetUserId,
+        List<string> changes, CancellationToken ct)
+    {
+        if (!PartyLedger.TableExists(c, tx, "SQLite", "security_audit_log"))
+            return;
+        string? companyId = null, targetName = targetUserId;
+        await using (var t = new SqliteCommand(
+            "SELECT company_id, username FROM users WHERE user_id=@uid LIMIT 1", c, tx))
+        {
+            t.Parameters.AddWithValue("@uid", targetUserId);
+            await using var r = await t.ExecuteReaderAsync(ct);
+            if (await r.ReadAsync(ct))
+            {
+                companyId = r.IsDBNull(0) ? null : Convert.ToString(r.GetValue(0), System.Globalization.CultureInfo.InvariantCulture);
+                targetName = r.GetString(1);
+            }
+        }
+        var actor = UsrSession.Current?.Username ?? AppState.CurrentUser?.Username ?? "system";
+        // Session id first: a bare username lookup is unscoped and
+        // could name another company's user with the same username.
+        string? actorId = UsrSession.Current?.Id ?? AppState.CurrentUser?.Id;
+        if (string.IsNullOrWhiteSpace(actorId)) actorId = null;
+        await using (var a = new SqliteCommand(
+            "SELECT user_id FROM users WHERE username=@u AND company_id=@cid LIMIT 1", c, tx))
+        {
+            a.Parameters.AddWithValue("@u", actor);
+            a.Parameters.AddWithValue("@cid", (object?)companyId ?? DBNull.Value);
+            var raw = await a.ExecuteScalarAsync(ct);
+            if (string.IsNullOrWhiteSpace(actorId) && raw is not null and not DBNull)
+                actorId = Convert.ToString(raw, System.Globalization.CultureInfo.InvariantCulture);
+        }
+        var details = $"target={targetName} | changes={string.Join(",", changes)}";
+        var stamp = await AuditChain.BeginAsync(c, tx, "SQLite", AuditChain.StreamSecurity, ct).ConfigureAwait(false);
+        var rowHash = stamp is null ? null : AuditChain.Hash(
+            AuditChain.StreamSecurity, stamp,
+            AuditChain.NormalizeId(companyId), AuditChain.NormalizeId(actorId),
+            actor, SecurityAuditLog.PermissionChanged, details);
+        await using var cmd = new SqliteCommand(
+            stamp is null
+                ? "INSERT INTO security_audit_log(company_id, user_id, username, event_type, details) VALUES(@cid, @uid, @user, @event, @details)"
+                : "INSERT INTO security_audit_log(company_id, user_id, username, event_type, details, occurred_at, chain_seq, prev_hash, row_hash) VALUES(@cid, @uid, @user, @event, @details, @at, @seq, @prev, @hash)", c, tx);
+        cmd.Parameters.AddWithValue("@cid", (object?)companyId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@uid", (object?)actorId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@user", actor);
+        cmd.Parameters.AddWithValue("@event", SecurityAuditLog.PermissionChanged);
+        cmd.Parameters.AddWithValue("@details", details);
+        if (stamp is not null)
+        {
+            cmd.Parameters.AddWithValue("@at", AuditChain.AtParameter("SQLite", stamp.At));
+            cmd.Parameters.AddWithValue("@seq", stamp.Seq);
+            cmd.Parameters.AddWithValue("@prev", stamp.PrevHash);
+            cmd.Parameters.AddWithValue("@hash", rowHash!);
+        }
+        await cmd.ExecuteNonQueryAsync(ct);
+        if (stamp is not null)
+            await AuditChain.AdvanceAsync(c, tx, "SQLite", AuditChain.StreamSecurity, stamp, rowHash!, ct).ConfigureAwait(false);
     }
 
     private static async Task SavePostgresAsync(string cs, string userId, IReadOnlyDictionary<long, bool> effective, CancellationToken ct)
     {
-        await using var c = new NpgsqlConnection(cs); await c.OpenAsync(ct);
+        await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs)); await c.OpenAsync(ct);
         var uid = await ResolvePostgresUserIdAsync(c, userId, ct);
         await using var tx = c.BeginTransaction();
         await EnsureNotAdministratorPostgres(c, tx, uid, ct);
         const string baselineSql = "SELECT COUNT(*) FROM role_permissions rp INNER JOIN user_roles ur ON ur.role_id=rp.role_id WHERE ur.user_id=@uid AND rp.permission_id=@pid";
+        var changes = new List<string>();
         foreach (var pair in effective)
         {
             await using var b = new NpgsqlCommand(baselineSql,c,tx); b.Parameters.Add("@uid",NpgsqlDbType.Uuid).Value=uid; b.Parameters.Add("@pid",NpgsqlDbType.Bigint).Value=pair.Key;
             var baseline = Convert.ToInt64(await b.ExecuteScalarAsync(ct), System.Globalization.CultureInfo.InvariantCulture) > 0;
+            await using (var cur = new NpgsqlCommand(
+                "SELECT p.permission_code, up.effect FROM public.permissions p LEFT JOIN public.user_permissions up ON up.permission_id=p.permission_id AND up.user_id=@uid WHERE p.permission_id=@pid", c, tx))
+            {
+                cur.Parameters.Add("@uid", NpgsqlDbType.Uuid).Value = uid;
+                cur.Parameters.Add("@pid", NpgsqlDbType.Bigint).Value = pair.Key;
+                await using var r = await cur.ExecuteReaderAsync(ct);
+                if (await r.ReadAsync(ct))
+                {
+                    var current = r.IsDBNull(1) ? baseline : r.GetBoolean(1);
+                    if (current != pair.Value)
+                        changes.Add(r.GetString(0) + (pair.Value ? "=allow" : "=deny"));
+                }
+            }
             if (baseline == pair.Value)
             {
                 await using var d = new NpgsqlCommand("DELETE FROM user_permissions WHERE user_id=@uid AND permission_id=@pid",c,tx); d.Parameters.Add("@uid",NpgsqlDbType.Uuid).Value=uid; d.Parameters.Add("@pid",NpgsqlDbType.Bigint).Value=pair.Key; await d.ExecuteNonQueryAsync(ct);
@@ -2021,7 +2157,67 @@ ORDER BY p.display_order,p.permission_code;
                 u.Parameters.Add("@uid",NpgsqlDbType.Uuid).Value=uid; u.Parameters.Add("@pid",NpgsqlDbType.Bigint).Value=pair.Key; u.Parameters.Add("@effect",NpgsqlDbType.Boolean).Value=pair.Value; await u.ExecuteNonQueryAsync(ct);
             }
         }
+        if (changes.Count > 0)
+            await AuditPermissionChangePostgresAsync(c, tx, uid, changes, ct);
         await tx.CommitAsync(ct);
+    }
+
+    private static async Task AuditPermissionChangePostgresAsync(
+        NpgsqlConnection c, NpgsqlTransaction tx, Guid targetUserId,
+        List<string> changes, CancellationToken ct)
+    {
+        if (!PartyLedger.TableExists(c, tx, "PostgreSQL", "security_audit_log"))
+            return;
+        Guid? companyId = null;
+        var targetName = targetUserId.ToString();
+        await using (var t = new NpgsqlCommand(
+            "SELECT company_id, username FROM public.users WHERE user_id=@uid LIMIT 1", c, tx))
+        {
+            t.Parameters.Add("@uid", NpgsqlDbType.Uuid).Value = targetUserId;
+            await using var r = await t.ExecuteReaderAsync(ct);
+            if (await r.ReadAsync(ct))
+            {
+                companyId = r.IsDBNull(0) ? null : r.GetGuid(0);
+                targetName = r.GetString(1);
+            }
+        }
+        var actor = UsrSession.Current?.Username ?? AppState.CurrentUser?.Username ?? "system";
+        Guid? actorId = Guid.TryParse(
+            UsrSession.Current?.Id ?? AppState.CurrentUser?.Id, out var sessionId)
+            ? sessionId : null;
+        await using (var a = new NpgsqlCommand(
+            "SELECT user_id FROM public.users WHERE username=@u AND company_id=@cid LIMIT 1", c, tx))
+        {
+            a.Parameters.Add("@u", NpgsqlDbType.Text).Value = actor;
+            a.Parameters.Add("@cid", NpgsqlDbType.Uuid).Value = (object?)companyId ?? DBNull.Value;
+            var raw = await a.ExecuteScalarAsync(ct);
+            if (actorId is null && raw is Guid g) actorId = g;
+        }
+        var details = $"target={targetName} | changes={string.Join(",", changes)}";
+        var stamp = await AuditChain.BeginAsync(c, tx, "PostgreSQL", AuditChain.StreamSecurity, ct).ConfigureAwait(false);
+        var rowHash = stamp is null ? null : AuditChain.Hash(
+            AuditChain.StreamSecurity, stamp,
+            AuditChain.NormalizeId(companyId), AuditChain.NormalizeId(actorId),
+            actor, SecurityAuditLog.PermissionChanged, details);
+        await using var cmd = new NpgsqlCommand(
+            stamp is null
+                ? "INSERT INTO public.security_audit_log(company_id, user_id, username, event_type, details) VALUES(@cid, @uid, @user, @event, @details)"
+                : "INSERT INTO public.security_audit_log(company_id, user_id, username, event_type, details, occurred_at, chain_seq, prev_hash, row_hash) VALUES(@cid, @uid, @user, @event, @details, @at, @seq, @prev, @hash)", c, tx);
+        cmd.Parameters.Add("@cid", NpgsqlDbType.Uuid).Value = (object?)companyId ?? DBNull.Value;
+        cmd.Parameters.Add("@uid", NpgsqlDbType.Uuid).Value = (object?)actorId ?? DBNull.Value;
+        cmd.Parameters.AddWithValue("@user", actor);
+        cmd.Parameters.AddWithValue("@event", SecurityAuditLog.PermissionChanged);
+        cmd.Parameters.AddWithValue("@details", details);
+        if (stamp is not null)
+        {
+            cmd.Parameters.AddWithValue("@at", AuditChain.AtParameter("PostgreSQL", stamp.At));
+            cmd.Parameters.AddWithValue("@seq", stamp.Seq);
+            cmd.Parameters.AddWithValue("@prev", stamp.PrevHash);
+            cmd.Parameters.AddWithValue("@hash", rowHash!);
+        }
+        await cmd.ExecuteNonQueryAsync(ct);
+        if (stamp is not null)
+            await AuditChain.AdvanceAsync(c, tx, "PostgreSQL", AuditChain.StreamSecurity, stamp, rowHash!, ct).ConfigureAwait(false);
     }
 
     private static async Task EnsureNotAdministratorSqlite(SqliteConnection c, SqliteTransaction tx, string userId, CancellationToken ct)
@@ -2072,6 +2268,9 @@ public sealed class PermTplSvc
     /// (system) templates plus this company's own, deleted excluded.</summary>
     public static async Task<IReadOnlyList<TemplateRow>> ListTemplatesAsync(CancellationToken ct = default)
     {
+        // Issue 41: template/catalog/user reads are privileged at
+        // the service boundary, same gate as template mutations.
+        EnsureTemplateManager();
         var (provider, cs) = RequireConnection();
         if (DatabaseRuntime.IsSqlite(provider))
             return await ListTemplatesSqliteAsync(cs, ct).ConfigureAwait(false);
@@ -2085,6 +2284,9 @@ public sealed class PermTplSvc
     /// baseline: the grant editor's universe.</summary>
     public static async Task<IReadOnlyList<CatalogItem>> LoadCatalogAsync(CancellationToken ct = default)
     {
+        // Issue 41: template/catalog/user reads are privileged at
+        // the service boundary, same gate as template mutations.
+        EnsureTemplateManager();
         var (provider, cs) = RequireConnection();
         if (DatabaseRuntime.IsSqlite(provider))
             return await LoadCatalogSqliteAsync(cs, ct).ConfigureAwait(false);
@@ -2097,6 +2299,9 @@ public sealed class PermTplSvc
     /// inspector picker).</summary>
     public static async Task<IReadOnlyList<UserRow>> ListCompanyUsersAsync(CancellationToken ct = default)
     {
+        // Issue 41: template/catalog/user reads are privileged at
+        // the service boundary, same gate as template mutations.
+        EnsureTemplateManager();
         var (provider, cs) = RequireConnection();
         if (DatabaseRuntime.IsSqlite(provider))
             return await ListUsersSqliteAsync(cs, ct).ConfigureAwait(false);
@@ -2110,6 +2315,9 @@ public sealed class PermTplSvc
     /// company's, or deleted) raises PRM-8506.</summary>
     public static async Task<(IReadOnlyList<long> Grants, IReadOnlyList<string> UserIds)> LoadTemplateDetailAsync(long templateId, CancellationToken ct = default)
     {
+        // Issue 41: template/catalog/user reads are privileged at
+        // the service boundary, same gate as template mutations.
+        EnsureTemplateManager();
         var (provider, cs) = RequireConnection();
         if (DatabaseRuntime.IsSqlite(provider))
             return await LoadDetailSqliteAsync(cs, templateId, ct).ConfigureAwait(false);
@@ -2711,7 +2919,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             var companyId = await ResolveCompanyPostgresAsync(c, null, ct).ConfigureAwait(false);
             const string sql = """
@@ -2744,7 +2952,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             const string sql = """
                 SELECT permission_id, permission_code, group_code, feature_code, operation_code, name_ar, name_en, is_sensitive
@@ -2769,7 +2977,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             var companyId = await ResolveCompanyPostgresAsync(c, null, ct).ConfigureAwait(false);
             const string sql = """
@@ -2818,7 +3026,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             var companyId = await ResolveCompanyPostgresAsync(c, null, ct).ConfigureAwait(false);
             await LoadTemplateHeaderPostgresAsync(c, null, templateId, companyId, ct).ConfigureAwait(false);
@@ -2851,7 +3059,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             await using var tx = await c.BeginTransactionAsync(ct).ConfigureAwait(false);
             var companyId = await ResolveCompanyPostgresAsync(c, tx, ct).ConfigureAwait(false);
@@ -2982,7 +3190,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             await using var tx = await c.BeginTransactionAsync(ct).ConfigureAwait(false);
             var companyId = await ResolveCompanyPostgresAsync(c, tx, ct).ConfigureAwait(false);
@@ -3053,7 +3261,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             await using var tx = await c.BeginTransactionAsync(ct).ConfigureAwait(false);
             var companyId = await ResolveCompanyPostgresAsync(c, tx, ct).ConfigureAwait(false);

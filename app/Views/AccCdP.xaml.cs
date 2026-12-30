@@ -117,7 +117,7 @@ internal partial class AccCardPanel : UserControl
         CmbClosing.ItemsSource = accountItems;
         SelectParent(parent);
         SelectClosing(closing);
-        var companyCurrency = UsrPref.Load().CurrencyCode;
+        var companyCurrency = CoCcy.Code();
         CmbCurrency.ItemsSource = string.IsNullOrWhiteSpace(companyCurrency)
             ? new List<string>()
             : new List<string> { companyCurrency };
@@ -263,7 +263,7 @@ internal partial class AccCardPanel : UserControl
             SelectValue(CmbWarningSide, "NONE");
             SelectValue(CmbAccountSide, "BOTH");
             TxtEstBudget.Text = "0";
-            CmbCurrency.Text = UsrPref.Load().CurrencyCode;
+            CmbCurrency.Text = CoCcy.Code();
             TxtParity.Text = "1.00000";
             DtReconcile.SelectedDate = null;
             SetBalances(0, 0);

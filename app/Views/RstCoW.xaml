@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:ShouTech.App.Views"
         Title="Restore company"
         Height="420" Width="520"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         ResizeMode="CanResize"
         MinHeight="320" MinWidth="420"
         Background="{DynamicResource BackgroundBrush}"

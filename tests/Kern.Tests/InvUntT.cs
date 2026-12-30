@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using ShouTech.App.Services;
 using ShouTech.App.Views;
@@ -34,6 +35,36 @@ public sealed class InvoiceUnitOptionsTests
         Assert.Equal(48m, extra.Factor);
         Assert.Equal("CRATE-1", extra.Barcode);
         Assert.Equal(480m, extra.PriceSale);
+    }
+
+    [Fact]
+    public void UnitsOf_BlankJsonBarcodeFallsBackToMirrorColumn()
+    {
+        // Owner defect 2026-12-26: barcode generation showed
+        // only the first item's barcode. SaveBarcode wrote the
+        // unit1_barcode mirror while units_json kept a stale
+        // blank that hid it; UnitsOf must merge the mirror.
+        var rows = new List<MatUnitRow>
+        {
+            new() { UnitName = "PCS", Factor = 1m, Barcode = "" },
+            new() { UnitName = "BOX", Factor = 24m, Barcode = "" },
+            new() { UnitName = "CASE", Factor = 48m, Barcode = "CASE-9" }
+        };
+        var item = new MatRepo.MatRec
+        {
+            UnitsJson = JsonSerializer.Serialize(rows),
+            Unit1Barcode = "628100000001",
+            Unit2Barcode = "628100000002",
+            Unit3Barcode = "628100000003"
+        };
+
+        var units = MatRepo.UnitsOf(item);
+
+        Assert.Equal("628100000001", units[0].Barcode);
+        Assert.Equal("628100000002", units[1].Barcode);
+        // A barcode already in units_json wins over the mirror.
+        Assert.Equal("CASE-9", units[2].Barcode);
+        Assert.Equal("628100000001", MatRepo.FirstUnitBarcode(item));
     }
 
     [Fact]
@@ -121,14 +152,14 @@ public sealed class InvoiceUnitOptionsTests
         var root = Root();
         foreach (var provider in new[] { "sqlite", "postgresql" })
         {
-            var sql = File.ReadAllText(Path.Combine(root, "dba", "mig",
-                "source", $"202_unit_default_use.{provider}.sql"));
+            // dba/mig/source duplicates were removed 2026-12-25;
+            // the shipped bundle segment is the canonical SQL.
+            var sql = ShouTech.Infrastructure.MigrationBundleReader.Load(
+                    Path.Combine(root, "dba", "mig", provider))
+                .Single(m => m.Id == "202_unit_default_use.sql").Sql;
             for (var n = 1; n <= 5; n++)
                 Assert.Contains($"unit{n}_default_use", sql);
             Assert.Contains("'Sale', 'Purchase', 'Both'", sql);
-            var bundle = File.ReadAllText(Path.Combine(root, "dba",
-                "mig", provider, "card.sql"));
-            Assert.Contains("202_unit_default_use.sql", bundle);
         }
         var xaml = File.ReadAllText(Path.Combine(root, "app",
             "Views", "MatCard.xaml"));

@@ -16,7 +16,7 @@ A bundle is a compact container, not one indivisible migration. Every embedded m
 - Applied migrations are recorded individually in `schema_migrations`; each migration runs in its own transaction.
 - Checksum validation accepts the historical Windows CRLF checksum, Linux LF checksum, and exact original-byte checksum. This preserves compatibility with databases that were migrated from either operating system before bundling.
 - A marker may also carry historical variant checksums (between the raw checksum and the segment content checksum). A database that applied an earlier shipped variant of a migration records that variant's checksum; accepting it keeps such databases startable without editing the segment. Migration `140_migration_variant_convergence.sql` brings the schema of those older databases to the canonical shape.
-- `dba/mig/checksums.json` pins every migration's segment content checksum and accepted checksum set. `python3 tools/audit_migration_checksums.py` fails when a segment or marker changes without a deliberate manifest regeneration (`--write`), which is only for appending a new migration or adding a historical variant checksum.
+- `dba/mig/checksums.json` pins every migration's segment content checksum and accepted checksum set. `python3 tools/migcheck.py` fails when a segment or marker changes without a deliberate manifest regeneration (`--write`), which is only for appending a new migration or adding a historical variant checksum.
 - New migrations are append-only. Never edit an already-applied migration or rewrite a bundle by hand.
 - Existing databases without migration history are not modified automatically. Take a backup, inspect the schema and migration list, then use `--baseline-existing` only when the existing schema is verified to match the baseline.
 
@@ -30,6 +30,10 @@ python tools/bundle_migrations.py append --provider postgresql --bundle inv --id
 python tools/bundle_migrations.py verify
 ```
 
+The append source is a scratch file: do not keep a copy in the repository. Until 2026-12-25 `dba/mig/source/` held 90 such copies, byte-identical to the shipped bundle segments; they were deleted as duplicates and the bundle segment is the canonical, checksum-pinned SQL (tests read segments through `MigrationBundleReader`).
+
+One deliberate exception to sequential numbering: `198z_item_legacy_price_archive.sql` sorts after 198 and before 199 so that, on a database that has not yet applied the 199/200/203 price-type deletions, it first archives every non-empty deleted value (item columns, `units_json` keys, deleted `item_price_list` rows, remapped party price tiers) into `legacy_price_archive`. Its inserts are column-guarded, so partially upgraded databases archive whatever still exists; values already dropped by an earlier 199/200/203 run cannot be recovered.
+
 Choose the bundle by business domain. Use the same migration ID for the equivalent SQLite and PostgreSQL change. Keep provider-specific SQL in the respective source files.
 
 ## Run migrations
@@ -42,7 +46,7 @@ dotnet run --project tools/SqlMigrator -- --provider postgresql --connection "Ho
 
 Connection strings can be passed through `SHOUTECH_CONNECTION_STRING` or `SHOUTECH_DB_CONNECTION`; select the provider with `SHOUTECH_DB_PROVIDER`.
 
-The desktop startup migrator and administrative `SqlMigrator` use the same bundle reader and migration identity/checksum rules. CI verifies the twenty bundles and runs fresh-database plus repeat-run smoke tests for both providers.
+The desktop startup migrator and administrative `SqlMigrator` use the same bundle reader and migration identity/checksum rules. CI (`.github/workflows/db-parity.yml`, PostgreSQL 17 matching the bundled 17.12 major) verifies the twenty bundles and runs fresh-database plus repeat-run smoke tests for both providers, a pre-199 upgrade rehearsal on both providers, checksum-tamper refusal (nothing applied), a failed-migration rollback with retry, the SQLite to PostgreSQL conversion copy, and native PostgreSQL `pg_dump`/`pg_restore` of both the converted and the upgraded database into new databases whose migration ledger, archived values and journal totals are asserted and on which the migrator then applies nothing. The application STEI backup package restore into PostgreSQL is not covered by that Linux CI proof: its restore drill currently targets a throwaway SQLite database and the package tests run on Windows, so a live Windows drill against the bundled PostgreSQL 17.12 remains owed before sale.
 
 ## Background outbox
 
@@ -82,7 +86,7 @@ dotnet run --project tools/StDbConv/StDbConv.csproj -- --check `
   --dst-provider postgresql --dst "Host=dbhost;Database=shoutech;Username=...;Password=..."
 ```
 
-Exit code `0` means the read-only preflight passed; `4` means blockers were found; `2` means invalid arguments or an inspection error. A pass is not a transfer-ready or cutover approval. The read-only stage compares table and column presence, normalized type families, nullability, and primary-key membership; index, trigger, check-constraint, default-expression, and sequence parity remain open. Company-scope checks, data copy, row digests, and accounting/inventory reconciliation are also required later stages.
+Exit code `0` means the read-only preflight passed; `4` means blockers were found; `2` means invalid arguments or an inspection error. A pass is not a transfer-ready or cutover approval. The read-only stage compares table and column presence, normalized type families, nullability, and primary-key membership; index, trigger, check-constraint and default-expression parity remain open; sequences are reset by the copy stage below. Company-scope checks, row digests, and full accounting/inventory reconciliation are also required later stages.
 
 ### Required conversion workflow
 
@@ -104,5 +108,35 @@ Exit code `0` means the read-only preflight passed; `4` means blockers were foun
 - Tests cover SQLite → PostgreSQL and PostgreSQL → SQLite, empty and populated databases, large tables, interrupted transfers, duplicate retry, type conversion, identity/sequence reset, foreign-key violations, and financial/inventory reconciliation.
 - Production cutover requires a tested backup restore, an explicit maintenance window, and an operator confirmation.
 
-**Implementation status:** the standalone `StDbConv` project now provides a read-only preflight CLI with its own `DbConv` inspection service, compiled only into the external tool. CI creates a fully migrated temporary SQLite source and checks it against a fully migrated PostgreSQL target. This validates provider-specific migration ledgers and basic integrity only. The neutral transfer package, complete table/column mapping, resumable data copy, identity preservation, row digests, business reconciliation, reverse conversion, and cutover wizard are not implemented or certified. Do not advertise one-click provider conversion until all acceptance gates above pass.
+**Implementation status:** the standalone `StDbConv` project provides the read-only preflight (`--check`) and, since issue 38, an atomic SQLite to PostgreSQL copy stage (`--copy`). The copy re-runs the preflight, then in one PostgreSQL transaction empties the target business tables (keeping the target's own migration ledger), inserts every source row with explicit per-column value conversion (boolean, UUID, date/time, decimal, JSON, binary), verifies per-table row counts, foreign-key orphans and journal debit/credit control totals, and resets identity sequences. Any invalid or lossy value rolls the whole copy back, so a retry never duplicates rows. It requires a PostgreSQL role allowed to set `session_replication_role`. CI seeds a migrated SQLite source, copies it into a separate migrated PostgreSQL database, and asserts counts and journal totals there; CI also rehearses upgrades from the pre-199 schema (SqlMigrator `--up-to 197_nonstock_item_guard.sql`) on both providers. Still not implemented or certified: PostgreSQL to SQLite reverse conversion, resumable/interrupted transfer, deterministic row digests, full trial-balance/stock/open-balance reconciliation beyond journal totals, company-scope selection inside a multi-company file, and the cutover wizard. Do not advertise one-click provider conversion until all acceptance gates above pass.
 
+## Issue 38 acceptance ledger (2026-12-25, migration 213)
+
+Benchmark pattern followed: Microsoft Dynamics/SQL Server (immutable applied
+migrations, checksum refusal, per-migration transaction, backup before
+upgrade), ERPNext/Odoo (forward-only patches, idempotent rerun, fresh and
+upgrade paths both tested), Al-Ameen-class local ERPs (offline SQLite company
+file, restore validated before destructive work). ShouTech keeps its own
+bundle/checksum design; no benchmark schema or text is copied.
+
+Verified at dev head with migration `213_messaging.sql` on both providers
+(SQLite 209 migrations, PostgreSQL 212; early IDs are provider-specific by
+design, IDs match from the shared chain onward):
+
+- `bundle_migrations.py verify` and checksum manifest audit: 421 migrations OK.
+- Fresh SQLite: full chain applies to 213; rerun is a no-op (all SKIP);
+  integrity_check ok, 0 FK violations, 284 tables / 673 indexes / 12 triggers.
+- Upgrade: populated pre-213 SQLite copy (208 migrations, queued outbound
+  message sentinel) applies only 213; sentinel row, FK integrity preserved.
+- Checksum tamper on an applied migration: migrator refuses, exit 3.
+- SQLite backup/restore: online backup copy restores with integrity ok,
+  209 migrations, 0 FK violations.
+- PostgreSQL fresh chain, conversion preflight and provider tests run in the
+  Database Parity Check CI (PostgreSQL 15 service); a cancelled leg is not a
+  pass and must be rerun.
+
+Named gaps, not proven here: PostgreSQL backup/restore drill on a real
+company database, full SQLite-to-PostgreSQL data conversion cutover (only
+read-only preflight plus earlier single-transaction proof), index/trigger/
+check/default/sequence parity in preflight, and clean-Windows install,
+upgrade and restore on Man's machine (ground truth).

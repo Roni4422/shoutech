@@ -287,6 +287,13 @@ change and not yet converted.
 | APR-8706 | ApprovalLimitExceeded | Amount exceeds approver authority limit. | Escalate to a higher tier. |
 | APR-8707 | ApprovalPolicyInvalid | Approval policy/request invalid. | Steps, tiers or delegation window malformed. |
 | APR-8708 | ApprovalRequestStateInvalid | Request state does not allow the operation. | Deciding a non-pending or missing request. |
+| MSG-8801 | MsgNotConfigured | Messaging channel not configured; nothing sent. | Enqueue/dispatch with no provider configured (migration 213). |
+| MSG-8802 | MsgRecipientInvalid | Message recipient invalid. | Bad party email/phone or empty body. |
+| MSG-8803 | MsgSettingsInvalid | Messaging settings invalid. | Endpoint/payload/port validation in MsgSvc. |
+| MSG-8804 | MsgSendFailed | Sending failed; message retries with backoff. | Offline or transport failure in dispatcher/svc worker. |
+| MSG-8805 | MsgProviderRejected | Provider rejected the message. | Non-success HTTP from SMS/WhatsApp provider. |
+| MSG-8806 | MsgSecretUnreadable | Secret reference cannot be resolved on this device. | DPAPI file missing/unreadable or svc env var unset. |
+| MSG-8807 | MsgChannelInvalid | Unknown messaging channel. | Channel other than EMAIL/SMS/WHATSAPP/WEBHOOK. |
 
 ## 4. The reporting helper (one line per file)
 

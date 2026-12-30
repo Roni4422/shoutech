@@ -101,7 +101,7 @@ public sealed class ContractRepository : IContractRepository
                 StartDate = ReadString(reader, 6) ?? string.Empty,
                 EndDate = ReadString(reader, 7) ?? string.Empty,
                 Status = ReadString(reader, 8) ?? ContractStatuses.Draft,
-                CurrencyCode = ReadString(reader, 9) ?? "SAR",
+                CurrencyCode = ReadString(reader, 9) ?? string.Empty,
                 PaymentTerms = ReadString(reader, 10),
                 GuaranteeText = ReadString(reader, 11),
                 GuaranteeAmount = ReadDecimalOrNull(reader, 12) ?? 0m,
@@ -877,7 +877,7 @@ public sealed class ContractRepository : IContractRepository
         Add(command, "@start", contract.StartDate.Trim());
         Add(command, "@end", contract.EndDate.Trim());
         Add(command, "@status", contract.Status);
-        Add(command, "@currency", string.IsNullOrWhiteSpace(contract.CurrencyCode) ? "SAR" : contract.CurrencyCode.Trim());
+        Add(command, "@currency", CoCur.Normalize(contract.CurrencyCode));
         Add(command, "@terms", (object?)contract.PaymentTerms ?? DBNull.Value);
         Add(command, "@guarantee", (object?)contract.GuaranteeText ?? DBNull.Value);
         Add(command, "@guaranteeAmount", contract.GuaranteeAmount);

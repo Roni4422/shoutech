@@ -53,6 +53,48 @@ public static class InvRepo
         tx.Commit();
     }
 
+    /// <summary>Stage 3 residual (Man 2026-12-30): an invoice that
+    /// carries an ACTIVE advanced installment plan cannot be
+    /// reversed, and a return linked to it cannot post, while the
+    /// plan stands — the schedule, its voucher reflections and the
+    /// invoice paid_amount would silently diverge. The plan must
+    /// first be completed, or its collections reversed and the plan
+    /// deleted/cancelled in the Installments window. Tracking-only
+    /// (Independent) plans never block: they touch no money.</summary>
+    private static void GuardAdvancedInstallmentPlan(string docTable, long docId)
+    {
+        if (docId <= 0 || string.IsNullOrWhiteSpace(Company)) return;
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (cs is null) return;
+        using var connection = Open(cs);
+        using var tx = connection.BeginTransaction();
+        if (!PartyLedger.TableExists(connection, tx, Provider, "installments")
+            || !PartyLedger.ColumnExists(connection, tx, Provider, "installments", "mode"))
+        { tx.Commit(); return; }
+        using var command = connection.CreateCommand();
+        command.Transaction = tx;
+        command.CommandText =
+            "SELECT COUNT(*) FROM installments WHERE company_id = $company "
+            + "AND mode = 'Advanced' AND status = 'Active' "
+            + "AND CAST(is_deleted AS TEXT) IN ('0', 'false') "
+            + "AND source_doc_table = $table AND source_doc_id = $doc";
+        void Add(string name, object value)
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.Value = value;
+            command.Parameters.Add(parameter);
+        }
+        Add("$company", Company.Trim());
+        Add("$table", docTable);
+        Add("$doc", docId);
+        var count = Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        tx.Commit();
+        if (count > 0)
+            throw new InvalidOperationException(
+                "This invoice carries an active advanced installment plan; complete the plan, or reverse its collections and delete the plan in the Installments window, before reversing the invoice or posting a return against it.");
+    }
+
     /// <summary>AccessDenied audit row for a service-layer refusal on
     /// a POS invoice. A failed audit write is reported centrally and
     /// never changes the denial (PermServ.LogDenial pattern).</summary>
@@ -539,6 +581,11 @@ public static class InvRepo
         using var tx = connection is SqliteConnection sqliteConnection
             ? sqliteConnection.BeginTransaction(deferred: false)
             : connection.BeginTransaction();
+
+        // Blank currency = open company currency, stored explicitly
+        // (Man 2026-12-30, 2.11); missing company currency fails
+        // closed here instead of persisting an assumed currency.
+        doc.CurrencyCode = CoCcy.OrCompany(doc.CurrencyCode);
 
         var isSales = doc.IsSalesSide;
         var headerTable = isSales ? "sales_documents" : "purchase_documents";
@@ -1248,6 +1295,13 @@ public static class InvRepo
         DocSchema.Ensure();
         MatRepo.EnsureSchema();
         GuardLegalHold(kind, docId);
+        if (kind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn)
+        {
+            var linked = Load(docId, kind);
+            if (linked?.OriginalDocId is long sourceId && sourceId > 0)
+                GuardAdvancedInstallmentPlan(
+                    kind == InvDocKind.SalesReturn ? "SALES" : "PURCHASE", sourceId);
+        }
 
         // Step 9 (Step 5 flag F-1): StockTransfer / InventoryCount post
         // through their DEDICATED engines — StkPost.PostTransfer
@@ -1605,8 +1659,8 @@ public static class InvRepo
         // this transaction. The journal number that used to be fabricated
         // as "JV-" + DocNo is now the REAL entry's document number,
         // returned by the posting engine. Kinds with no GL effect
-        // (quotation, opening stock) build no lines and keep an empty
-        // journal number.
+        // (quotation, stock entry/exit) build no lines and keep an
+        // empty journal number.
         // Withholding tax (W1, migration 114): evaluated ONCE here, on
         // the VAT-excluding base (stored grand total − stored tax), so
         // the GL legs, the party ledger and the tax register all carry
@@ -1668,7 +1722,7 @@ public static class InvRepo
         // journal and document status. A failure rolls back the entire
         // post. Stock-only and quotation kinds have no GL effect, so
         // they must not write tax-register rows either.
-        if (InvPostingPolicy.For(doc.Kind).Gl)
+        if (InvPostingPolicy.For(doc.Kind).Gl && doc.Kind != InvDocKind.OpeningStock)
             WriteTaxTransactions(connection, tx, doc, journalNo, userId, fx.Rate);
 
         // Withholding (W1): persist the evaluated outcome on the header
@@ -3206,7 +3260,7 @@ public static class InvRepo
         }
         if (settings.ReturnsWindowDays > 0 && originalDate is not null &&
             DateTime.TryParse(originalDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var docDate) &&
-            (DateTime.Today - docDate.Date).Days > settings.ReturnsWindowDays)
+            (AppClock.Today - docDate.Date).Days > settings.ReturnsWindowDays)
             throw new AppError(ErrorCodes.PosReturnWindowExpired,
                 $"The original bill is outside the {settings.ReturnsWindowDays}-day POS returns window.",
                 settings.ReturnsWindowDays.ToString(CultureInfo.InvariantCulture));
@@ -3449,7 +3503,25 @@ public static class InvRepo
                 var (baseQty, _) = StkPost.ToBaseUnits(connection, tx, itemId, line.Unit, line.Qty, line.UnitPrice);
                 if (baseQty <= 0)
                     throw new StkPost.StockTransferException("INV-TRF-001", $"Enter a valid positive quantity for '{line.ItemCode}'.");
-                lines.Add(new StkPost.StockTransferLine(itemId, line.ItemCode, baseQty));
+                // Captured batches/serials (BatchSerialCaptureSvc at
+                // the source warehouse) travel with the line; batch
+                // slices restate per base unit like the quantity.
+                IReadOnlyList<ShouTech.Infrastructure.BatchAllocationRequest>? transferBatches = null;
+                if (line.BatchAllocations.Count > 0)
+                {
+                    var converted = new List<ShouTech.Infrastructure.BatchAllocationRequest>();
+                    foreach (var b in line.BatchAllocations)
+                    {
+                        var (bBase, _) = StkPost.ToBaseUnits(connection, tx, itemId, line.Unit, b.Qty, 0m);
+                        converted.Add(new ShouTech.Infrastructure.BatchAllocationRequest(
+                            b.BatchNo, bBase, b.ExpiryDate, b.MfgDate, b.SupplierBatchNo));
+                    }
+                    transferBatches = converted;
+                }
+                lines.Add(new StkPost.StockTransferLine(itemId, line.ItemCode, baseQty,
+                    transferBatches,
+                    line.Serials.Count > 0 ? line.Serials : null,
+                    line.AllowExpiredBatchIssue));
             }
         }
         if (lines.Count == 0)
@@ -4287,6 +4359,9 @@ public static class InvRepo
             }
         }
         GuardLegalHold(originalKind, originalDocId);
+        GuardAdvancedInstallmentPlan(
+            originalKind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn ? "SALES" : "PURCHASE",
+            originalDocId);
         if (original.Lines.Count == 0) throw new InvalidOperationException("The invoice has no lines to reverse.");
         if (HasCompletedReversal(originalDocId, originalKind))
             throw new InvalidOperationException("This invoice has already been reversed.");
@@ -4412,7 +4487,7 @@ public static class InvRepo
             Add(cmd, "$reversalKind", reversalKind.ToString());
             Add(cmd, "$reason", reason);
             Add(cmd, "$actor", string.IsNullOrWhiteSpace(userId) ? Environment.UserName : userId.Trim());
-            Add(cmd, "$createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            Add(cmd, "$createdAt", AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
 
             cmd.CommandText = """
                 UPDATE document_reversals
@@ -4439,7 +4514,7 @@ public static class InvRepo
                 Add(cmd, "$reversalKind", reversalKind.ToString());
                 Add(cmd, "$reason", reason);
                 Add(cmd, "$actor", string.IsNullOrWhiteSpace(userId) ? Environment.UserName : userId.Trim());
-                Add(cmd, "$createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                Add(cmd, "$createdAt", AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
                 try { cmd.ExecuteNonQuery(); }
                 catch (DbException ex)
                 {
@@ -4457,7 +4532,7 @@ public static class InvRepo
             {
                 Kind = reversalKind,
                 DocNo = NextDocNo(reversalKind),
-                DocDate = DateTime.Today,
+                DocDate = AppClock.Today,
                 PartyId = original.PartyId,
                 PartyCode = original.PartyCode,
                 PartyName = original.PartyName,
@@ -5061,7 +5136,7 @@ public static class InvRepo
                 }
             }
 
-            var reversalDate = DateTime.Today;
+            var reversalDate = AppClock.Today;
             StkPost.EnsurePeriodOpenForStock(connection, tx, reversalDate);
 
             // Compensating document: same header context and lines,
@@ -5297,6 +5372,63 @@ public static class InvRepo
                         IssueCostAmount: movement.QtyIn > 0m ? movement.Cost : null));
             }
 
+            // Legacy opening inventory posted before 2026-12-26
+            // carried a journal voucher, so reversing such a
+            // document reverses that voucher too: debit the opening
+            // counterpart, credit each item's inventory account,
+            // in this same transaction. A legacy opening document
+            // posted before the voucher existed has no journal
+            // number and nothing to reverse in the GL.
+            if (originalKind == InvDocKind.OpeningStock
+                && !string.IsNullOrWhiteSpace(original.JournalDocNo))
+            {
+                var companyGuid = ResolveCompanyGuid(connection, tx);
+                var headerCounterpart = GlPosting.ResolveHeaderAccount(
+                    connection, tx, provider, companyGuid, original.GoodsAccountName);
+                var counterpart = headerCounterpart
+                    ?? GlPosting.ResolveOpeningBalanceEquity(
+                        connection, tx, provider, companyGuid);
+                var glLines = new List<ShouTech.Domain.Entities.GlLineRequest>();
+                var cc = string.IsNullOrWhiteSpace(original.CostCenter)
+                    ? null : original.CostCenter.Trim();
+                foreach (var line in original.Lines)
+                {
+                    var info = LoadItemGl(connection, tx, line, original.WarehouseId);
+                    var amount = decimal.Round(line.LineSubtotal, 4,
+                        MidpointRounding.AwayFromZero);
+                    if (amount != 0m)
+                        glLines.Add(new ShouTech.Domain.Entities.GlLineRequest(
+                            CodeOr(info.AccInventory, GlAccounts.Inventory),
+                            0m, amount, cc));
+                }
+                var total = glLines.Sum(l => l.Credit);
+                if (total != 0m)
+                {
+                    glLines.Add(new ShouTech.Domain.Entities.GlLineRequest(
+                        counterpart, total, 0m, cc));
+                    var fxRate = original.ExchangeRate > 0m ? original.ExchangeRate : 1m;
+                    var glResult = GlPosting.PostInTransaction(connection, tx, provider,
+                        new ShouTech.Domain.Entities.GlDocumentRequest(
+                            companyGuid,
+                            DateOnly.FromDateTime(reversalDate),
+                            $"EXT {reversal.DocNo} - reversal of OPN {original.DocNo}",
+                            reversalCode,
+                            reversalId.ToString(CultureInfo.InvariantCulture),
+                            reversal.DocNo ?? reversalId.ToString(CultureInfo.InvariantCulture),
+                            original.CurrencyCode,
+                            fxRate,
+                            glLines),
+                        actor);
+                    using var upd = connection.CreateCommand();
+                    upd.Transaction = tx;
+                    upd.CommandText =
+                        "UPDATE purchase_documents SET journal_doc_no=$jrn WHERE doc_id=$id;";
+                    Add(upd, "$jrn", glResult.DocumentNumber);
+                    Add(upd, "$id", reversalId);
+                    upd.ExecuteNonQuery();
+                }
+            }
+
             // The compensating TRN/CNT is a posted dedicated-engine
             // document in its own right: record the same durable
             // operation receipt an original posting records, so its
@@ -5340,7 +5472,7 @@ public static class InvRepo
                 Add(cmd, "$reversalId", reversalId);
                 Add(cmd, "$reason", reason);
                 Add(cmd, "$actor", actor);
-                Add(cmd, "$createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                Add(cmd, "$createdAt", AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
                 cmd.ExecuteNonQuery();
             }
 
@@ -5785,7 +5917,7 @@ public static class InvRepo
                     connection, tx, provider,
                     Company, partyKind, partyId,
                     reversal.KindCode, reversal.DocId, reversal.DocNo,
-                    DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     credit, debit, currency,
                     $"Reversal of settlement collected at posting for {original.DocNo}",
                     exchangeRate: rate,
@@ -6190,7 +6322,7 @@ public static class InvRepo
         (decimal ReceiptBase, decimal InvoiceBase) unwoundChain = default)
     {
         var lines = new List<ShouTech.Domain.Entities.GlLineRequest>();
-        if (doc.Kind is InvDocKind.Quotation or InvDocKind.StockTransfer or InvDocKind.OpeningStock or InvDocKind.InventoryCount)
+        if (doc.Kind is InvDocKind.Quotation or InvDocKind.StockTransfer or InvDocKind.InventoryCount)
             return lines; // no GL for these kinds (see Step 3 doc)
 
         var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
@@ -6213,7 +6345,7 @@ public static class InvRepo
         var companyGuid = ResolveCompanyGuid(connection, tx);
         var taxAccountGroups = new List<(string Account, decimal Amount)>();
         var nonRecoverableTaxByLine = new decimal[doc.Lines.Count];
-        var canSplitTax = tax > 0m;
+        var canSplitTax = tax > 0m && doc.Kind != InvDocKind.OpeningStock;
         var taxCountry = string.Empty;
         decimal taxAmountRequiringAccount = 0m;
         if (canSplitTax)
@@ -6351,7 +6483,7 @@ public static class InvRepo
         {
             var bases = doc.Lines
                 .Select((line, index) => decimal.Round(
-                    line.LineSubtotal + (isSalesDocument ? 0m :
+                    line.LineSubtotal + (isSalesDocument || doc.Kind == InvDocKind.OpeningStock ? 0m :
                         (splitTax ? nonRecoverableTaxByLine[index] : line.LineTax)),
                     4, MidpointRounding.AwayFromZero))
                 .ToArray();
@@ -6531,10 +6663,21 @@ public static class InvRepo
             connection, tx, provider, companyGuid, doc.GoodsAccountName);
         // Cash and cheque documents carry a chart account in this field;
         // credit documents carry the selected party name instead.
-        if (usesHeaderSettlement && doc.PaymentAllocations.Count == 0 &&
+        if (doc.Kind != InvDocKind.OpeningStock && usesHeaderSettlement && doc.PaymentAllocations.Count == 0 &&
             !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
             throw new InvalidOperationException($"The party account '{doc.PartyAccountName.Trim()}' does not match exactly one postable chart account.");
-        if (!string.IsNullOrWhiteSpace(doc.GoodsAccountName) && headerGoodsAccount is null)
+        // Legacy opening inventory: the header field was the
+        // opening counterpart account. Its legacy default caption
+        // ("Opening Inventory Account") is not a chart account;
+        // it means the default opening equity counterpart, so it
+        // must not refuse posting. Any other unresolved name is
+        // still refused loudly below.
+        var openingLegacyDefault = doc.Kind == InvDocKind.OpeningStock &&
+            string.Equals(doc.GoodsAccountName?.Trim(),
+                InvDoc.DefaultGoodsAccountName(InvDocKind.OpeningStock),
+                StringComparison.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(doc.GoodsAccountName) && headerGoodsAccount is null
+            && !openingLegacyDefault)
             throw new InvalidOperationException($"The goods account '{doc.GoodsAccountName.Trim()}' does not match exactly one postable chart account.");
 
         // Stage 2: the unpaid remainder of a sales invoice / return
@@ -6938,6 +7081,13 @@ public static class InvRepo
                 }
                 break;
             }
+            // OpeningStock has NO case here on purpose (Man
+            // 2026-12-26): opening goods are a stock document at
+            // cost; inventory has no account of its own in the
+            // opening journal, where the inventory balance already
+            // sits among every account balance. A voucher here
+            // would double-count it. InvPostingPolicy withholds
+            // the GL effect, so this builder is never called.
             // StockIn / StockOut have NO case here on purpose: the
             // owner rule (2026-11-24) makes them inventory-only, and
             // InvPostingPolicy already withholds the GL effect, so this
@@ -7875,7 +8025,7 @@ public static class InvRepo
                 throw new InvalidOperationException("Only a posted supplier invoice can be returned.");
             originalPartyId = reader.IsDBNull(4) ? null : Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture);
             originalPartyCode = reader.IsDBNull(5) ? string.Empty : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture) ?? string.Empty;
-            originalCurrency = reader.IsDBNull(6) ? "SAR" : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? "SAR";
+            originalCurrency = CoCcy.Pick(reader.IsDBNull(6) ? null : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture));
             originalExchangeRate = reader.IsDBNull(7) ? 1m : Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture);
             originalDiscountAmount = reader.IsDBNull(8) ? 0m : Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture);
             originalExtraAmount = reader.IsDBNull(9) ? 0m : Convert.ToDecimal(reader.GetValue(9), CultureInfo.InvariantCulture);
@@ -8013,7 +8163,7 @@ public static class InvRepo
             Add(insert, "$item", allocation.ItemId);
             Add(insert, "$quantity", allocation.Quantity);
             Add(insert, "$actor", string.IsNullOrWhiteSpace(userId) ? Environment.UserName : userId.Trim());
-            Add(insert, "$createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            Add(insert, "$createdAt", AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
             insert.ExecuteNonQuery();
         }
     }
@@ -8068,7 +8218,7 @@ public static class InvRepo
                 throw new InvalidOperationException("Only a posted original sales invoice can be returned.");
             originalPartyId = reader.IsDBNull(3) ? null : Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture);
             originalPartyCode = reader.IsDBNull(4) ? string.Empty : Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture) ?? string.Empty;
-            originalCurrency = reader.IsDBNull(5) ? "SAR" : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture) ?? "SAR";
+            originalCurrency = CoCcy.Pick(reader.IsDBNull(5) ? null : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture));
             originalExchangeRate = reader.IsDBNull(6) ? 1m : Convert.ToDecimal(reader.GetValue(6), CultureInfo.InvariantCulture);
             originalDiscountAmount = reader.IsDBNull(7) ? 0m : Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture);
             originalExtraAmount = reader.IsDBNull(8) ? 0m : Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture);
@@ -8336,7 +8486,7 @@ public static class InvRepo
             if (!string.Equals(reader.GetString(1), "Posted", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Only a posted delivery can be returned.");
             deliveryPartyId = reader.IsDBNull(2) ? null : Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture);
-            deliveryCurrency = reader.IsDBNull(3) ? "SAR" : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "SAR";
+            deliveryCurrency = CoCcy.Pick(reader.IsDBNull(3) ? null : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture));
             deliveryExchangeRate = reader.IsDBNull(4) ? 1m : Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture);
         }
 
@@ -8575,7 +8725,11 @@ internal static class InvDocKindExt
 ///   whatever party text was typed on it (before Step 5 these credited
 ///   a supplier; until the owner rule they also carried a GL mapping —
 ///   Dr Inventory/Cr Purchases and Dr COGS/Cr Inventory — now removed).
-/// - OpeningStock: stock in only (valuation event, Step 6 owns its GL).
+/// - OpeningStock: stock ONLY at cost (Man 2026-12-26) — NO
+///   journal voucher. The inventory value already sits in the
+///   opening journal among every account balance; a second
+///   voucher would double-count it. No party ledger, no
+///   settlement, no tax, and item-card prices never change.
 /// - Quotation: NO effects at all. Posting a quotation only advances
 ///   its status; it must never create a receivable, a GL sales entry,
 ///   a stock deduction or a settlement (sweep I-2). Quotations/orders

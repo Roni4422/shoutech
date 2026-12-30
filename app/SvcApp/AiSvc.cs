@@ -188,7 +188,7 @@ public static class AiSvc
     /// <summary>Period named in the question; default is the current month.</summary>
     public static Period ParsePeriod(string question, DateTime? today = null)
     {
-        var day = (today ?? DateTime.Today).Date;
+        var day = (today ?? AppClock.Today).Date;
         var q = LookupSearch.Normalize(question ?? string.Empty);
         bool Has(string key, params string[] words)
         {
@@ -256,7 +256,7 @@ public static class AiSvc
     public static async Task<Answer> AskAsync(string question, CancellationToken ct)
     {
         var intent = Parse(question);
-        var today = DateTime.Today;
+        var today = AppClock.Today;
         var period = ParsePeriod(question, today);
         Answer answer;
         switch (intent)
@@ -522,7 +522,7 @@ public static class AiSvc
             Add("$v", answer.Proposal is null ? "read-only" : "approval-required");
             Add("$d", decision);
             Add("$s", answer.SourceRef);
-            Add("$t", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+            Add("$t", AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
             cmd.ExecuteNonQuery();
         }
         catch (Exception ex)

@@ -1211,3 +1211,25 @@ WHEN COALESCE(NEW.is_stocked, 0) = 1
 BEGIN
     UPDATE items SET is_stocked = 0 WHERE rowid = NEW.rowid;
 END;
+-- @shoutech-migration 205_item_image_blob.sql 5ECD7B61B87445E2AD4E53825129C0371F6FFCCE24A63A4694D3A86A9DD92C4B 9BB593285A1F40241EEA68F22132719C8AFD776693783839D7252DB274589CFD 9BB593285A1F40241EEA68F22132719C8AFD776693783839D7252DB274589CFD 9BB593285A1F40241EEA68F22132719C8AFD776693783839D7252DB274589CFD
+-- 205 - Man 2026-12-25: item/class picture stored IN the database
+-- as item data (blob), not only a file path on one device.
+-- @if-column-missing items.image_data
+ALTER TABLE items ADD COLUMN image_data BLOB;
+-- @if-column-missing items.image_mime
+ALTER TABLE items ADD COLUMN image_mime TEXT;
+-- @if-column-missing item_groups.image_data
+ALTER TABLE item_groups ADD COLUMN image_data BLOB;
+-- @if-column-missing item_groups.image_mime
+ALTER TABLE item_groups ADD COLUMN image_mime TEXT;
+-- @shoutech-migration 207_item_spec_fields.sql 4D351C0CA90B395F71FD3C19C00E78817B1BC218A6965E38A7BA325797828F71 33B4EB2AF0F69C39305CAFC9344F8F5F374216B3EC5F07BBEC47FCAEAC4323A9 33B4EB2AF0F69C39305CAFC9344F8F5F374216B3EC5F07BBEC47FCAEAC4323A9 33B4EB2AF0F69C39305CAFC9344F8F5F374216B3EC5F07BBEC47FCAEAC4323A9
+-- 207 - Man 2026-12-25: item specification fields carry unit, value
+-- type, required flag and allowed values (specs window bulk edit).
+-- @if-column-missing item_attributes.attr_unit
+ALTER TABLE item_attributes ADD COLUMN attr_unit TEXT NOT NULL DEFAULT '';
+-- @if-column-missing item_attributes.attr_type
+ALTER TABLE item_attributes ADD COLUMN attr_type TEXT NOT NULL DEFAULT 'Text';
+-- @if-column-missing item_attributes.is_required
+ALTER TABLE item_attributes ADD COLUMN is_required INTEGER NOT NULL DEFAULT 0;
+-- @if-column-missing item_attributes.allowed_values
+ALTER TABLE item_attributes ADD COLUMN allowed_values TEXT NOT NULL DEFAULT '';

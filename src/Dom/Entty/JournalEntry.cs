@@ -14,7 +14,7 @@ public sealed class JournalEntry
     public JournalEntryStatus Status { get; private set; } = JournalEntryStatus.Draft;
     public IReadOnlyCollection<JournalLine> Lines => _lines.AsReadOnly();
 
-    public JournalEntry(DateOnly entryDate, string description, string? referenceNumber = null, string currencyCode = "SAR", decimal exchangeRate = 1m, string? documentNumber = null)
+    public JournalEntry(DateOnly entryDate, string description, string? referenceNumber = null, string currencyCode = "", decimal exchangeRate = 1m, string? documentNumber = null)
     {
         if (string.IsNullOrWhiteSpace(description))
             throw new ArgumentException("Description is required.", nameof(description));
@@ -111,7 +111,17 @@ public sealed record VoucherPartyLinkRequest(
     // link with no PO (posting credits Customer Advances 2206
     // instead of the receivable control).
     long? PoDocId = null,
-    bool IsAdvance = false);
+    bool IsAdvance = false,
+    // Source-linked installments (migration 217): the exact invoice
+    // this voucher settles and, when opened from a schedule row, that
+    // plan/row. Posting allocates to the invoice and reflects into
+    // the plan in the same transaction.
+    string? SourceDocTable = null,
+    string? SourceDocKind = null,
+    long? SourceDocId = null,
+    string? SourceDocNo = null,
+    string? InstallmentPlanId = null,
+    string? InstallmentScheduleId = null);
 
 /// <summary>One source voucher on the cash day-book or a filtered list.
 /// SourceDocNo is the RCV/PAY/JV number; CentralDocNo is the posted JRN when present.</summary>
@@ -135,7 +145,21 @@ public sealed record JournalEntrySnapshot(
     string CurrencyCode,
     decimal ExchangeRate,
     JournalEntryStatus Status,
-    IReadOnlyList<JournalEntryLineSnapshot> Lines);
+    IReadOnlyList<JournalEntryLineSnapshot> Lines,
+    // Origin of the entry: JV = general journal voucher window,
+    // RCV/PAY = cash voucher window, anything else (SAL/PUR/POS/
+    // AST-DEP/...) was created by that document's own window and
+    // may only be edited/deleted/reversed there (Man 2026-12-25).
+    string? SourceDocType = null,
+    string? SourceDocNo = null)
+{
+    /// <summary>True when this entry belongs to the general journal
+    /// voucher window itself (manual JV, or a pre-source-column
+    /// manual draft with no source type).</summary>
+    public bool IsGeneralJournalVoucher =>
+        string.IsNullOrWhiteSpace(SourceDocType) ||
+        string.Equals(SourceDocType, "JV", StringComparison.OrdinalIgnoreCase);
+}
 
 public sealed record JournalEntryLineSnapshot(
     int LineNumber,

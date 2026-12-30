@@ -233,10 +233,10 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 DocId: Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                 DocTable: PartyKindToDocTable(partyKind),
                 DocNo: ReadString(reader, 1) ?? string.Empty,
-                DocDate: ReadDate(reader, 2) ?? DateOnly.FromDateTime(DateTime.Today),
+                DocDate: ReadDate(reader, 2) ?? DateOnly.FromDateTime(AppClock.Today),
                 PartyId: Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture),
                 PartyName: ReadString(reader, 4),
-                CurrencyCode: ReadString(reader, 5) ?? "SAR",
+                CurrencyCode: ReadString(reader, 5) ?? string.Empty,
                 Total: ReadDecimal(reader, 6),
                 Paid: ReadDecimal(reader, 7),
                 Allocated: ReadDecimal(reader, 8),
@@ -298,7 +298,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                              WHERE a.company_id = l.company_id AND a.payment_ledger_id = l.ledger_id
                                AND COALESCE(a.source_kind, 'PAYMENT') = CASE WHEN l.doc_kind = 'ADV' THEN 'ADVANCE' ELSE 'PAYMENT' END), 0) AS allocated,
                    COALESCE(NULLIF(p.name_en, ''), p.name_ar, '') AS party_name,
-                   COALESCE(l.currency_code, 'SAR') AS currency_code,
+                   COALESCE(NULLIF(l.currency_code, ''), @companyCurrency) AS currency_code,
                    CASE WHEN l.doc_kind = 'SRT' THEN COALESCE((SELECT SUM(r.debit) FROM party_ledger r
                              WHERE r.company_id = l.company_id AND r.party_kind = l.party_kind
                                AND r.party_id = l.party_id AND r.doc_kind = 'SRT'
@@ -316,6 +316,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             ORDER BY l.entry_date, l.ledger_id
             """);
         Add(command, "@company", companyId.Trim());
+        Add(command, "@companyCurrency", CoCur.Resolve(connection, null, _provider, companyId) ?? string.Empty);
         Add(command, "@kind", partyKind);
         var result = new List<UnallocatedPaymentRow>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -323,7 +324,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
         {
             var row = new UnallocatedPaymentRow(
                 LedgerId: Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
-                EntryDate: ReadDate(reader, 1) ?? DateOnly.FromDateTime(DateTime.Today),
+                EntryDate: ReadDate(reader, 1) ?? DateOnly.FromDateTime(AppClock.Today),
                 DocKind: ReadString(reader, 2),
                 DocNo: ReadString(reader, 3),
                 PartyId: Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture),
@@ -334,7 +335,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 Amount: ReadDecimal(reader, 6) - ReadDecimal(reader, 10),
                 Allocated: ReadDecimal(reader, 7),
                 PartyName: ReadString(reader, 8),
-                CurrencyCode: ReadString(reader, 9) ?? "SAR",
+                CurrencyCode: ReadString(reader, 9) ?? string.Empty,
                 IsAdvance: string.Equals(ReadString(reader, 2), "ADV", StringComparison.OrdinalIgnoreCase),
                 PoDocId: reader.IsDBNull(11) ? null : Convert.ToInt64(reader.GetValue(11), CultureInfo.InvariantCulture),
                 PoDocNo: ReadString(reader, 12),
@@ -436,7 +437,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             decimal paymentAmount;
             string? paymentDocKind;
             string paymentCurrency;
-            DateOnly paymentDate = DateOnly.FromDateTime(DateTime.Today);
+            DateOnly paymentDate = DateOnly.FromDateTime(AppClock.Today);
             string? paymentJournalId = null;
             decimal paymentRate = 0m;
             // A reversed voucher remains in the append-only party ledger, but it is
@@ -460,7 +461,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             await using (var pay = CreateCommand(connection, transaction,
                 $"""
                 SELECT l.party_kind, l.party_id, l.debit, l.credit, l.doc_kind,
-                       COALESCE(l.currency_code, 'SAR'), l.doc_id, l.entry_date,
+                       COALESCE(NULLIF(l.currency_code, ''), @companyCurrency), l.doc_id, l.entry_date,
                        {paymentRateSelect}{paymentBaseSelect}
                        {(hasJournalLink ? ", l.journal_entry_id" : ", NULL")}
                 FROM party_ledger l
@@ -469,6 +470,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 """ + (_provider == "PostgreSQL" ? " FOR UPDATE" : "")))
             {
                 Add(pay, "@company", companyId.Trim());
+                Add(pay, "@companyCurrency", CoCur.Resolve(connection, transaction, _provider, companyId) ?? string.Empty);
                 Add(pay, "@id", paymentLedgerId);
                 await using var reader = await pay.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -479,7 +481,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 var credit = ReadDecimal(reader, 3);
                 paymentAmount = partyKind == "C" ? credit : debit;
                 paymentDocKind = ReadString(reader, 4);
-                paymentCurrency = ReadString(reader, 5) ?? "SAR";
+                paymentCurrency = ReadString(reader, 5) ?? string.Empty;
                 paymentDocId = reader.IsDBNull(6) ? null : Convert.ToInt64(reader.GetValue(6), CultureInfo.InvariantCulture);
                 paymentDate = ReadDate(reader, 7) ?? paymentDate;
                 paymentStoredRate = ReadDecimal(reader, 8);
@@ -589,10 +591,11 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             var hasDocWithholding = docTable == "PURCHASE"
                 && PartyLedger.ColumnExists(connection, transaction, _provider, table, "withholding_amount");
             await using (var doc = CreateCommand(connection, transaction,
-                $"SELECT CAST(company_id AS TEXT), doc_no, party_id, grand_total, paid_amount, status, COALESCE(currency_code, 'SAR'), doc_kind, COALESCE(exchange_rate, 0){(hasDocWithholding ? ", COALESCE(withholding_amount, 0)" : "")} FROM {table} WHERE CAST(company_id AS TEXT) IN (@company, @documentCompany) AND doc_id = @doc AND {invoiceKindFilter} AND {NotDeleted()}"
+                $"SELECT CAST(company_id AS TEXT), doc_no, party_id, grand_total, paid_amount, status, COALESCE(NULLIF(currency_code, ''), @companyCurrency), doc_kind, COALESCE(exchange_rate, 0){(hasDocWithholding ? ", COALESCE(withholding_amount, 0)" : "")} FROM {table} WHERE CAST(company_id AS TEXT) IN (@company, @documentCompany) AND doc_id = @doc AND {invoiceKindFilter} AND {NotDeleted()}"
                 + (_provider == "PostgreSQL" ? " FOR UPDATE" : "")))
             {
                 Add(doc, "@company", companyId.Trim());
+                Add(doc, "@companyCurrency", CoCur.Resolve(connection, transaction, _provider, companyId) ?? string.Empty);
                 Add(doc, "@documentCompany", documentCompanyKey);
                 Add(doc, "@doc", docId);
                 await using var reader = await doc.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -604,7 +607,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 docTotal = ReadDecimal(reader, 3);
                 docPaid = ReadDecimal(reader, 4);
                 docStatus = ReadString(reader, 5) ?? string.Empty;
-                documentCurrency = ReadString(reader, 6) ?? "SAR";
+                documentCurrency = ReadString(reader, 6) ?? string.Empty;
                 docKind = ReadString(reader, 7) ?? string.Empty;
                 docStoredRate = ReadDecimal(reader, 8);
                 if (hasDocWithholding) docWithholding = ReadDecimal(reader, 9);
@@ -1026,6 +1029,17 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                     throw new InvalidOperationException("The document could not be settled (missing or deleted).");
             }
 
+            // Migration 217: allocating a voucher to an invoice with
+            // an active advanced installment plan reflects into its
+            // schedule in this same transaction (settled document
+            // amount + discount; no second money posting). One-shot
+            // payment with no plan reflects nothing and creates none.
+            PartyLedger.ReflectInstallmentAllocation(connection, transaction, _provider,
+                companyId.Trim(), allocationIdForJournal.ToString("D"), docTable, docId,
+                settledDoc + discountAmount, paymentLedgerId, paymentJournalId,
+                paymentDocKind, null, paymentDate, documentCurrency.Trim(),
+                paymentRate > 0 ? paymentRate : 1m, userId, "ExternalVoucher");
+
             // W8: the unified document event, inside the same transaction
             // (company keyed by the resolved Guid, like the chain events).
             DocEvents.Write(connection, transaction, _provider,
@@ -1223,6 +1237,12 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 throw new InvalidOperationException($"Could not release the advance allocation from {allocDocTable} document {allocDoc}.");
         }
 
+        // Migration 217: unallocating also releases the installment
+        // reflection and restores the schedule/plan state.
+        PartyLedger.ReleaseInstallmentAllocation(connection, transaction, _provider,
+            allocCompany, allocationId.ToString("D"), userId,
+            "Released with advance unallocation");
+
         await using (var delete = CreateCommand(connection, transaction,
             "DELETE FROM payment_allocations WHERE allocation_id = @id AND company_id = @company"))
         {
@@ -1274,13 +1294,14 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             var hasRate = PartyLedger.ColumnExists(connection, transaction, _provider, "party_ledger", "exchange_rate");
             var hasJournal = PartyLedger.ColumnExists(connection, transaction, _provider, "party_ledger", "journal_entry_id");
             await using (var read = CreateCommand(connection, transaction,
-                "SELECT party_id, credit, doc_no, COALESCE(currency_code, 'SAR')"
+                "SELECT party_id, credit, doc_no, COALESCE(NULLIF(currency_code, ''), @companyCurrency)"
                 + (hasRate ? ", COALESCE(exchange_rate, 0)" : ", 0")
                 + (hasJournal ? ", journal_entry_id" : ", NULL")
                 + " FROM party_ledger WHERE company_id = @company AND ledger_id = @id AND party_kind = 'C' AND doc_kind = 'ADV' AND credit > 0"
                 + (_provider == "PostgreSQL" ? " FOR UPDATE" : "")))
             {
                 Add(read, "@company", companyId.Trim());
+                Add(read, "@companyCurrency", CoCur.Resolve(connection, transaction, _provider, companyId) ?? string.Empty);
                 Add(read, "@id", advanceLedgerId);
                 await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -1290,7 +1311,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 partyId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
                 advanceAmount = ReadDecimal(reader, 1);
                 advanceDocNo = ReadString(reader, 2);
-                currency = ReadString(reader, 3) ?? "SAR";
+                currency = ReadString(reader, 3) ?? string.Empty;
                 storedRate = ReadDecimal(reader, 4);
                 advanceJournalId = ReadString(reader, 5);
             }
@@ -1353,7 +1374,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                         payoutCode);
             }
 
-            var date = refundDate ?? DateOnly.FromDateTime(DateTime.Today);
+            var date = refundDate ?? DateOnly.FromDateTime(AppClock.Today);
             var refundId = Guid.NewGuid();
             var journal = GlPosting.PostInTransaction(connection, transaction, _provider,
                 new GlDocumentRequest(
@@ -1461,13 +1482,14 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             var hasRate = PartyLedger.ColumnExists(connection, transaction, _provider, "party_ledger", "exchange_rate");
             var hasJournal = PartyLedger.ColumnExists(connection, transaction, _provider, "party_ledger", "journal_entry_id");
             await using (var read = CreateCommand(connection, transaction,
-                "SELECT party_id, debit, doc_no, COALESCE(currency_code, 'SAR')"
+                "SELECT party_id, debit, doc_no, COALESCE(NULLIF(currency_code, ''), @companyCurrency)"
                 + (hasRate ? ", COALESCE(exchange_rate, 0)" : ", 0")
                 + (hasJournal ? ", journal_entry_id" : ", NULL")
                 + " FROM party_ledger WHERE company_id = @company AND ledger_id = @id AND party_kind = 'S' AND doc_kind = 'ADV' AND debit > 0"
                 + (_provider == "PostgreSQL" ? " FOR UPDATE" : "")))
             {
                 Add(read, "@company", companyId.Trim());
+                Add(read, "@companyCurrency", CoCur.Resolve(connection, transaction, _provider, companyId) ?? string.Empty);
                 Add(read, "@id", advanceLedgerId);
                 await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -1477,7 +1499,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 partyId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
                 advanceAmount = ReadDecimal(reader, 1);
                 advanceDocNo = ReadString(reader, 2);
-                currency = ReadString(reader, 3) ?? "SAR";
+                currency = ReadString(reader, 3) ?? string.Empty;
                 storedRate = ReadDecimal(reader, 4);
                 advanceJournalId = ReadString(reader, 5);
             }
@@ -1535,7 +1557,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                         payoutCode);
             }
 
-            var date = refundDate ?? DateOnly.FromDateTime(DateTime.Today);
+            var date = refundDate ?? DateOnly.FromDateTime(AppClock.Today);
             var refundId = Guid.NewGuid();
             var journal = GlPosting.PostInTransaction(connection, transaction, _provider,
                 new GlDocumentRequest(

@@ -28,6 +28,7 @@ public sealed class PosSyncWin : BaseWin
 
     private readonly DataGrid _grid = new();
     private readonly TextBlock _statusBar = new();
+    private readonly TextBlock _securityNote = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ComboBox _statusFilter = new();
     private readonly Button _retryButton = new();
     private readonly Button _syncButton = new();
@@ -91,6 +92,14 @@ public sealed class PosSyncWin : BaseWin
         filterStrip.Children.Add(_statusFilter);
         DockPanel.SetDock(filterStrip, Dock.Top);
         root.Children.Add(filterStrip);
+
+        // Branch-security requirements stay visible where sync is
+        // managed (Man 2026-12-25): VPN MFA, SMB encryption/signing,
+        // unique per-branch keys. Full text in the user guide.
+        _securityNote.Margin = new Thickness(0, 0, 0, 8);
+        _labels.Add((_securityNote, "PosSync.SecurityNote"));
+        DockPanel.SetDock(_securityNote, Dock.Top);
+        root.Children.Add(_securityNote);
 
         F2Ui.ConfigureGrid(_grid);
         _grid.Columns.Add(F2Ui.TextCol(_headers, "PosSync.Channel", nameof(OutboundMessageRow.Channel), 90, center: true));

@@ -159,3 +159,19 @@ document, and the review date together, with the official source.
   instance and explicit per-company activation above are this
   branch's own work. Re-verify if `v3` later lands such files;
   port selectively only, never a full merge.
+
+## Pack updates and future VAT (2026-12-25)
+
+Each Gulf pack carries its own version, review date and official
+government source links, shown in Tax Configuration as clickable
+links. Packs update with the program update after review against
+the official law of that country only; company rules stay
+effective-dated and posted tax snapshots are never rewritten.
+
+Kuwait and Qatar have no VAT in force: no VAT rate may be charged
+there, and Saudi ZATCA/zakat concepts never appear in the Kuwait
+pack (Qayd XBRL is a separate Kuwait commerce filing). When a
+future VAT law is officially published, a rule may be prepared
+with its official source and future effective date, but it charges
+nothing until the updated country pack flips VAT to in-force.
+No rate is ever invented.

@@ -4,6 +4,7 @@ using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
+using ShouTech.Domain;
 
 namespace ShouTech.Infrastructure;
 
@@ -468,7 +469,7 @@ public sealed class BudgetRepository : IBudgetRepository
     private async Task<int> CurrentPeriodNumberAsync(
         DbConnection connection, Guid companyId, long fiscalYearId, CancellationToken cancellationToken)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = DateOnly.FromDateTime(AppClock.Today);
         await using var command = CreateCommand(connection, null,
             """
             SELECT period_number, CAST(start_date AS TEXT), CAST(end_date AS TEXT)

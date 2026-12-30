@@ -4,6 +4,7 @@ using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
+using ShouTech.Domain;
 
 namespace ShouTech.Infrastructure;
 
@@ -271,7 +272,7 @@ public sealed class RecurRepository : IRecurRepository
                 Add(finish, "@doc", generatedDocId);
                 Add(finish, "@outcome", outcome);
                 Add(finish, "@error", (object?)errorText ?? DBNull.Value);
-                Add(finish, "@now", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                Add(finish, "@now", AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                 Add(finish, "@c", company);
                 Add(finish, "@run", runId.ToString("D"));
                 await finish.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -337,7 +338,7 @@ public sealed class RecurRepository : IRecurRepository
                 """))
             {
                 Add(finish, "@error", errorText);
-                Add(finish, "@now", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                Add(finish, "@now", AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                 Add(finish, "@c", company);
                 Add(finish, "@run", runId.ToString("D"));
                 await finish.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);

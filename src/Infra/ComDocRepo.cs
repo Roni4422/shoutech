@@ -490,7 +490,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         Add(insertHeader, "@party", (object?)draft.PartyId ?? DBNull.Value);
         Add(insertHeader, "@partyName", (object?)draft.PartyName ?? DBNull.Value);
         Add(insertHeader, "@warehouse", (object?)draft.WarehouseId ?? DBNull.Value);
-        Add(insertHeader, "@currency", string.IsNullOrWhiteSpace(draft.CurrencyCode) ? "SAR" : draft.CurrencyCode.Trim());
+        Add(insertHeader, "@currency", CoCur.ResolveOrCompany(connection, transaction, _provider, draft.CompanyId.ToString("D"), draft.CurrencyCode));
         // Step 7: the stored rate is the DOCUMENT rate as given —
         // 0 stays 0 ("no document rate"), so posting can fall back
         // to the currency_rates master or fail with ACC-5015. The
@@ -1470,7 +1470,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     connection, transaction, _provider, companyText);
                 await CommRepository.ClawbackForReversalAsync(connection, transaction, _provider,
                     clawbackCompany, docId, docNo,
-                    DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     actor, cancellationToken).ConfigureAwait(false);
             }
 
@@ -1498,7 +1498,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 Add(reversal, "@doc", docId);
                 Add(reversal, "@reason", reason);
                 Add(reversal, "@actor", actor);
-                Add(reversal, "@createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                Add(reversal, "@createdAt", AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
                 await reversal.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
@@ -2876,7 +2876,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 Add(update, "@party", (object?)amended.PartyId ?? DBNull.Value);
                 Add(update, "@partyName", (object?)amended.PartyName ?? DBNull.Value);
                 Add(update, "@warehouse", (object?)amended.WarehouseId ?? DBNull.Value);
-                Add(update, "@currency", string.IsNullOrWhiteSpace(amended.CurrencyCode) ? "SAR" : amended.CurrencyCode.Trim());
+                Add(update, "@currency", CoCur.ResolveOrCompany(connection, transaction, _provider, amended.CompanyId.ToString("D"), amended.CurrencyCode));
                 Add(update, "@rate", amended.ExchangeRate < 0m ? 0m : amended.ExchangeRate);
                 Add(update, "@subtotal", decimal.Round(subtotal, 2));
                 Add(update, "@discount", amended.DiscountAmount);

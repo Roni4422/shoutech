@@ -832,3 +832,149 @@ CREATE INDEX IF NOT EXISTS ix_installment_collections_schedule
     ON installment_collections(company_id, schedule_id, status);
 CREATE INDEX IF NOT EXISTS ix_installment_collections_journal
     ON installment_collections(journal_entry_id);
+-- @shoutech-migration 210_voucher_types_seed.sql 70C3FC150844667259FE679BD21CA964E47AA56F1CAD7787EA181D3AD908879C 7F6EA0B929C07098BA3192B969892AA22FC6E8D998E7F92D3E8521090A7F2F09 7F6EA0B929C07098BA3192B969892AA22FC6E8D998E7F92D3E8521090A7F2F09 7F6EA0B929C07098BA3192B969892AA22FC6E8D998E7F92D3E8521090A7F2F09
+-- 210 - Man 2026-12-25: the Voucher Types window opened empty.
+-- Seed every built-in voucher family the program posts as shared
+-- global rows (company_id ''), like the payment-method seeds, so
+-- the window lists all voucher types; a company may add its own
+-- types and delete them only while they have no movements.
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-jv', '', 'VOUCHER', 'JV', 'General Journal Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-djv', '', 'VOUCHER', 'DJV', 'Daily Journal Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-rcv', '', 'VOUCHER', 'RCV', 'Receipt Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-pay', '', 'VOUCHER', 'PAY', 'Payment Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-chq', '', 'VOUCHER', 'CHQ', 'Cheque Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-csh', '', 'VOUCHER', 'CSH', 'Cash Journal Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-astdep', '', 'VOUCHER', 'AST-DEP', 'Depreciation Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+-- @shoutech-migration 211_installments_party_alert.sql 4950D78AA52004A499FC1E29B928F7AC7E19B6A4AB025E48E178478406DBC2AF FF3A257A8BFBD2897520989D6362F70E566ED1A11CBF6C020C4324F1FC4F9FE4 FF3A257A8BFBD2897520989D6362F70E566ED1A11CBF6C020C4324F1FC4F9FE4 FF3A257A8BFBD2897520989D6362F70E566ED1A11CBF6C020C4324F1FC4F9FE4
+-- 211 - Man 2026-12-25: the Installments window installments an
+-- amount belonging to an account: a customer, a supplier, an
+-- employee who took a large advance, or any chart account. The
+-- plan carries the party type, the account name shown in alerts,
+-- the GL contra account, currency, frequency, and the alert lead
+-- the user enters (same day, 1 day, 2 days, a week). The schedule
+-- remembers the last day its due alert was shown so the alert
+-- never repeats within the same day.
+
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS party_type TEXT NOT NULL DEFAULT 'Customer';
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS party_name TEXT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS account_code TEXT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS currency_code TEXT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS frequency TEXT NOT NULL DEFAULT 'Monthly';
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS alert_days_before INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE installment_schedule ADD COLUMN IF NOT EXISTS last_alert_date TEXT;
+
+CREATE INDEX IF NOT EXISTS ix_installment_schedule_due
+    ON installment_schedule(company_id, due_date, status);
+-- @shoutech-migration 212_payment_types_seed.sql FE314AFE0F1788E23FFEB326B097399B38BA38B7BFA7AD4522C1500DB903C6AA 22812E258A7E88DBFECDF3F8397A21E424905C3B6FA46BD3162F6AF0A560A8FF 1BAFE5E0CE1B8064D21D0E43079EBCEDBD3AFDA76348BEDB14218903BD243BDA C29BAAD9D0C1189B11113B495B389AF0710D848F175DEF2B103A486A8EF7BA96 22812E258A7E88DBFECDF3F8397A21E424905C3B6FA46BD3162F6AF0A560A8FF
+-- 212 - Man 2026-12-25: payment types are predefined in the
+-- program by default. Cash, bank transfer, cheque, Visa,
+-- Mastercard, mada, Amex, K-Net, card and on-account already
+-- seed as global payment_methods rows; add offset (set-off
+-- against another balance) and fill the Arabic names the early
+-- seeds left NULL so the one Payment Types window opens showing
+-- every type in Arabic too. Company override rows are untouched.
+-- PostgreSQL correction: is_pos_enabled is BOOLEAN here, so the
+-- seed uses FALSE (SQLite variant keeps 0). The pre-correction
+-- checksums stay accepted in the marker for any database that
+-- recorded this migration where the old seed could apply.
+INSERT INTO payment_methods
+    (id, company_id, code, name_en, name_ar, kind, is_pos_enabled, pos_sort_order, created_by)
+VALUES ('seed-pm-offset', '', 'OFFSET', 'Offset', 'مقاصة', 'Other', FALSE, 11, 'seed')
+ON CONFLICT (id) DO NOTHING;
+UPDATE payment_methods SET name_ar = 'نقدي' WHERE company_id = '' AND code = 'CASH' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'تحويل بنكي' WHERE company_id = '' AND code = 'BANK' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'شيك' WHERE company_id = '' AND code = 'CHEQUE' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'فيزا' WHERE company_id = '' AND code = 'VISA' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'ماستركارد' WHERE company_id = '' AND code = 'MC' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'مدى' WHERE company_id = '' AND code = 'MADA' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'أمريكان إكسبريس' WHERE company_id = '' AND code = 'AMEX' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'آجل على الحساب' WHERE company_id = '' AND code = 'CREDIT' AND (name_ar IS NULL OR name_ar = '');
+-- @shoutech-migration 214_installment_collection_idempotency.sql F842AE5AF1F5096A3BAFB32BAFC22FA6D378A51E120A7BD0543AA3F5C1588856 33D42B4CEB8326C1E60E9263525C8E81593BF1B555565E06095D817E94014DE5 33D42B4CEB8326C1E60E9263525C8E81593BF1B555565E06095D817E94014DE5 33D42B4CEB8326C1E60E9263525C8E81593BF1B555565E06095D817E94014DE5
+-- 214 - Issue 37: installment collection duplicate guard. Every
+-- collection may carry a caller idempotency key; at most one
+-- collection per company may post under a key, so a double click,
+-- a retry after a lost response, or two terminals racing the same
+-- payment can never double-post GL / party-ledger money. NULL keys
+-- (legacy rows, keyless callers) stay unrestricted.
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS idempotency_key TEXT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_installment_collections_idempotency
+    ON installment_collections(company_id, idempotency_key)
+    WHERE idempotency_key IS NOT NULL;
+-- @shoutech-migration 217_installment_source_modes.sql 4AF1D7F3ECB2AEACEBB78263389871F6DB6ED6C7379DF1C17DFCDC36569E52F2 C1B9E1874CD398B52689198D58CB2AC08C76CC6B40AB9AEF3B34BFBA4BA45707 C1B9E1874CD398B52689198D58CB2AC08C76CC6B40AB9AEF3B34BFBA4BA45707 C1B9E1874CD398B52689198D58CB2AC08C76CC6B40AB9AEF3B34BFBA4BA45707
+-- 217 - Source-linked installments (PostgreSQL), Man 2026-12-30.
+-- PostgreSQL counterpart of the SQLite migration: Independent
+-- tracking vs Advanced source-linked plans, optional manual down
+-- payment (zero allowed), stable source identity, voucher source
+-- links, and released amounts subtracted by every total.
+
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS mode TEXT NOT NULL DEFAULT 'Independent'
+    CHECK (mode IN ('Independent', 'Advanced'));
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_doc_table TEXT
+    CHECK (source_doc_table IS NULL OR source_doc_table IN ('SALES', 'PURCHASE'));
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_doc_kind TEXT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_doc_id BIGINT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_doc_no TEXT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_party_id BIGINT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_total_amount NUMERIC;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_paid_at_creation NUMERIC;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_due_date TEXT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS down_payment_covered BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_installments_active_source
+    ON installments(company_id, source_doc_table, source_doc_id)
+    WHERE mode = 'Advanced' AND status = 'Active' AND is_deleted = FALSE
+      AND source_doc_table IS NOT NULL AND source_doc_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_installments_source
+    ON installments(company_id, source_doc_table, source_doc_id, status);
+
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS collection_kind TEXT NOT NULL DEFAULT 'Legacy'
+    CHECK (collection_kind IN ('Tracking', 'AdvancedVoucher', 'ExternalVoucher', 'Legacy'));
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS allocation_target TEXT NOT NULL DEFAULT 'Schedule'
+    CHECK (allocation_target IN ('Schedule', 'DownPayment'));
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS source_doc_table TEXT
+    CHECK (source_doc_table IS NULL OR source_doc_table IN ('SALES', 'PURCHASE'));
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS source_doc_id BIGINT;
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS source_doc_no TEXT;
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS payment_allocation_id TEXT;
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS voucher_doc_kind TEXT;
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS voucher_doc_no TEXT;
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS released_amount NUMERIC NOT NULL DEFAULT 0
+    CHECK (released_amount >= 0);
+
+CREATE INDEX IF NOT EXISTS ix_installment_collections_allocation
+    ON installment_collections(company_id, payment_allocation_id, status);
+CREATE INDEX IF NOT EXISTS ix_installment_collections_source
+    ON installment_collections(company_id, source_doc_table, source_doc_id, status);
+
+ALTER TABLE voucher_party_links ADD COLUMN IF NOT EXISTS source_doc_table TEXT
+    CHECK (source_doc_table IS NULL OR source_doc_table IN ('SALES', 'PURCHASE'));
+ALTER TABLE voucher_party_links ADD COLUMN IF NOT EXISTS source_doc_kind TEXT;
+ALTER TABLE voucher_party_links ADD COLUMN IF NOT EXISTS source_doc_id BIGINT;
+ALTER TABLE voucher_party_links ADD COLUMN IF NOT EXISTS source_doc_no TEXT;
+ALTER TABLE voucher_party_links ADD COLUMN IF NOT EXISTS installment_plan_id TEXT;
+ALTER TABLE voucher_party_links ADD COLUMN IF NOT EXISTS installment_schedule_id TEXT;
+
+CREATE INDEX IF NOT EXISTS ix_voucher_party_links_source
+    ON voucher_party_links(company_id, source_doc_table, source_doc_id);
+
+ALTER TABLE payment_allocations ADD COLUMN IF NOT EXISTS installment_plan_id TEXT;
+ALTER TABLE payment_allocations ADD COLUMN IF NOT EXISTS installment_schedule_id TEXT;
+ALTER TABLE payment_allocations ADD COLUMN IF NOT EXISTS installment_collection_id TEXT;
+
+CREATE INDEX IF NOT EXISTS ix_payment_allocations_installment
+    ON payment_allocations(company_id, installment_plan_id);

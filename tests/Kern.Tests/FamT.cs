@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using ShouTech.App.Views;
 using Xunit;
@@ -54,7 +56,9 @@ public sealed class FamT
         Assert.DoesNotContain("Resources[\"TableAlternateRowBrush\"] = tint", baseWin);
         var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
         var start = theme.IndexOf("VisuDataGridRowStyle", StringComparison.Ordinal);
-        var rowStyle = theme.Substring(start, 1600);
+        var rowEnd = theme.IndexOf("VisuDataGridRowHeaderStyle", start, StringComparison.Ordinal);
+        Assert.True(start >= 0 && rowEnd > start);
+        var rowStyle = theme.Substring(start, rowEnd - start);
         Assert.Contains("AlternationIndex", rowStyle);
         Assert.Contains("TableAlternateRowBrush", rowStyle);
         Assert.Contains("IsSelected", rowStyle);
@@ -83,6 +87,44 @@ public sealed class FamT
     }
 
     [Fact]
+    public void AppearanceThemesCentralDarkLevelsAndPopupStyles()
+    {
+        // Man 2026-12-30: themes leave the item card and the main
+        // window; Options/Appearance holds Default, multi-level
+        // Dark with white text (ribbon and every window), and
+        // seven color themes. Context menus and tooltips are
+        // popups outside the window tree, so their implicit styles
+        // must live in the central dictionary itself.
+        var root = FindRepoRoot();
+        var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
+        Assert.Contains(
+            "<Style TargetType=\"{x:Type ContextMenu}\" BasedOn=\"{StaticResource Win11ContextMenuStyle}\"/>",
+            theme);
+        Assert.Contains(
+            "<Style TargetType=\"{x:Type MenuItem}\" BasedOn=\"{StaticResource Win11MenuItemStyle}\"/>",
+            theme);
+        Assert.Contains(
+            "<Style TargetType=\"{x:Type ToolTip}\" BasedOn=\"{StaticResource Win11ToolTipStyle}\"/>",
+            theme);
+        var app = File.ReadAllText(Path.Combine(root, "App.xaml"));
+        Assert.Contains("SurfaceFlyoutBrush", app);
+        var visu = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "VisuId.cs"));
+        Assert.Contains("[\"SurfaceFlyoutBrush\"] = \"#223342\"", visu);
+        Assert.Contains("[\"ShellRibbonBackgroundBrush\"] = \"#0E1821\"", visu);
+        Assert.Contains("[\"ShellRibbonForegroundBrush\"] = \"#F2F7FA\"", visu);
+        Assert.Contains("[\"TextBrush\"] = \"#F2F7FA\"", visu);
+        Assert.Contains("seven color themes", visu);
+        var mat = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml"));
+        Assert.DoesNotContain("CmbColor", mat);
+        var main = File.ReadAllText(Path.Combine(root, "app", "Views", "MWin.xaml"));
+        Assert.DoesNotContain("AccentPickerButton", main);
+        var opt = File.ReadAllText(Path.Combine(root, "app", "Views", "OptWin.cs"));
+        Assert.Contains("_cmbAppearance", opt);
+        Assert.Contains("_loadingAppearance", opt);
+        Assert.DoesNotContain("BeginSection(\"Options.FontSection\"", opt);
+    }
+
+    [Fact]
     public void PrintPathsScaleToPrintableAreaAndBindLabelData()
     {
         // Man 2026-12-24: invoice print failed, barcode label
@@ -96,7 +138,7 @@ public sealed class FamT
         Assert.Contains("VisualBrush", print);
         Assert.Contains("Stretch.Uniform", print);
         var inv = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "InvPrn.cs"));
-        Assert.Contains("new DocumentPage(_page, PageSize", inv);
+        Assert.Contains("new DocumentPage(page, PageSize", inv);
         var label = File.ReadAllText(Path.Combine(root, "app", "Rptng", "LabelDesignRenderer.cs"));
         Assert.Contains("Stretch = Stretch.Uniform", label);
         Assert.DoesNotContain("Stretch = Stretch.None", label);
@@ -105,14 +147,108 @@ public sealed class FamT
     }
 
     [Fact]
-    public void ReportRequestOpensOptionsDialogFirst()
+    public void ReportOpensDirectlyWithRichTopFilters()
     {
+        // Man 2026-12-25: no first options window; rich filters
+        // merged into the top section in purpose sections, the
+        // Options button opens a vertical advanced dialog.
         var root = FindRepoRoot();
         var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
-        Assert.Contains("ShowReportOptionsAsync(firstRequest: true)", rpt);
-        Assert.Contains("Reports.ShowTotals", rpt);
-        Assert.Contains("Reports.PreviewAfter", rpt);
+        Assert.Contains("ShowOptionsOnOpen => false", rpt);
+        Assert.Contains("EffectiveFilters()", rpt);
+        Assert.Contains("ApplyCommonFilters(", rpt);
+        Assert.Contains("CmnSrcPurchases", rpt);
+        Assert.Contains("CmnSrcStockOut", rpt);
+        Assert.Contains("CmnStagnantDays", rpt);
+        Assert.Contains("Reports.Section.Sources", rpt);
+        Assert.Contains("Math.Min(920", rpt);
+        Assert.Contains("\"Reports.Filter.ShowTotals\"", rpt);
+        Assert.Contains("Key = \"CmnShowTotals\"", rpt);
         Assert.Contains("_options.Tag = \"Reports.Options\"", rpt);
+        Assert.True(File.Exists(Path.Combine(root, "docs",
+            "REPORT_OPTIONS_RESEARCH_2026-12-25.md")));
+    }
+
+    [Fact]
+    public void ReportOptionsDialog_PairsRanges_LocalizedKeys_WorkingCombos()
+    {
+        // Man 2026-12-25 (warehouse inventory options): fields
+        // clipped, from-date and to-date in different sections,
+        // most combos dead, raw Reports.Filter.* keys visible.
+        var root = FindRepoRoot();
+        var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
+        // From/to pairs stay on one row; dialog sized to the grid.
+        Assert.Contains("stacked", rpt);
+        Assert.Contains("Math.Min(820", rpt);
+        Assert.DoesNotContain("Width = 760", rpt);
+        // Editable combo text must not cover the drop-down toggle.
+        var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
+        var editable = theme.IndexOf("PART_EditableTextBox", StringComparison.Ordinal);
+        Assert.True(editable >= 0);
+        Assert.Contains("Margin=\"2,0,26,0\"",
+            theme.Substring(editable, 300));
+        // Every Reports.*/Inventory.* key referenced by a view
+        // exists in all four catalogs — no raw keys on screen.
+        var referenced = new HashSet<string>();
+        foreach (var file in Directory.GetFiles(
+                     Path.Combine(root, "app", "Views"), "*.cs"))
+            foreach (Match m in Regex.Matches(File.ReadAllText(file),
+                         "\"((?:Reports|Inventory)\\.[A-Za-z0-9_.]+)\""))
+                referenced.Add(m.Groups[1].Value);
+        Assert.NotEmpty(referenced);
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(
+                Path.Combine(root, "app", "Resources", "Lang", lang + ".json")));
+            var flat = new HashSet<string>();
+            void Walk(JsonElement el, string prefix)
+            {
+                if (el.ValueKind != JsonValueKind.Object)
+                {
+                    flat.Add(prefix);
+                    return;
+                }
+                foreach (var prop in el.EnumerateObject())
+                    Walk(prop.Value,
+                        prefix.Length == 0 ? prop.Name : prefix + "." + prop.Name);
+            }
+            Walk(doc.RootElement, "");
+            // Dynamic prefixes ("Reports.Section." + name,
+            // "Reports.VchMon.Sev" + severity) are not whole keys:
+            // they resolve when catalog keys carry that prefix.
+            var missing = referenced
+                .Where(k => !flat.Contains(k)
+                    && !flat.Any(f => f.StartsWith(k, StringComparison.Ordinal)))
+                .ToList();
+            Assert.True(missing.Count == 0,
+                lang + " missing report keys: " + string.Join(", ", missing));
+        }
+    }
+
+    [Fact]
+    public void ReportStartWindow_ProfessionalContract()
+    {
+        // Man 2026-12-25: every report that has a start window
+        // must have a professional one (Al-Ameen conditions,
+        // Dynamics request page, Odoo/ERPNext presets). One
+        // central window serves the final statements first and
+        // every report's Options.
+        var root = FindRepoRoot();
+        var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
+        Assert.Contains("SnapshotFilters()", rpt);
+        Assert.Contains("RestoreSnapshot(snapshot)", rpt);
+        Assert.Contains("!_optionsDialogOpen", rpt);
+        Assert.Contains("ValidateStartOptions", rpt);
+        Assert.Contains("Reports.StartInvalidRange", rpt);
+        Assert.Contains("Reports.PeriodThisMonth", rpt);
+        Assert.Contains("Reports.ResetDefaults", rpt);
+        Assert.Contains("SaveStartOptions()", rpt);
+        Assert.Contains("LoadStartOptions()", rpt);
+        Assert.Contains("DialogSurfaceBrush", rpt);
+        Assert.Contains("RunAfterOptions()", rpt);
+        // No duplicate totals/preview checkboxes: totals is a
+        // real filter, Preview/Print are buttons.
+        Assert.DoesNotContain("Reports.PreviewAfter\",", rpt);
     }
 
     [Fact]
@@ -130,12 +266,11 @@ public sealed class FamT
     }
 
 
-    // Owner rule (2026-12-17): every non-report window, cards and
-    // table-less windows included, carries New/Edit/Delete/
-    // Preview/Save/Close; reports carry only Preview/Refresh/
-    // Print/Close with Refresh (icon + word) at the top inside
-    // the window, and Refresh re-queries so another user's
-    // operations appear.
+    // Man 2026-12-25 whole-program button contract: entry and
+    // cards New/Edit/Delete/Cancel/Close (Save replaces Edit in
+    // the flow), invoices/vouchers add Preview/Print, reports
+    // only Preview/Print/Close, tools keep real actions, and
+    // there is never a More button.
     [Fact]
     public void MainButtonsGuaranteedCentrally()
     {
@@ -143,22 +278,27 @@ public sealed class FamT
         var baseWin = File.ReadAllText(Path.Combine(root, "app", "Views", "BaseWin.cs"));
         Assert.Contains("EnsureMainButtons();", baseWin);
         Assert.Contains(
-            "internal static readonly string[] MainButtonVerbs =\n        { \"New\", \"Edit\", \"Delete\", \"Preview\", \"Save\", \"Close\" };",
+            "internal static readonly string[] MainButtonVerbs =\n        { \"New\", \"Edit\", \"Delete\", \"Cancel\", \"Close\" };",
             baseWin.Replace("\r\n", "\n"));
-        Assert.Contains("AttachTableGrid(grids[ordinal], ordinal)", baseWin);
+        Assert.Contains("AttachTableGrid(ordered[ordinal], ordinal)", baseWin);
+        Assert.Contains(
+            "owner.AttachTableGrid(grid, owner.StableGridOrdinal(grid))",
+            baseWin);
         var crm = File.ReadAllText(Path.Combine(root, "app", "Views", "CrmPlW.cs"));
         Assert.Contains("AttachTableGrid(grid, 10 + _boardGrids.Count)", crm);
     }
 
     [Theory]
     [InlineData("Add", "New")]
-    [InlineData("Open", "Edit")]
+    [InlineData("Open", null)]
+    [InlineData("AddLine", null)]
+    [InlineData("Apply", null)]
     [InlineData("Remove", "Delete")]
     [InlineData("DeleteToBin", "Delete")]
     [InlineData("EditItem", "Edit")]
     [InlineData("Preview", "Preview")]
     [InlineData("Post", "Save")]
-    [InlineData("Cancel", "Close")]
+    [InlineData("Cancel", "Cancel")]
     [InlineData("Print", "Print")]
     [InlineData("Refresh", "Refresh")]
     [InlineData("Approve", null)]
@@ -186,9 +326,9 @@ public sealed class FamT
     public void CardHiddenSegments(string segment, bool expected)
         => Assert.Equal(expected, BaseWin.IsCardHiddenSegment(segment));
 
-    // Owner 2026-12-23: More replaced by Print in most windows;
-    // Print opens a small Print/Design/Close window; cards no
-    // print. Table properties only adds/removes columns.
+    // Print opens a small Print/Design/Close window where
+    // Print belongs; cards/entry windows never grow Print from
+    // a former More button, and More itself is deleted.
     [Theory]
     [InlineData(false, true, false, true)]
     [InlineData(true, true, false, false)]
@@ -198,6 +338,41 @@ public sealed class FamT
         bool card, bool hasDesign, bool closeOnly, bool expected)
         => Assert.Equal(expected,
             BaseWin.ShouldReplaceMoreWithPrint(card, hasDesign, closeOnly));
+
+    [Fact]
+    public void WholeProgramButtonContractAndNoMore()
+    {
+        Assert.Equal(
+            new[] { "New", "Edit", "Delete", "Cancel", "Close" },
+            BaseWin.MainButtonVerbs);
+        Assert.Equal(
+            new[] { "New", "Edit", "Delete", "Cancel", "Close" },
+            BaseWin.CardButtonVerbs);
+        Assert.Equal(
+            new[] { "New", "Edit", "Delete", "Cancel",
+                    "Preview", "Print", "Close" },
+            BaseWin.PrintableButtonVerbs);
+        Assert.Equal(new[] { "Preview", "Print", "Close" },
+            BaseWin.ReportButtonVerbs);
+        Assert.True(BaseWin.IsPrintableEntryWindowName("InvoiceWin"));
+        Assert.True(BaseWin.IsPrintableEntryWindowName("CashJournalWin"));
+        Assert.False(BaseWin.IsPrintableEntryWindowName("MatCard"));
+        var root = FindRepoRoot();
+        var baseWin = File.ReadAllText(Path.Combine(
+            root, "app", "Views", "BaseWin.cs"));
+        Assert.Contains("WireSaveIntoEditFlow", baseWin);
+        Assert.Contains("NormalizeButtonColors", baseWin);
+        Assert.Contains("ApplyFormProportions", baseWin);
+        Assert.DoesNotContain("Content = T(\"Common.More\")", baseWin);
+        Assert.DoesNotContain("\"Save\" when button.IsEnabled => \"VisuAccentButtonStyle\"", baseWin);
+        var rptSch = File.ReadAllText(Path.Combine(
+            root, "app", "Views", "RptSchWin.cs"));
+        Assert.DoesNotContain("Common.More", rptSch);
+        var rptBase = File.ReadAllText(Path.Combine(
+            root, "app", "Views", "RptBase.cs"));
+        Assert.Contains("Sections SIDE BY SIDE", rptBase);
+        Assert.DoesNotContain("_filterHost.Child = tabs", rptBase);
+    }
 
     [Fact]
     public void PrintDialogThreeButtonsAndTablePropertiesColumnsOnly()
@@ -252,7 +427,10 @@ public sealed class FamT
         Assert.DoesNotContain(
             "CreateMainButton(\"Refresh\",\n                    buttons.FirstOrDefault(b => PrimarySegment(b) == \"Search\"",
             baseWin.Replace("\r\n", "\n"));
-        Assert.Contains("CreateMainButton(\"Refresh\", null)", baseWin);
+        // The fallback is a disabled Refresh with the unavailable
+        // reason, never a borrowed Search action.
+        Assert.Contains("case \"Refresh\":", baseWin);
+        Assert.Contains("never borrow the", baseWin);
         // Preview copies: ticket CopyCount OR loop, never both.
         // The ticket side lives in PrintSetSvc.ApplyPageSetup.
         var printSet = File.ReadAllText(Path.Combine(
@@ -281,7 +459,8 @@ public sealed class FamT
         Assert.Contains("protected override bool IsReportWindow => true;", rpt);
         Assert.Contains("protected override bool HasTopRefresh => true;", rpt);
         Assert.Contains("\"Common.Preview\", \"Common.Print\", \"Common.Close\"", rpt);
-        Assert.Contains("Grid.SetColumn(_refresh, 1);", rpt);
+        Assert.Contains("_refresh.Click += async (_, _) => await RefreshAsync();", rpt);
+        Assert.Contains("_refresh.Tag = \"Common.Refresh\";", rpt);
         Assert.Contains("Segoe MDL2 Assets", rpt);
         // Refresh always re-queries rows and filter choices.
         Assert.Contains("LoadDataAsync(filters, cts.Token)", rpt);

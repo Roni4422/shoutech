@@ -408,7 +408,8 @@ public sealed class LicensingTests : IDisposable
         var secPath = Path.Combine(dir, "trial.dat");
         var cfgPath = Path.Combine(dir, "trial.json");
         var store = new TrialStore(keyStore, Fp(RawA), secPath, cfgPath,
-            () => new DateTime(2026, 12, 2, 6, 0, 0, DateTimeKind.Utc));
+            () => new DateTime(2026, 12, 2, 6, 0, 0, DateTimeKind.Utc),
+            programDataPath: Path.Combine(dir, "demo.dat"), useRegistry: false);
 
         Assert.Equal(TrialState.NotStarted, store.Evaluate(createIfMissing: false).State);
         Assert.False(File.Exists(secPath));
@@ -416,7 +417,68 @@ public sealed class LicensingTests : IDisposable
 
         var started = store.Evaluate(createIfMissing: true);
         Assert.Equal(TrialState.Active, started.State);
-        Assert.Equal(15, started.DaysRemaining);
+        // Demo 50 replaces the 15-day/100 trial: no time limit,
+        // 50 entries or invoices.
+        Assert.Equal(50, started.DocumentsRemaining);
+        Assert.Equal(TrialState.Active,
+            store.Evaluate(journalVouchersUsed: 49).State);
+        Assert.Equal(TrialState.Expired,
+            store.Evaluate(journalVouchersUsed: 50).State);
+    }
+
+    [Fact]
+    public void Demo_ReinstallDetectedFromSurvivingRecord()
+    {
+        var dir = Path.Combine(_root, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var keyStore = new InstallationKeyStore(Path.Combine(dir, "installation-key.dat"));
+        var marker = Path.Combine(dir, "install.id");
+        TrialStore Store() => new(keyStore, Fp(RawA),
+            Path.Combine(dir, "trial.dat"), Path.Combine(dir, "trial.json"),
+            () => new DateTime(2026, 12, 30, 6, 0, 0, DateTimeKind.Utc),
+            programDataPath: Path.Combine(dir, "programdata-demo.dat"),
+            useRegistry: false,
+            installMarkerPath: marker,
+            roamingPath: Path.Combine(dir, "roaming-demo.dat"));
+
+        var started = Store().Evaluate(createIfMissing: true, journalVouchersUsed: 10);
+        Assert.Equal(TrialState.Active, started.State);
+        // Fingerprint is hashed, never raw hardware numbers.
+        Assert.All(started.Payload!.Fingerprint.Values,
+            v => Assert.Matches("^[0-9A-Fa-f]{64}$", v));
+
+        // Delete the program folder data and reinstall: app-data
+        // copies and the install marker are gone, the protected
+        // ProgramData/Roaming records survive.
+        File.Delete(Path.Combine(dir, "trial.dat"));
+        File.Delete(Path.Combine(dir, "trial.json"));
+        File.Delete(marker);
+        var reinstalled = Store().Evaluate(createIfMissing: true);
+        Assert.Equal(TrialState.Reinstalled, reinstalled.State);
+        Assert.Equal(10, reinstalled.DocumentsUsed);
+    }
+
+    [Fact]
+    public void Demo_DivergentCopyIsTamper()
+    {
+        var dir = Path.Combine(_root, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var keyStore = new InstallationKeyStore(Path.Combine(dir, "installation-key.dat"));
+        TrialStore Store(string sub) => new(keyStore, Fp(RawA),
+            Path.Combine(dir, sub, "trial.dat"), Path.Combine(dir, sub, "trial.json"),
+            () => new DateTime(2026, 12, 30, 6, 0, 0, DateTimeKind.Utc),
+            programDataPath: Path.Combine(dir, sub, "demo.dat"),
+            useRegistry: false,
+            installMarkerPath: Path.Combine(dir, sub, "install.id"),
+            roamingPath: Path.Combine(dir, sub, "roaming.dat"));
+        Directory.CreateDirectory(Path.Combine(dir, "a"));
+        Directory.CreateDirectory(Path.Combine(dir, "b"));
+        Store("a").Evaluate(createIfMissing: true);
+        Store("b").Evaluate(createIfMissing: true);
+        // Plant b's record over a's app-data copy: identities differ.
+        File.Copy(Path.Combine(dir, "b", "trial.json"),
+            Path.Combine(dir, "a", "trial.json"), overwrite: true);
+        Assert.Equal(TrialState.Tampered, Store("a").Evaluate().State);
     }
 
     // ---------------------------------------------------------------
@@ -759,5 +821,191 @@ public sealed class LicensingTests : IDisposable
         public void LogAuthAttempt(string username, bool success, string? reason = null) { }
         public void LogFileAccess(string filePath, string purpose, bool success = true, string? reason = null) { }
         public void LogSecurity(string eventType, string message, string? username = null) { }
+    }
+}
+
+/// <summary>Clock guard (Man 2026-12-25): date, time and UTC are
+/// the same everywhere and protected from tampering. One central
+/// AppClock; UTC instants; company-zone business dates; effective
+/// time never moves backwards; protected ratchet store.</summary>
+public sealed class ClockGuardT
+{
+    private sealed class FakeTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Fact]
+    public void RollbackFloorsEffectiveTime()
+    {
+        var high = new DateTimeOffset(2026, 12, 25, 18, 0, 0, TimeSpan.Zero);
+        var rolled = AppClock.Evaluate(high.AddDays(-30), 1_000_000, high);
+        Assert.True(rolled.RollbackSuspected);
+        Assert.Equal(high, rolled.EffectiveUtc);
+        Assert.Equal(high, rolled.HighWaterUtc);
+
+        // Ordinary correction inside tolerance is not tampering.
+        var corrected = AppClock.Evaluate(high.AddMinutes(-5), 1_000_000, high);
+        Assert.False(corrected.RollbackSuspected);
+        Assert.Equal(high, corrected.EffectiveUtc);
+    }
+
+    [Fact]
+    public void MonotonicElapsedProvesTimeInsideOneBoot()
+    {
+        var anchor = new DateTimeOffset(2026, 12, 25, 18, 0, 0, TimeSpan.Zero);
+        // Wall rolled back an hour, but 30 monotonic minutes passed.
+        var obs = AppClock.Evaluate(
+            anchor.AddHours(-1), 1_800_000, anchor, anchor, 0);
+        Assert.True(obs.RollbackSuspected);
+        Assert.Equal(anchor.AddMinutes(30), obs.EffectiveUtc);
+
+        // Forward jump inside one boot is flagged.
+        var jump = AppClock.Evaluate(
+            anchor.AddDays(2), 60_000, anchor, anchor, 0);
+        Assert.True(jump.ForwardJumpSuspected);
+    }
+
+    [Fact]
+    public void BusinessDateIsCompanyZoneFromSameUtcInstant()
+    {
+        try
+        {
+            // 21:30 UTC = 00:30 next day in Kuwait (+03).
+            var utc = new DateTimeOffset(2026, 12, 25, 21, 30, 0, TimeSpan.Zero);
+            AppClock.ConfigureForTests(new FakeTime(utc));
+            Assert.True(AppClock.ConfigureBusinessZone("KW"));
+            Assert.Equal(new DateOnly(2026, 12, 26), AppClock.BusinessDate);
+            Assert.Equal(utc, AppClock.WallUtcNow);
+            Assert.Equal(0, AppClock.LocalNowOffset.Hour);
+            Assert.Equal(30, AppClock.LocalNowOffset.Minute);
+
+            Assert.NotNull(AppClock.ResolveZone("Kuwait"));
+            Assert.NotNull(AppClock.ResolveZone("Asia/Kuwait"));
+            Assert.Null(AppClock.ResolveZone("Not/AZone"));
+            Assert.Null(AppClock.ResolveZone(""));
+            // Damascus only when Syria is actually the company.
+            Assert.Equal("Asia/Damascus", AppClock.ResolveZone("SY")?.Id
+                ?? AppClock.ResolveZone("Asia/Damascus")?.Id);
+        }
+        finally
+        {
+            AppClock.ConfigureForTests(null, TimeZoneInfo.Local);
+            AppClock.ConfigureBusinessZone(null);
+        }
+    }
+
+    [Fact]
+    public void LastSeenStoreRatchetsAndRejectsPlainForgery()
+    {
+        var dir = Path.Combine(Path.GetTempPath(),
+            "clockguard-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "lastseen.dat");
+            var store = new LastSeenStore(path);
+            var high = new DateTime(2026, 12, 25, 18, 0, 0, DateTimeKind.Utc);
+            store.Write(high);
+            store.Write(high.AddDays(-30)); // ratchet: never back
+            Assert.Equal(high, store.Read());
+
+            // Plain forged earlier timestamp over the protected
+            // main copy: ignored, tamper flagged, backup wins.
+            File.WriteAllText(path, high.AddDays(-30).ToString("O",
+                System.Globalization.CultureInfo.InvariantCulture));
+            var reread = new LastSeenStore(path);
+            Assert.Equal(high, reread.Read());
+            Assert.True(reread.TamperSuspected);
+
+            // Deleting the main copy does not reset the mark.
+            File.Delete(path);
+            Assert.Equal(high, new LastSeenStore(path).Read());
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LegacyPlainValueUpgradesToProtectedFormat()
+    {
+        var dir = Path.Combine(Path.GetTempPath(),
+            "clockguard-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "lastseen.dat");
+            var legacy = new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc);
+            File.WriteAllText(path, legacy.ToString("O",
+                System.Globalization.CultureInfo.InvariantCulture));
+            var store = new LastSeenStore(path);
+            Assert.Equal(legacy, store.Read());
+            store.Observe();
+            // After upgrade both copies exist and read back at
+            // or after the legacy mark.
+            Assert.True(File.Exists(path + ".bak"));
+            Assert.True(new LastSeenStore(path).Read() >= legacy);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void NoDirectWallClockReadsOutsideAppClock()
+    {
+        var root = FindRepoRoot();
+        var offenders = new List<string>();
+        foreach (var area in new[] { "app", "src", "svc" })
+        foreach (var file in Directory.EnumerateFiles(
+                     Path.Combine(root, area), "*.cs",
+                     SearchOption.AllDirectories))
+        {
+            if (file.EndsWith(Path.Combine("Dom", "NumFmt.cs"),
+                    StringComparison.OrdinalIgnoreCase))
+                continue;
+            var text = File.ReadAllText(file);
+            foreach (var pattern in new[]
+                     {
+                         "DateTime.Today", "DateTime.Now", "DateTime.UtcNow",
+                         "DateTimeOffset.Now", "DateTimeOffset.UtcNow"
+                     })
+                if (text.Contains(pattern, StringComparison.Ordinal))
+                    offenders.Add($"{Path.GetRelativePath(root, file)}: {pattern}");
+        }
+        Assert.True(offenders.Count == 0,
+            "Direct wall-clock reads bypass AppClock:\n" +
+            string.Join("\n", offenders));
+
+        // PostgreSQL sessions pinned to UTC; migration 215 both.
+        Assert.Contains("timezone=UTC",
+            File.ReadAllText(Path.Combine(root, "src", "Infra", "GuardedDb.cs")));
+        Assert.Contains("215_clock_guard.sql",
+            File.ReadAllText(Path.Combine(root, "dba", "mig", "sqlite", "sys.sql")));
+        Assert.Contains("215_clock_guard.sql",
+            File.ReadAllText(Path.Combine(root, "dba", "mig", "postgresql", "sys.sql")));
+        // No silent Damascus default.
+        Assert.DoesNotContain("Asia/Damascus",
+            File.ReadAllText(Path.Combine(root, "cfg", "appset.json")));
+    }
+
+    private static string FindRepoRoot()
+    {
+        // dba/mig alone is not the repo marker: the migrations
+        // are copied into the test bin output, so that check
+        // matched the bin folder itself in CI and root/app did
+        // not exist. The project file only exists at the root.
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null &&
+               !(File.Exists(Path.Combine(dir.FullName,
+                     "ShouTech.ERP.csproj")) &&
+                 Directory.Exists(Path.Combine(dir.FullName,
+                     "dba", "mig"))))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        return dir!.FullName;
     }
 }

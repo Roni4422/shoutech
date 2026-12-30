@@ -227,7 +227,7 @@ public sealed class WarrantyWin : BaseWin
         _partItem.SelectionChanged += (_, _) => FillPartWarehouse();
         _claimAction.ItemsSource = WarrantyClaimActions.All;
         _claimAction.SelectedItem = WarrantyClaimActions.Repair;
-        _claimDate.SelectedDate = DateTime.Today;
+        _claimDate.SelectedDate = AppClock.Today;
         DockPanel.SetDock(actions, Dock.Top);
         panel.Children.Add(actions);
 
@@ -302,7 +302,7 @@ public sealed class WarrantyWin : BaseWin
         try
         {
             if (_service is null) { _statusBar.Text = T("Warranty.ServiceUnavailable"); return; }
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var today = DateOnly.FromDateTime(AppClock.Today);
             LoadPartOptions();
             var rows = _service.ListWarranties(CurrentCompanyCode);
             _warranties.Clear();
