@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "88cc266ffc0298b93bb5192eb169303d79d20d4e",
+  "generated_from_commit": "c0f7b0de43294dfd7fd52c26390fdda61d0e09c2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 77150,
-      "lines": 1822,
-      "sha256": "1b0f2f7ba5ee0eab9e1706f46750d03dffee8271016c70b30c131b10c02f0fd8",
-      "git_blob": "f7772c4e42adf37497c93ac4408ae41a0cfb6609",
+      "bytes": 77311,
+      "lines": 1826,
+      "sha256": "a7f4b2447e6d0b86ed8fbde43df58d7eb3a6434d2f84cde857090232663cf5c6",
+      "git_blob": "4f111fc49cbffce875e63c7ddda51daaddad1336",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -465,20 +465,20 @@
     },
     {
       "path": "app/Resources/Errors/Ar.json",
-      "bytes": 97519,
-      "lines": 1843,
-      "sha256": "b0d8e36b253df92c7b4ff8313c6fd04ca89bf6a8ff256a9d46d5d1005ee71fde",
-      "git_blob": "7fb5acc4cf7725c6069d3afddd0f81f2bb9bd838",
+      "bytes": 97773,
+      "lines": 1849,
+      "sha256": "ae95fc6f6580e58fdd674df013b8393a7cd952d266e3a87a68ecc7c9e86e9aa5",
+      "git_blob": "cdb16cb538f113006af22b3d62f6b4e16706e4d4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/En.json",
-      "bytes": 78702,
-      "lines": 1843,
-      "sha256": "3d42a9b891bd2bbbd3de526ac9b114f00f6f206bc338b7c237179bdb4b8f43c7",
-      "git_blob": "4e7c0a6bd452e2c6ae3dfeeecb8888069ea94a54",
+      "bytes": 78920,
+      "lines": 1849,
+      "sha256": "af8327b59e2a871f392ff0eda44dd361128423b9721015f07a5b01cbfead0b36",
+      "git_blob": "e74bb402b6f5a212bca4ed438b88300ff563e762",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -495,20 +495,20 @@
     },
     {
       "path": "app/Resources/Errors/Fr.json",
-      "bytes": 87685,
-      "lines": 1843,
-      "sha256": "90b1305f336043140d808b47f9b92b9787de16d6ff9e5c9e718948ac7d35aa91",
-      "git_blob": "beda9d9df8032177424488b5064f6a173047772c",
+      "bytes": 87937,
+      "lines": 1849,
+      "sha256": "10027e1b7d7b9a568107f54cd3987ae2a28b9fa3e370e0433897387a6d9d70f7",
+      "git_blob": "ee59ed1510510078e89e641eaedb7e9e0b5511ae",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/Tr.json",
-      "bytes": 81278,
-      "lines": 1843,
-      "sha256": "b42c130330cd640447392bc199e9af35014d0f51433d40463df9e6d656006f71",
-      "git_blob": "1cccb3a8f3a92819a56fbf86d1a4fed7ef333ff9",
+      "bytes": 81492,
+      "lines": 1849,
+      "sha256": "8c3260ab5a96f4abec6be34b4b6c05129cb1a17d96e9459ebed4ab31e7c22174",
+      "git_blob": "a60ebd83460dc24ad9d7024ffcbaa87e2a004829",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -835,10 +835,10 @@
     },
     {
       "path": "app/SvcApp/Company.cs",
-      "bytes": 206557,
-      "lines": 4146,
-      "sha256": "8108508f60ffd1269d915efb2325d37cced9d86d0683556698157a1178282ab7",
-      "git_blob": "9132a4b2761e65f8fe8c9266b90a8ab34fdc2b91",
+      "bytes": 214104,
+      "lines": 4303,
+      "sha256": "e0146d679d94146104ea30d1ca5b66cbd52a488199c888d7dffde20ce1f1eebe",
+      "git_blob": "879066afe13d7e0bc9ea84ef7b02a134fe4b8017",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Explicit IANA company zone; empty derives from tax country / country at creation."
@@ -865,10 +865,10 @@
     },
     {
       "path": "app/SvcApp/Data.cs",
-      "bytes": 78371,
-      "lines": 1810,
-      "sha256": "d404c7852b0b9ad2d359d2a5f3b2f2cac263041a39d5b2f4d65f127b5d1a840f",
-      "git_blob": "e825cf20435cd84603d0f165f6442bc7eace1b7a",
+      "bytes": 79507,
+      "lines": 1829,
+      "sha256": "43d5dee307502082221869df156356e21fc28a64d60975def197dbef9dc6357b",
+      "git_blob": "125b5636ba5c2fdab13f10862820de996cffd8ed",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Dashboard data service. Every figure is queried live from the active company database (the connection string resolved by already targets the selected company). Semantics: customers = customer rows in the canonical `parties` master (migratio"
@@ -885,10 +885,10 @@
     },
     {
       "path": "app/SvcApp/DbEnc.cs",
-      "bytes": 25310,
-      "lines": 529,
-      "sha256": "22bf3bc4a125fbfbdfc184a402e54ca40db1b3cc0df3e11cb59a4adc94ca0ea3",
-      "git_blob": "410ee8d00d132e95ab5384525fdc2cd868d34bc5",
+      "bytes": 25651,
+      "lines": 534,
+      "sha256": "970e7e2400964b988b51d9fef6f97daba1a104cd8539fbfbcb77a5e2cd866db7",
+      "git_blob": "1c65cf6e5b462901edae38ef9a24648baa0a70cb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "SQLite database encryption key custody and safe migration of existing plaintext company databases."
@@ -995,10 +995,10 @@
     },
     {
       "path": "app/SvcApp/Entitlements.cs",
-      "bytes": 82647,
-      "lines": 1795,
-      "sha256": "bf4db7172796b83b9d743567f3cb7819417423992b121bb3b6cdd7befcaad55d",
-      "git_blob": "5594e125742318971027c4fdef936abf34eaab63",
+      "bytes": 83006,
+      "lines": 1802,
+      "sha256": "802068584857157453fcd38799602f06d5cac69cf427a53df458c63f620b13a9",
+      "git_blob": "a388edf5aa01f052e3ea63273df2d962eaa7561d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Immutable entitlement snapshot — the only license truth the shell and services consult."
@@ -1305,10 +1305,10 @@
     },
     {
       "path": "app/SvcApp/PrefDb.cs",
-      "bytes": 10796,
-      "lines": 269,
-      "sha256": "900abe9be4a7d4f7be3593faada3c2b92400a7d13c3a02e62bafcad2a561c3a0",
-      "git_blob": "819f566c728e4e3655ce997ff55fe4f44d2653d3",
+      "bytes": 11578,
+      "lines": 284,
+      "sha256": "8216729e22b2f0a5b03fde4874bb2bd0ad29121727755376d97f9ed3e013d157",
+      "git_blob": "485d6ec299ee537bde009cf0814cdddafe1e1c05",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Database-backed user-preference store (owner decision 2026-12-30: every user preference lives in a database, never in a %LocalAppData% settings file). Two database homes, by scope: - System database (Database/system.db, SQLite): bootstrap p"
@@ -1565,10 +1565,10 @@
     },
     {
       "path": "app/SvcApp/UiScaleSvc.cs",
-      "bytes": 26310,
-      "lines": 611,
-      "sha256": "8514a415b7283fa7e8fd4bf6f23dac13c156a220b48260eb07eb45ed6d469370",
-      "git_blob": "91634de4113795356fa05ebb5e150568cf7f7091",
+      "bytes": 26805,
+      "lines": 623,
+      "sha256": "52d64dcb1b83eeb4921b3a987e1425a995dae70b87c4f0279f0cb56b303da135",
+      "git_blob": "f28e3f066fcfda8eb90b9385dee544cca7a86fd3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Safe ancestor walk (owner defect 2026-12-25, SYS-0002): right-clicking item text makes e.OriginalSource a Documents.Run, which is a ContentElement, not a Visual — VisualTreeHelper.GetParent throws on it. ContentElements climb the logical tr"
@@ -3425,10 +3425,10 @@
     },
     {
       "path": "app/Views/StpWiz.xaml.cs",
-      "bytes": 77234,
-      "lines": 2213,
-      "sha256": "5dc02c6176bb9f14a7e206cad37528615fff35cec615263bfbffba320967a9cc",
-      "git_blob": "b4d15514a54e38d76bde72d2302960de6227cefc",
+      "bytes": 78415,
+      "lines": 2234,
+      "sha256": "50348863374c00f61ebdd697b56d93e94146bbc3d6f8b6fc7372badb18bcda3a",
+      "git_blob": "7146b2130026fa6d5ea848730a26f432bbc27fd9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Defines the available chart of accounts templates."
@@ -4587,8 +4587,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 916098,
       "lines": 21093,
-      "sha256": "316514422228e7e31259da1eb70627dd5ae2e9b349b6adaf738159cb9d1588a6",
-      "git_blob": "e28c431471496e52ceebbd364af20a850a0d855c",
+      "sha256": "96dd56327b1d03f744638e4f5b099cef968eb50a64a13f4363eef568c9babe01",
+      "git_blob": "dd13a5658e907895a5b3cfb7536a66eeb0e559a8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "10343a4dcfad98c008ea8851c35cbaabf2461d6318cfee41c3ce1fbed2d9a044",
-      "git_blob": "d03f94aef00cad9f08b50f5aeefdece1349b7e00",
+      "sha256": "efd913e4f5f655a4d0d52f4c05b0d33b9d126bf240c1d469f64e4d81d993c084",
+      "git_blob": "8f17ed9dbcebf9a84e07c03f0e998ed322064a3a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4607,8 +4607,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 321192,
       "lines": 1199,
-      "sha256": "a1353ea6c7860bd11fc05837677099aad358d185cb944c147d22e666e6bb1e1e",
-      "git_blob": "f2f7d2eb8fde75b054574686e0f29abc191f7766",
+      "sha256": "ecdc3d131aa2c8ca5a579edaa700e5bcfe66fe9041799c1928f63bebaa9a153f",
+      "git_blob": "eab20c4ce37424e356cd740e0d3b29ff63b26b86",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4617,8 +4617,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 491168,
       "lines": 15921,
-      "sha256": "b2bf14a5d307da76f62f7059ed05528a98efc538fb3020d79b6296167a1b7d7a",
-      "git_blob": "223134dc1eb95dba48cd6a235e7ddc98967a6ee4",
+      "sha256": "12a10373b074298f23bf60a66f5d16f6255ca2aaef658b7962e2c550c7987172",
+      "git_blob": "c43dc3962538ee337d4d9f0036415f79ed4f76fe",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7095,10 +7095,10 @@
     },
     {
       "path": "src/Dom/ErrorCodes.cs",
-      "bytes": 37258,
-      "lines": 633,
-      "sha256": "838360ca48d4a008ea7177b207a32916a88162dd83bb815856a1514059a942dd",
-      "git_blob": "6625896f568e801cdf70246bd56ec836310fdfcb",
+      "bytes": 37450,
+      "lines": 636,
+      "sha256": "ed2a248066ae7e5665f4d6589db1424defb0bd344bf93af4d6a6efba27abf5f8",
+      "git_blob": "d895ce8c1340fd09a57d406af5ee124865715cb0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The single source of truth for error-catalog code strings. The matching names/messages/hints live in the per-language catalog files (cod/app/src/Resources/Errors/{En,Ar,Fr,Tr}.json) and are indexed in docs/ERROR_CATALOG.md. Numbering scheme"
@@ -7215,10 +7215,10 @@
     },
     {
       "path": "src/Dom/WriteGate.cs",
-      "bytes": 12798,
-      "lines": 312,
-      "sha256": "d3322f9f0cd2dc84895210472ee26de26d8bdfb97633c40a86242f28dd073483",
-      "git_blob": "1279f4eace3c43785a2ae6899654d70f826319eb",
+      "bytes": 13289,
+      "lines": 321,
+      "sha256": "704a1a9bb8874ac27fa1cead96ae5ef8cc309c3dfb6591281da9b0354cc49ae3",
+      "git_blob": "422fc07eb9b7fba623e5c5b16c2e520250437ebc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Central license write gate (shared-critical slice E, 2026-12-23). The read-only promise (expired / unlicensed / viewer / demo: create, edit, delete and post are refused while viewing, printing, exporting and backing up existing data stay op"
@@ -8155,10 +8155,10 @@
     },
     {
       "path": "tests/Kern.Tests/DbEncT.cs",
-      "bytes": 7792,
-      "lines": 209,
-      "sha256": "349c880587e6d132fcf4152c34596c0068c79780fda946b483e03736b1bb5d54",
-      "git_blob": "1584459a3010bb0f57a63e47bd98b6f64cadabcb",
+      "bytes": 11183,
+      "lines": 277,
+      "sha256": "a78644e8c802065d4853f72662c3c94320839479567a373cfa7d6bb613d5ed84",
+      "git_blob": "0445541dc58d8f56753a6ff3845a78dbe3d7c57d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Database-at-rest encryption (stage 5, owner 2026-12-30): SQLite3 Multiple Ciphers page encryption with a random per-company key, safe migration of an existing plaintext database (pre-migration backup + count verification), wrong/no key refu"
@@ -8515,10 +8515,10 @@
     },
     {
       "path": "tests/Kern.Tests/LogSvT.cs",
-      "bytes": 7259,
-      "lines": 177,
-      "sha256": "ea006d4d2d2d15d354f90aef30dd10568fc23d1c59a5e1238c5fc1d693eb5eec",
-      "git_blob": "533fd368254a0f204197934ffe7922b772eb2cbd",
+      "bytes": 7406,
+      "lines": 179,
+      "sha256": "02a058a7b6181d934bc24257d950ef3f6b0006cda11105d87c22a035bf1d8001",
+      "git_blob": "c4966a92a0c9e62108cb5dfbd81b6f9d64f160ab",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares LogServTests"
@@ -8785,10 +8785,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 16320,
+      "bytes": 16326,
       "lines": 313,
-      "sha256": "a7889437d166533bfef388f610c764f18eb4be31a409a0d0b1d5eb8b493ae08b",
-      "git_blob": "2851b0f942c6f2857d7ef28d340b8d92ab9f9040",
+      "sha256": "1f32ea06e330c6450f4fcfba0c5eb05cc5d7fab399bccc4ce20a8b7e26939cbf",
+      "git_blob": "d7ae512fc3b0b177684e7fdab49a8b39c7a7e67e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
