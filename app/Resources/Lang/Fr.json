@@ -536,6 +536,8 @@
     "ReceiptTitle": "REÇU PDV",
     "ReceiptReturnTitle": "RETOUR PDV",
     "ReceiptNo": "Reçu",
+    "Insurance": "Assurance",
+    "PrintCount": "Nombre d’impressions",
     "ReceiptDate": "Date",
     "ReceiptCustomer": "Client",
     "ReceiptDiscount": "Remise",

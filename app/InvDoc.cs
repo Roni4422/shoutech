@@ -379,6 +379,17 @@ public sealed class InvDoc
     /// </summary>
     public string JournalDocNo { get; set; } = string.Empty;
 
+    // ---- Homeless header facts homed (P0-3, migration 222) ----
+    /// <summary>Insurance charged on the document; Additional
+    /// Fields, persisted in insurance_amount, part of the total.</summary>
+    public decimal InsuranceAmount { get; set; }
+    /// <summary>Real print counter; incremented by InvRepo on every
+    /// print, read-only in the window. print_count.</summary>
+    public int PrintCount { get; set; }
+    /// <summary>Stable document UUID minted at first save;
+    /// doc_uuid, unique per header table, never changes on edit.</summary>
+    public string DocUuid { get; set; } = string.Empty;
+
     /// <summary>Audit line data (INV1): who posted the document and
     /// when, loaded from the header's posted_by/posted_at columns and
     /// shown in the invoice window's footer.</summary>
@@ -474,9 +485,7 @@ public sealed class InvDoc
     /// </summary>
     public IReadOnlyList<TaxStatementEntry> TaxStatement(Func<string, string?>? nameOf = null)
     {
-        if (Kind is InvDocKind.StockIn or InvDocKind.StockOut
-            or InvDocKind.StockTransfer or InvDocKind.OpeningStock
-            or InvDocKind.InventoryCount)
+        if (!InvPostingPolicy.For(Kind).Tax)
             return Array.Empty<TaxStatementEntry>();
 
         return Lines
@@ -503,11 +512,11 @@ public sealed class InvDoc
 
     /// <summary>Invoice value = lines total - discount + extra + tax.</summary>
     public decimal InvoiceValue =>
-        decimal.Round(Subtotal - LinesDiscountAmount + LinesExtraAmount + TaxAmount, 4, MidpointRounding.AwayFromZero);
+        decimal.Round(Subtotal - LinesDiscountAmount + LinesExtraAmount + InsuranceAmount + TaxAmount, 4, MidpointRounding.AwayFromZero);
 
     /// <summary>Net after discount and extra (without separating tax if it is merged into the invoice value).</summary>
     public decimal NetAmount =>
-        decimal.Round(Subtotal - LinesDiscountAmount + LinesExtraAmount, 4, MidpointRounding.AwayFromZero);
+        decimal.Round(Subtotal - LinesDiscountAmount + LinesExtraAmount + InsuranceAmount, 4, MidpointRounding.AwayFromZero);
 
     /// <summary>Remaining = invoice value - paid.</summary>
     public decimal RemainingAmount =>
