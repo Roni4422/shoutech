@@ -305,7 +305,18 @@ namespace ShouTech.App.Services
             for (var attempt = 1; ; attempt++)
             {
                 SqliteConnection.ClearAllPools();
-                try { File.Copy(source, target, overwrite: false); return; }
+                try
+                {
+                    // Share read/write/delete so a handle held by
+                    // this program (or a second copy still open)
+                    // cannot block the pre-encryption backup copy.
+                    using var input = new FileStream(source, FileMode.Open,
+                        FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    using var output = new FileStream(target, FileMode.CreateNew,
+                        FileAccess.Write, FileShare.None);
+                    input.CopyTo(output);
+                    return;
+                }
                 catch (IOException) when (attempt < 10)
                 { System.Threading.Thread.Sleep(200); }
             }
