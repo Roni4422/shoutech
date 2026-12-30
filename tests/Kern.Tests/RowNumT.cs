@@ -98,7 +98,7 @@ public sealed class RowNumT
         Assert.Contains("DataGridTableBehavior.PaintRowNumberAndMark", grd);
         Assert.Contains("DataGridTableBehavior.RefreshRowNumbers", grd);
         var baseWin = Read("app", "Views", "BaseWin.cs");
-        Assert.Contains("star.MinWidth = share;", baseWin);
+        Assert.Contains("star.MinWidth = Math.Min(designed, share);", baseWin);
         var bar = Read("app", "Views", "BarWin.cs");
         Assert.Contains("GuardedAsync(\"PrintCopies\", PrintCopiesAsync)", bar);
         Assert.Contains("Guarded(\"AddToSchedule\", AddToSchedule)", bar);

@@ -224,7 +224,6 @@ public sealed class WinLayT
         foreach (var (file, frozen) in new[]
                  {
                      ("SpecWin.cs", "new GridLength(330)"),
-                     ("MaintWin.cs", "new GridLength(300)"),
                      ("LoyaltyWin.cs", "new GridLength(190)"),
                      ("InsW.cs", "new GridLength(180)")
                  })
@@ -233,6 +232,13 @@ public sealed class WinLayT
                 Path.Combine(root, "app", "Views", file));
             Assert.DoesNotContain(frozen, text);
         }
+        // Maintenance preview row is star now; its remaining
+        // fixed 300 is a field sidebar column, not the table.
+        var maint = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "MaintWin.cs"));
+        Assert.Contains(
+            "Height = new GridLength(1, GridUnitType.Star), MinHeight = 140",
+            maint);
     }
 
     [Fact]
