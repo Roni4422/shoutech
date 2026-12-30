@@ -1879,7 +1879,10 @@ public static class CoLocalStore
                             DataSource = file,
                             Mode = SqliteOpenMode.ReadWrite
                         }.ToString();
-                        await using var connection = new SqliteConnection(cs);
+                        // Normalize carries the encryption key:
+                        // retained company files are encrypted.
+                        await using var connection = new SqliteConnection(
+                            DatabaseRuntime.NormalizeSqliteConnectionString(cs));
                         await connection.OpenAsync().ConfigureAwait(false);
                         // Retained files may predate the current
                         // companies columns (Man log 2026-12-25:
@@ -2932,6 +2935,15 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 request.PgPassword = vendorPassword;
             }
 
+            // Encrypted from the first moment (owner 2026-12-30):
+            // pin the managed Data/<Company>/<Company>.db path
+            // before ANY connection is opened, so migrations, the
+            // registry record and seeding all touch one file and
+            // its key exists before the file is created. Selection
+            // later needs no rekey step.
+            if (provider == "sqlite")
+                request.DbPath = ManagedDbPath(request, code);
+
             // Resolve only the target explicitly selected in this wizard.
             // Never borrow the active company's connection or process-wide defaults.
             string migrateCs;
@@ -2962,6 +2974,11 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         DatabaseRuntime.NormalizeSqliteConnectionString(migrateCs));
                     if (!string.IsNullOrWhiteSpace(ds) && ds != ":memory:")
                     {
+                        // Key first: the very first connection
+                        // (NormalizeSqliteConnectionString carries
+                        // the password) creates the file encrypted;
+                        // no plaintext phase, no rekey at selection.
+                        DbEnc.EnsureEncrypted(ds);
                         var dir = Path.GetDirectoryName(ds);
                         if (!string.IsNullOrWhiteSpace(dir))
                         {
@@ -3025,6 +3042,36 @@ public sealed class CoCreateSvc : ICoCreateSvc
             AppHost.Logging.LogInfo(
                 "CoCreateSvc",
                 $"Code=APP-3011; Operation=ApplySchemaMigrations; Provider={provider}; {migration.Message}");
+
+            // Proof at creation, not at selection: a managed SQLite
+            // company must already be encrypted here. A plaintext
+            // header means some path bypassed the key — fail loudly
+            // instead of registering a company that rekeys (and can
+            // lock-fail) when first selected.
+            if (provider == "sqlite")
+            {
+                var createdDs = DatabaseRuntime.GetSqliteDataSource(
+                    DatabaseRuntime.NormalizeSqliteConnectionString(migrateCs));
+                if (!string.IsNullOrWhiteSpace(createdDs) && createdDs != ":memory:"
+                    && SafeDir.IsUnderAppRoot(createdDs)
+                    && DbEnc.IsPlaintextDatabase(createdDs))
+                {
+                    AppHost.Logging.LogError("CoCreateSvc",
+                        "Code=APP-3014; Operation=VerifyEncryptedAtCreation; " +
+                        "Detail=new company database still has a plaintext header",
+                        new InvalidOperationException(
+                            "New company database was created unencrypted."));
+                    return new CoCreateResult
+                    {
+                        Success = false,
+                        Message = "The new company database could not be created encrypted. The company was not registered.",
+                        ErrorCode = ErrorCodes.CompanyOpenFailed,
+                        CompanyCode = string.Empty,
+                        SavedToDatabase = false,
+                        SavedLocally = false
+                    };
+                }
+            }
 
             string pgProtected;
             try
@@ -3232,7 +3279,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
 				? "Main"
 				: record.DefaultWarehouseName.Trim();
 
-			var cs = "Data Source=" + dbPath + ";Mode=ReadWriteCreate;Cache=Shared";
+			// Central normalization carries the encryption key;
+			// a raw string here opened the encrypted file without
+			// its password (and could create a plaintext file).
+			var cs = DatabaseRuntime.NormalizeSqliteConnectionString(dbPath);
 
 			await SqliteSchemaBootstrapper.EnsureDatabaseAsync(cs);
 
@@ -3585,7 +3635,8 @@ public sealed class CoCreateSvc : ICoCreateSvc
         private static async Task<string?> TryGenerateSqliteCodeAsync(string connectionString)
         {
             await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString);
-            await using var connection = new SqliteConnection(connectionString);
+            await using var connection = new SqliteConnection(
+                DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
             await connection.OpenAsync();
             await using var command = new SqliteCommand(
                 "SELECT COALESCE(MAX(CAST(company_code AS INTEGER)), 0) FROM companies WHERE is_deleted=0", connection);

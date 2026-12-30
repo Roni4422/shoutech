@@ -78,6 +78,9 @@ public static class ErrorCodes
     // Owner 2026-12-30: an unencrypted local PostgreSQL company is
     // never created or sold; no upgrade request, no acceptance.
     public const string PostgresEncryptionRequired = "CO-3013";
+    // Company database file held by another ShouTech copy/process:
+    // localized, numbered, never raw OS text (owner 2026-12-30).
+    public const string CompanyDatabaseLocked = "CO-3014";
 
     // ---- DATA 4000-4999 ------------------------------------------------
     public const string ExportPermissionDenied = "DATA-4001";

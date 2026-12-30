@@ -83,7 +83,8 @@ namespace ShouTech.App
                     .GetResult();
 
                 if (!result.Success)
-                    throw new AppError(ErrorCodes.MigrationFailed, result.Message);
+                    throw new AppError(
+                        result.ErrorCode ?? ErrorCodes.MigrationFailed, result.Message);
 
                 AppliedDatabases.Add(databaseKey);
                 StartupTiming.Mark("SchemaEnsured");
@@ -237,6 +238,79 @@ namespace ShouTech.App
     // ========================================================================
     public static class Program
     {
+        // Single instance (audit 2026-12-30): the main program had
+        // no guard, so a second copy could open the same company
+        // database and surface as a file-lock failure at company
+        // selection. One process owns the shell; a second launch
+        // signals it to activate and exits. Root tools (--tool=)
+        // bypass below. SHOUTECH_ALLOW_MULTI_INSTANCE=1 is the
+        // explicit developer/test escape hatch.
+        private static Mutex? _instanceMutex;
+        private static EventWaitHandle? _activateSignal;
+
+        private static bool TryAcquireSingleInstance()
+        {
+            if (string.Equals(
+                    Environment.GetEnvironmentVariable(
+                        "SHOUTECH_ALLOW_MULTI_INSTANCE"),
+                    "1", StringComparison.Ordinal))
+                return true;
+            _instanceMutex = new Mutex(
+                initiallyOwned: true,
+                @"Local\ShouTech.ERP.SingleInstance",
+                out var createdNew);
+            if (createdNew)
+            {
+                _activateSignal = new EventWaitHandle(
+                    false, EventResetMode.AutoReset,
+                    @"Local\ShouTech.ERP.Activate");
+                var signal = _activateSignal;
+                var waiter = new Thread(() =>
+                {
+                    while (signal.WaitOne())
+                    {
+                        try
+                        {
+                            System.Windows.Application.Current?.Dispatcher
+                                .BeginInvoke(() =>
+                                {
+                                    var window = System.Windows.Application
+                                        .Current?.MainWindow;
+                                    if (window is null) return;
+                                    if (window.WindowState ==
+                                        System.Windows.WindowState.Minimized)
+                                        window.WindowState =
+                                            System.Windows.WindowState.Normal;
+                                    window.Activate();
+                                });
+                        }
+                        catch (Exception ex)
+                        {
+                            AppHost.Errors.Report(
+                                ErrorCodes.NonFatalInternalFailure, ex,
+                                "Program.SingleInstanceActivate");
+                        }
+                    }
+                })
+                { IsBackground = true, Name = "ShouTech.ActivateWaiter" };
+                waiter.Start();
+                return true;
+            }
+            // Another copy owns the shell: ask it to come forward.
+            try
+            {
+                using var signal = EventWaitHandle.OpenExisting(
+                    @"Local\ShouTech.ERP.Activate");
+                signal.Set();
+            }
+            catch (WaitHandleCannotBeOpenedException)
+            {
+                // Owner is between mutex and signal creation, or
+                // exiting; exiting quietly is still correct.
+            }
+            return false;
+        }
+
         [STAThread]
         public static int Main(string[] args)
         {
@@ -268,6 +342,8 @@ namespace ShouTech.App
                 });
                 return 0;
             }
+            if (!TryAcquireSingleInstance())
+                return 0;
             try
             {
                 var app = new App();

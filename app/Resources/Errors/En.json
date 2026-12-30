@@ -214,6 +214,12 @@
     "message": "PostgreSQL cannot be created on this device without proven encryption at rest.",
     "hint": "Use the encrypted SQLite database (the default). ShouTech protects its databases on every supported device; an unencrypted PostgreSQL company is never created."
   },
+  "CO-3014": {
+    "code": "CO-3014",
+    "name": "CompanyDatabaseLocked",
+    "message": "This company database is open in another copy of ShouTech.",
+    "hint": "Close every other copy of the program, then select the company again."
+  },
   "DATA-4001": {
     "code": "DATA-4001",
     "name": "ExportPermissionDenied",
