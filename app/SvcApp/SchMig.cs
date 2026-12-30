@@ -152,6 +152,7 @@ public static class SchemaMigrator
             // migrate with a pre-migration backup and count
             // verification inside DbEnc; temp/test databases outside
             // the managed folder are left plaintext.
+#if !SHOUTECH_DATABASE_ONLY
             if (normalized == "sqlite")
             {
                 var ds = DatabaseRuntime.GetSqliteDataSource(connectionString);
@@ -169,6 +170,7 @@ public static class SchemaMigrator
                             $"pre-migration backup: {enc.PreMigrationBackup}");
                 }
             }
+#endif
 
             await using var connection = CreateConnection(normalized, connectionString);
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
