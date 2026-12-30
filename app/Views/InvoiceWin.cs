@@ -1046,8 +1046,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             Child = toolbar,
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 8, 0, 0),
-            Margin = new Thickness(0, 8, 0, 0)
+            Padding = new Thickness(0, 2, 0, 0),
+            Margin = new Thickness(0, 2, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         Grid.SetRow(actionBar, 3);

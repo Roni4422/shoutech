@@ -1414,11 +1414,19 @@ public abstract class BaseWin : Window, IUnsavedWork
     // RTL and pushed Arabic labels to the far edge of their columns.
     // ================================================================
 
-    /// <summary>One-pixel spacing below every form field.</summary>
-    protected static readonly Thickness FormFieldMargin = new(0, 0, 0, 1);
+    /// <summary>Man 2026-12-30 density: exactly 2px vertically
+    /// below every form field row (vertical only). One central
+    /// number (FldLbl.FormRowGap); no window declares its
+    /// own row spacing.</summary>
+    protected static readonly Thickness FormFieldMargin =
+        new(0, 0, 0, FldLbl.FormRowGap);
 
-    /// <summary>Compact label alignment within each field row.</summary>
-    protected static readonly Thickness FormLabelMargin = new(2, 0, 2, 0);
+    /// <summary>Label beside its field: one small fixed horizontal
+    /// gap on the logical end side (the field side; mirrors in
+    /// RTL) plus the same 2px row gap below. The colon itself is
+    /// appended centrally by ApplyFieldLabelContract.</summary>
+    protected static readonly Thickness FormLabelMargin =
+        new(0, 0, FldLbl.FormLabelGap, FldLbl.FormRowGap);
 
     /// <summary>
     /// Creates the one shared column grid of a form: <paramref name="pairs"/>
@@ -1457,7 +1465,7 @@ public abstract class BaseWin : Window, IUnsavedWork
         EnsureFormRow(grid, row);
         var label = new TextBlock
         {
-            Text = T(key),
+            Text = FldLbl.WithColon(T(key), ShellContext.LanguageCode),
             Tag = key,
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
@@ -1486,7 +1494,7 @@ public abstract class BaseWin : Window, IUnsavedWork
         EnsureFormRow(grid, row);
         var label = new TextBlock
         {
-            Text = T(key),
+            Text = FldLbl.WithColon(T(key), ShellContext.LanguageCode),
             Tag = key,
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
@@ -2154,8 +2162,17 @@ public abstract class BaseWin : Window, IUnsavedWork
     {
         foreach (UIElement child in grid.Children)
         {
-            if (child is FrameworkElement element)
-                element.Margin = new Thickness(0, 0, 0, 2);
+            if (child is not FrameworkElement element)
+                continue;
+            // Label cells (even columns) keep the fixed 4px gap to
+            // their field; wiping every margin to (0,0,0,2) made
+            // label text touch the field while the column floor
+            // pushed short labels away from the start edge
+            // (Man 2026-12-30: name beside its field, neither far
+            // nor touching). Both sides carry the 2px row gap.
+            var isLabelCell = Grid.GetColumn(element) % 2 == 0 &&
+                              element is TextBlock or Label;
+            element.Margin = isLabelCell ? FormLabelMargin : FormFieldMargin;
         }
     }
 
@@ -2228,6 +2245,200 @@ public abstract class BaseWin : Window, IUnsavedWork
             foreach (var child in FormTreeChildren(current))
                 pending.Push(child);
         }
+    }
+
+
+    /// <summary>
+    /// Field/label density contract (Man 2026-12-30), one central
+    /// pass for every BaseWin/RptBase window: a field name sits
+    /// beside its field with the fixed 4px horizontal gap, ends
+    /// with one colon in all four languages, field rows are
+    /// separated by exactly 2px vertically, and field sections
+    /// (Border/GroupBox padding, root margin, fixed form-row
+    /// heights) shrink to their content so the table, not the
+    /// header/totals framing, owns the window. A label is only
+    /// treated when it is provably paired with an input: same
+    /// Grid row with an input in a later column, or immediately
+    /// before a single-input sibling in a panel. Headings, hints,
+    /// statuses, suffix labels after a field and totals carrying
+    /// values are never touched. Runs after localization and
+    /// compact-field passes, before proportion measurement, on
+    /// load, language switch and late tab realization.
+    /// </summary>
+    private void ApplyFieldLabelContract()
+    {
+        if (IsPosTouchSurface())
+            return;
+        try
+        {
+            var language = ShellContext.LanguageCode;
+            if (Content is FrameworkElement rootElement)
+                rootElement.Margin = new Thickness(
+                    Math.Min(rootElement.Margin.Left, 6),
+                    Math.Min(rootElement.Margin.Top, 6),
+                    Math.Min(rootElement.Margin.Right, 6),
+                    Math.Min(rootElement.Margin.Bottom, 6));
+
+            var pending = new Stack<DependencyObject>();
+            var seen = new HashSet<DependencyObject>();
+            pending.Push(this);
+            while (pending.Count > 0)
+            {
+                var current = pending.Pop();
+                if (!seen.Add(current))
+                    continue;
+                switch (current)
+                {
+                    case Grid grid when grid.TemplatedParent == null:
+                        ApplyGridLabelContract(grid, language);
+                        break;
+                    case StackPanel stack when stack.TemplatedParent == null:
+                        ApplyPanelLabelContract(stack, language,
+                            stack.Orientation == Orientation.Horizontal);
+                        break;
+                    case WrapPanel wrap when wrap.TemplatedParent == null:
+                        ApplyPanelLabelContract(wrap, language, side: true);
+                        break;
+                    case Border border when border.TemplatedParent == null
+                                            && ContainsField(border):
+                        border.Padding = CapSectionPadding(border.Padding);
+                        break;
+                    case GroupBox group when group.TemplatedParent == null
+                                             && ContainsField(group):
+                        group.Padding = CapSectionPadding(group.Padding);
+                        break;
+                }
+                foreach (var child in FormTreeChildren(current))
+                    pending.Push(child);
+            }
+        }
+        catch (Exception exLabel)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exLabel, GetType().Name + ".ApplyFieldLabelContract");
+        }
+    }
+
+    private static Thickness CapSectionPadding(Thickness padding) => new(
+        Math.Min(padding.Left, 6), Math.Min(padding.Top, 4),
+        Math.Min(padding.Right, 6), Math.Min(padding.Bottom, 4));
+
+    private static void ApplyGridLabelContract(Grid grid, string language)
+    {
+        foreach (UIElement child in grid.Children)
+        {
+            if (child is not (TextBlock or Label) ||
+                Grid.GetColumnSpan(child) != 1)
+                continue;
+            var row = Grid.GetRow(child);
+            var column = Grid.GetColumn(child);
+            var paired = grid.Children.Cast<UIElement>().Any(candidate =>
+                !ReferenceEquals(candidate, child) &&
+                Grid.GetRow(candidate) == row &&
+                Grid.GetColumn(candidate) > column &&
+                ContainsInput(candidate));
+            if (paired)
+                TreatFieldLabel((FrameworkElement)child, language, side: true);
+        }
+        // A fixed form-row height taller than field + 2px is
+        // vertical spread between field rows: shrink it to
+        // content. Section/table/chart rows (tall, or holding a
+        // table/tree/canvas/tab) keep their declared height.
+        for (var row = 0; row < grid.RowDefinitions.Count; row++)
+        {
+            var definition = grid.RowDefinitions[row];
+            if (!definition.Height.IsAbsolute ||
+                definition.Height.Value <= VisuId.FieldHeight + FldLbl.FormRowGap ||
+                definition.Height.Value >= 60)
+                continue;
+            var inRow = grid.Children.Cast<UIElement>()
+                .Where(c => Grid.GetRow(c) == row)
+                .ToList();
+            if (inRow.Any(ContainsInput) &&
+                !inRow.Any(c => ContainsOutsideTabs(c, typeof(DataGrid)) ||
+                                ContainsOutsideTabs(c, typeof(TreeView)) ||
+                                ContainsOutsideTabs(c, typeof(Canvas)) ||
+                                ContainsOutsideTabs(c, typeof(TabControl))))
+                definition.Height = GridLength.Auto;
+        }
+    }
+
+    private static void ApplyPanelLabelContract(Panel panel, string language, bool side)
+    {
+        for (var i = 0; i + 1 < panel.Children.Count; i++)
+        {
+            if (panel.Children[i] is not FrameworkElement label ||
+                label is not (TextBlock or Label) ||
+                panel.Children[i + 1] is not FrameworkElement next ||
+                CountInputs(next, 2) != 1)
+                continue;
+            TreatFieldLabel(label, language, side);
+        }
+    }
+
+    private static int CountInputs(DependencyObject node, int limit)
+    {
+        var count = 0;
+        var pending = new Stack<DependencyObject>();
+        var seen = new HashSet<DependencyObject>();
+        pending.Push(node);
+        while (pending.Count > 0 && count < limit)
+        {
+            var current = pending.Pop();
+            if (!seen.Add(current))
+                continue;
+            if (current is TextBox or ComboBox or DatePicker or PasswordBox)
+                count++;
+            foreach (var child in FormTreeChildren(current))
+                pending.Push(child);
+        }
+        return count;
+    }
+
+    private static void TreatFieldLabel(
+        FrameworkElement label, string language, bool side)
+    {
+        switch (label)
+        {
+            case TextBlock textBlock:
+                if (textBlock.FontSize > 12.5 ||
+                    IsSymbolFont(textBlock.FontFamily) ||
+                    !FldLbl.IsFieldLabelText(textBlock.Text))
+                    return;
+                textBlock.Text =
+                    FldLbl.WithColon(textBlock.Text, language);
+                if (side)
+                    // Logical end = the field side in LTR and RTL
+                    // alike; a start-aligned local style is exactly
+                    // how a name ended up far from its field.
+                    textBlock.TextAlignment = TextAlignment.Right;
+                break;
+            case Label control:
+                if (control.FontSize > 12.5 ||
+                    control.Content is not string text ||
+                    !FldLbl.IsFieldLabelText(text))
+                    return;
+                control.Content =
+                    FldLbl.WithColon(text, language);
+                if (side)
+                    control.HorizontalContentAlignment =
+                        HorizontalAlignment.Right;
+                control.Padding = new Thickness(0);
+                break;
+            default:
+                return;
+        }
+        // A fixed/minimum label width wider than its column (or a
+        // cap narrower than the text) separates name and field or
+        // clips the name; the column measurement owns the width.
+        label.Width = double.NaN;
+        label.MinWidth = 0;
+        label.MaxWidth = double.PositiveInfinity;
+        label.Margin = side
+            ? FormLabelMargin
+            : new Thickness(0, 0, 0, FldLbl.FormRowGap);
+        if (side)
+            label.VerticalAlignment = VerticalAlignment.Center;
     }
 
     /// <summary>
@@ -2482,22 +2693,41 @@ public abstract class BaseWin : Window, IUnsavedWork
             var shared = grids.Where(g =>
                 string.Equals(g.Tag as string, "SharedFormGrid",
                     StringComparison.Ordinal)).ToList();
-            if (shared.Count > 0)
+            // Label column measured per form group (grids sharing
+            // one parent form one group, so stacked header grids
+            // keep aligned field edges; a filter card or tab with
+            // short labels no longer inherits the widest label of
+            // another section). Only actually visible labels
+            // count, and there is no width floor: the column is
+            // the longest visible label (colon included, the
+            // contract pass ran first) plus the fixed 4px gap
+            // (Man 2026-12-30).
+            foreach (var group in shared.GroupBy(
+                         g => WpfTree.ParentOf(g) ?? (DependencyObject)g))
             {
-                var labelWidth = Math.Clamp(
-                    shared.SelectMany(g => g.Children.OfType<TextBlock>())
-                        .Where(IsFormLabel)
-                        .Select(MeasureTextWidth)
-                        .DefaultIfEmpty(VisuId.FormLabelWidth - 8)
-                        .Max() + 8,
-                    72, 152);
-                foreach (var grid in shared)
+                var widths = group
+                    .SelectMany(g => g.Children.OfType<TextBlock>())
+                    .Where(IsFormLabel)
+                    .Select(MeasureTextWidth)
+                    .ToList();
+                if (widths.Count == 0)
+                    continue;
+                var labelWidth =
+                    FldLbl.LabelColumnWidth(widths.Max());
+                foreach (var grid in group)
                 {
                     for (var column = 0;
                          column < grid.ColumnDefinitions.Count;
                          column += 2)
-                        grid.ColumnDefinitions[column].Width =
-                            new GridLength(labelWidth);
+                    {
+                        var definition = grid.ColumnDefinitions[column];
+                        definition.Width = new GridLength(labelWidth);
+                        definition.MinWidth =
+                            Math.Min(definition.MinWidth, labelWidth);
+                        if (double.IsFinite(definition.MaxWidth) &&
+                            definition.MaxWidth < labelWidth)
+                            definition.MaxWidth = labelWidth;
+                    }
                     foreach (UIElement child in grid.Children)
                     {
                         if (child is not FrameworkElement element ||
@@ -2544,6 +2774,7 @@ public abstract class BaseWin : Window, IUnsavedWork
 
     private static bool IsFormLabel(TextBlock label) =>
         label.TemplatedParent == null &&
+        label.Visibility == Visibility.Visible &&
         !string.IsNullOrWhiteSpace(label.Text) &&
         !IsSymbolFont(label.FontFamily);
 
@@ -2575,18 +2806,16 @@ public abstract class BaseWin : Window, IUnsavedWork
         var columns = grid.ColumnDefinitions.Count;
         if (columns is < 2 or > 8 || grid.Children.Count < 4)
             return;
-        if (grid.Children.Cast<UIElement>().Any(child =>
-                child is DataGrid or TreeView or ListBox or TabControl
-                    or GridSplitter or Canvas or GroupBox))
-            return;
         // A layout grid whose sections contain tables is not a
         // form grid (Man 2026-12-26, Items Groups): treating its
         // two section columns as label/field columns rewrote the
-        // star proportions from ActualWidth, shrank the items
-        // section below its content minimum, and the fields
-        // section painted over it. Sections keep declared sizes.
-        if (grid.Children.Cast<UIElement>().Any(ContainsTable))
-            return;
+        // star proportions and shrank a section below its
+        // content minimum. That is guarded per column below —
+        // a column holding a table/tree/list/canvas/tab/splitter
+        // section is never rewritten — instead of bailing out on
+        // the whole grid, which left card windows with a lines
+        // grid below (MatCard 136px, WhsWin 108px label columns)
+        // with unmeasured, far-away labels (Man 2026-12-30).
         var labels = grid.Children.OfType<TextBlock>()
             .Where(IsFormLabel).ToList();
         var fields = grid.Children.Cast<UIElement>()
@@ -2606,14 +2835,22 @@ public abstract class BaseWin : Window, IUnsavedWork
             var labelCount = inColumn.OfType<TextBlock>()
                 .Count(IsFormLabel);
             var fieldCount = inColumn.Count(ContainsInput);
+            var sectionColumn = inColumn.Any(child =>
+                child is DataGrid or TreeView or ListBox or TabControl
+                    or GridSplitter or Canvas or GroupBox ||
+                ContainsTable(child));
+            if (sectionColumn)
+                continue;
             if (labelCount > 0 && fieldCount == 0)
             {
-                var width = Math.Clamp(
+                var width = FldLbl.LabelColumnWidth(
                     inColumn.OfType<TextBlock>().Where(IsFormLabel)
-                        .Select(MeasureTextWidth).Max() + 8,
-                    64, 152);
+                        .Select(MeasureTextWidth).Max());
                 definition.Width = new GridLength(width);
                 definition.MinWidth = Math.Min(definition.MinWidth, width);
+                if (double.IsFinite(definition.MaxWidth) &&
+                    definition.MaxWidth < width)
+                    definition.MaxWidth = width;
             }
             else if (fieldCount > 0)
             {
@@ -2980,6 +3217,7 @@ public abstract class BaseWin : Window, IUnsavedWork
                 ApplyGridDominantLayout();
                 ApplyFormLabelStyles();
                 ApplyCompactFields();
+                ApplyFieldLabelContract();
                 ApplyFormProportions();
                 UiScaleSvc.ApplyWindow(this);
                 ApplyScheduleTint();
@@ -3176,6 +3414,7 @@ public abstract class BaseWin : Window, IUnsavedWork
                 return;
             owner.ApplyFormLabelStyles();
             owner.ApplyCompactFields();
+            owner.ApplyFieldLabelContract();
             owner.ApplyFormProportions();
             UiScaleSvc.ApplyWindow(owner);
             owner.AttachGridSearch(owner);
@@ -6009,6 +6248,7 @@ public abstract class BaseWin : Window, IUnsavedWork
             ApplyLocalizedText();
             ApplyFormLabelStyles();
             ApplyCompactFields();
+            ApplyFieldLabelContract();
             ApplyFormProportions();
             UiScaleSvc.ApplyWindow(this);
             NormalizeButtonColors();

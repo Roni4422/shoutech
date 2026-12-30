@@ -381,7 +381,7 @@ public abstract class RptBase : BaseWin
         _title.FontWeight = FontWeights.SemiBold;
         _title.Margin = new Thickness(0);
 
-        _filterHost.Padding = new Thickness(8, 4, 8, 4);
+        _filterHost.Padding = new Thickness(6, 2, 6, 2);
         _filterHost.CornerRadius = new CornerRadius(6);
         _filterHost.BorderThickness = new Thickness(1);
         _filterHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
@@ -469,7 +469,7 @@ public abstract class RptBase : BaseWin
             _extraButtons.Add((extra, action.LabelKey));
         }
 
-        var heading = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+        var heading = new Grid { Margin = new Thickness(0, 0, 0, 2) };
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         Grid.SetColumn(_title, 0);
@@ -503,8 +503,8 @@ public abstract class RptBase : BaseWin
         Grid.SetRow(_tabs, 2 + rowShift);
         _root.Children.Add(_tabs);
 
-        _totalsBar.Padding = new Thickness(6, 3, 6, 3);
-        _totalsBar.Margin = new Thickness(0, 4, 0, 0);
+        _totalsBar.Padding = new Thickness(6, 2, 6, 2);
+        _totalsBar.Margin = new Thickness(0, 2, 0, 0);
         _totalsBar.CornerRadius = new CornerRadius(6);
         _totalsBar.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
         _totalsBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
@@ -515,7 +515,7 @@ public abstract class RptBase : BaseWin
         Grid.SetRow(_totalsBar, 3 + rowShift);
         _root.Children.Add(_totalsBar);
 
-        _status.Margin = new Thickness(0, 3, 0, 0);
+        _status.Margin = new Thickness(0, 2, 0, 0);
         _status.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11);
         _status.Opacity = 0.75;
         Grid.SetRow(_status, 4 + rowShift);
@@ -529,8 +529,8 @@ public abstract class RptBase : BaseWin
         {
             Child = toolbar,
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 6, 0, 0),
-            Margin = new Thickness(0, 6, 0, 0)
+            Padding = new Thickness(0, 2, 0, 0),
+            Margin = new Thickness(0, 2, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         Grid.SetRow(actionBar, 5 + rowShift);
@@ -981,7 +981,7 @@ public abstract class RptBase : BaseWin
                 var pairs = group.Items.Count > 5 ? 2 : 1;
                 var bar = CreateFormGrid(pairs);
                 AddFilterFields(bar, group.Items);
-                var card = new StackPanel { Margin = new Thickness(0, 0, 10, 6) };
+                var card = new StackPanel { Margin = new Thickness(0, 0, 4, 2) };
                 // Plain simple report: no section headings except
                 // Sources (the checkboxes need their name), and no
                 // coloured card background/border at all.
@@ -1023,8 +1023,8 @@ public abstract class RptBase : BaseWin
                         : pairs == 2 ? 680 : 430,
                     Padding = PlainSimpleFilters
                         ? new Thickness(0)
-                        : new Thickness(8, 5, 8, 5),
-                    Margin = new Thickness(0, 0, 8, 8),
+                        : new Thickness(6, 3, 6, 3),
+                    Margin = new Thickness(0, 0, 4, 4),
                     CornerRadius = new CornerRadius(6),
                     BorderThickness = new Thickness(
                         PlainSimpleFilters ? 0 : 1)
@@ -2001,7 +2001,7 @@ foreach (var (key, label) in SourceFilters)
             // then return them to the window: one set of fields,
             // values identical in dialog and report.
             _root.Children.Remove(_filterHost);
-            var body = new StackPanel { Margin = new Thickness(14) };
+            var body = new StackPanel { Margin = new Thickness(8) };
             body.Children.Add(heading);
             body.Children.Add(hint);
             if (presets.Children.Count > 0)
