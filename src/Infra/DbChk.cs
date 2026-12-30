@@ -585,6 +585,7 @@ public static class DbConv
             command.CommandText = """
                 SELECT table_row.relname,
                        index_row.indisunique,
+                       index_row.indnullsnotdistinct,
                        index_row.indisvalid,
                        index_row.indisready,
                        index_row.indnatts,
@@ -613,18 +614,20 @@ public static class DbConv
             while (await reader.ReadAsync(ct))
             {
                 var table = reader.GetString(0);
-                var valid = reader.GetBoolean(2);
-                var ready = reader.GetBoolean(3);
+                if (reader.GetBoolean(2))
+                    schemaIssues.Add($"PostgreSQL index on '{table}' uses NULLS NOT DISTINCT, which has no equivalent in the current SQLite schema contract.");
+                var valid = reader.GetBoolean(3);
+                var ready = reader.GetBoolean(4);
                 if (!valid || !ready)
                     schemaIssues.Add($"PostgreSQL has an invalid or not-ready index on '{table}'.");
-                var totalAttributes = Convert.ToInt32(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture);
-                var keyAttributes = Convert.ToInt32(reader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture);
-                var terms = reader.GetFieldValue<string[]>(8).Select(NormalizeIndexTerm).ToList();
+                var totalAttributes = Convert.ToInt32(reader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture);
+                var keyAttributes = Convert.ToInt32(reader.GetValue(6), System.Globalization.CultureInfo.InvariantCulture);
+                var terms = reader.GetFieldValue<string[]>(9).Select(NormalizeIndexTerm).ToList();
                 if (totalAttributes != keyAttributes)
                     schemaIssues.Add($"PostgreSQL index on '{table}' uses INCLUDE columns that are not represented by SQLite indexes.");
-                var predicate = NormalizeIndexPredicate(reader.GetString(7));
+                var predicate = NormalizeIndexPredicate(reader.GetString(8));
                 result.Add(BuildIndexSignature(
-                    table, reader.GetBoolean(1), reader.GetString(6), terms, predicate));
+                    table, reader.GetBoolean(1), reader.GetString(7), terms, predicate));
             }
         }
 
