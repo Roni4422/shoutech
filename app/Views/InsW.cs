@@ -61,6 +61,11 @@ public sealed class InstallmentsWin : BaseWin
     private bool _refreshingDueAlert;
     private bool _hasAccess;
     private bool _canManage;
+    private bool _sourceInvoiceLocked;
+    private string? _sourceDocTable;
+    private long? _sourceDocId;
+    private string? _sourceDocKind;
+    private string? _sourceDocNo;
 
     public InstallmentsWin()
     {
@@ -71,6 +76,33 @@ public sealed class InstallmentsWin : BaseWin
         MinHeight = 360;
         BuildUi();
         Loaded += OnLoaded;
+    }
+
+    public void PrepareFromInvoice(ShouTech.App.Reporting.Invoices.InvDoc document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (document.Status != ShouTech.App.Reporting.Invoices.InvDocStatus.Posted
+            || document.DocId <= 0
+            || document.Kind is not (ShouTech.App.Reporting.Invoices.InvDocKind.SalesInvoice
+                or ShouTech.App.Reporting.Invoices.InvDocKind.PosSale)
+            || document.PartyId is not > 0
+            || string.IsNullOrWhiteSpace(document.PartyCode))
+            throw new InvalidOperationException("A posted customer sales invoice is required to prepare an installment plan.");
+
+        _sourceInvoiceLocked = true;
+        _sourceDocTable = "SALES";
+        _sourceDocId = document.DocId;
+        _sourceDocKind = document.KindCode;
+        _sourceDocNo = document.DocNo;
+        _party.Text = document.PartyCode;
+        _docRef.Text = document.DocNo;
+        _currency.Text = document.CurrencyCode;
+        _total.Text = Math.Max(0m, document.RemainingAmount).ToString("0.####", CultureInfo.CurrentCulture);
+        _downPayment.Text = "0";
+        _filterParty.Text = document.PartyCode;
+        _createButton.IsEnabled = _canManage;
+        _newButton.IsEnabled = false;
+        SetPlanEditorEnabled(_canManage);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -85,11 +117,23 @@ public sealed class InstallmentsWin : BaseWin
         _canManage = AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage);
         SetPlanEditorEnabled(_canManage);
         var canCreateVoucher = AppHost.Permissions.Has(PermCat.Vouchers.Create);
-        _createButton.IsEnabled = _canManage;
+        _createButton.IsEnabled = _canManage && _sourceDocId is > 0;
+        _newButton.IsEnabled = _canManage && !_sourceInvoiceLocked;
         _deleteButton.IsEnabled = _canManage;
         _collectButton.IsEnabled = _canManage && canCreateVoucher;
         _refundButton.IsEnabled = _canManage && canCreateVoucher;
         await RefreshAsync();
+        if (_sourceDocId is long sourceId)
+        {
+            var existing = _plans.FirstOrDefault(item =>
+                string.Equals(item.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+                && item.SourceDocId == sourceId);
+            if (existing is not null)
+            {
+                _grid.SelectedItem = existing;
+                await OnPlanSelectedAsync();
+            }
+        }
     }
 
     private void BuildUi()
@@ -522,7 +566,11 @@ public sealed class InstallmentsWin : BaseWin
                     ? DateOnly.FromDateTime(_startDate.SelectedDate.Value)
                     : DateOnly.FromDateTime(DateTime.Today),
                 Notes = NullIfBlank(_notes.Text),
-                Status = InstallmentStatuses.Active
+                Status = InstallmentStatuses.Active,
+                SourceDocTable = _sourceDocTable,
+                SourceDocId = _sourceDocId,
+                SourceDocKind = _sourceDocKind,
+                SourceDocNo = _sourceDocNo
             };
             var id = await _service.CreateInstallmentAsync(CurrentCompanyCode, plan, CurrentUserId);
             _selectedPlanId = id;
@@ -640,7 +688,13 @@ public sealed class InstallmentsWin : BaseWin
     {
         _selectedPlanId = null;
         _selectedScheduleId = null;
-        _createButton.IsEnabled = _canManage;
+        _sourceInvoiceLocked = false;
+        _sourceDocTable = null;
+        _sourceDocId = null;
+        _sourceDocKind = null;
+        _sourceDocNo = null;
+        _createButton.IsEnabled = false;
+        _newButton.IsEnabled = _canManage;
         SetPlanEditorEnabled(_canManage);
         _grid.SelectedItem = null;
         _party.Clear();
@@ -661,14 +715,14 @@ public sealed class InstallmentsWin : BaseWin
 
     private void SetPlanEditorEnabled(bool enabled)
     {
-        _party.IsEnabled = enabled;
-        _docRef.IsEnabled = enabled;
-        _currency.IsEnabled = enabled;
-        _total.IsEnabled = enabled;
+        _party.IsEnabled = enabled && !_sourceInvoiceLocked;
+        _docRef.IsEnabled = enabled && !_sourceInvoiceLocked;
+        _currency.IsEnabled = enabled && !_sourceInvoiceLocked;
+        _total.IsEnabled = enabled && !_sourceInvoiceLocked;
         _count.IsEnabled = enabled;
         _startDate.IsEnabled = enabled;
         _notes.IsEnabled = enabled;
-        _downPayment.IsEnabled = enabled;
+        _downPayment.IsEnabled = false;
         _downPayment.IsReadOnly = true;
     }
 
