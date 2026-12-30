@@ -238,6 +238,7 @@ public sealed class InstallmentsWin : BaseWin
         ConfigureGrid(_grid);
         _grid.Columns.Add(TextCol("Installments.PartyCode", nameof(InstallmentPlan.PartyCode), 110));
         _grid.Columns.Add(TextCol("Installments.DocRef", nameof(InstallmentPlan.DocRef), 110));
+        _grid.Columns.Add(TextCol("Installments.Mode", nameof(InstallmentPlan.Mode), 110));
         _grid.Columns.Add(TextCol("Installments.Currency", nameof(InstallmentPlan.CurrencyCode), 70, center: true));
         _grid.Columns.Add(TextCol("Installments.Total", nameof(InstallmentPlan.TotalAmount), 110, numeric: true));
         _grid.Columns.Add(TextCol("Installments.DownPayment", nameof(InstallmentPlan.DownPayment), 110, numeric: true));
@@ -368,7 +369,13 @@ public sealed class InstallmentsWin : BaseWin
         schedulePanel.Children.Add(scheduleHost);
         var collectEditor = CreateFormGrid(1);
         AddFormField(_labels, collectEditor, 0, 0, "Installments.CollectAmount", _collectAmount);
-        AddFormField(_labels, collectEditor, 1, 0, "Installments.RefundAmount", _refundAmount);
+        AddFormField(_labels, collectEditor, 1, 0, "Installments.PaymentDate", _manualPaymentDate);
+        AddFormField(_labels, collectEditor, 2, 0, "Installments.PaymentReference", _manualPaymentReference);
+        AddFormField(_labels, collectEditor, 3, 0, "Installments.PaymentNotes", _manualPaymentNotes);
+        AddFormField(_labels, collectEditor, 4, 0, "Installments.RefundAmount", _refundAmount);
+        _manualPaymentDate.SelectedDate = DateTime.Today;
+        _manualPaymentReference.MaxLength = 160;
+        _manualPaymentNotes.MaxLength = 2000;
         Grid.SetColumn(collectEditor, 1);
         schedulePanel.Children.Add(collectEditor);
         Grid.SetRow(schedulePanel, 3);
@@ -590,8 +597,16 @@ public sealed class InstallmentsWin : BaseWin
         if (_scheduleGrid.SelectedItem is not InstallmentScheduleRow row)
             return;
         _selectedScheduleId = row.Id;
-        _collectAmount.Text = row.Remaining.ToString("0.##", CultureInfo.CurrentCulture);
-        _refundAmount.Text = row.RefundableReceiptAmount.ToString("0.##", CultureInfo.CurrentCulture);
+        _collectAmount.Text = row.Remaining.ToString("0.####", CultureInfo.CurrentCulture);
+        _refundAmount.Text = row.RefundableReceiptAmount.ToString("0.####", CultureInfo.CurrentCulture);
+        _manualPaymentDate.SelectedDate ??= DateTime.Today;
+        var selectedPlan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
+        var independent = selectedPlan is not null
+            && string.Equals(selectedPlan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase);
+        _manualPaymentDate.IsEnabled = _canManage && independent && row.Remaining > 0.005m;
+        _manualPaymentReference.IsEnabled = _canManage && independent && row.Remaining > 0.005m;
+        _manualPaymentNotes.IsEnabled = _canManage && independent && row.Remaining > 0.005m;
+        _refundAmount.IsEnabled = _canManage && !independent && AppHost.Permissions.Has(PermCat.Vouchers.Create);
         _cancelRefundButton.IsEnabled = _canManage
             && AppHost.Permissions.Has(PermCat.Vouchers.Create)
             && _sourceDocId is > 0
@@ -695,6 +710,10 @@ public sealed class InstallmentsWin : BaseWin
             ? T("Installments.ModeLegacy")
             : linked ? T("Installments.ModeInvoiceLinked") : T("Installments.ModeIndependent");
         _modeLabel.ToolTip = T("Installments.ModeHelp");
+        _manualPaymentDate.IsEnabled = linked && false;
+        _manualPaymentReference.IsEnabled = false;
+        _manualPaymentNotes.IsEnabled = false;
+        _refundAmount.IsEnabled = false;
         if (_collectButton.Tag is string collectKey)
             _collectButton.Content = linked ? T(collectKey) : T("Installments.RecordManualPayment");
         SetPlanEditorEnabled(_canManage && _selectedPlanId is null);
@@ -733,6 +752,7 @@ public sealed class InstallmentsWin : BaseWin
             _manualPaymentReference.Clear();
             _manualPaymentNotes.Clear();
             _manualPaymentDate.SelectedDate = DateTime.Today;
+            _collectAmount.Clear();
             MessageBox.Show(this, T("Installments.ManualPaymentSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -888,6 +908,10 @@ public sealed class InstallmentsWin : BaseWin
         _manualPaymentDate.SelectedDate = DateTime.Today;
         _manualPaymentReference.Clear();
         _manualPaymentNotes.Clear();
+        _manualPaymentDate.IsEnabled = false;
+        _manualPaymentReference.IsEnabled = false;
+        _manualPaymentNotes.IsEnabled = false;
+        _refundAmount.IsEnabled = false;
         _refundAmount.Clear();
         _schedule.Clear();
         _scheduleGrid.ItemsSource = null;
