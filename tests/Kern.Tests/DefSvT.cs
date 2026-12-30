@@ -554,6 +554,45 @@ public class DefinitionServiceTests
         }
     }
 
+    [Fact]
+    public async Task Installment_IndependentFullPaymentCompletesPlanAndRemovesDueAlert()
+    {
+        var (service, _, cleanup) = await CreateAsync();
+        try
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "Manual completion customer",
+                DocRef = "MANUAL-COMPLETE-01",
+                TotalAmount = 250m,
+                DownPayment = 0m,
+                InstallmentCount = 1,
+                StartDate = today,
+                Mode = InstallmentModes.Independent
+            }, "tester");
+
+            var schedule = Assert.Single(await service.ListScheduleAsync(Company, planId));
+            await service.RecordManualInstallmentPaymentAsync(
+                Company, schedule.Id, 250m, today, "FULL-001", "Paid in full", "tester");
+
+            var plan = Assert.Single(await service.ListInstallmentsAsync(Company, "Manual completion customer", null));
+            Assert.Equal(InstallmentStatuses.Completed, plan.Status);
+            Assert.Equal(250m, plan.PaidTotal);
+            Assert.Equal(0m, plan.Remaining);
+
+            var upcoming = await service.ListUpcomingInstallmentsAsync(Company, today, today.AddDays(1));
+            Assert.DoesNotContain(upcoming, row => row.DocRef == "MANUAL-COMPLETE-01");
+            var payments = await service.ListManualInstallmentPaymentsAsync(Company, planId);
+            Assert.Single(payments);
+            Assert.Equal(250m, payments[0].Amount);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
     // ----------------------------------------------------------------- helpers
 
     private static Dictionary<string, object?> Values(params (string Key, object? Value)[] pairs)
