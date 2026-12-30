@@ -63,6 +63,7 @@ EXACT = {
     "125_print_settings_logo.sql": "vch",
     "130_maintenance_reports.sql": "sys",
     "167_asset_depreciation_runs.sql": "acc",
+    "177_installment_modes.sql": "vch",
 }
 
 
