@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2cc69d3c3944046f4f98b8f0f16e44914c963ed4",
+  "generated_from_commit": "c45605a7c73b701dc92b3fe6abdb033ab9a411b6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1015,10 +1015,10 @@
     },
     {
       "path": "app/SvcApp/GridLayoutBehavior.cs",
-      "bytes": 9444,
-      "lines": 228,
-      "sha256": "cae1a2d0427188f00e5b9b9aa87c371508720d4084ea3c3bf4850fb3a8832552",
-      "git_blob": "c53d96cfae51eb40e135c029bb5e86f5df918390",
+      "bytes": 11586,
+      "lines": 277,
+      "sha256": "6ecc1dffa79f2c84e7c28c2d733a13cf9164dcc70cc53be5485d933ec6ef177d",
+      "git_blob": "e0b3aac631003e18197eb17f282551d2bd5791b7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persists every table's column order, visibility, and user-resized width in the current company/user preference bag. The owner window supplies a stable per-window grid ordinal when no explicit grid name exists."
@@ -1575,10 +1575,10 @@
     },
     {
       "path": "app/SvcApp/WinPref.cs",
-      "bytes": 18054,
-      "lines": 446,
-      "sha256": "d3d4b6d732287b37ff344bd8ce95d3212be04793ed848e0b318baed149f36446",
-      "git_blob": "b8864ee2877b7ef182bfb36d64fcc3e230e34b9d",
+      "bytes": 18339,
+      "lines": 451,
+      "sha256": "d5ab7af58b563a7e43de2dfd15af9bc5f20c33da3d8a91b312f6062cde48be6e",
+      "git_blob": "84bddcc85045845e1d6c59b0ca22c72ab42b9cf3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Per-user preference store for window geometry and report column layouts. Storage layout (never holds secrets): the bag JSON lives in the company database user_preferences table (migration 218) keyed by user, so it travels with the company b"
@@ -1785,10 +1785,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 235388,
-      "lines": 5339,
-      "sha256": "715aa60f018fe04de2c24d5e6f70b9d24444137e49d64a751571fa701c05299f",
-      "git_blob": "fb0327699dc90c0b89ff63badefdfb627a297cc5",
+      "bytes": 251728,
+      "lines": 5714,
+      "sha256": "82202c49746fd943c3e5ad7d05018af22848f5f2957148a90a525fd51a9cf8d0",
+      "git_blob": "d2a74efc3b8c5bd76dd57f2aff761236aae790a4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2175,10 +2175,10 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 66554,
-      "lines": 1367,
-      "sha256": "875e009a361ac9d3575294f5a65e3d68e4ae49666a42a51d1e56fb1a7ef6b3f0",
-      "git_blob": "c43b8e86a59fb8ef4e052a8af00c67be31afbd7f",
+      "bytes": 66362,
+      "lines": 1362,
+      "sha256": "b6e2fdb0c6f01bf18e414164c6de49abce0c478c1cde52323ef9d7301c2e4515",
+      "git_blob": "fb202d63b2b07d6d7bec207ca85932dbac0d1339",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
@@ -2187,8 +2187,8 @@
       "path": "app/Views/CstCard.cs",
       "bytes": 47149,
       "lines": 977,
-      "sha256": "db18f03af0faf7a499903eaf39c7849d72bb6d69bbdcbfbf8dd49ab296ab5d15",
-      "git_blob": "65ea2fffa2276c0c382830b10d96a2738bd72b88",
+      "sha256": "a1bf86110553a16aee7743ea25d7cc520fa586f0db61ded479f75eb33bfab208",
+      "git_blob": "e313cead5585be86efdd799fe54b615bb4eef118",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Customer/supplier card (ribbon chunk B): fully persisted to the parties table through . The parameterless constructor defaults to Customer (the existing RptNav routing for both cards); or selects Supplier. Group lookup comes from party_grou"
@@ -2485,10 +2485,10 @@
     },
     {
       "path": "app/Views/InsW.cs",
-      "bytes": 30711,
+      "bytes": 30747,
       "lines": 651,
-      "sha256": "34e64e283bbeddd07216fc4ca781a896cecdd8480421c74b1882ed1770fdeda3",
-      "git_blob": "d0d2b91bbb670b06ff856ce670b07c5a5b34240e",
+      "sha256": "7295198b42e6eb4f6f10b2d9b45dff5795b409ba421aeb22776e7736e26fd692",
+      "git_blob": "8586836542988770f374888164d0ba3531bea262",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Installments window (ribbon completion F1): creates installment plans whose schedule is generated by (equal monthly amounts, remainder on the last row) and persisted with the plan in ONE transaction. Collecting a schedule row records the pa"
@@ -2505,10 +2505,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 261783,
-      "lines": 5469,
-      "sha256": "3ea9a7878c617fa9098e69fe74d5a7de0bb240e4351f753a28bde9f7d5b5e2d3",
-      "git_blob": "4727d216ac904197699d9a82581ea2e3005e0efc",
+      "bytes": 261665,
+      "lines": 5464,
+      "sha256": "a9fa50367f3604174c6b626fa88efd5de53daded61c602ebfeb7b6f83c289503",
+      "git_blob": "885aa562c26fa0390af452a574aa1524d20cb910",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2525,10 +2525,10 @@
     },
     {
       "path": "app/Views/JrnWin.cs",
-      "bytes": 65654,
-      "lines": 1426,
-      "sha256": "b501f6992308023f6d2c94dc45cf47859d7ef80a12ba2bd0a21680c983742933",
-      "git_blob": "ea87806e2a0a1e0139472805d0fb6f1d74e5c9e5",
+      "bytes": 65462,
+      "lines": 1421,
+      "sha256": "acb0c067ff39109c06a3457ec320c05acffca6f620ed0d69cb82c29e37fd024d",
+      "git_blob": "f37be2448e65d98a3c9eac103addb704289f5b7b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8)."
@@ -2615,40 +2615,40 @@
     },
     {
       "path": "app/Views/LoyaltyWin.cs",
-      "bytes": 12463,
+      "bytes": 12500,
       "lines": 302,
-      "sha256": "ef61d40ffe47f81573da853fef82315b488f56285414cd7071bc29832f75ff08",
-      "git_blob": "0605080a13778cfff78f4c3efb548ef658964272",
+      "sha256": "9cc5e75128b44f90640954a6e0ae109c179e4ddeae72e9d2180ddc766986e507",
+      "git_blob": "83fd2b639f8ca5f36bce28130cc0ccf75cf53b25",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "POS loyalty points window (ribbon completion F1): accounts grid (party, balance) with the selected account's entries below. Earn/Redeem write a loyalty_entries row and update the balance in ONE transaction through ; redemption is blocked wh"
     },
     {
       "path": "app/Views/MaintWin.cs",
-      "bytes": 39331,
+      "bytes": 39365,
       "lines": 894,
-      "sha256": "a98869abd540d4e17c9f995d44c106d227cab727525e65d0f31e6aa5e58822ff",
-      "git_blob": "3ad8898b15ddb1e0c0aa2632cd493890bf4b2dcf",
+      "sha256": "ae0f244417958173f991ae23e19803f2a3ff5ce8cd710e23dc3758e8bdbb0a56",
+      "git_blob": "193897ff58e891d388a33f03b331ac80d7d2d520",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares MaintenanceWin"
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 100210,
+      "bytes": 100197,
       "lines": 2109,
-      "sha256": "d624cb47d4379e5645b02741c32fab0606610fd9f6b6e9a1a5531774d55926f3",
-      "git_blob": "0eb7fea75539634470f43ae56d87ec86670874f5",
+      "sha256": "978f06574f20073f53f18fd12eda0a66e237229ec8646b55956ffae3526e3875",
+      "git_blob": "d1c26093e5c5c559e694e486c5ae95bc8c64c5b5",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 141135,
-      "lines": 3353,
-      "sha256": "cb6070152b51d03974441d084e29c81649ceba52c4aef06f98deec4f2cb1fbd9",
-      "git_blob": "4b11448d406895c09c6b321f8808aedf17a55ee8",
+      "bytes": 141060,
+      "lines": 3351,
+      "sha256": "c6e38b966c9d7707dbbd22d4fba1dd81c40a9dad0f491eaa136e51ab9fd96fb5",
+      "git_blob": "cc36096a566d85be5cfd1f016d758fb0cbd25faf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phenix basic-unit marker (Man 2026-12-24, superseding the deleted Usage column): the column after Barcode chooses the basic sale/purchase unit shown first in invoices and POS — \"Sale\" (بيع), \"Purchase\" (شراء) or \"Both\" (بيع وشراء). EMPTY is"
@@ -2725,10 +2725,10 @@
     },
     {
       "path": "app/Views/MsgWin.cs",
-      "bytes": 15860,
+      "bytes": 15863,
       "lines": 395,
-      "sha256": "573bc13368b25e7ede7565ab441303f166d48616bd51ee02a4fd944009216cd6",
-      "git_blob": "d16b1c931b8c2fc4e99dd71d9b30580b3fa5ff72",
+      "sha256": "89f36224cd32bab582740b9a48aab6a0215cce13d55004c05b5071b768e67e54",
+      "git_blob": "97b55bc96583507a736026634e9635b78688801e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Messaging window (migration 213): provider settings for Email (SMTP), SMS and WhatsApp (HTTP adapters), secret storage (DPAPI-protected on this device — the database holds only references), test send, invoice/voucher send-to-party, installm"
@@ -3335,10 +3335,10 @@
     },
     {
       "path": "app/Views/SpecWin.cs",
-      "bytes": 19845,
+      "bytes": 19881,
       "lines": 476,
-      "sha256": "23881f5999de7cb88cbb5d62123c1afc6ed81f41580284d8852ea0ff4a190fd8",
-      "git_blob": "1d4743055c7809cafc9e1d5a25b5ec2d2237b2e9",
+      "sha256": "366d576d9ad488337a536cd5b5f16e004b91800e6171c5e5f3ca7c8b0725c552",
+      "git_blob": "4a9eef9e95fd46d838c352e20d8d104ade3f5281",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Item specifications window (Man 2026-12-25): ALL items in one table, choose one item by typing part of its name (multi-part search, any order) or tick several items, then edit their specifications below: the standard specification fields of"
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 856515,
       "lines": 19693,
-      "sha256": "06cd9fe7e9b9c948a211c6fea0a81706f720b1f26671821a2259da81a0448908",
-      "git_blob": "d010983d0b69c923bcb429a298cf70a952bbd5c1",
+      "sha256": "c79b719cc2ca6c3805b411f980c9e44b56b5ee8818aa8daf311ed824b1cb932a",
+      "git_blob": "b95b90ff1ed6f48e14c5d729fc538bcc4ece7d3e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4607,8 +4607,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "8a87eec890b757b07056f5d7f261877849d442eca2c707e9f9e600bad024bfbd",
-      "git_blob": "d7b334fd4a7c7fd2a4f0f91c876d9c167edd8e52",
+      "sha256": "f3823b8dad161bc45047518a3e624610e4f214931b66d06d5a2f6a95820da96a",
+      "git_blob": "a88f27b80324732c6a59eeddedafcf9d4f605e2e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4617,8 +4617,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 300672,
       "lines": 1118,
-      "sha256": "d53e69e32c70dc37611966b4a8209f30878f90b1d29d102f7d718d17cab0bb7d",
-      "git_blob": "18f7a37841b6d9ef7b7d18e3a91c33ca00fc41a6",
+      "sha256": "44a31128f6e947f620a65a21436e49c5d5ff59f764f238fbe54e33a0c194a9c4",
+      "git_blob": "90e9707453483be74f3a8048cf709935ef157594",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4627,8 +4627,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 473348,
       "lines": 15327,
-      "sha256": "529c66aced29da9dabc70732bb0f2828d251e740f46421b55f1df74c80374fb1",
-      "git_blob": "12f65ba6e5567614ce8c1fb4e6ab81109ec69bab",
+      "sha256": "903c3e1eee6037f0791b99fb947e0f2b230759936bd3ee178032bc326ac84e13",
+      "git_blob": "51db66bec5ac727668fba2da2efc11b4a722366e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9045,10 +9045,10 @@
     },
     {
       "path": "tests/Kern.Tests/WinLayT.cs",
-      "bytes": 8875,
-      "lines": 204,
-      "sha256": "04102a7b26e975fb9dd9096a9846fe20c6cd2f023c5e1d1bc8d2e3f486d7c390",
-      "git_blob": "6bbf1ce552e74232dc53af268ed19e8c35fe2094",
+      "bytes": 11983,
+      "lines": 272,
+      "sha256": "7f2ad7216fcd5d22bd6cc22f44df5d0c6bd9ee326bd2bd0d895139aec7ef10e8",
+      "git_blob": "60ae11f0fb3d10d095bbd68f586499d976a17f9d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window layout/opening contract (Man 2026-12-30): * top/bottom sections shrink to their fields; in invoices and vouchers (every grid work window) the table is the largest section at open and takes all remaining height; * every window opens i"
