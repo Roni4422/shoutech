@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "82cd05f3b11a301d760d88d24ca3c027e1e6bf46",
+  "generated_from_commit": "120cd3f17e1c7e76e68d79a3f5708b77eaf4eaea",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4615,40 +4615,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 860038,
-      "lines": 19771,
-      "sha256": "06afb37516afd1b9fadab9aebe5f13360d9ebeabb691693b8868512dfa3d3d23",
-      "git_blob": "bf358c8bb7cde1b3ef6f1465a54b41c0447ebcb8",
+      "bytes": 875511,
+      "lines": 20119,
+      "sha256": "9825b98cce59853e5d08ef0cb5ac0ff57e13a78ac41164a225d8728e8d4ce876",
+      "git_blob": "38f9dc15282429f6ef3778fcbd2da373993ae52e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2657,
+      "bytes": 2660,
       "lines": 59,
-      "sha256": "0bf35aba038a34f5f49318dfa155f4a80bb1f908e4c68af9d5d4dfafea882d95",
-      "git_blob": "1523500ff57601978de906faf984ab18cbb661d9",
+      "sha256": "62e8c7fb425f9b82e63f9e91e30c0d492903e24af9028911204d9cbc533af598",
+      "git_blob": "9e1ef2044fe9101ac339857100a765e148712f9f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 301880,
-      "lines": 1122,
-      "sha256": "a743354b8b5ac151a3185481b38860cf039f56e2cac7c99e7c804b8e73440c49",
-      "git_blob": "75da62830f1e7de792afdc0154e792419288b98a",
+      "bytes": 307974,
+      "lines": 1145,
+      "sha256": "9504629aca721450ff38e1069c0c5fe8ef5b7a3819cdb56a7ba26d7fc4695ef5",
+      "git_blob": "77172e52b278b5e7faa938c21a7660fb4fe1c0f8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 476072,
-      "lines": 15411,
-      "sha256": "731369e0be04c2813dce94e6a8592918d3f69cc0158b788d0540b4c4d0f9a5ef",
-      "git_blob": "69ed7209e29bd9179bdcdf3dcfe36cad338af4df",
+      "bytes": 479086,
+      "lines": 15511,
+      "sha256": "5696a98c4271308404203ba56bdfd8398d15f35eddd0e58b465b84736b3367e4",
+      "git_blob": "246396ab032174220c4e3de60e63a9c6adbf9a9f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6005,10 +6005,10 @@
     },
     {
       "path": "docs/ULTIMATE_PLAN_2026-12-30.md",
-      "bytes": 179197,
-      "lines": 391,
-      "sha256": "35cbe46585753e38731984df1fcbb66acac2fb815560a73d53931ed306882da9",
-      "git_blob": "796d303d4d5cd27308bee3a4f498051dcceb45d7",
+      "bytes": 180324,
+      "lines": 395,
+      "sha256": "002d466ac68f505cc7aa5592028603f25953fe527681e494cc098ebe1bf6baad",
+      "git_blob": "567903effb3f785dab514df7244d3dde24c234e4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: خطة Ultimate الكاملة — ShouTech ERP (2026-12-30)"
@@ -11003,6 +11003,7 @@
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/ClsRepo.cs",
+      "app/SvcApp/CoCcy.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/CshDrS.cs",
@@ -11500,8 +11501,27 @@
       "docs/UI_STAGE11_2026-12-08.md",
       "docs/UI_UPGRADE_STUDY.md",
       "docs/UIchart.md",
+      "docs/ULT_S7_CYC_ACCT.md",
+      "docs/ULT_S7_CYC_HR.md",
+      "docs/ULT_S7_CYC_MFGPRJ.md",
+      "docs/ULT_S7_CYC_POSBR.md",
+      "docs/ULT_S7_CYC_PURCH.md",
+      "docs/ULT_S7_CYC_SALES.md",
+      "docs/ULT_S7_CYC_STOCK.md",
+      "docs/ULT_S7_CYC_SYSTEM.md",
+      "docs/ULT_S7_ISSUE37.md",
+      "docs/ULT_S7_ISSUE38.md",
+      "docs/ULT_S7_ISSUE39.md",
+      "docs/ULT_S7_ISSUE40.md",
+      "docs/ULT_S7_ISSUE41.md",
+      "docs/ULT_S7_ISSUE42.md",
+      "docs/ULT_S7_PHENIX_P1.md",
       "docs/ULTIMATE_PLAN_2026-12-30.md",
       "docs/ULTIMATE_S11_RESEARCH.md",
+      "docs/ULTIMATE_S1_RESEARCH.md",
+      "docs/ULTIMATE_S4_RESEARCH.md",
+      "docs/ULTIMATE_S6_RESEARCH.md",
+      "docs/ULTIMATE_S7_RESEARCH.md",
       "docs/USER_GUIDE_EN.md",
       "docs/USER_PREFS_DB_2026-12-30.md",
       "docs/usr.md",
@@ -11613,6 +11633,7 @@
       "src/Infra/BudgetGuard.cs",
       "src/Infra/BudRp.cs",
       "src/Infra/ChqRp.cs",
+      "src/Infra/CoCur.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/ComRp.cs",
       "src/Infra/CrmRp.cs",
@@ -11687,6 +11708,7 @@
       "tests/Kern.Tests/CmbSrchRtrT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
+      "tests/Kern.Tests/CoCurT.cs",
       "tests/Kern.Tests/CommT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/CtxSrchT.cs",
@@ -11718,6 +11740,7 @@
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
+      "tests/Kern.Tests/InvPgT.cs",
       "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/JrnNameT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
@@ -11920,6 +11943,7 @@
     "docs/FILE_IMPACT_REPORT.md": [
       "app/AppConfig.cs",
       "app/InvDoc.cs",
+      "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
@@ -11932,7 +11956,6 @@
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinAct.cs",
-      "app/UsrPref.cs",
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
@@ -12021,6 +12044,7 @@
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/ClsRepo.cs",
+      "app/SvcApp/CoCcy.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/CshDrS.cs",
@@ -12518,8 +12542,27 @@
       "docs/UI_STAGE11_2026-12-08.md",
       "docs/UI_UPGRADE_STUDY.md",
       "docs/UIchart.md",
+      "docs/ULT_S7_CYC_ACCT.md",
+      "docs/ULT_S7_CYC_HR.md",
+      "docs/ULT_S7_CYC_MFGPRJ.md",
+      "docs/ULT_S7_CYC_POSBR.md",
+      "docs/ULT_S7_CYC_PURCH.md",
+      "docs/ULT_S7_CYC_SALES.md",
+      "docs/ULT_S7_CYC_STOCK.md",
+      "docs/ULT_S7_CYC_SYSTEM.md",
+      "docs/ULT_S7_ISSUE37.md",
+      "docs/ULT_S7_ISSUE38.md",
+      "docs/ULT_S7_ISSUE39.md",
+      "docs/ULT_S7_ISSUE40.md",
+      "docs/ULT_S7_ISSUE41.md",
+      "docs/ULT_S7_ISSUE42.md",
+      "docs/ULT_S7_PHENIX_P1.md",
       "docs/ULTIMATE_PLAN_2026-12-30.md",
       "docs/ULTIMATE_S11_RESEARCH.md",
+      "docs/ULTIMATE_S1_RESEARCH.md",
+      "docs/ULTIMATE_S4_RESEARCH.md",
+      "docs/ULTIMATE_S6_RESEARCH.md",
+      "docs/ULTIMATE_S7_RESEARCH.md",
       "docs/USER_GUIDE_EN.md",
       "docs/USER_PREFS_DB_2026-12-30.md",
       "docs/usr.md",
@@ -12631,6 +12674,7 @@
       "src/Infra/BudgetGuard.cs",
       "src/Infra/BudRp.cs",
       "src/Infra/ChqRp.cs",
+      "src/Infra/CoCur.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/ComRp.cs",
       "src/Infra/CrmRp.cs",
@@ -12705,6 +12749,7 @@
       "tests/Kern.Tests/CmbSrchRtrT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
+      "tests/Kern.Tests/CoCurT.cs",
       "tests/Kern.Tests/CommT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/CtxSrchT.cs",
@@ -12736,6 +12781,7 @@
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
+      "tests/Kern.Tests/InvPgT.cs",
       "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/JrnNameT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
@@ -12969,6 +13015,7 @@
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/ClsRepo.cs",
+      "app/SvcApp/CoCcy.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/CshDrS.cs",
@@ -13348,6 +13395,7 @@
       "src/Infra/BudgetGuard.cs",
       "src/Infra/BudRp.cs",
       "src/Infra/ChqRp.cs",
+      "src/Infra/CoCur.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/ComRp.cs",
       "src/Infra/CrmRp.cs",
@@ -13416,6 +13464,7 @@
       "tests/Kern.Tests/CmbDispT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
+      "tests/Kern.Tests/CoCurT.cs",
       "tests/Kern.Tests/CommT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/CtxSrchT.cs",
@@ -13439,6 +13488,7 @@
       "tests/Kern.Tests/GroupPromotionMathTests.cs",
       "tests/Kern.Tests/HrPayT.cs",
       "tests/Kern.Tests/InvPcT.cs",
+      "tests/Kern.Tests/InvPgT.cs",
       "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
@@ -14596,6 +14646,7 @@
     ],
     "app/LocRes/Loc.cs": [
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
@@ -14883,6 +14934,9 @@
       "tests/Kern.Tests/PgSqlT.cs"
     ],
     "app/SvcApp/CoCcy.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/ULTIMATE_S1_RESEARCH.md"
     ],
     "app/SvcApp/CoOptSvc.cs": [
@@ -15363,7 +15417,6 @@
     "app/UsrPref.cs": [
       ".github/workflows/ui-scaling-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tests/Kern.Tests/CoCurT.cs",
@@ -17758,9 +17811,21 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/ULTIMATE_S1_RESEARCH.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "src/Infra/CoCur.cs"
     ],
+    "docs/ULTIMATE_S4_RESEARCH.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULTIMATE_S6_RESEARCH.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/ULTIMATE_S7_RESEARCH.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/ULT_S7_CYC_ACCT.md",
       "docs/ULT_S7_CYC_HR.md",
       "docs/ULT_S7_CYC_MFGPRJ.md",
@@ -17777,7 +17842,65 @@
       "docs/ULT_S7_ISSUE42.md",
       "docs/ULTIMATE_PLAN_2026-12-30.md"
     ],
+    "docs/ULT_S7_CYC_ACCT.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_CYC_HR.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_CYC_MFGPRJ.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_CYC_POSBR.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_CYC_PURCH.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_CYC_SALES.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_CYC_STOCK.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_CYC_SYSTEM.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_ISSUE37.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_ISSUE38.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_ISSUE39.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_ISSUE40.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_ISSUE41.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULT_S7_ISSUE42.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/ULT_S7_PHENIX_P1.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/ULTIMATE_PLAN_2026-12-30.md",
       "docs/ULTIMATE_S7_RESEARCH.md"
     ],
@@ -18409,6 +18532,9 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/CoCur.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/ULTIMATE_S1_RESEARCH.md",
       "tests/Kern.Tests/CoCurT.cs"
     ],
@@ -18842,6 +18968,11 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "tests/Kern.Tests/CoCurT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/CoaFxT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -19014,6 +19145,11 @@
     ],
     "tests/Kern.Tests/InvPcT.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/InvPgT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
