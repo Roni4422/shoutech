@@ -813,6 +813,41 @@ public sealed class InstallmentsWin : BaseWin
         }
     }
 
+    private async Task OpenRefundCancellationAsync()
+    {
+        try
+        {
+            if (_selectedScheduleId is null || _scheduleGrid.SelectedItem is not InstallmentScheduleRow row)
+                return;
+            if (!AppHost.Permissions.Has(PermCat.Vouchers.Create))
+                throw new InvalidOperationException(T("CashVoucher.PermissionDenied"));
+            var plan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
+            if (plan is null
+                || !string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+                || plan.SourceDocId is not > 0)
+                throw new InvalidOperationException("A verified invoice-linked installment plan is required to cancel a refund.");
+            if (string.IsNullOrWhiteSpace(row.RefundVoucherNo) || row.RefundVoucherAmount <= 0.005m)
+                throw new InvalidOperationException("The selected installment has no active posted refund voucher to cancel.");
+
+            var receipt = AppHost.ResolveCompanyService<CshWin>(CshKind.Receipt);
+            receipt.Owner = this;
+            receipt.Closed += async (_, _) => await LoadScheduleAsync();
+            await receipt.PrepareInstallmentRefundCancellationAsync(
+                plan.PartyCode,
+                row.RefundVoucherAmount,
+                row.Seq,
+                plan.CurrencyCode,
+                row.Id,
+                row.RefundVoucherNo);
+            receipt.Show();
+            receipt.Activate();
+        }
+        catch (Exception ex)
+        {
+            ReportWindowError(ex, MessageBoxImage.Error);
+        }
+    }
+
     private void ClearEditor()
     {
         _selectedPlanId = null;
