@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1e0be3df9a43da6ef396a0b727591f7d85db5687",
+  "generated_from_commit": "3fed6b7a25c71a041a7af486e1e8216f67f9c020",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -895,10 +895,10 @@
     },
     {
       "path": "app/SvcApp/DlgSvc.cs",
-      "bytes": 12326,
+      "bytes": 12385,
       "lines": 266,
-      "sha256": "f303c66b3902f6f837e8401c1a514e0844972e1fe3e44b04c6b84bc682cbd461",
-      "git_blob": "b2ea64915a900253d06ff12ef5fbbfcbea362b4f",
+      "sha256": "beca863284fc258356a5567bc99e1a099026b746bbbdb47bc347d1bcc8f37a8f",
+      "git_blob": "7dd700d22ea6faad6addd4aa8d5a5230aa3f816a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central dialog service. Every confirmation and notice that goes through here gets the same Windows 11 shape, live shell context (language direction, theme, accent), bottom action buttons, and a safe default: destructive actions are never th"
@@ -1012,6 +1012,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Component type names of the fingerprint (wire-stable)."
+    },
+    {
+      "path": "app/SvcApp/FldLbl.cs",
+      "bytes": 3130,
+      "lines": 70,
+      "sha256": "3e734442e0f1e0a16233e73871630851942c9069ba7fe4e947341967ba357ef1",
+      "git_blob": "430434c468e911a21fd346d49455849044459fa5",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Field/label density contract (Man 2026-12-30), pure and WPF-free so the Linux test job can prove it: exactly 2px vertically between field rows, the field name beside its field with one small fixed horizontal gap ending in a colon, label col"
     },
     {
       "path": "app/SvcApp/GridEngine.cs",
@@ -1805,10 +1815,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 273189,
-      "lines": 6212,
-      "sha256": "1c2610a5f81ec09ea75ca1cd83a6039055ab5b67ec106005bb8b08a97eb0358c",
-      "git_blob": "5cdc17e98ca4cad9d794ed513b2d882b9c9009bb",
+      "bytes": 284521,
+      "lines": 6452,
+      "sha256": "b6e8e6d99e8c8b67c0115f42354191ca666e34ea6a6dbea03d8b813ccd930a08",
+      "git_blob": "d7525a8caee6ac56f1f4a5db18da625e273899d5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2325,10 +2335,10 @@
     },
     {
       "path": "app/Views/F2WinUi.cs",
-      "bytes": 21019,
+      "bytes": 21087,
       "lines": 472,
-      "sha256": "55a86b2f6303265b3a22795117c766d0a3c1f004d96a1182d67ff9e9419cb7c1",
-      "git_blob": "5ad98472b9507aa03cbe344e109b26a0223a8ea2",
+      "sha256": "8327acddd1df5c83761b0e6783d841194ce2234f2055c232e85eb4b58e98c828",
+      "git_blob": "8f7f306e6b63cc1e2cfcd595bcbf4ae312f835b3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared UI construction helpers for the F2 operations/system windows, factored from the ProjWin/PayRecWin pattern (Explorer-style bottom command bar, slim status bar, Al-Ameen schedule grids, labeled editors). Each window keeps its own label"
@@ -2527,8 +2537,8 @@
       "path": "app/Views/InvoiceWin.cs",
       "bytes": 263948,
       "lines": 5506,
-      "sha256": "3d144d49f7e0dab20e26a5624eceea3b0e7c92ba8d218532edf8f1fb56cdf875",
-      "git_blob": "fa0b0e35287bfc1fd792afbf68cc24d02fca67c8",
+      "sha256": "0924469f9b0c6e602492acbd325f9930a23a468cfa7b48e76cf64ba5a793a01a",
+      "git_blob": "eb13aed5fb9fb992daf00b7a0863a2208ba07d10",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2927,8 +2937,8 @@
       "path": "app/Views/PosSalesWin.cs",
       "bytes": 24016,
       "lines": 496,
-      "sha256": "51fb399ffd3e7c071b65e5894742fae00aa599d20c71a8c84898e8cbff0f70c7",
-      "git_blob": "162fdcca1d6efc34b7f7c4f876f4548d03975494",
+      "sha256": "7f716ab9da5780b900f0b72da52d594e41244a3e8bc7ee9d8b4de1b159a84f6d",
+      "git_blob": "3aaef112ca0f146b64399b850e1c16e790e1f63e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The session's sales (POS family P3, owner workstream 2026-11-24): every document a POS session sold or returned — sales_documents linked by pos_session_id (migration 066) — with the tender split per bill, session totals, receipt REPRINT thr"
@@ -3215,10 +3225,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 132890,
+      "bytes": 132888,
       "lines": 3062,
-      "sha256": "522738dc9bff07c884726495abb25b076e8c063318fb235c415169eb183bc7ca",
-      "git_blob": "de4b18cc5bcd7ca3bbc06beefdf1f0af7d57e346",
+      "sha256": "658579143c2ea87546b8b99eef75dc436be275d6f38809de76fa2294508ed03d",
+      "git_blob": "3ef4a3a5acd29f7829773ba189dda9a8a9ab2582",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3665,10 +3675,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 156496,
-      "lines": 3488,
-      "sha256": "2490f0300a3e027133454e88200cbef04c77c12c55bf061a9dd0f20268ba4fde",
-      "git_blob": "76757a29c55c51746d3f647721ca7d7fdf8f2d00",
+      "bytes": 156650,
+      "lines": 3490,
+      "sha256": "d7c9008515f0f8d923a20efe3742d9d03f09617462596c616ab8b4acf9044658",
+      "git_blob": "9077d2cf0a4166684dbc5d49d74805a594938b12",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3725,10 +3735,10 @@
     },
     {
       "path": "dba/mig/postgresql/pos_tax.sql",
-      "bytes": 70951,
+      "bytes": 71149,
       "lines": 1145,
-      "sha256": "1648249c785e9bba7941ce3e0bc364db0cd8f104ea4bb47beaca6d9528fd3025",
-      "git_blob": "7f6cd932dfbc5b53c8afbf2bca0f5ade169ea870",
+      "sha256": "57bf1d7ff3246aff938395553a3e37462f1c952253a132bc2d991554fac5b972",
+      "git_blob": "1d7f74c3d6b4d3317d066e9bda5f249d6b97ca23",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4615,10 +4625,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 894653,
-      "lines": 20551,
-      "sha256": "072bec62b937ebac076ac5dc9f123514a7d7f8744d9a2b93fc33361a0c83147c",
-      "git_blob": "b6150b1b68f495ca8ca9b1bbef85300466e269ce",
+      "bytes": 903176,
+      "lines": 20801,
+      "sha256": "efad83a22221fc6969b2f3776d2e96d6efd303c6a3222acf86e957e80e4366c1",
+      "git_blob": "34b92a4499f42e1add5574fcfbbfb5f38a41d1e2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4627,28 +4637,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "48681b426e06f87def77bc7c2ddc4fde5eea1d14695342b5be6201a609895a3d",
-      "git_blob": "d13feb5bd96fa6fdf751840a636a3ad869e39711",
+      "sha256": "3551794a6bc183874e50b0b41cbeb9d03a2ff70e7a00b85cf5f385d8c17f9e6f",
+      "git_blob": "2282a851a9465fce1c5fa2b6a9c9b8344c861ff5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 316040,
-      "lines": 1183,
-      "sha256": "6d99f97b960b20f3519c585630162dd1268e853639cb03d69e870fae1101c35b",
-      "git_blob": "1003449d22bc8c93788829e3bcd1aa49aa1e4af8",
+      "bytes": 316755,
+      "lines": 1185,
+      "sha256": "c694dfa259d2380134341e30583fb366e4d3bef68fcac62eca7e800953c29e8c",
+      "git_blob": "9acc81b324d258474f96d43f2497e4d13fd04f70",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 484365,
-      "lines": 15701,
-      "sha256": "f9be3d31d01090a5576f95e09c5125486a36506686988538f4964d89fe27962d",
-      "git_blob": "ee5bcde7d7f7bcd46efc51885246319e38a09aaa",
+      "bytes": 485048,
+      "lines": 15721,
+      "sha256": "29325c9f45b2652014442760d43b45ac767e383e37290c2d3c27e51e586ada22",
+      "git_blob": "a6e44bb7cf078ec6662a456a04ae75d54c70305e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6185,10 +6195,10 @@
     },
     {
       "path": "docs/WINDOW_PROPORTIONS.md",
-      "bytes": 21127,
-      "lines": 346,
-      "sha256": "1e922584e3aa52b2ff060ba1d6d06b718f2a1762354ac8b833c13052b53df8b0",
-      "git_blob": "6e571b17af947663bfc792e79ccaafff99cc065c",
+      "bytes": 29015,
+      "lines": 432,
+      "sha256": "10042a4c0579788fa80274191b38e0449b9beb7c39663a7f80f083b739ed6b89",
+      "git_blob": "2741e1bc62f096cd1cdfc8f935ff2758cad48ccd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Window Proportions Standard"
@@ -8184,6 +8194,16 @@
       "description": "Issue 39: financial statements / analysis classification. Hand-computed chart on SHIPPED numbering (21 equity, 22 current liabilities, 23 non-current, 301 sales, 401 COGS, 501 rent): Cash 131 (CASH, current) closing 14300 Receivables 1201 ("
     },
     {
+      "path": "tests/Kern.Tests/FldLblT.cs",
+      "bytes": 4972,
+      "lines": 129,
+      "sha256": "30bf264da63b3d8557299769c9f28a2d92c4b2204885557da6fc09b7aad7a4e9",
+      "git_blob": "c69abb58df81d1d2afe9e56eea8e045f8dc571c4",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Field/label density guards (Man 2026-12-30): exactly 2px vertically between field rows, the field name beside its field with one small fixed horizontal gap and one colon at the end of the text in all four languages, label columns measured f"
+    },
+    {
       "path": "tests/Kern.Tests/FxDiffT.cs",
       "bytes": 2676,
       "lines": 65,
@@ -8355,10 +8375,10 @@
     },
     {
       "path": "tests/Kern.Tests/Kern.Tests.csproj",
-      "bytes": 5104,
-      "lines": 75,
-      "sha256": "f1e8018902888f62ed9a6516120968862881112109986b547aefe992308a4a80",
-      "git_blob": "a8b6582a52930810642ef1b8c192b85d21308bc0",
+      "bytes": 5380,
+      "lines": 78,
+      "sha256": "59837575c411b24b6272f624a27e1e0a2c94ca6ebda378967965abb2e168e414",
+      "git_blob": "3f380e7fe48f52969cc636d1dd182d7f8fd17ab0",
       "role": ".NET project/build configuration",
       "area": "Automated regression, contract and integration tests",
       "description": ".NET project/build configuration"
@@ -11806,6 +11826,7 @@
       "docs/UI_UPGRADE_STUDY.md",
       "docs/UIchart.md",
       "docs/ULT_S17_INST.md",
+      "docs/ULT_S3_RESEARCH_ACCEPTANCE_2026-12-30.md",
       "docs/ULT_S7_CYC_ACCT.md",
       "docs/ULT_S7_CYC_HR.md",
       "docs/ULT_S7_CYC_MFGPRJ.md",
@@ -12140,6 +12161,7 @@
       "tests/Kern.Tests/TstAsm.cs",
       "tests/Kern.Tests/TstMig.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
+      "tests/Kern.Tests/UltS3T.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
@@ -12876,6 +12898,7 @@
       "docs/UI_UPGRADE_STUDY.md",
       "docs/UIchart.md",
       "docs/ULT_S17_INST.md",
+      "docs/ULT_S3_RESEARCH_ACCEPTANCE_2026-12-30.md",
       "docs/ULT_S7_CYC_ACCT.md",
       "docs/ULT_S7_CYC_HR.md",
       "docs/ULT_S7_CYC_MFGPRJ.md",
@@ -13210,6 +13233,7 @@
       "tests/Kern.Tests/TstAsm.cs",
       "tests/Kern.Tests/TstMig.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
+      "tests/Kern.Tests/UltS3T.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
@@ -13928,6 +13952,7 @@
       "tests/Kern.Tests/TreeHierarchyTests.cs",
       "tests/Kern.Tests/TstMig.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
+      "tests/Kern.Tests/UltS3T.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
@@ -18256,6 +18281,10 @@
       "docs/ULTIMATE_PLAN_2026-12-30.md",
       "pkg/README.md"
     ],
+    "docs/ULT_S3_RESEARCH_ACCEPTANCE_2026-12-30.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/ULT_S7_CYC_ACCT.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -20066,6 +20095,11 @@
     ],
     "tests/Kern.Tests/UiScaleMetricsT.cs": [
       ".github/workflows/ui-scaling-ci.yml",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/UltS3T.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"

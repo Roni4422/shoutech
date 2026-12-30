@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "1e0be3df9a43da6ef396a0b727591f7d85db5687",
+  "generated_from_commit": "3fed6b7a25c71a041a7af486e1e8216f67f9c020",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 616,
+    "csharp_files": 618,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 839515,
+    "resolved_symbol_nodes": 840250,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -477,7 +477,9 @@
     "app/SvcApp/DlgSvc.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/FldLbl.cs",
       "app/SvcApp/Localization.cs",
+      "app/SvcApp/ShellContext.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/F2WinUi.cs",
       "src/Dom/ErrorCodes.cs"
@@ -1574,6 +1576,7 @@
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/FldLbl.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
@@ -2272,6 +2275,7 @@
     "app/Views/F2WinUi.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/FldLbl.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/VisuId.cs",
@@ -4955,6 +4959,9 @@
     ],
     "tests/Kern.Tests/FinStmtT.cs": [
       "app/SvcApp/Rpt.cs"
+    ],
+    "tests/Kern.Tests/FldLblT.cs": [
+      "app/SvcApp/FldLbl.cs"
     ],
     "tests/Kern.Tests/GlPstT.cs": [
       "app/AppConfig.cs",
@@ -7990,6 +7997,12 @@
       "tools/CycMx/Program.cs",
       "tools/LicT/Program.cs"
     ],
+    "app/SvcApp/FldLbl.cs": [
+      "app/SvcApp/DlgSvc.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
+      "tests/Kern.Tests/FldLblT.cs"
+    ],
     "app/SvcApp/GridEngine.cs": [
       "app/Views/BaseWin.cs",
       "app/Views/BomWin.cs",
@@ -8804,6 +8817,7 @@
     ],
     "app/SvcApp/ShellContext.cs": [
       "App.xaml.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/StlSvc.cs",
       "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
