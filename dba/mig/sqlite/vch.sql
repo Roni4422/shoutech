@@ -832,7 +832,6 @@ CREATE INDEX IF NOT EXISTS ix_installment_allocation_refunds_payment
     ON installment_allocation_refunds(company_id, payment_ledger_id);
 CREATE INDEX IF NOT EXISTS ix_installment_allocation_refunds_document
     ON installment_allocation_refunds(company_id, doc_table, doc_id);
-
 -- @shoutech-migration 177_installment_modes.sql 85A03FDFB196F6CB7383B816F1AB63776ACFBE3272C879711BC01FD45E36D7BC F0DACBF55C6F31DC10D4A67645CD1005C012D5D2CC6D8CC7EC1579BB8C6CBB1C F0DACBF55C6F31DC10D4A67645CD1005C012D5D2CC6D8CC7EC1579BB8C6CBB1C F0DACBF55C6F31DC10D4A67645CD1005C012D5D2CC6D8CC7EC1579BB8C6CBB1C
 -- 177 - Add persisted installment operation modes and manual independent payments.
 -- Existing plans remain legacy-unlinked until an operator verifies their source.
