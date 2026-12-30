@@ -15,9 +15,9 @@ using ShouTech.Domain.Entities;
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// Installments window: creates and reviews installment plans and schedules.
-/// A schedule row opens a prefilled receipt voucher; accounting is recorded
-/// only when that voucher is posted. The filter bar supports party and status.
+/// Installments window with independent manual tracking and invoice-linked collection.
+/// Independent payments are informational only; invoice-linked collections use posted
+/// customer receipt vouchers and the accounting allocation workflow.
 /// </summary>
 public sealed class InstallmentsWin : BaseWin
 {
