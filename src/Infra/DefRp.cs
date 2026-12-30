@@ -476,14 +476,13 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 decimal sourcePaid;
                 string sourceCurrency;
                 await using (var source = CreateCommand(connection, transaction,
-                    """
-                    SELECT doc_no, doc_kind, party_id, grand_total, paid_amount, currency_code
+                    $@"SELECT doc_no, doc_kind, party_id, grand_total, paid_amount, currency_code
                     FROM sales_documents
                     WHERE CAST(company_id AS TEXT) IN (@company, @companyGuid)
                       AND doc_id = @doc
                       AND doc_kind IN ('SAL', 'POS')
                       AND status = 'Posted'
-                      AND """ + NotDeleted + (_provider == "PostgreSQL" ? " FOR UPDATE" : "")))
+                      AND {NotDeleted}" + (_provider == "PostgreSQL" ? " FOR UPDATE" : "")))
                 {
                     Add(source, "@company", companyId.Trim());
                     Add(source, "@companyGuid", companyGuid);
