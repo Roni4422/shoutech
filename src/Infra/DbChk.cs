@@ -92,11 +92,27 @@ public static class DbConv
                     schemaIssues.Add($"Column '{table}.{column}' has different nullability.");
                 if (left.PrimaryKeyOrder != right.PrimaryKeyOrder)
                     schemaIssues.Add($"Column '{table}.{column}' has different primary-key membership or ordinal position.");
-                if (!string.Equals(
+                if (!string.Equals(left.GeneratedKind, right.GeneratedKind, StringComparison.OrdinalIgnoreCase))
+                    schemaIssues.Add($"Column '{table}.{column}' has different generated-column mode ({left.GeneratedKind} vs {right.GeneratedKind}).");
+                if (!string.Equals(left.IdentityMode, right.IdentityMode, StringComparison.OrdinalIgnoreCase))
+                    schemaIssues.Add($"Column '{table}.{column}' has different identity/sequence generation semantics ({left.IdentityMode} vs {right.IdentityMode}).");
+
+                var identityDefaultsEquivalent = string.Equals(left.IdentityMode, "BY DEFAULT", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(right.IdentityMode, "BY DEFAULT", StringComparison.OrdinalIgnoreCase);
+                if (!identityDefaultsEquivalent && !string.Equals(
                     NormalizeDefaultExpression(left.DefaultExpression, left.TypeFamily),
                     NormalizeDefaultExpression(right.DefaultExpression, right.TypeFamily),
                     StringComparison.OrdinalIgnoreCase))
                     schemaIssues.Add($"Column '{table}.{column}' has different default expressions.");
+
+                if (!string.IsNullOrWhiteSpace(left.GeneratedKind) || !string.IsNullOrWhiteSpace(right.GeneratedKind))
+                {
+                    var leftExpression = NormalizeIndexSqlTokens(left.GenerationExpression);
+                    var rightExpression = NormalizeIndexSqlTokens(right.GenerationExpression);
+                    if (leftExpression.Length == 0 || rightExpression.Length == 0
+                        || !string.Equals(leftExpression, rightExpression, StringComparison.OrdinalIgnoreCase))
+                        warnings.Add($"Generated expression parity for '{table}.{column}' requires manual review; the providers expose different expression metadata.");
+                }
             }
         }
 
