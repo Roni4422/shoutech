@@ -1,42 +1,38 @@
 # Installment Accounting Link Audit
 
-## Current implementation findings
+## Source-link implementation — 2026-12-30
 
-Reviewed on the current quality-gate branch after commit `8433b2c2cc64db442e9c28e019bb8e777420fd68`.
+The installment workflow is being moved from free-text references to stable, company-scoped receivable sources.
 
-- `InstallmentPlan` stores `PartyCode`, free-text `DocRef`, amount, down payment, currency and schedule metadata. It has no stable source document type, source document ID, or source company identity.
-- `DefRp.CreateInstallmentAsync` validates the customer master and schedule arithmetic, but does not resolve `DocRef` to a posted receivable source or validate that the amount equals the source's outstanding balance.
-- `InsW` exposes a manually editable down-payment field and passes it directly into schedule generation.
-- `CshWin.PrepareInstallmentReceiptAsync` creates a receipt voucher with durable `INS:<schedule-id>` reference. It correctly does not post a journal entry during plan creation or voucher preparation.
-- `JrnRp` calls `GlPosting.SyncInstallmentScheduleFromReceipt` inside the posting transaction. That method validates the customer, company, currency, receipt/refund amount and schedule cap, then recalculates schedule status from posted receipt/payment vouchers.
-- The installment receipt sync does not create a `payment_allocations` row against the originating sales invoice. Consequently, installment schedule paid amounts and the invoice's `paid_amount` / reconciliation outstanding balance can diverge.
-- `ReconciliationRepository.AllocateCoreAsync` already demonstrates the correct atomic allocation pattern: re-read and lock the posted payment and document, validate company/party/currency/open balance, insert the allocation, update `paid_amount`, write a document event, and commit as one transaction.
-- `PartyLedger.MirrorForJournalReversal` releases normal payment allocations in the same reversal transaction. This existing logic is suitable for invoice allocations once an installment plan has a verified source-document identity.
-- Standalone debt plans are not safely supported yet: a free-text reference is not proof of a posted customer debit. A dedicated source type must resolve to a posted receivable journal/document and be allocated/released with equivalent audit controls.
+Implemented on `work/quality-gate-37-42`:
 
-## Immediate safety correction
+- Migration 176 adds `source_doc_table`, `source_doc_id`, `source_doc_kind`, and `source_doc_no` to installment plans in both SQLite and PostgreSQL. A company-scoped unique partial index prevents a second non-cancelled plan from claiming the same source invoice.
+- Migration 176 adds `released_amount` to `payment_allocations` and an append-only `installment_allocation_refunds` audit table so partial refunds can release the invoice balance without making the original receipt available for reuse.
+- `DefinitionService` and `DefRp.CreateInstallmentAsync` now require a source invoice. The repository re-reads and locks a posted, non-deleted SAL/POS document in the active company, verifies customer identity and currency, and requires the plan total to equal the document's current open balance. It rejects a duplicate source plan and a matching legacy free-text reference.
+- The sales invoice window now exposes an Installments action for posted customer invoices. It opens the shared installment window with the source identity and invoice fields prefilled; source/customer/reference/currency/amount are locked while schedule count, start date, and notes remain editable.
+- Unlinked legacy plans remain viewable, but the UI blocks new collection/refund actions for them. The source-link audit deliberately does not infer identity from `DocRef`.
+- During receipt posting, `GlPosting.SyncInstallmentScheduleFromReceipt` now invokes the existing `ReconciliationRepository.AllocateCoreAsync` path inside the same posting transaction. The receipt therefore updates the schedule, creates `payment_allocations`, updates invoice `paid_amount`, and writes the document event atomically.
+- During an approved installment refund voucher, the same posting transaction increases the allocation's `released_amount`, decreases the source invoice's `paid_amount`, and inserts a refund audit row. The net allocated amount shown on open-document reconciliation is reduced; the original receipt remains consumed and cannot be reallocated.
+- General reconciliation now rejects payments against an invoice with an active installment plan, and an installment receipt can only be allocated to the invoice named by its schedule.
+- Plan deletion is blocked when any schedule has receipt/refund journal history, even if net paid amount returns to zero. Posted receipt/payment vouchers are not directly reversed or deleted.
 
-Positive manual down payments are now rejected in both `DefinitionService.CreateInstallmentAsync` and the persistence boundary `DefRp.CreateInstallmentAsync`. A typed amount must not reduce the financed balance unless it is backed by an actual posted receipt/settlement. The supported interim flow is to post the receipt first, then create the plan for the verified outstanding balance with zero manual down payment.
+## Remaining #37 gaps
 
-This is deliberately fail-closed. It prevents a plan from understating customer debt, but it does not yet implement source-linked down-payment evidence or invoice allocation.
+- A dedicated standalone source for separately approved customer receivables is not implemented yet. The standalone form no longer permits free-text plan creation; only posted SAL/POS invoices are currently supported.
+- Existing legacy plans with posted collections are not automatically backfilled to source invoices. They remain viewable but cannot collect/refund until a controlled source-link and allocation reconciliation path is implemented. The application prevents creating a duplicate when the legacy `DocRef` exactly matches the invoice number and customer.
+- The opposite-voucher path to cancel a previously posted installment refund is not yet integrated with source-allocation restoration. Direct reversal remains blocked; the next step is a dedicated opposite customer receipt flow that references the refund voucher and restores both invoice and schedule balances atomically.
+- A governed rescheduling/amendment workflow after posted collections is still required. Existing plans remain review-only; no silent rewrite is allowed.
+- Due-today/tomorrow alerts, company timezone/language behavior, and Windows UI acceptance remain to be evidenced.
 
-## Additional UI safety correction
+## Prior audit findings retained
 
-The installment editor now disables its plan fields and Create action when an existing plan is selected because there is no supported update/amendment workflow. Selecting an existing plan is therefore review-only; New returns to an editable draft when the current user has manage permission. The down-payment field remains read-only. This avoids presenting unsaved edits as if they could update a persisted plan and avoids accidental duplicate creation from a selected plan's values.
-
-## Required implementation sequence
-
-1. Add immutable source identity to the plan: source kind, source document ID, source company key, and display number. Do not infer identity from `DocRef`.
-2. At plan creation, resolve only a posted, non-deleted receivable source for the same company, customer and currency. Compute its current outstanding amount after existing allocations/settlements. Reject an amount mismatch and any second active plan for the same source balance.
-3. Support standalone debt only through an approved posted customer-debit source, not arbitrary text or an unposted journal.
-4. At receipt posting, atomically update the installment schedule and allocate the same receipt amount to the plan's source. Prevent over-allocation at both source and schedule levels.
-5. At approved opposite-voucher refund/reversal, release the exact source allocation and recalculate the schedule in the same transaction. Preserve the original posted voucher and allocation/reversal audit history. Cover partial refunds and multiple receipts.
-6. Lock plan amount/source after the first posted collection. Any approved rescheduling must be an explicit audited amendment, never a silent rewrite.
-7. Add invoice-window Installments action only after source identity and allocation behavior are complete; open the shared installment window prefilled from the posted invoice.
+- Plan creation does not create or post a GL journal entry.
+- Manual positive down payments remain rejected. A real down payment must be posted through a receipt/settlement first; the plan is then created for the verified remaining invoice balance.
+- The source invoice and schedule must reconcile after every collection/refund, not merely show matching display totals.
 
 ## Benchmark comparison guiding the design
 
-- Microsoft Dynamics 365 Finance records customer payments and lets the user select invoices for settlement; a payment may remain unsettled and be settled later. Settlement is tied to posted customer transactions, not a free-text note.
+- Microsoft Dynamics 365 Finance ties customer settlement to posted customer transactions and invoice selection, not to a free-text reference.
 - ERPNext Payment Entry / Payment Reconciliation requires submitted payment and invoice references for the same company and party, enforces available/outstanding amounts, supports partial allocation, and preserves the original bank/payment posting when reconciliation changes.
 - Odoo supports partial invoice payments and payment matching against receivable journal items; the residual remains open until settled.
 - Al Ameen ERP 10 ties customer balances to the customer's account and records receipts through receipt/payment vouchers. Its customer receivable flow generates an accounting voucher and keeps the source customer balance traceable.
@@ -44,4 +40,4 @@ The installment editor now disables its plan fields and Create action when an ex
 
 ## Verification boundary
 
-No build or tests were run, in line with the current instruction to defer tests. Changes were reviewed statically only. This audit is not a release acceptance or completion declaration.
+No build or tests were run, in line with the current instruction to defer tests. The code and migration changes were reviewed statically only. PostgreSQL and SQLite execution, Windows UI behavior, refund-cancellation behavior, and legacy-plan backfill remain unverified. Issue #37 remains open.
