@@ -42,7 +42,7 @@ public sealed class HrLoanWin : BaseWin
     private readonly DatePicker _firstRecovery = new();
     private readonly TextBox _receivable = new() { Text = HrGlAccounts.EmployeeAdvances };
     private readonly TextBox _payment = new() { Text = HrGlAccounts.Cash };
-    private readonly TextBox _currency = new() { Text = "SAR" };
+    private readonly TextBox _currency = new();
     private readonly TextBox _notes = new();
     private readonly Button _newButton = new();
     private readonly Button _disburseButton = new();
@@ -252,7 +252,7 @@ public sealed class HrLoanWin : BaseWin
         _firstRecovery.SelectedDate = DateTime.Today;
         _receivable.Text = HrGlAccounts.EmployeeAdvances;
         _payment.Text = HrGlAccounts.Cash;
-        _currency.Text = "SAR";
+        _currency.Clear();
         _notes.Text = string.Empty;
     }
 
