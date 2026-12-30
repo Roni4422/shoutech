@@ -2102,6 +2102,10 @@
     "Delete": "Sil",
     "Close": "Kapat",
     "Refresh": "Yenile",
+    "SectionDocument": "Belge verileri:",
+    "SectionParty": "Müşteri / tedarikçi:",
+    "SectionTotals": "Toplamlar:",
+    "Var": {"DocNo": "Belge numarası", "DocDate": "Belge tarihi", "PartyName": "Müşteri / tedarikçi adı", "PartyCode": "Müşteri / tedarikçi kodu", "Warehouse": "Depo", "Reference": "Referans", "SalesRep": "Satış temsilcisi", "Subtotal": "Ara toplam", "TaxAmount": "Vergi tutarı", "GrandTotal": "Genel toplam", "AmountWords": "Yazıyla tutar", "Notes": "Notlar", "PageNo": "Sayfa numarası"},
     "Columns": "Sütunlar",
     "Export": "Dışa Aktar",
     "Print": "Yazdır",
@@ -3759,8 +3763,9 @@
     "ReadyDesignReadOnly": "Hazır tasarımlar silinemez veya varsayılan yapılamaz. Önce kendi adınızla bir kopya kaydedin.",
     "SectionCompany": "Şirket verileri:",
     "SectionItem": "Ürün verileri:",
+    "SectionObjects": "Nesneler:",
     "SectionPrices": "Fiyatlar:",
-    "TemplateHint": "Etiket şablonu: yazdırılacak alanları işaretleyin, etikette sürükleyin, köşe tutamacıyla veya X/Y/genişlik/yükseklik özellikleriyle boyutlandırın. Barkod yazdırma bunları her ürün ve kopya için doldurur.",
+    "TemplateHint": "Tasarım şablonu: alan küplerini Alanlar bölümünden etikete sürükleyin; her küp bağlı bir alan olur ve her kopyada şirket, ürün veya fiyatın gerçek değerini yazdırır.",
     "Var": {
       "ItemName": "Ürün adı",
       "ItemCode": "Ürün kodu",
@@ -3821,6 +3826,8 @@
       "Image": "Resim",
       "ImageFilter": "Resim dosyaları",
       "TextSample": "Metin",
+      "Fields": "Alanlar",
+      "PaletteHint": "Alan küpünü tasarıma sürükleyin veya çift tıklayın. Yazdırırken gerçek değere dönüşür.",
       "SizeInfo": "Etiket: {0:0.##} x {1:0.##} mm | Koordinatlar ve nesne boyutları milimetre olarak saklanır"
     }
   },

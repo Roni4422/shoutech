@@ -2102,6 +2102,10 @@
     "Delete": "Supprimer",
     "Close": "Fermer",
     "Refresh": "Actualiser",
+    "SectionDocument": "Données du document :",
+    "SectionParty": "Client / fournisseur :",
+    "SectionTotals": "Totaux :",
+    "Var": {"DocNo": "Numéro du document", "DocDate": "Date du document", "PartyName": "Nom du client / fournisseur", "PartyCode": "Code du client / fournisseur", "Warehouse": "Entrepôt", "Reference": "Référence", "SalesRep": "Représentant", "Subtotal": "Sous-total", "TaxAmount": "Montant de la taxe", "GrandTotal": "Total général", "AmountWords": "Montant en lettres", "Notes": "Notes", "PageNo": "Numéro de page"},
     "Columns": "Colonnes",
     "Export": "Exporter",
     "Print": "Imprimer",
@@ -3759,8 +3763,9 @@
     "ReadyDesignReadOnly": "Les modèles prêts ne peuvent pas être supprimés ni définis par défaut. Enregistrez d'abord une copie sous votre nom.",
     "SectionCompany": "Données de l'entreprise :",
     "SectionItem": "Données de l'article :",
+    "SectionObjects": "Objets :",
     "SectionPrices": "Prix :",
-    "TemplateHint": "Modèle d'étiquette : cochez les champs à imprimer, déplacez-les sur l'étiquette, redimensionnez avec la poignée d'angle ou les propriétés X/Y/largeur/hauteur. L'impression les remplit par article et par copie.",
+    "TemplateHint": "Modèle : glissez les cubes de champs depuis la section Champs sur l’étiquette ; chaque cube devient un champ lié et imprime la vraie valeur de l’entreprise, de l’article ou du prix pour chaque copie.",
     "Var": {
       "ItemName": "Nom de l'article",
       "ItemCode": "Code article",
@@ -3821,6 +3826,8 @@
       "Image": "Image",
       "ImageFilter": "Fichiers image",
       "TextSample": "Texte",
+      "Fields": "Champs",
+      "PaletteHint": "Glissez un cube de champ sur le modèle, ou double-cliquez dessus. À l’impression, il devient la valeur réelle.",
       "SizeInfo": "Étiquette : {0:0.##} x {1:0.##} mm | Coordonnées et tailles en millimètres"
     }
   },

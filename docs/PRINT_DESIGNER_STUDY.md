@@ -194,3 +194,25 @@ Note: extensions changed from the earlier 4-5 letter codes on owner
 instruction; design files exported before 2026-12-23 carry the old
 extension and must be re-exported (the encrypted payload format and
 program key are unchanged, so re-export from the designer is enough).
+
+## General field-cube designer (owner 2026-12-30)
+
+Owner correction: the barcode designer was still primitive because
+adding data meant ticking checkboxes or choosing from a field list.
+The designer must be general (barcode, invoices, other documents)
+with a section of unified small cubes beside field names; dragging
+a cube (company name, item name, item barcode) onto the canvas
+creates a bound field that prints the live value.
+
+Comparison checked 2026-12-30: FastReport data tree drags DB fields
+onto bands/workspace and creates bound text components; Microsoft
+Report Builder's Report Data pane drags fields to the design
+surface/data regions; ZebraDesigner object toolbox objects are
+clicked and dragged to the label surface with variable data sources.
+ShouTech choice, own identity: one `LabelDesignSurface` palette of
+searchable grouped field cubes (company/item/prices/objects for
+labels; company/document/party/totals for invoices), drag-and-drop
+at the drop point or double-click to add, bound FIELD/BARCODE
+elements in millimetres, properties pane, real print resolution in
+label renderer and invoice `InvPrn`. Checkbox field lists and the
+field-picker combo are removed from the barcode designer.

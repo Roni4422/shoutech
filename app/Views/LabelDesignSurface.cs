@@ -38,7 +38,9 @@ public sealed class LabelDesignSurface : UserControl
     private readonly ComboBox _alignment = new() { Width = 150 };
     private readonly CheckBox _bold = new();
     private readonly CheckBox _visible = new() { IsChecked = true };
-    private readonly ComboBox _fieldPicker = new() { Width = 190 };
+    private readonly TextBox _fieldSearch = FieldBox();
+    private readonly StackPanel _palette = new();
+    private Point _paletteDragStart;
     private readonly TextBlock _selectionTitle = new() { FontWeight = FontWeights.SemiBold };
     private readonly TextBlock _sizeInfo = new();
     private LabelDesign? _design;
@@ -51,14 +53,33 @@ public sealed class LabelDesignSurface : UserControl
 
     public event EventHandler? DesignChanged;
 
-    private sealed record FieldChoice(string Key, string CaptionKey)
+    private sealed record FieldChoice(string Key, string CaptionKey, string GroupKey, string Kind = "FIELD")
     {
-        public override string ToString() => L(CaptionKey, Key);
+        public string Caption => L(CaptionKey, Key);
+        public override string ToString() => Caption;
     }
 
-    // CLASS and ITEMS_GROUP are distinct variables, never merged.
-    private static readonly FieldChoice[] Fields = LabelDesign.Variables
-        .Select(v => new FieldChoice(v.Key, v.CaptionKey)).ToArray();
+    // One general designer palette: every printable target supplies
+    // its dataset as grouped field cubes. CLASS and ITEMS_GROUP are
+    // distinct variables, never merged.
+    private static string GroupFor(string key) => key switch
+    {
+        _ when key.StartsWith("COMPANY_", StringComparison.Ordinal) || key is "CURRENCY" or "BRANCH" => "BarcodeDesign.SectionCompany",
+        _ when key.Contains("PRICE", StringComparison.Ordinal) || key == "TAX_RATE" => "BarcodeDesign.SectionPrices",
+        _ => "BarcodeDesign.SectionItem"
+    };
+
+    private FieldChoice[] _fields = DefaultFields;
+    private static readonly FieldChoice[] DefaultFields = LabelDesign.Variables
+        .Select(v => new FieldChoice(v.Key, v.CaptionKey, GroupFor(v.Key)))
+        .Concat(new[]
+        {
+            new FieldChoice("TEXT", "BarcodeDesign.Surface.AddText", "BarcodeDesign.SectionObjects", "TEXT"),
+            new FieldChoice("BARCODE", "BarcodeDesign.Surface.AddBarcode", "BarcodeDesign.SectionObjects", "BARCODE"),
+            new FieldChoice("IMAGE", "BarcodeDesign.Surface.AddImage", "BarcodeDesign.SectionObjects", "IMAGE"),
+            new FieldChoice("LINE", "BarcodeDesign.Surface.AddLine", "BarcodeDesign.SectionObjects", "LINE"),
+            new FieldChoice("RECTANGLE", "BarcodeDesign.Surface.AddBox", "BarcodeDesign.SectionObjects", "RECTANGLE")
+        }).ToArray();
 
     private static string L(string key, string fallback)
     {
@@ -70,11 +91,10 @@ public sealed class LabelDesignSurface : UserControl
     {
         Focusable = true;
         PreviewKeyDown += OnPreviewKeyDown;
-        foreach (var combo in new[] { _font, _color, _alignment, _fieldPicker })
+        foreach (var combo in new[] { _font, _color, _alignment })
             combo.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
         BuildWorkspace();
-        _fieldPicker.ItemsSource = Fields;
-        _fieldPicker.SelectedIndex = 0;
+        BuildPalette();
     }
 
     public void SetDesign(LabelDesign design, IReadOnlyDictionary<string, string>? sampleValues = null)
@@ -87,6 +107,18 @@ public sealed class LabelDesignSurface : UserControl
 
     public LabelDesign? CurrentDesign => _design;
 
+    /// <summary>General designer entry: each printable target
+    /// supplies its own grouped dataset; the same field cubes,
+    /// drag/drop, canvas and properties serve barcode labels,
+    /// invoices and other documents.</summary>
+    public void SetFields(IEnumerable<(string Key, string CaptionKey, string GroupKey)> fields)
+    {
+        _fields = fields.Select(f => new FieldChoice(f.Key, f.CaptionKey, f.GroupKey))
+            .Concat(DefaultFields.Where(f => f.Kind != "FIELD"))
+            .ToArray();
+        BuildPalette();
+    }
+
     public static void EnsureStarterElements(LabelDesign design)
         => design.EnsureStarterElements();
 
@@ -94,13 +126,14 @@ public sealed class LabelDesignSurface : UserControl
     {
         var root = new DockPanel { LastChildFill = true };
         var toolbar = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        AddToolButton(toolbar, L("BarcodeDesign.Surface.AddField", "Add field"), AddField);
-        toolbar.Children.Add(_fieldPicker);
-        AddToolButton(toolbar, L("BarcodeDesign.Surface.AddText", "Add text"), AddText);
-        AddToolButton(toolbar, L("BarcodeDesign.Surface.AddBarcode", "Add barcode"), AddBarcode);
-        AddToolButton(toolbar, L("BarcodeDesign.Surface.AddLine", "Add line"), AddLine);
-        AddToolButton(toolbar, L("BarcodeDesign.Surface.AddBox", "Add box"), AddRectangle);
-        AddToolButton(toolbar, L("BarcodeDesign.Surface.AddImage", "Add image"), AddImage);
+        toolbar.Children.Add(new TextBlock
+        {
+            Text = L("BarcodeDesign.Surface.PaletteHint",
+                "Drag a field cube onto the design, or double-click it. At print time it becomes the real value."),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 10, 4),
+            TextWrapping = TextWrapping.Wrap
+        });
         AddToolButton(toolbar, L("BarcodeDesign.Surface.Duplicate", "Duplicate"), DuplicateSelected);
         AddToolButton(toolbar, L("Common.Delete", "Delete"), DeleteSelected);
         AddToolButton(toolbar, L("BarcodeDesign.Surface.BringForward", "Bring forward"), BringForward);
@@ -109,8 +142,40 @@ public sealed class LabelDesignSurface : UserControl
         root.Children.Add(toolbar);
 
         var split = new Grid();
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
         split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 190 });
         split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });
+
+        var paletteCard = new Border
+        {
+            Padding = new Thickness(8),
+            BorderThickness = new Thickness(0, 0, 1, 0)
+        };
+        paletteCard.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+        paletteCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        var paletteDock = new DockPanel { LastChildFill = true };
+        var paletteTitle = new TextBlock
+        {
+            Text = L("BarcodeDesign.Surface.Fields", "Fields"),
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+        DockPanel.SetDock(paletteTitle, Dock.Top);
+        paletteDock.Children.Add(paletteTitle);
+        _fieldSearch.Margin = new Thickness(0, 0, 0, 8);
+        _fieldSearch.ToolTip = L("Common.Search", "Search");
+        _fieldSearch.TextChanged += (_, _) => BuildPalette();
+        DockPanel.SetDock(_fieldSearch, Dock.Top);
+        paletteDock.Children.Add(_fieldSearch);
+        paletteDock.Children.Add(new ScrollViewer
+        {
+            Content = _palette,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        });
+        paletteCard.Child = paletteDock;
+        Grid.SetColumn(paletteCard, 0);
+        split.Children.Add(paletteCard);
 
         var workArea = new DockPanel { LastChildFill = true };
         workArea.SetResourceReference(Panel.BackgroundProperty, "SurfaceSecondaryBrush");
@@ -151,9 +216,12 @@ public sealed class LabelDesignSurface : UserControl
         Grid.SetRow(paperBorder, 1);
         Grid.SetColumn(paperBorder, 1);
         canvasHost.Children.Add(paperBorder);
+        _canvas.AllowDrop = true;
+        _canvas.DragOver += CanvasDragOver;
+        _canvas.Drop += CanvasDrop;
         scroll.Content = canvasHost;
         workArea.Children.Add(scroll);
-        Grid.SetColumn(workArea, 0);
+        Grid.SetColumn(workArea, 1);
         split.Children.Add(workArea);
 
         var propertyCard = new Border
@@ -164,7 +232,7 @@ public sealed class LabelDesignSurface : UserControl
         propertyCard.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
         propertyCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         propertyCard.Child = BuildProperties();
-        Grid.SetColumn(propertyCard, 1);
+        Grid.SetColumn(propertyCard, 2);
         split.Children.Add(propertyCard);
         root.Children.Add(split);
         Content = root;
@@ -241,6 +309,142 @@ public sealed class LabelDesignSurface : UserControl
         button.SetResourceReference(StyleProperty, "VisuButtonStyle");
         button.Click += (_, _) => action();
         panel.Children.Add(button);
+    }
+
+
+    private void BuildPalette()
+    {
+        _palette.Children.Clear();
+        var query = _fieldSearch.Text.Trim();
+        foreach (var group in _fields
+                     .Where(f => query.Length == 0
+                         || f.Caption.Contains(query, StringComparison.OrdinalIgnoreCase)
+                         || f.Key.Contains(query, StringComparison.OrdinalIgnoreCase))
+                     .GroupBy(f => f.GroupKey))
+        {
+            var caption = new TextBlock
+            {
+                Text = L(group.Key, group.Key),
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 8, 0, 4)
+            };
+            caption.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+            _palette.Children.Add(caption);
+            foreach (var field in group)
+                _palette.Children.Add(FieldCube(field));
+        }
+    }
+
+    private Border FieldCube(FieldChoice field)
+    {
+        var symbol = new Border
+        {
+            Width = 14,
+            Height = 14,
+            CornerRadius = new CornerRadius(3),
+            Margin = new Thickness(0, 0, 7, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        symbol.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+        var text = new StackPanel();
+        text.Children.Add(new TextBlock
+        {
+            Text = field.Caption,
+            FontSize = 11,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        var key = new TextBlock { Text = field.Key, FontSize = 9 };
+        key.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+        text.Children.Add(key);
+        var row = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(symbol, Dock.Left);
+        row.Children.Add(symbol);
+        row.Children.Add(text);
+        var cube = new Border
+        {
+            Child = row,
+            Tag = field,
+            Padding = new Thickness(7, 5, 7, 5),
+            Margin = new Thickness(0, 0, 0, 5),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(5),
+            Cursor = Cursors.Hand,
+            ToolTip = L("BarcodeDesign.Surface.PaletteHint",
+                "Drag a field cube onto the design, or double-click it. At print time it becomes the real value.")
+        };
+        cube.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
+        cube.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        cube.MouseLeftButtonDown += (_, e) =>
+        {
+            _paletteDragStart = e.GetPosition(cube);
+            if (e.ClickCount == 2)
+                AddField(field, null);
+        };
+        cube.MouseMove += (_, e) =>
+        {
+            if (e.LeftButton != MouseButtonState.Pressed) return;
+            var point = e.GetPosition(cube);
+            if (Math.Abs(point.X - _paletteDragStart.X) < SystemParameters.MinimumHorizontalDragDistance
+                && Math.Abs(point.Y - _paletteDragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+                return;
+            DragDrop.DoDragDrop(cube,
+                new DataObject("ShouTech.DesignField", field),
+                DragDropEffects.Copy);
+        };
+        return cube;
+    }
+
+    private static void CanvasDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent("ShouTech.DesignField")
+            ? DragDropEffects.Copy
+            : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void CanvasDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData("ShouTech.DesignField") is not FieldChoice field)
+            return;
+        var point = e.GetPosition(_canvas);
+        AddField(field, new Point(point.X / ScreenScale, point.Y / ScreenScale));
+        e.Handled = true;
+    }
+
+    private void AddField(FieldChoice field, Point? atMm)
+    {
+        if (_design is null) return;
+        if (field.Kind == "IMAGE")
+        {
+            AddImage();
+            return;
+        }
+        var width = field.Kind == "BARCODE"
+            ? Math.Max(12, _design.WidthMm - 4)
+            : Math.Min(Math.Max(18, _design.WidthMm - 4), 45);
+        var height = field.Kind switch
+        {
+            "BARCODE" => Math.Min(18, Math.Max(10, _design.HeightMm * 0.35)),
+            "LINE" => 1,
+            "RECTANGLE" => 10,
+            _ => 6
+        };
+        var x = atMm?.X ?? Math.Max(0, (_design.WidthMm - width) / 2);
+        var y = atMm?.Y ?? Math.Max(0, (_design.HeightMm - height) / 2);
+        AddElement(new LabelDesignElement
+        {
+            Kind = field.Kind,
+            FieldKey = field.Kind is "FIELD" or "BARCODE" ? field.Key : string.Empty,
+            Text = field.Kind == "TEXT"
+                ? L("BarcodeDesign.Surface.TextSample", "Text")
+                : field.Key,
+            Xmm = x,
+            Ymm = y,
+            WidthMm = width,
+            HeightMm = height,
+            FontSize = field.Key is "COMPANY_NAME" or "ITEM_NAME" ? 11 : 9,
+            Bold = field.Key is "COMPANY_NAME" or "ITEM_NAME" or "SALE_PRICE"
+        });
     }
 
     private void DrawRulers(Canvas top, Canvas left)
@@ -582,17 +786,6 @@ public sealed class LabelDesignSurface : UserControl
         Render();
         DesignChanged?.Invoke(this, EventArgs.Empty);
     }
-
-    private void AddField()
-    {
-        var field = _fieldPicker.SelectedItem as FieldChoice ?? Fields[0];
-        AddElement(new LabelDesignElement { Kind = "FIELD", FieldKey = field.Key, Text = field.Key, Xmm = 2, Ymm = 2, WidthMm = Math.Max(12, (_design?.WidthMm ?? 38) - 4), HeightMm = 6 });
-    }
-
-    private void AddText() => AddElement(new LabelDesignElement { Kind = "TEXT", Text = L("BarcodeDesign.Surface.TextSample", "Text"), Xmm = 3, Ymm = 3, WidthMm = 20, HeightMm = 7, FontSize = 11 });
-    private void AddBarcode() => AddElement(new LabelDesignElement { Kind = "BARCODE", FieldKey = "BARCODE", Xmm = 2, Ymm = 10, WidthMm = Math.Max(12, (_design?.WidthMm ?? 38) - 4), HeightMm = 16 });
-    private void AddLine() => AddElement(new LabelDesignElement { Kind = "LINE", Xmm = 2, Ymm = 10, WidthMm = 25, HeightMm = 1 });
-    private void AddRectangle() => AddElement(new LabelDesignElement { Kind = "RECTANGLE", Xmm = 2, Ymm = 2, WidthMm = 20, HeightMm = 10 });
 
     private void AddImage()
     {

@@ -21,6 +21,7 @@ using System.Threading.Tasks;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using Npgsql;
+using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 
@@ -122,6 +123,31 @@ public sealed class DocDesign
     public string HeaderBackColor { get; set; } = "#51708E";
 
     public List<DocDesignColumn> Columns { get; set; } = DefaultColumns();
+
+    /// <summary>Free linked field cubes dragged onto the page
+    /// (company/document/party/totals), positioned in millimetres
+    /// from the page top-left and resolved at print time.</summary>
+    public List<LabelDesignElement> Elements { get; set; } = new();
+
+    public static IReadOnlyList<(string Key, string CaptionKey, string GroupKey)> Variables { get; } = new[]
+    {
+        ("COMPANY_NAME", "BarcodeDesign.Var.CompanyName", "BarcodeDesign.SectionCompany"),
+        ("COMPANY_ADDRESS", "BarcodeDesign.Var.CompanyAddress", "BarcodeDesign.SectionCompany"),
+        ("DOC_NO", "InvDesigner.Var.DocNo", "InvDesigner.SectionDocument"),
+        ("DOC_DATE", "InvDesigner.Var.DocDate", "InvDesigner.SectionDocument"),
+        ("PARTY_NAME", "InvDesigner.Var.PartyName", "InvDesigner.SectionParty"),
+        ("PARTY_CODE", "InvDesigner.Var.PartyCode", "InvDesigner.SectionParty"),
+        ("WAREHOUSE", "InvDesigner.Var.Warehouse", "InvDesigner.SectionDocument"),
+        ("CURRENCY", "BarcodeDesign.Var.Currency", "InvDesigner.SectionDocument"),
+        ("REFERENCE", "InvDesigner.Var.Reference", "InvDesigner.SectionDocument"),
+        ("SALES_REP", "InvDesigner.Var.SalesRep", "InvDesigner.SectionDocument"),
+        ("SUBTOTAL", "InvDesigner.Var.Subtotal", "InvDesigner.SectionTotals"),
+        ("TAX_AMOUNT", "InvDesigner.Var.TaxAmount", "InvDesigner.SectionTotals"),
+        ("GRAND_TOTAL", "InvDesigner.Var.GrandTotal", "InvDesigner.SectionTotals"),
+        ("AMOUNT_WORDS", "InvDesigner.Var.AmountWords", "InvDesigner.SectionTotals"),
+        ("NOTES", "InvDesigner.Var.Notes", "InvDesigner.SectionTotals"),
+        ("PAGE_NO", "InvDesigner.Var.PageNo", "InvDesigner.SectionDocument")
+    };
 
     public static List<DocDesignColumn> DefaultColumns() => new()
     {
@@ -229,6 +255,8 @@ public sealed class DocDesign
             return null;
         if (design.Columns.Any(c => !IsKnownField(c.FieldKey)))
             return null;
+        design.Elements ??= new List<LabelDesignElement>();
+        foreach (var element in design.Elements) element.Normalize();
         design.Version = CurrentVersion;
         design.PageSetup = (design.PageSetup ?? PageSetup.Default()).Normalized();
         return design;

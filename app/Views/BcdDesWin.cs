@@ -563,40 +563,12 @@ public sealed class BcdDesWin : BaseWin
         bgRow.Children.Add(_cbBackground);
         panel.Children.Add(bgRow);
 
-        // Template fields, grouped the way the owner thinks of
-        // them: company data, item data, prices. Ticking a field
-        // puts it on the label template; at print time the Print
-        // Barcode window fills it from each item row (name, unit,
-        // copies) and the company record, once per copy.
+        // General designer palette: grouped field cubes live in
+        // LabelDesignSurface. Dragging "Company name" or "Item
+        // name" onto the label creates a linked FIELD element;
+        // print fills it with the real value for every copy.
         panel.Children.Add(MakeLabel(L("BarcodeDesign.TemplateHint",
-            "Label template: tick the fields to print, drag them on the label, resize with the corner grip or the X/Y/width/height properties. Print Barcode fills them per item and copy.")));
-        void FieldGroup(string captionKey, string fallback, params CheckBox[] boxes)
-        {
-            panel.Children.Add(MakeLabel(L(captionKey, fallback)));
-            var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
-            foreach (var box in boxes)
-            {
-                box.Margin = new Thickness(0, 0, 10, 2);
-                row.Children.Add(box);
-            }
-            panel.Children.Add(row);
-        }
-        CheckBox ExtraBox(string key) => _extraElements[key];
-        FieldGroup("BarcodeDesign.SectionCompany", "Company data:",
-            ExtraBox("COMPANY_NAME"), ExtraBox("COMPANY_PHONE"),
-            ExtraBox("COMPANY_ADDRESS"), ExtraBox("COMPANY_TAX_NUMBER"),
-            ExtraBox("COMPANY_EMAIL"), ExtraBox("COMPANY_WEBSITE"),
-            ExtraBox("CURRENCY"));
-        FieldGroup("BarcodeDesign.SectionItem", "Item data:",
-            _chkShowName, _chkShowCode, ExtraBox("ITEM_CODE"),
-            ExtraBox("UNIT"), ExtraBox("DESCRIPTION"), ExtraBox("CLASS"),
-            ExtraBox("ITEMS_GROUP"), ExtraBox("BRAND"), ExtraBox("COLOR"),
-            ExtraBox("SIZE"), ExtraBox("MODEL"), ExtraBox("EXPIRY_DATE"),
-            ExtraBox("PRODUCTION_DATE"), ExtraBox("PRINT_DATE"));
-        FieldGroup("BarcodeDesign.SectionPrices", "Prices:",
-            _chkShowPrice, ExtraBox("HALF_WHOLESALE_PRICE"),
-            ExtraBox("WHOLESALE_PRICE"), ExtraBox("PURCHASE_PRICE"),
-            ExtraBox("COST_PRICE"), ExtraBox("SPECIAL_PRICE"));
+            "Design template: drag field cubes from the Fields section onto the label; each cube becomes a linked field and prints the real company, item or price value for every copy.")));
 
         // Sample content.
         var sep = new Border
@@ -696,8 +668,9 @@ public sealed class BcdDesWin : BaseWin
         UpdatePreview();
     }
 
-    private bool Extra(string fieldKey)
-        => _extraElements.TryGetValue(fieldKey, out var box) && box.IsChecked == true;
+    private bool HasField(string fieldKey)
+        => _elements.Any(e => e.Visible
+            && e.FieldKey.Equals(fieldKey, StringComparison.OrdinalIgnoreCase));
 
     private Dictionary<string, string> SampleValues() => new(StringComparer.OrdinalIgnoreCase)
     {
@@ -885,18 +858,18 @@ public sealed class BcdDesWin : BaseWin
             "showName=" + (_chkShowName.IsChecked == true),
             "showPrice=" + (_chkShowPrice.IsChecked == true),
             "showCode=" + (_chkShowCode.IsChecked == true),
-            "showCompanyName=" + Extra("COMPANY_NAME"),
-            "showPhone=" + Extra("COMPANY_PHONE"),
-            "showAddress=" + Extra("COMPANY_ADDRESS"),
-            "showItemCode=" + Extra("ITEM_CODE"),
-            "showUnit=" + Extra("UNIT"),
-            "showWholesalePrice=" + Extra("WHOLESALE_PRICE"),
-            "showClass=" + Extra("CLASS"),
-            "showItemsGroup=" + Extra("ITEMS_GROUP"),
-            "showBrand=" + Extra("BRAND"),
-            "showExpiryDate=" + Extra("EXPIRY_DATE"),
-            "showProductionDate=" + Extra("PRODUCTION_DATE"),
-            "showPrintDate=" + Extra("PRINT_DATE"),
+            "showCompanyName=" + HasField("COMPANY_NAME"),
+            "showPhone=" + HasField("COMPANY_PHONE"),
+            "showAddress=" + HasField("COMPANY_ADDRESS"),
+            "showItemCode=" + HasField("ITEM_CODE"),
+            "showUnit=" + HasField("UNIT"),
+            "showWholesalePrice=" + HasField("WHOLESALE_PRICE"),
+            "showClass=" + HasField("CLASS"),
+            "showItemsGroup=" + HasField("ITEMS_GROUP"),
+            "showBrand=" + HasField("BRAND"),
+            "showExpiryDate=" + HasField("EXPIRY_DATE"),
+            "showProductionDate=" + HasField("PRODUCTION_DATE"),
+            "showPrintDate=" + HasField("PRINT_DATE"),
             "rollColumns=" + _txtRollColumns.Text,
             "gapMm=" + _txtGapMm.Text,
             "pageMarginLeftMm=" + _txtMarginLeftMm.Text,
@@ -1068,27 +1041,27 @@ public sealed class BcdDesWin : BaseWin
             TextColor = (_cbTextColor.SelectedItem as string) ?? "Black",
             BarColor = (_cbBarColor.SelectedItem as string) ?? "Black",
             Background = (_cbBackground.SelectedItem as string) ?? "White",
-            ShowName = _chkShowName.IsChecked == true,
-            ShowPrice = _chkShowPrice.IsChecked == true,
-            ShowCode = _chkShowCode.IsChecked == true,
-            ShowCompanyName = Extra("COMPANY_NAME"),
-            ShowPhone = Extra("COMPANY_PHONE"),
-            ShowAddress = Extra("COMPANY_ADDRESS"),
-            ShowItemCode = Extra("ITEM_CODE"),
-            ShowUnit = Extra("UNIT"),
-            ShowWholesalePrice = Extra("WHOLESALE_PRICE"),
-            ShowClass = Extra("CLASS"),
-            ShowBrand = Extra("BRAND"),
-            ShowExpiryDate = Extra("EXPIRY_DATE"),
-            ShowProductionDate = Extra("PRODUCTION_DATE"),
-            ShowPrintDate = Extra("PRINT_DATE"),
-            ShowHalfWholesalePrice = Extra("HALF_WHOLESALE_PRICE"),
-            ShowPurchasePrice = Extra("PURCHASE_PRICE"),
-            ShowCostPrice = Extra("COST_PRICE"),
-            ShowSpecialPrice = Extra("SPECIAL_PRICE"),
-            ShowColor = Extra("COLOR"),
-            ShowSize = Extra("SIZE"),
-            ShowModel = Extra("MODEL"),
+            ShowName = HasField("ITEM_NAME"),
+            ShowPrice = HasField("SALE_PRICE"),
+            ShowCode = HasField("BARCODE"),
+            ShowCompanyName = HasField("COMPANY_NAME"),
+            ShowPhone = HasField("COMPANY_PHONE"),
+            ShowAddress = HasField("COMPANY_ADDRESS"),
+            ShowItemCode = HasField("ITEM_CODE"),
+            ShowUnit = HasField("UNIT"),
+            ShowWholesalePrice = HasField("WHOLESALE_PRICE"),
+            ShowClass = HasField("CLASS"),
+            ShowBrand = HasField("BRAND"),
+            ShowExpiryDate = HasField("EXPIRY_DATE"),
+            ShowProductionDate = HasField("PRODUCTION_DATE"),
+            ShowPrintDate = HasField("PRINT_DATE"),
+            ShowHalfWholesalePrice = HasField("HALF_WHOLESALE_PRICE"),
+            ShowPurchasePrice = HasField("PURCHASE_PRICE"),
+            ShowCostPrice = HasField("COST_PRICE"),
+            ShowSpecialPrice = HasField("SPECIAL_PRICE"),
+            ShowColor = HasField("COLOR"),
+            ShowSize = HasField("SIZE"),
+            ShowModel = HasField("MODEL"),
             RollColumns = int.TryParse(_txtRollColumns.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var rollColumns)
                 ? Math.Clamp(rollColumns, 1, 12)
                 : 1,

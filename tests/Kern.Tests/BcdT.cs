@@ -426,6 +426,18 @@ namespace Kern.Tests
                 Assert.Contains($"\"{key}\"", designer);
             Assert.Contains("LabelDesignSurface", designer);
             Assert.Contains("WrongDesignType", designer);
+            // General designer palette (owner 2026-12-30): grouped
+            // field cubes are dragged onto the canvas and become
+            // linked FIELD/BARCODE elements; no checkbox field list
+            // or field-picker combo remains the way to add data.
+            var surface = Read("app", "Views", "LabelDesignSurface.cs");
+            Assert.Contains("FieldCube", surface);
+            Assert.Contains("ShouTech.DesignField", surface);
+            Assert.Contains("CanvasDrop", surface);
+            Assert.Contains("COMPANY_NAME", surface);
+            Assert.Contains("ITEM_NAME", surface);
+            Assert.DoesNotContain("_fieldPicker", surface);
+            Assert.DoesNotContain("FieldGroup(", designer);
             // Designer combo lists the same saved designs.
             Assert.Contains("RefreshDesignsAsync", designer);
             Assert.Contains("DefaultSuffix", designer);
