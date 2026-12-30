@@ -126,8 +126,11 @@ public sealed class InstallmentsWin : BaseWin
         if (_sourceDocId is long sourceId)
         {
             var existing = _plans.FirstOrDefault(item =>
-                string.Equals(item.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
-                && item.SourceDocId == sourceId);
+                (string.Equals(item.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+                    && item.SourceDocId == sourceId)
+                || (item.SourceDocId is null
+                    && string.Equals(item.PartyCode, _party.Text, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(item.DocRef, _docRef.Text, StringComparison.OrdinalIgnoreCase)));
             if (existing is not null)
                 _grid.SelectedItem = existing;
         }
@@ -444,6 +447,10 @@ public sealed class InstallmentsWin : BaseWin
         _sourceDocNo = plan.SourceDocNo;
         _sourceInvoiceLocked = plan.SourceDocId is > 0;
         _createButton.IsEnabled = false;
+        var hasSource = string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+            && plan.SourceDocId is > 0;
+        _collectButton.IsEnabled = _canManage && AppHost.Permissions.Has(PermCat.Vouchers.Create) && hasSource;
+        _refundButton.IsEnabled = _canManage && AppHost.Permissions.Has(PermCat.Vouchers.Create) && hasSource;
         SetPlanEditorEnabled(false);
         UpdatePlanSerial();
         _party.Text = plan.PartyCode;
@@ -625,6 +632,9 @@ public sealed class InstallmentsWin : BaseWin
             var plan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
             if (plan is null)
                 throw new InvalidOperationException("Select an installment plan before opening its receipt voucher.");
+            if (!string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+                || plan.SourceDocId is not > 0)
+                throw new InvalidOperationException("This legacy installment plan is not linked to a verified invoice and cannot receive new collections.");
             var amount = string.IsNullOrWhiteSpace(_collectAmount.Text)
                 ? row.Remaining
                 : ParseDecimal(_collectAmount.Text, "Installments.CollectAmount");
@@ -661,6 +671,9 @@ public sealed class InstallmentsWin : BaseWin
             var plan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
             if (plan is null)
                 throw new InvalidOperationException("Select an installment plan before preparing a refund.");
+            if (!string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+                || plan.SourceDocId is not > 0)
+                throw new InvalidOperationException("This legacy installment plan is not linked to a verified invoice and cannot issue new refunds.");
             if (row.RefundableReceiptAmount <= 0.005m || string.IsNullOrWhiteSpace(row.RefundableReceiptNo))
                 throw new InvalidOperationException("The selected installment has no refundable posted receipt.");
             var amount = string.IsNullOrWhiteSpace(_refundAmount.Text)
