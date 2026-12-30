@@ -59,6 +59,7 @@ public sealed class InstallmentsWin : BaseWin
     private readonly Button _deleteButton = new();
     private readonly Button _collectButton = new();
     private readonly Button _refundButton = new();
+    private readonly Button _cancelRefundButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -124,12 +125,18 @@ public sealed class InstallmentsWin : BaseWin
         _hasAccess = true;
         _canManage = AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage);
         SetPlanEditorEnabled(_canManage);
-        _createButton.IsEnabled = _canManage;
-        _newButton.IsEnabled = _canManage;
+        _createButton.IsEnabled = _canManage && _sourceDocId is > 0;
+        _newButton.IsEnabled = false;
+        _modeToggle.IsChecked = true;
+        _modeToggle.IsEnabled = false;
         UpdateModeVisuals();
         _deleteButton.IsEnabled = _canManage;
         _collectButton.IsEnabled = false;
         _refundButton.IsEnabled = false;
+        _cancelRefundButton.IsEnabled = false;
+        _modeToggle.IsChecked = true;
+        _modeToggle.IsEnabled = false;
+        UpdateModeVisuals();
         await RefreshAsync();
         if (_sourceDocId is long sourceId)
         {
@@ -182,9 +189,11 @@ public sealed class InstallmentsWin : BaseWin
         _deleteButton.Click += async (_, _) => await DeleteAsync();
         _collectButton.Click += async (_, _) => await CollectSelectedAsync();
         _refundButton.Click += async (_, _) => await OpenRefundAsync();
+        _cancelRefundButton.Click += async (_, _) => await OpenRefundCancellationAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _createButton, _deleteButton, _collectButton, _refundButton, _refreshButton, _closeButton })
+        StyleButton(_cancelRefundButton, "Installments.CancelRefund");
+        foreach (var b in new[] { _newButton, _createButton, _deleteButton, _collectButton, _refundButton, _cancelRefundButton, _refreshButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {
@@ -384,7 +393,7 @@ public sealed class InstallmentsWin : BaseWin
             label.Text = T(key);
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _searchButton, _newButton, _createButton, _deleteButton, _collectButton, _refundButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _searchButton, _newButton, _createButton, _deleteButton, _collectButton, _refundButton, _cancelRefundButton, _refreshButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
@@ -493,9 +502,9 @@ public sealed class InstallmentsWin : BaseWin
         _createButton.IsEnabled = false;
         var hasSource = string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
             && plan.SourceDocId is > 0;
-        _collectButton.IsEnabled = _canManage && (string.Equals(plan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase)
-            || (AppHost.Permissions.Has(PermCat.Vouchers.Create) && hasSource));
+        _collectButton.IsEnabled = _canManage && AppHost.Permissions.Has(PermCat.Vouchers.Create) && hasSource;
         _refundButton.IsEnabled = _canManage && AppHost.Permissions.Has(PermCat.Vouchers.Create) && hasSource;
+        _cancelRefundButton.IsEnabled = false;
         SetPlanEditorEnabled(false);
         UpdatePlanSerial();
         _party.Text = plan.PartyCode;
@@ -582,6 +591,11 @@ public sealed class InstallmentsWin : BaseWin
         _selectedScheduleId = row.Id;
         _collectAmount.Text = row.Remaining.ToString("0.##", CultureInfo.CurrentCulture);
         _refundAmount.Text = row.RefundableReceiptAmount.ToString("0.##", CultureInfo.CurrentCulture);
+        _cancelRefundButton.IsEnabled = _canManage
+            && AppHost.Permissions.Has(PermCat.Vouchers.Create)
+            && _sourceDocId is > 0
+            && !string.IsNullOrWhiteSpace(row.RefundVoucherNo)
+            && row.RefundVoucherAmount > 0.005m;
     }
 
     private void OnSchedulePaidClicked(object sender, RoutedEventArgs e)
@@ -608,10 +622,9 @@ public sealed class InstallmentsWin : BaseWin
                 throw new InvalidOperationException(T("Installments.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage))
                 throw new InvalidOperationException(T("Installments.PermissionDenied"));
-            var mode = _modeToggle.IsChecked == true ? InstallmentModes.InvoiceLinked : InstallmentModes.Independent;
-            if (string.Equals(mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
-                && (_sourceDocId is not long sourceDocId || sourceDocId <= 0
-                    || !string.Equals(_sourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)))
+            const string mode = InstallmentModes.InvoiceLinked;
+            if (_sourceDocId is not long sourceDocId || sourceDocId <= 0
+                || !string.Equals(_sourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException(T("Installments.InvoiceRequired"));
             var plan = new InstallmentPlan
             {
@@ -685,12 +698,9 @@ public sealed class InstallmentsWin : BaseWin
         var plan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
         if (plan is null || _scheduleGrid.SelectedItem is not InstallmentScheduleRow row)
             return;
-        if (string.Equals(plan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase))
-        {
-            await RecordManualPaymentAsync();
-            return;
-        }
-        if (!string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+            || plan.SourceDocId is not > 0)
             throw new InvalidOperationException(T("Installments.LegacyReadOnly"));
         await OpenReceiptAsync();
     }
@@ -812,14 +822,15 @@ public sealed class InstallmentsWin : BaseWin
         _sourceDocId = null;
         _sourceDocKind = null;
         _sourceDocNo = null;
-        _createButton.IsEnabled = _canManage;
-        _newButton.IsEnabled = _canManage;
-        _modeToggle.IsChecked = false;
-        _modeToggle.IsEnabled = _canManage;
+        _createButton.IsEnabled = false;
+        _newButton.IsEnabled = false;
+        _modeToggle.IsChecked = true;
+        _modeToggle.IsEnabled = false;
         UpdateModeVisuals();
         _collectButton.IsEnabled = false;
         _refundButton.IsEnabled = false;
-        SetPlanEditorEnabled(_canManage);
+        _cancelRefundButton.IsEnabled = false;
+        SetPlanEditorEnabled(false);
         _grid.SelectedItem = null;
         _party.Clear();
         _docRef.Clear();
@@ -842,12 +853,12 @@ public sealed class InstallmentsWin : BaseWin
 
     private void SetPlanEditorEnabled(bool enabled)
     {
-        _modeToggle.IsEnabled = enabled && _selectedPlanId is null;
+        _modeToggle.IsEnabled = false;
         var linkedMode = _modeToggle.IsChecked == true;
-        _party.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
-        _docRef.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
-        _currency.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
-        _total.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
+        _party.IsEnabled = false;
+        _docRef.IsEnabled = false;
+        _currency.IsEnabled = false;
+        _total.IsEnabled = false;
         _count.IsEnabled = enabled;
         _startDate.IsEnabled = enabled;
         _notes.IsEnabled = enabled;
