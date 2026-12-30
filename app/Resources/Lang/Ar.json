@@ -3849,7 +3849,10 @@
     "CancelRefund": "إلغاء رد المبلغ",
     "RefundVoucherNo": "رقم سند رد المبلغ",
     "RefundVoucherAmount": "مبلغ سند رد المبلغ",
-    "Overdue": "متأخر"
+    "Overdue": "متأخر",
+    "PaymentHistory": "سجل الدفعات",
+    "ViewHistory": "عرض السجل",
+    "NoManualPayments": "لا توجد دفعات يدوية مسجلة لهذا القسط."
   },
   "Loyalty": {
     "Title": "نقاط الولاء",
