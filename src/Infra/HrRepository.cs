@@ -1594,6 +1594,10 @@ public sealed class HrRepository : IHrRepository
                 throw Invalid($"Loan number '{loan.LoanNo.Trim()}' already exists for this company.");
 
             if (loan.Id == Guid.Empty) loan.Id = Guid.NewGuid();
+            var currencyCode = (NullIfBlank(loan.CurrencyCode)
+                ?? await FxRates.ResolveBaseCurrencyByCodeAsync(connection, transaction, companyId.Trim(), cancellationToken).ConfigureAwait(false))
+                .ToUpperInvariant();
+            loan.CurrencyCode = currencyCode;
             loan.ReceivableAccount = receivable;
             loan.PaymentAccount = payment;
             loan.Status = HrLoanStatuses.Active;
@@ -1616,7 +1620,7 @@ public sealed class HrRepository : IHrRepository
                 Add(insert, "@first", loan.FirstRecoveryDate.Trim());
                 Add(insert, "@receivable", receivable);
                 Add(insert, "@payment", payment);
-                Add(insert, "@currency", (NullIfBlank(loan.CurrencyCode) ?? "SAR").ToUpperInvariant());
+                Add(insert, "@currency", currencyCode);
                 Add(insert, "@notes", (object?)NullIfBlank(loan.Notes) ?? DBNull.Value);
                 Add(insert, "@actor", userId.Trim());
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -1627,7 +1631,7 @@ public sealed class HrRepository : IHrRepository
                 new GlDocumentRequest(companyGuid, disbursed,
                     $"Employee {loan.Kind.ToLowerInvariant()} {loan.LoanNo.Trim()}",
                     "HR-LOAN", loan.Id.ToString("D"), loan.LoanNo.Trim(),
-                    (NullIfBlank(loan.CurrencyCode) ?? "SAR").ToUpperInvariant(), 0m,
+                    currencyCode, 0m,
                     new[]
                     {
                         new GlLineRequest(receivable, PayrollCalculator.Round(loan.Principal), 0m, null, loan.LoanNo.Trim()),
