@@ -251,12 +251,22 @@ internal static class Program
         await FlushPendingAsync();
     }
 
-    private static DbConnection CreateConnection(string provider, string connectionString) => provider switch
+    private static DbConnection CreateConnection(string provider, string connectionString)
     {
-        "sqlite" => new SqliteConnection(connectionString),
-        "postgresql" => new NpgsqlConnection(ApplyPostgresSslMode(connectionString)),
-        _ => throw new InvalidOperationException($"Unsupported provider '{provider}'.")
-    };
+        if (provider == "sqlite")
+        {
+            var builder = new SqliteConnectionStringBuilder(connectionString)
+            {
+                ForeignKeys = true
+            };
+            return new SqliteConnection(builder.ToString());
+        }
+
+        if (provider == "postgresql")
+            return new NpgsqlConnection(ApplyPostgresSslMode(connectionString));
+
+        throw new InvalidOperationException($"Unsupported provider '{provider}'.");
+    }
 
     // Phase 4: PostgreSQL transport security, mirroring DatabaseRuntime in the
     // app (this tool is standalone and cannot reference it). SHOUTECH_PG_SSLMODE
