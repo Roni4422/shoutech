@@ -1037,13 +1037,15 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             WHERE CAST(company_id AS TEXT) = @documentCompany
               AND doc_id = @doc
               AND {NotDeleted}
+              AND paid_amount + @amount <= grand_total + @tolerance
             """))
         {
             Add(document, "@amount", amount);
+            Add(document, "@tolerance", Tolerance);
             Add(document, "@documentCompany", documentCompanyId);
             Add(document, "@doc", salesDocumentId);
             if (document.ExecuteNonQuery() != 1)
-                throw new InvalidOperationException("The source invoice paid amount could not be restored.");
+                throw new InvalidOperationException("The source invoice paid amount could not be restored without exceeding its posted total.");
         }
 
         using (var audit = CreateCommand(connection, transaction,
