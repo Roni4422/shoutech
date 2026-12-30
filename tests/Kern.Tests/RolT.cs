@@ -170,6 +170,14 @@ public sealed class RolT : IDisposable
             CREATE TABLE fiscal_periods (fiscal_period_id TEXT, company_id TEXT,
                 fiscal_year_id INTEGER, period_number INTEGER, period_name TEXT,
                 start_date TEXT, end_date TEXT, status TEXT);
+            CREATE TABLE currencies (id TEXT PRIMARY KEY, company_id TEXT, code TEXT,
+                name_en TEXT, name_ar TEXT, symbol TEXT, fraction_name TEXT,
+                is_active INTEGER, is_deleted INTEGER DEFAULT 0, created_by TEXT);
+            INSERT INTO currencies VALUES ('cur1', '{Company}', 'KWD', 'Kuwaiti Dinar', '', '', '', 1, 0, 'u1');
+            CREATE TABLE currency_rates (id TEXT PRIMARY KEY, company_id TEXT,
+                currency_code TEXT, rate_date TEXT, rate REAL, created_by TEXT);
+            CREATE TABLE company_options (company_id TEXT, default_currency_code TEXT);
+            INSERT INTO company_options VALUES ('{Company}', 'SAR');
             CREATE TABLE security_audit_log (security_audit_id INTEGER PRIMARY KEY,
                 company_id TEXT, user_id TEXT, username TEXT, event_type TEXT,
                 details TEXT, occurred_at TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -237,11 +245,39 @@ public sealed class RolT : IDisposable
             "SELECT fiscal_year FROM fiscal_years WHERE is_current = 1"));
         Assert.Equal(12m, Scalar(_target, "SELECT COUNT(*) FROM fiscal_periods"));
 
+        // Currency travels complete (Man 2026-12-30, 2.11): company
+        // KWD, definition with symbol/fraction filled, rate 1 at
+        // opening, opening journal + goods in KWD, the competing
+        // SAR company-option bound to KWD, no SAR seed anywhere.
+        Assert.Equal("KWD", Text(_target, "SELECT currency_code FROM companies"));
+        Assert.Equal(1m, Scalar(_target,
+            "SELECT COUNT(*) FROM currencies WHERE company_id = 'C2' AND code = 'KWD' AND symbol <> '' AND fraction_name <> ''"));
+        Assert.Equal(1m, Scalar(_target,
+            "SELECT COUNT(*) FROM currency_rates WHERE company_id = 'C2' AND currency_code = 'KWD' AND rate = 1 AND rate_date = '2027-01-01'"));
+        Assert.Equal("KWD", Text(_target,
+            "SELECT currency_code FROM journal_entries WHERE document_number = 'JV-1'"));
+        Assert.Equal(0m, Scalar(_target,
+            "SELECT COUNT(*) FROM purchase_documents WHERE doc_kind = 'OPN' AND currency_code <> 'KWD'"));
+        Assert.Equal("KWD", Text(_target,
+            "SELECT default_currency_code FROM company_options"));
+        Assert.Equal(0m, Scalar(_target,
+            "SELECT COUNT(*) FROM currencies WHERE code = 'SAR'"));
+
         // Source unchanged: history and balances still there.
         Assert.Equal(7m, Scalar(_source, "SELECT COUNT(*) FROM journal_entry_lines"));
         Assert.Equal(200m, Scalar(_source,
             "SELECT opening_balance_amount FROM parties WHERE party_id = 1"));
         Assert.Equal(Company, Text(_source, "SELECT company_code FROM companies"));
+    }
+
+    [Fact]
+    public async Task Rollover_BlankCompanyCurrency_FailsClosed_NoTarget()
+    {
+        Exec(_source, "UPDATE companies SET currency_code = '';");
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Repo().RolloverToNewDatabaseAsync(Company, "u1",
+                $"Data Source={_target}", new DateOnly(2027, 1, 1), "C2", "New Co"));
+        Assert.False(File.Exists(_target));
     }
 
     [Fact]

@@ -76,7 +76,7 @@ public sealed class Bank
     public string? BranchName { get; set; }
     public string? AccountNo { get; set; }
     public string? Iban { get; set; }
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public string? GlAccountCode { get; set; }
     public bool IsActive { get; set; } = true;
     public string? Notes { get; set; }

@@ -939,7 +939,7 @@ public sealed class AssetRepository : IAssetRepository
             || !Guid.TryParse(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture), out var companyGuid))
             throw new InvalidOperationException($"Company '{companyId.Trim()}' could not be resolved for GL posting.");
         var currency = ReadString(reader, 1);
-        return (companyGuid, string.IsNullOrWhiteSpace(currency) ? "SAR" : currency.Trim());
+        return (companyGuid, CoCur.Normalize(currency));
     }
 
     private async Task<decimal> AlreadyPostedDepreciationAsync(

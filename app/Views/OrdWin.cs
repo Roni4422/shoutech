@@ -783,7 +783,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             _txtPartyCode.Text = string.Empty;
             _txtPartyName.Text = string.Empty;
             _txtNotes.Text = string.Empty;
-            _txtCurrency.Text = UsrPref.Load().CurrencyCode;
+            _txtCurrency.Text = CoCcy.Code();
             _txtWhs.Text = InvDoc.DefaultWarehouseName();
             _txtRate.Text = string.Empty;
             _txtPaymentTerms.Text = string.Empty;
@@ -1040,7 +1040,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         // fields (rate empty = Step 7 convention 0 = master fallback,
         // never fabricated to 1). Sales keeps the user-pref currency.
         var currency = string.IsNullOrWhiteSpace(_txtCurrency.Text)
-            ? UsrPref.Load().CurrencyCode
+            ? CoCcy.Code()
             : _txtCurrency.Text.Trim().ToUpperInvariant();
         var rate = 0m;
         if (_kind != OrdKind.Sales && !string.IsNullOrWhiteSpace(_txtRate.Text)
@@ -2041,7 +2041,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
     {
         var total = _lines.Sum(l => l.LineTotal);
         var tax = _lines.Sum(l => l.LineTotal * l.TaxRate / 100m);
-        _lblTotal.Text = $"{T("Invoice.Total")}: {total + tax:N2} {UsrPref.Load().CurrencyCode}";
+        _lblTotal.Text = $"{T("Invoice.Total")}: {total + tax:N2} {CoCcy.Code()}";
         _lblTotal.FontWeight = FontWeights.Bold;
         if (_status != CommercialDocumentStatus.Posted)
             _lblStatus.Text = _status == CommercialDocumentStatus.Cancelled && !string.IsNullOrWhiteSpace(_cancelReason)

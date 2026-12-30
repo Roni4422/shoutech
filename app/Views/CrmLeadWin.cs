@@ -309,14 +309,14 @@ public sealed class CrmLeadWin : BaseWin
                     Tf("Crm.LinkExistingParty", duplicate.Describe()),
                     T("Crm.LinkExistingTitle"))
                     ? await _service.ConvertLeadToExistingPartyAsync(CurrentCompanyCode, id, duplicate.MatchId, CurrentUserId,
-                        UsrPref.Load().CurrencyCode)
+                        CoCcy.Code())
                     : await _service.ConvertLeadAsync(CurrentCompanyCode, id, CurrentUserId,
-                        UsrPref.Load().CurrencyCode);
+                        CoCcy.Code());
             }
             else
             {
                 result = await _service.ConvertLeadAsync(CurrentCompanyCode, id, CurrentUserId,
-                    UsrPref.Load().CurrencyCode);
+                    CoCcy.Code());
             }
             _statusBar.Text = Tf("Crm.ConvertedLine", result.PartyCode);
             await RefreshAsync();

@@ -19,7 +19,7 @@ public sealed class ErpSvc
     public IReadOnlyCollection<InventoryItem> Items => _items.AsReadOnly();
     public IReadOnlyCollection<SalesInvoice> Invoices => _invoices.AsReadOnly();
 
-    public Customer CreateCustomer(string code, string name, string? phoneNumber = null, string? email = null, string currencyCode = "SAR")
+    public Customer CreateCustomer(string code, string name, string? phoneNumber = null, string? email = null, string currencyCode = "")
     {
         var customer = Customer.Create(code, name, phoneNumber, email, currencyCode);
         if (_customers.Any(x => string.Equals(x.Code, customer.Code, StringComparison.OrdinalIgnoreCase)))
@@ -29,7 +29,7 @@ public sealed class ErpSvc
         return customer;
     }
 
-    public Vendor CreateVendor(string code, string name, string? phoneNumber = null, string? email = null, string currencyCode = "SAR")
+    public Vendor CreateVendor(string code, string name, string? phoneNumber = null, string? email = null, string currencyCode = "")
     {
         var vendor = Vendor.Create(code, name, phoneNumber, email, currencyCode);
         if (_vendors.Any(x => string.Equals(x.Code, vendor.Code, StringComparison.OrdinalIgnoreCase)))
@@ -49,7 +49,7 @@ public sealed class ErpSvc
         return item;
     }
 
-    public SalesInvoice CreateSalesInvoice(Guid customerId, string number, DateOnly invoiceDate, string currencyCode = "SAR")
+    public SalesInvoice CreateSalesInvoice(Guid customerId, string number, DateOnly invoiceDate, string currencyCode = "")
     {
         if (!_customers.Any(x => x.Id == customerId))
             throw new InvalidOperationException("Customer was not found.");

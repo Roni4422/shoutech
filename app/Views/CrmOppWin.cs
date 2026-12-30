@@ -208,7 +208,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         _campaign.IsEditable = true;
         _stage.DisplayMemberPath = nameof(StageOption.Display);
         _lostReason.DisplayMemberPath = nameof(LostReasonOption.Display);
-        _currency.Text = UsrPref.Load().CurrencyCode;
+        _currency.Text = CoCcy.Code();
         var formScroll = new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         // Items grid (migration 092): the opportunity's priced lines.
@@ -461,7 +461,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         _title.Text = string.Empty;
         _party.SelectedItem = null;
         _amount.Text = "0";
-        _currency.Text = UsrPref.Load().CurrencyCode;
+        _currency.Text = CoCcy.Code();
         _closeDate.SelectedDate = null;
         _oppType.SelectedItem = null;
         _source.Text = string.Empty;
@@ -524,7 +524,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
             opp.Title = _title.Text.Trim();
             opp.PartyId = (_party.SelectedItem as CrmPartyOption)?.Id;
             opp.ExpectedAmount = ParseDecimal(_amount.Text);
-            opp.CurrencyCode = string.IsNullOrWhiteSpace(_currency.Text) ? UsrPref.Load().CurrencyCode : _currency.Text.Trim();
+            opp.CurrencyCode = string.IsNullOrWhiteSpace(_currency.Text) ? CoCcy.Code() : _currency.Text.Trim();
             opp.ExpectedCloseDate = _closeDate.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             opp.OppType = _oppType.SelectedItem as string;
             opp.Source = NullIfBlank(_source.Text);

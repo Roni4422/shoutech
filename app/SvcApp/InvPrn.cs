@@ -802,7 +802,7 @@ public static class InvPrn
             PartyName = "Sample Customer",
             PartyAccountName = "Cash box",
             WarehouseName = "Main Warehouse",
-            CurrencyCode = "SAR",
+            CurrencyCode = CoCcy.Code(),
             SalesRepName = "Sample Rep",
             CostCenter = "Main",
             Reference = "REF-1",

@@ -557,7 +557,7 @@ public sealed partial class JournalRepository : IJournalRepository
                 Add(link, "@docKind", partyLink.DocKind);
                 Add(link, "@docNo", sourceDocumentNumber!.Trim());
                 Add(link, "@amount", partyLink.Amount);
-                Add(link, "@currency", string.IsNullOrWhiteSpace(partyLink.CurrencyCode) ? "SAR" : partyLink.CurrencyCode.Trim());
+                Add(link, "@currency", CoCur.Normalize(partyLink.CurrencyCode));
                 Add(link, "@user", userId.Trim());
                 if (hasAdvanceCols || hasSourceCols)
                 {
@@ -772,7 +772,7 @@ public sealed partial class JournalRepository : IJournalRepository
         {
             DateOnly entryDate;
             decimal apprDebit = 0m;
-            string entryCurrency = "SAR";
+            string entryCurrency = string.Empty;
             decimal entryRate = 1m;
             string storedPeriodId;
             await using (var header = CreateCommand(connection, transaction,
@@ -999,7 +999,7 @@ public sealed partial class JournalRepository : IJournalRepository
                         linkDocKind = Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture);
                         linkDocNo = Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture);
                         linkAmount = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture);
-                        linkCurrency = reader.IsDBNull(6) ? "SAR" : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture);
+                        linkCurrency = reader.IsDBNull(6) ? string.Empty : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture);
                         linkPoDocId = reader.IsDBNull(7) ? null : Convert.ToInt64(reader.GetValue(7), CultureInfo.InvariantCulture);
                         linkIsAdvance = !reader.IsDBNull(8) && Convert.ToBoolean(reader.GetValue(8), CultureInfo.InvariantCulture);
                         linkSourceTable = reader.IsDBNull(9) ? null : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture);

@@ -14,7 +14,7 @@ public sealed class JournalEntry
     public JournalEntryStatus Status { get; private set; } = JournalEntryStatus.Draft;
     public IReadOnlyCollection<JournalLine> Lines => _lines.AsReadOnly();
 
-    public JournalEntry(DateOnly entryDate, string description, string? referenceNumber = null, string currencyCode = "SAR", decimal exchangeRate = 1m, string? documentNumber = null)
+    public JournalEntry(DateOnly entryDate, string description, string? referenceNumber = null, string currencyCode = "", decimal exchangeRate = 1m, string? documentNumber = null)
     {
         if (string.IsNullOrWhiteSpace(description))
             throw new ArgumentException("Description is required.", nameof(description));

@@ -654,7 +654,7 @@ public sealed class InvDesWin : BaseWin
             PartyCode = purchase ? "S-100" : "C-100",
             PartyName = purchase ? "Sample Supplier" : "Sample Customer",
             WarehouseName = "Main Warehouse",
-            CurrencyCode = "SAR",
+            CurrencyCode = CoCcy.Code(),
             Notes = "Sample notes for preview."
         };
         doc.Lines.Add(new InvLine

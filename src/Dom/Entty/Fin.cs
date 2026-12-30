@@ -370,7 +370,7 @@ public sealed record UnallocatedPaymentRow(
     decimal Amount,
     decimal Allocated,
     string? PartyName = null,
-    string CurrencyCode = "SAR",
+    string CurrencyCode = "",
     // Advances (migrations 110/165): an 'ADV' ledger entry is a party
     // advance. For suppliers PoDocId/PoDocNo name its PO and the row
     // may only be allocated to invoices of that PO; for customers it

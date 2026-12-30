@@ -3420,7 +3420,7 @@ public static class RptQuery
                    COALESCE(d.tax_amount, 0) AS Tax,
                    COALESCE(d.grand_total, 0) AS Total,
                    COALESCE(d.status, 'Draft') AS Status,
-                   COALESCE(d.currency_code, 'SAR') AS Currency
+                   COALESCE(NULLIF(d.currency_code, ''), (SELECT currency_code FROM companies WHERE company_code = $company)) AS Currency
             FROM sales_documents d
             LEFT JOIN parties c ON c.ledger_id = d.party_id AND c.company_id = $company AND c.kind = 'C'
             WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code))
@@ -3460,7 +3460,7 @@ public static class RptQuery
                    COALESCE(d.tax_amount, 0) AS Tax,
                    COALESCE(d.grand_total, 0) AS Total,
                    COALESCE(d.status, 'Draft') AS Status,
-                   COALESCE(d.currency_code, 'SAR') AS Currency
+                   COALESCE(NULLIF(d.currency_code, ''), (SELECT currency_code FROM companies WHERE company_code = $company)) AS Currency
             FROM purchase_documents d
             INNER JOIN companies co
               ON co.company_code = $company
@@ -5982,7 +5982,7 @@ public static class RptQuery
     {
         DocSchema.Ensure();
         const string sql = """
-            SELECT COALESCE(j.currency_code, 'SAR') AS Currency,
+            SELECT COALESCE(NULLIF(j.currency_code, ''), (SELECT currency_code FROM companies WHERE company_code = $company)) AS Currency,
                    COUNT(DISTINCT j.journal_entry_id) AS DocCount,
                    COALESCE(SUM(l.debit), 0) AS Debit,
                    COALESCE(SUM(l.credit), 0) AS Credit,
@@ -5995,7 +5995,7 @@ public static class RptQuery
             INNER JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
             WHERE co.company_code = $company AND j.status IN (1, 2)
               AND j.entry_date >= $from AND j.entry_date <= $to
-            GROUP BY COALESCE(j.currency_code, 'SAR')
+            GROUP BY COALESCE(NULLIF(j.currency_code, ''), (SELECT currency_code FROM companies WHERE company_code = $company))
             ORDER BY Currency;
             """;
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
@@ -6987,7 +6987,7 @@ public static class RptQuery
                    COALESCE(d.subtotal, 0) AS Subtotal,
                    COALESCE(d.tax_amount, 0) AS Tax,
                    COALESCE(d.grand_total, 0) AS Total,
-                   COALESCE(d.currency_code, 'SAR') AS Currency
+                   COALESCE(NULLIF(d.currency_code, ''), (SELECT currency_code FROM companies WHERE company_code = $company)) AS Currency
             FROM sales_documents d
             LEFT JOIN srt_return_reasons r
               ON r.code = d.return_reason_code
@@ -7282,7 +7282,7 @@ public static class RptQuery
                    COALESCE(d.subtotal, 0) AS Subtotal,
                    COALESCE(d.tax_amount, 0) AS Tax,
                    COALESCE(d.grand_total, 0) AS Total,
-                   COALESCE(d.currency_code, 'SAR') AS Currency
+                   COALESCE(NULLIF(d.currency_code, ''), (SELECT currency_code FROM companies WHERE company_code = $company)) AS Currency
             FROM purchase_documents d
             {PurCompanyJoin("d")}
             {PurSupplierJoin("d")}
@@ -8298,7 +8298,7 @@ public static class RptQuery
                        COALESCE(SUM(CASE WHEN l.qty > COALESCE(del.Qty, 0) AND l.qty <> 0
                                          THEN (l.qty - COALESCE(del.Qty, 0)) * 1.0 / l.qty * l.line_total
                                          ELSE 0 END * {SalRate("d")}), 0) AS RemainingValue,
-                       COALESCE(d.currency_code, 'SAR') AS Currency
+                       COALESCE(NULLIF(d.currency_code, ''), (SELECT currency_code FROM companies WHERE company_code = $company)) AS Currency
                 FROM sales_documents d
                 INNER JOIN companies co
                   ON co.company_code = $company
@@ -8372,7 +8372,7 @@ public static class RptQuery
                                  INNER JOIN sales_document_lines tl ON tl.doc_id = td.doc_id
                                  WHERE dl.source_doc_kind = 'DLV' AND dl.target_doc_kind = 'SAL'
                                    AND dl.source_doc_id = d.doc_id), 0) AS InvoicedValue,
-                       COALESCE(d.currency_code, 'SAR') AS Currency
+                       COALESCE(NULLIF(d.currency_code, ''), (SELECT currency_code FROM companies WHERE company_code = $company)) AS Currency
                 FROM sales_documents d
                 INNER JOIN companies co
                   ON co.company_code = $company
@@ -8430,7 +8430,7 @@ public static class RptQuery
                        COALESCE(SUM(CASE WHEN l.qty > COALESCE(rec.Qty, 0) AND l.qty <> 0
                                          THEN (l.qty - COALESCE(rec.Qty, 0)) * 1.0 / l.qty * l.line_total
                                          ELSE 0 END * {PurRate("d")}), 0) AS RemainingValue,
-                       COALESCE(d.currency_code, 'SAR') AS Currency
+                       COALESCE(NULLIF(d.currency_code, ''), (SELECT currency_code FROM companies WHERE company_code = $company)) AS Currency
                 FROM purchase_documents d
                 {PurCompanyJoin("d")}
                 {PurSupplierJoin("d")}

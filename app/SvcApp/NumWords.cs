@@ -53,7 +53,7 @@ public static class NumWords
     /// Arabic UI language gives tafqeet: فقط ... لا غير.</summary>
     public static string ToWords(decimal amount, string currencyCode, string? language = null)
     {
-        var code = string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim().ToUpperInvariant();
+        var code = CoCcy.OrCompany(currencyCode); // blank = company currency (2.11);
         if (string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase))
             return ArabicToWords(amount, code);
         if (string.Equals(language, "fr", StringComparison.OrdinalIgnoreCase))
@@ -156,7 +156,7 @@ public static class NumWords
     public static string ArabicToWords(decimal amount, string currencyCode)
     {
         var code = string.IsNullOrWhiteSpace(currencyCode)
-            ? "SAR" : currencyCode.Trim().ToUpperInvariant();
+            ? CoCcy.Require() : currencyCode.Trim().ToUpperInvariant();
         var (major, minor) = ArUnits.TryGetValue(code, out var units)
             ? units
             : (new ArUnit(code, code, code, code, false),
@@ -297,7 +297,7 @@ public static class NumWords
     public static string FrenchToWords(decimal amount, string currencyCode)
     {
         var code = string.IsNullOrWhiteSpace(currencyCode)
-            ? "SAR" : currencyCode.Trim().ToUpperInvariant();
+            ? CoCcy.Require() : currencyCode.Trim().ToUpperInvariant();
         var (major, minor) = FrUnits.TryGetValue(code, out var units)
             ? units : (code, "centime");
         var (whole, fraction) = SplitAmount(amount, code);
@@ -411,7 +411,7 @@ public static class NumWords
     public static string TurkishToWords(decimal amount, string currencyCode)
     {
         var code = string.IsNullOrWhiteSpace(currencyCode)
-            ? "SAR" : currencyCode.Trim().ToUpperInvariant();
+            ? CoCcy.Require() : currencyCode.Trim().ToUpperInvariant();
         var (major, minor) = TrUnits.TryGetValue(code, out var units)
             ? units : (code, "kuruş");
         var (whole, fraction) = SplitAmount(amount, code);

@@ -70,7 +70,7 @@ public class Comp : EntBase
     public string Name { get; private set; } = string.Empty;
     public string NameSecondary { get; private set; } = string.Empty;
     public string? TaxNumber { get; private set; }
-    public string DefaultCurrencyCode { get; private set; } = "SAR";
+    public string DefaultCurrencyCode { get; private set; } = "";
     public bool IsActive { get; private set; } = true;
     public Guid? GroupId { get; private set; }
     public int SortOrder { get; private set; }

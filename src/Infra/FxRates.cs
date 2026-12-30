@@ -142,8 +142,10 @@ public static class FxRates
         DbConnection connection, DbTransaction? transaction, string provider,
         Guid companyId, string currencyCode, DateOnly entryDate, decimal documentRate)
     {
-        var currency = NormalizeCurrency(currencyCode);
         var baseCurrency = ResolveBaseCurrency(connection, transaction, provider, companyId);
+        // Blank currency means the company currency (2.11); with no
+        // company currency known it fails closed below, never SAR.
+        var currency = CoCur.OrCompany(currencyCode, baseCurrency);
         if (baseCurrency is not null && currency == baseCurrency)
             return new FxResolution(1m, FxRateSource.BaseCurrency, baseCurrency);
         if (documentRate > 0)
@@ -165,8 +167,8 @@ public static class FxRates
         DbConnection connection, DbTransaction? transaction, string provider,
         string companyCode, string currencyCode, DateOnly entryDate, decimal documentRate)
     {
-        var currency = NormalizeCurrency(currencyCode);
         var baseCurrency = ResolveBaseCurrencyByCode(connection, transaction, provider, companyCode);
+        var currency = CoCur.OrCompany(currencyCode, baseCurrency);
         if (baseCurrency is not null && currency == baseCurrency)
             return new FxResolution(1m, FxRateSource.BaseCurrency, baseCurrency);
         if (documentRate > 0)
@@ -259,7 +261,7 @@ public static class FxRates
     }
 
     private static string NormalizeCurrency(string? currencyCode)
-        => string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim().ToUpperInvariant();
+        => CoCur.Normalize(currencyCode); // blank stays blank = company currency
 
     private static AppError Missing(string currency, DateOnly entryDate)
         => new(ErrorCodes.ExchangeRateMissing,

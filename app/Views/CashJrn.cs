@@ -324,7 +324,7 @@ public sealed class CashJournalWin : BaseWin
         }
         var date = _entryDate.Date;
         EnsureRangeIncludes(date);
-        var currency = UsrPref.Load().CurrencyCode;
+        var currency = CoCcy.Code();
         var row = new RowVm
         {
             Date = date,

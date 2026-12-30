@@ -25,7 +25,7 @@ public sealed class BnkCard : BaseWin
     private readonly TextBox _txtBranch = new();
     private readonly TextBox _txtAccNo = new();
     private readonly TextBox _txtIban = new();
-    private readonly TextBox _txtCur = new() { Text = UsrPref.Load().CurrencyCode };
+    private readonly TextBox _txtCur = new() { Text = CoCcy.Code() };
     private readonly TextBox _txtGlAcc = new();
     private readonly TextBox _txtNotes = new();
     private readonly CheckBox _chkActive = new() { VerticalAlignment = VerticalAlignment.Center, IsChecked = true };
@@ -214,7 +214,7 @@ public sealed class BnkCard : BaseWin
                 BranchName = string.IsNullOrWhiteSpace(_txtBranch.Text) ? null : _txtBranch.Text.Trim(),
                 AccountNo = string.IsNullOrWhiteSpace(_txtAccNo.Text) ? null : _txtAccNo.Text.Trim(),
                 Iban = string.IsNullOrWhiteSpace(_txtIban.Text) ? null : _txtIban.Text.Trim(),
-                CurrencyCode = string.IsNullOrWhiteSpace(_txtCur.Text) ? UsrPref.Load().CurrencyCode : _txtCur.Text.Trim(),
+                CurrencyCode = string.IsNullOrWhiteSpace(_txtCur.Text) ? CoCcy.Code() : _txtCur.Text.Trim(),
                 GlAccountCode = string.IsNullOrWhiteSpace(_txtGlAcc.Text) ? null : _txtGlAcc.Text.Trim(),
                 IsActive = _chkActive.IsChecked == true,
                 Notes = string.IsNullOrWhiteSpace(_txtNotes.Text) ? null : _txtNotes.Text.Trim()
@@ -262,11 +262,11 @@ public sealed class BnkCard : BaseWin
         _txtBranch.Text = string.Empty;
         _txtAccNo.Text = string.Empty;
         _txtIban.Text = string.Empty;
-        _txtCur.Text = UsrPref.Load().CurrencyCode;
+        _txtCur.Text = CoCcy.Code();
         _txtGlAcc.Text = string.Empty;
         _txtNotes.Text = string.Empty;
         _chkActive.IsChecked = true;
-        _lblBal.Text = $"{T("BankCard.Balance")}: 0.00 {UsrPref.Load().CurrencyCode}";
+        _lblBal.Text = $"{T("BankCard.Balance")}: 0.00 {CoCcy.Code()}";
         _ = _nav?.RefreshAsync();
     }
 

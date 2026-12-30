@@ -170,7 +170,7 @@ public sealed class CrmOpportunity
     public string? StageType { get; set; }
     public decimal Probability { get; set; }
     public decimal ExpectedAmount { get; set; }
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public string? ExpectedCloseDate { get; set; }
     public string? OppType { get; set; }
     public string? Source { get; set; }

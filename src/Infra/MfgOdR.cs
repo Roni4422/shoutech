@@ -413,7 +413,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG {documentNo}", "MFG", order.Id.ToString("D"), documentNo,
-                        "SAR", 1m, glLines),
+                        string.Empty, 1m, glLines),
                     userId);
             }
 
@@ -787,7 +787,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG issue {issueDocNo}", "MFG-ISSUE", order.Id.ToString("D") + "#" + seq, issueDocNo,
-                        "SAR", 1m, lines),
+                        string.Empty, 1m, lines),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }
@@ -913,7 +913,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG return {returnDocNo}", "MFG-RETURN", order.Id.ToString("D") + "#" + seq, returnDocNo,
-                        "SAR", 1m, lines),
+                        string.Empty, 1m, lines),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }
@@ -1039,7 +1039,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG overhead {finishDocNo}", "MFG-OVHD", order.Id.ToString("D") + "#" + seq, finishDocNo,
-                        "SAR", 1m, new GlLineRequest[]
+                        string.Empty, 1m, new GlLineRequest[]
                         {
                             new(wipAccount, overheadShare, 0m, NullIfBlank(order.CostCenter)),
                             new(overheadAccount, 0m, overheadShare)
@@ -1270,7 +1270,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG finish {finishDocNo}", "MFG-FINISH", order.Id.ToString("D") + "#" + seq, finishDocNo,
-                        "SAR", 1m, glLines),
+                        string.Empty, 1m, glLines),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }
@@ -1343,7 +1343,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG close {closeDocNo}", "MFG-CLOSE", order.Id.ToString("D") + "#" + seq, closeDocNo,
-                        "SAR", 1m, lines),
+                        string.Empty, 1m, lines),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }

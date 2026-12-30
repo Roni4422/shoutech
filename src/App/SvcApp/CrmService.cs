@@ -183,7 +183,7 @@ public sealed class CrmService
                 throw DuplicateError(lead, duplicate);
         }
         return await _repository.ConvertLeadAsync(company, leadId, RequireUser(userId),
-            string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim(), cancellationToken).ConfigureAwait(false);
+            currencyCode?.Trim() ?? string.Empty, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Converts a lead by LINKING an existing party (gap G2):
@@ -195,7 +195,7 @@ public sealed class CrmService
         if (existingPartyId == Guid.Empty) throw new ArgumentException("Existing party is required.", nameof(existingPartyId));
         RequirePermission("CRM.LEAD.CONVERT");
         return _repository.ConvertLeadToExistingPartyAsync(RequireCompany(companyId), leadId, existingPartyId, RequireUser(userId),
-            string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim(), cancellationToken);
+            currencyCode?.Trim() ?? string.Empty, cancellationToken);
     }
 
     // ---- Opportunities ---------------------------------------------------------

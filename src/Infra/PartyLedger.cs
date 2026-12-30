@@ -127,7 +127,7 @@ public static class PartyLedger
         Add(command, "@date", entryDate);
         Add(command, "@debit", debit);
         Add(command, "@credit", credit);
-        Add(command, "@currency", string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim());
+        Add(command, "@currency", CoCur.ResolveOrCompany(connection, transaction, provider, companyCode, currencyCode));
         Add(command, "@note", (object?)note ?? DBNull.Value);
         if (hasJournal)
             Add(command, "@journal", (object?)journalEntryId ?? DBNull.Value);
@@ -154,7 +154,7 @@ public static class PartyLedger
                     ? parsed
                     : DateOnly.FromDateTime(AppClock.Today);
                 var fx = FxRates.ResolveByCompanyCode(connection, transaction, provider,
-                    companyCode, string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode,
+                    companyCode, CoCur.Normalize(currencyCode),
                     date, exchangeRate);
                 rate = fx.Rate;
                 bd = FxRates.ToBase(debit, rate);
@@ -236,7 +236,7 @@ public static class PartyLedger
                     Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture)!,
                     Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture),
                     Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture),
-                    reader.IsDBNull(9) ? "SAR" : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture)!,
+                    reader.IsDBNull(9) ? string.Empty : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture)!,
                     reader.IsDBNull(10) ? null : Convert.ToString(reader.GetValue(10), CultureInfo.InvariantCulture),
                     hasBase && !reader.IsDBNull(11) ? Convert.ToDecimal(reader.GetValue(11), CultureInfo.InvariantCulture) : null,
                     hasBase && !reader.IsDBNull(12) ? Convert.ToDecimal(reader.GetValue(12), CultureInfo.InvariantCulture) : null,

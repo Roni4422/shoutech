@@ -540,6 +540,11 @@ public static class InvRepo
             ? sqliteConnection.BeginTransaction(deferred: false)
             : connection.BeginTransaction();
 
+        // Blank currency = open company currency, stored explicitly
+        // (Man 2026-12-30, 2.11); missing company currency fails
+        // closed here instead of persisting an assumed currency.
+        doc.CurrencyCode = CoCcy.OrCompany(doc.CurrencyCode);
+
         var isSales = doc.IsSalesSide;
         var headerTable = isSales ? "sales_documents" : "purchase_documents";
         var lineTable = isSales ? "sales_document_lines" : "purchase_document_lines";
@@ -7968,7 +7973,7 @@ public static class InvRepo
                 throw new InvalidOperationException("Only a posted supplier invoice can be returned.");
             originalPartyId = reader.IsDBNull(4) ? null : Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture);
             originalPartyCode = reader.IsDBNull(5) ? string.Empty : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture) ?? string.Empty;
-            originalCurrency = reader.IsDBNull(6) ? "SAR" : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? "SAR";
+            originalCurrency = CoCcy.Pick(reader.IsDBNull(6) ? null : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture));
             originalExchangeRate = reader.IsDBNull(7) ? 1m : Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture);
             originalDiscountAmount = reader.IsDBNull(8) ? 0m : Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture);
             originalExtraAmount = reader.IsDBNull(9) ? 0m : Convert.ToDecimal(reader.GetValue(9), CultureInfo.InvariantCulture);
@@ -8161,7 +8166,7 @@ public static class InvRepo
                 throw new InvalidOperationException("Only a posted original sales invoice can be returned.");
             originalPartyId = reader.IsDBNull(3) ? null : Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture);
             originalPartyCode = reader.IsDBNull(4) ? string.Empty : Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture) ?? string.Empty;
-            originalCurrency = reader.IsDBNull(5) ? "SAR" : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture) ?? "SAR";
+            originalCurrency = CoCcy.Pick(reader.IsDBNull(5) ? null : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture));
             originalExchangeRate = reader.IsDBNull(6) ? 1m : Convert.ToDecimal(reader.GetValue(6), CultureInfo.InvariantCulture);
             originalDiscountAmount = reader.IsDBNull(7) ? 0m : Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture);
             originalExtraAmount = reader.IsDBNull(8) ? 0m : Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture);
@@ -8429,7 +8434,7 @@ public static class InvRepo
             if (!string.Equals(reader.GetString(1), "Posted", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Only a posted delivery can be returned.");
             deliveryPartyId = reader.IsDBNull(2) ? null : Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture);
-            deliveryCurrency = reader.IsDBNull(3) ? "SAR" : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "SAR";
+            deliveryCurrency = CoCcy.Pick(reader.IsDBNull(3) ? null : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture));
             deliveryExchangeRate = reader.IsDBNull(4) ? 1m : Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture);
         }
 

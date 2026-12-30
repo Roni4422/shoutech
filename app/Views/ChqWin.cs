@@ -51,7 +51,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private readonly TextBox _txtDocNo = new();
     private readonly DatePicker _dtDate = new() { SelectedDate = AppClock.Today };
     private readonly TextBox _txtBox = new();
-    private readonly TextBox _txtCur = new() { Text = UsrPref.Load().CurrencyCode };
+    private readonly TextBox _txtCur = new() { Text = CoCcy.Code() };
     private readonly TextBox _txtMemo = new();
     private readonly TextBox _txtDepositBank = new();
     private readonly TextBox _txtEndorseTo = new();

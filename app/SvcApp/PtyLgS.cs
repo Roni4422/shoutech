@@ -236,7 +236,7 @@ public static class PartyLedgerSvc
         Add(cmd, "$docKind", docKind);
         Add(cmd, "$docNo", docNo);
         Add(cmd, "$amount", amount);
-        Add(cmd, "$currency", string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim());
+        Add(cmd, "$currency", CoCcy.OrCompany(currencyCode));
         Add(cmd, "$user", userId);
         Add(cmd, "$po", (object?)link.PoDocId ?? DBNull.Value);
         Add(cmd, "$advance", DatabaseRuntime.IsPostgreSql() ? (object)link.IsAdvance : (link.IsAdvance ? 1 : 0));
@@ -270,7 +270,7 @@ public static class PartyLedgerSvc
                 Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "",
                 Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture) ?? "",
                 Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture),
-                Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? "SAR",
+                CoCcy.Pick(Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture)),
                 reader.IsDBNull(7) ? null : Convert.ToInt64(reader.GetValue(7), CultureInfo.InvariantCulture),
                 !reader.IsDBNull(8) && Convert.ToBoolean(reader.GetValue(8), CultureInfo.InvariantCulture),
                 reader.IsDBNull(9) ? null : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture),

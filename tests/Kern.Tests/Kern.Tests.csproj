@@ -46,6 +46,10 @@
     <Compile Include="WrtGateT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="TstAsm.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="Sec41T.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <!-- Ultimate 2.11: rollover currency + no-assumed-currency service
+         tests are Infra/App only; run them in the Linux job too. -->
+    <Compile Include="RolT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="ErpSvT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\ShouTech.ERP.csproj" Condition="'$(DatabaseOnly)' != 'true'" />

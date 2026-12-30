@@ -959,7 +959,7 @@ public static class DataGridTableBehavior
         // row, so adding/removing a line renumbers the fill.
         foreach (var grid in ScheduleFillGrids())
             if (ReferenceEquals(grid.Items, sender))
-                RebuildScheduleFill(grid);
+                QueueScheduleFill(grid);
     }
 
     private static readonly List<WeakReference<DataGrid>>
@@ -983,11 +983,11 @@ public static class DataGridTableBehavior
     public static void RefreshScheduleFills(DependencyObject root)
     {
         if (root is DataGrid grid && GetEnableScheduleFill(grid))
-            RebuildScheduleFill(grid);
+            QueueScheduleFill(grid);
         foreach (var descendant in FindVisualChildren<DataGrid>(root))
         {
             if (GetEnableScheduleFill(descendant))
-                RebuildScheduleFill(descendant);
+                QueueScheduleFill(descendant);
         }
     }
 
@@ -996,7 +996,7 @@ public static class DataGridTableBehavior
         if (sender is DataGrid grid)
         {
             HookScheduleFillScroll(grid);
-            RebuildScheduleFill(grid);
+            QueueScheduleFill(grid);
         }
     }
 
@@ -1015,7 +1015,7 @@ public static class DataGridTableBehavior
             return;
         var grid = FindAncestorDataGrid(sender as DependencyObject);
         if (grid != null && GetEnableScheduleFill(grid))
-            RebuildScheduleFill(grid);
+            QueueScheduleFill(grid);
     }
 
     private static DataGrid? FindAncestorDataGrid(DependencyObject? node)
@@ -1027,6 +1027,28 @@ public static class DataGridTableBehavior
             node = WpfTree.ParentOf(node);
         }
         return null;
+    }
+
+    // Repaint coalescing (Ultimate 1.3): scroll/size/items storms
+    // used to rebuild the whole frozen DrawingBrush synchronously
+    // per event — the grid repainted without coalescing and felt
+    // unsmooth. One queued rebuild per grid per dispatcher pass;
+    // the rebuild itself reads live size/offset at run time, so
+    // coalescing never paints stale geometry.
+    private static readonly HashSet<DataGrid> ScheduleFillPending = new();
+
+    private static void QueueScheduleFill(DataGrid grid)
+    {
+        if (!ScheduleFillPending.Add(grid))
+            return;
+        grid.Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.Render,
+            new Action(() =>
+            {
+                ScheduleFillPending.Remove(grid);
+                if (GetEnableScheduleFill(grid))
+                    RebuildScheduleFill(grid);
+            }));
     }
 
     private static void RebuildScheduleFill(DataGrid grid)

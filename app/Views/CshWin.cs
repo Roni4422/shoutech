@@ -67,7 +67,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     private LookupSuggest<Party>? _partyNameSuggest;
     private LookupSuggest<Party>? _partyCodeSuggest;
     private readonly TextBox _txtAmount = new() { Text = "0.00" };
-    private readonly TextBox _txtCur = new() { Text = UsrPref.Load().CurrencyCode };
+    private readonly TextBox _txtCur = new() { Text = CoCcy.Code() };
     private readonly TextBox _txtRate = new() { Text = "1.00" };
     private readonly TextBox _txtRefNo = new();
     private readonly TextBox _txtCc = new();

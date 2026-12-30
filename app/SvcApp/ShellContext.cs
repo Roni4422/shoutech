@@ -219,8 +219,9 @@ public static class ShellContext
     /// <summary>Active company display name.</summary>
     public static string CompanyDisplayName => AppState.CurrentCompanyDisplayName;
 
-    /// <summary>Preferred currency code from the user preferences.</summary>
-    public static string CurrencyCode => UsrPref.Load().CurrencyCode;
+    /// <summary>Open company currency (companies.currency_code via
+    /// CoCcy) — never a user preference (Man 2026-12-30, 2.11).</summary>
+    public static string CurrencyCode => CoCcy.Code();
 
     /// <summary>Preferred date format pattern from the user preferences.</summary>
     public static string DateFormat => UsrPref.Load().DateFormat;

@@ -413,7 +413,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 Add(update, "@partyCode", (object?)draft.PartyCode ?? DBNull.Value);
                 Add(update, "@warehouse", (object?)draft.WarehouseId ?? DBNull.Value);
                 Add(update, "@warehouseName", (object?)draft.WarehouseName ?? DBNull.Value);
-                Add(update, "@currency", string.IsNullOrWhiteSpace(draft.CurrencyCode) ? "SAR" : draft.CurrencyCode.Trim());
+                Add(update, "@currency", CoCur.ResolveOrCompany(connection, transaction, _provider, draft.CompanyId.ToString("D"), draft.CurrencyCode));
                 Add(update, "@rate", draft.ExchangeRate < 0m ? 0m : draft.ExchangeRate); // Step 7: 0 = no document rate (master fallback / ACC-5015 at posting), never fabricated to 1
                 Add(update, "@subtotal", subtotal);
                 Add(update, "@tax", taxAmount);
@@ -666,7 +666,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 if (partyId is not null && companyId is not null && grandTotal > 0m)
                 {
                     var fx = FxRates.Resolve(connection, transaction, _provider,
-                        Guid.Parse(companyId), string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode, docDate, exchangeRate);
+                        Guid.Parse(companyId), CoCur.Normalize(currencyCode), docDate, exchangeRate);
                     var effectiveOverride = creditOverride is null
                         ? null
                         : creditOverride with { DocKind = kind, DocNo = docNo };
@@ -4860,7 +4860,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             Add(insertHeader, "@party", (object?)draft.PartyId ?? DBNull.Value);
             Add(insertHeader, "@partyName", (object?)draft.PartyName ?? DBNull.Value);
             Add(insertHeader, "@warehouse", (object?)draft.WarehouseId ?? DBNull.Value);
-            Add(insertHeader, "@currency", string.IsNullOrWhiteSpace(draft.CurrencyCode) ? "SAR" : draft.CurrencyCode.Trim());
+            Add(insertHeader, "@currency", CoCur.ResolveOrCompany(connection, transaction, _provider, draft.CompanyId.ToString("D"), draft.CurrencyCode));
             Add(insertHeader, "@rate", draft.ExchangeRate < 0m ? 0m : draft.ExchangeRate); // Step 7: as above
             Add(insertHeader, "@subtotal", subtotal);
             Add(insertHeader, "@discount", draft.DiscountAmount);

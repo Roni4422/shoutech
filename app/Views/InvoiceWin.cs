@@ -254,41 +254,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// opening inventory (amounts, but no party/payment/tax).</summary>
     private bool IsCalmDoc => IsServiceDoc || IsOpening;
 
-    /// <summary>The company base currency from
-    /// companies.currency_code, or null when unknown (old database
-    /// without the column, no company yet) so the caller falls
-    /// back to the configured defaults. Never silent.</summary>
-    private static string? CompanyCurrencyCode()
-    {
-        try
-        {
-            var cs = DatabaseRuntime.GetConnectionString();
-            var company = AppState.CurrentCompanyCode;
-            if (string.IsNullOrWhiteSpace(cs) || string.IsNullOrWhiteSpace(company))
-                return null;
-            using var connection = DatabaseRuntime.IsPostgreSql()
-                ? (System.Data.Common.DbConnection)new ShouTech.Infrastructure.GuardedPgConnection(cs)
-                : new Microsoft.Data.Sqlite.SqliteConnection(
-                    DatabaseRuntime.NormalizeSqliteConnectionString(cs));
-            connection.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText =
-                "SELECT currency_code FROM companies WHERE company_code = @company";
-            var parameter = command.CreateParameter();
-            parameter.ParameterName = "@company";
-            parameter.Value = company;
-            command.Parameters.Add(parameter);
-            if (command.ExecuteScalar() is string code && !string.IsNullOrWhiteSpace(code))
-                return code.Trim().ToUpperInvariant();
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
-                "InvoiceWin.CompanyCurrency");
-        }
-        return null;
-    }
-
     public InvoiceWin() : this(InvDocKind.SalesInvoice) { }
 
     public InvoiceWin(InvDocKind kind) : this(kind, null) { }
@@ -316,14 +281,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             // on that day until the user changes it again.
             DocDate = initialDate?.Date ?? AppClock.Today,
             TaxProgramCode = TaxSvc.GetDefaultProgramCode(),
-            // The company currency is the posting truth (Man
-            // 2026-12-25: SAR showed while the company currency is
-            // KWD): companies.currency_code first, then the company
-            // entry default, then the user preference.
-            CurrencyCode = CompanyCurrencyCode()
-                ?? (string.IsNullOrWhiteSpace(companyDefaults.DefaultCurrencyCode)
-                    ? UsrPref.Load().CurrencyCode
-                    : companyDefaults.DefaultCurrencyCode.Trim().ToUpperInvariant()),
+            // The company currency is the one default (Man
+            // 2026-12-30, 2.11): companies.currency_code of the open
+            // company via CoCcy. No option/preference overrides it.
+            CurrencyCode = CoCcy.Code(),
             WarehouseName = string.IsNullOrWhiteSpace(companyDefaults.DefaultWarehouseName)
                 ? InvDoc.DefaultWarehouseName()
                 : companyDefaults.DefaultWarehouseName.Trim(),
@@ -3776,14 +3737,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             if (string.IsNullOrWhiteSpace(_doc.PartyCode))
                 _doc.PartyCode = _txtParty.Text.Trim();
         }
-        // Service invoices carry no currency field: the company
-        // currency is stored, never a stale user preference
-        // (SAR showing while the company currency is KWD).
-        _doc.CurrencyCode = IsServiceDoc
-            ? CompanyCurrencyCode() ?? _doc.CurrencyCode
-            : string.IsNullOrWhiteSpace(_txtCurrency.Text)
-                ? UsrPref.Load().CurrencyCode
-                : _txtCurrency.Text.Trim().ToUpperInvariant();
+        // Transfer/stock/opening-goods carry no currency choice:
+        // the company currency is stored (Man 2026-12-30: opening
+        // goods fell back to a preference and showed SAR for a KWD
+        // company). Commercial documents: explicit field wins,
+        // blank means company currency, missing company currency
+        // fails closed.
+        _doc.CurrencyCode = IsCalmDoc
+            ? CoCcy.Require()
+            : CoCcy.OrCompany(_txtCurrency.Text);
         // Equivalence snapshot: the field value wins; an empty or
         // invalid entry falls back to the master rate for the date.
         var equivalence = ParseDec(_txtEquivalence.Text, 0m);

@@ -278,7 +278,7 @@ public sealed class InvDoc
     public string WarehouseName { get; set; } = string.Empty;
     public int? TargetWarehouseId { get; set; }
     public string TargetWarehouseName { get; set; } = string.Empty;
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = string.Empty; // blank = company currency, resolved at save (2.11)
     public decimal ExchangeRate { get; set; } = 1m;
     public string? TaxCode { get; set; }
     /// <summary>Tax system (program) chosen at the invoice tax field,

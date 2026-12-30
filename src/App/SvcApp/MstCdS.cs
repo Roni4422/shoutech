@@ -405,7 +405,7 @@ public sealed class MasterCardService
         if (signedAmount == 0m)
             throw new InvalidOperationException("Opening balance amount cannot be zero.");
         var currency = string.IsNullOrWhiteSpace(currencyCode) ? party.DefaultCurrency : NormalizeCurrencyCode(currencyCode, "Opening balance currency");
-        return await _repository.PostPartyOpeningBalanceAsync(companyId, party.Kind, party.Code, signedAmount, openingDate, currency ?? "SAR", RequireUser(userId), cancellationToken).ConfigureAwait(false);
+        return await _repository.PostPartyOpeningBalanceAsync(companyId, party.Kind, party.Code, signedAmount, openingDate, currency ?? string.Empty, RequireUser(userId), cancellationToken).ConfigureAwait(false);
     }
 
     // ------------------------------------------------------------ Party groups

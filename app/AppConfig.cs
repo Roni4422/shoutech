@@ -181,7 +181,7 @@ namespace ShouTech.App.Configuration
                     MinSplashSeconds = 4.5
                 },
                 Languages = new LanguagesSettings { Default = "ar", Fallback = "en" },
-                Currency = new CurrencySettings { DefaultCode = "SYP", DefaultSymbol = "SYP" },
+                Currency = new CurrencySettings { DefaultCode = "", DefaultSymbol = "" }, // company currency governs (2.11),
                 Security = new SecuritySettings
                 {
                     SessionTimeoutMinutes = 30,
@@ -190,7 +190,7 @@ namespace ShouTech.App.Configuration
                 },
                 Company = new CompanySettings
                 {
-                    DefaultCurrencyCode = "SYP",
+                    DefaultCurrencyCode = "", // company currency governs (2.11)
                     DefaultLanguage = "en",
                     TimeZone = ""
                 },
@@ -296,7 +296,7 @@ namespace ShouTech.App.Configuration
         public string Website { get; set; } = "";
         public string LogoPath { get; set; } = "Assets/company-logo.png";
         public string FaviconPath { get; set; } = "Assets/favicon.ico";
-        public string DefaultCurrencyCode { get; set; } = "SYP";
+        public string DefaultCurrencyCode { get; set; } = "";
         public string DefaultLanguage { get; set; } = "en";
         /// <summary>Explicit company IANA zone; empty derives
         /// from the company country, never a silent default.</summary>
@@ -418,8 +418,8 @@ namespace ShouTech.App.Configuration
 
     public class CurrencySettings
     {
-        public string DefaultCode { get; set; } = "SYP";
-        public string DefaultSymbol { get; set; } = "SYP";
+        public string DefaultCode { get; set; } = "";
+        public string DefaultSymbol { get; set; } = "";
         public List<CurrencyInfo> Available { get; set; } = new();
         public ExchangeRatesSettings ExchangeRates { get; set; } = new();
         public RoundingSettings Rounding { get; set; } = new();
@@ -437,7 +437,7 @@ namespace ShouTech.App.Configuration
     {
         public bool Enabled { get; set; }
         public string Provider { get; set; } = "";
-        public string BaseCurrency { get; set; } = "SYP";
+        public string BaseCurrency { get; set; } = "";
         public int UpdateIntervalHours { get; set; } = 6;
     }
 

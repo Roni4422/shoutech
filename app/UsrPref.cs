@@ -151,7 +151,7 @@ public sealed class UsrPref
 
  public bool LangSet { get; set; }
 
- public string CurrencyCode { get; set; } = "SAR";
+ public string CurrencyCode { get; set; } = string.Empty; // legacy field: company currency governs (2.11), never a default
 
  public string Theme { get; set; } = "Light";
 
@@ -717,7 +717,7 @@ public sealed class UsrPref
  valid = false;
  foreach (var c in SupportedCurrencyCodes)
  if (c == CurrencyCode) { valid = true; break; }
- if (!valid) CurrencyCode = "SAR";
+ if (!valid) CurrencyCode = string.Empty;
 
  // Accent
  var validAccents = new[]

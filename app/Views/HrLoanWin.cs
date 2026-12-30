@@ -107,7 +107,7 @@ public sealed class HrLoanWin : BaseWin
         content.Children.Add(listPanel);
 
         var form = CreateFormGrid(1);
-        _currency.Text = UsrPref.Load().CurrencyCode;
+        _currency.Text = CoCcy.Code();
         AddFormField(_labels, form, 0, 0, "Hr.LoanNo", _loanNo);
         F2Ui.OnEnter(_loanNo, () => F2Ui.JumpToMatch(_grid, _rows, _loanNo.Text,
             r => $"{r.LoanNo} {r.EmployeeName}"));

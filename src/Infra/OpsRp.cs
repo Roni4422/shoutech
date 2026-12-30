@@ -1754,6 +1754,15 @@ public sealed class OperationsRepository : IOperationsRepository
             if (!Guid.TryParse(companyGuidText, out var companyGuid))
                 throw new InvalidOperationException($"Company '{companyCode}' was not found in the source database.");
 
+            // The company currency travels with the rollover and
+            // stays the default in the new database (Man
+            // 2026-12-30, 2.11). Blank fails closed BEFORE anything
+            // is purged: never roll into an assumed currency.
+            var currency = CoCur.Normalize(
+                await ReadCompanyCurrencyAsync(connection, tx, companyGuid, ct).ConfigureAwait(false));
+            if (currency.Length == 0)
+                throw CoCur.Missing();
+
             await EnsureRolloverReadyAsync(connection, tx, companyCode, companyGuid, opening, ct).ConfigureAwait(false);
             var accounts = await ReadRolloverBalancesAsync(connection, tx, companyGuid, opening, ct).ConfigureAwait(false);
             var stock = await ReadRolloverStockAsync(connection, tx, companyCode, ct).ConfigureAwait(false);
@@ -1806,7 +1815,19 @@ public sealed class OperationsRepository : IOperationsRepository
                 await current.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
             }
 
-            var currency = await ReadCompanyCurrencyAsync(connection, tx, companyGuid, ct).ConfigureAwait(false);
+            // Currency definition complete in the new database:
+            // code/symbol/fraction at rate 1, and the company-options
+            // mirror bound to it — no SAR seed, no competing default.
+            CoCur.EnsureDefinition(connection, tx, _provider,
+                newCompanyCode, currency, userId, openingDate);
+            if (await TableExistsAsync(connection, "company_options", tx).ConfigureAwait(false)
+                && await ColumnExistsAsync(connection, "company_options", "default_currency_code", tx).ConfigureAwait(false))
+            {
+                await using var bind = CreateCommand(connection, tx,
+                    "UPDATE company_options SET default_currency_code = @currency");
+                Add(bind, "@currency", currency);
+                await bind.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            }
             await InsertOpeningJournalAsync(connection, tx, companyGuid, userId,
                 openingDate, currency, openingLines, ct).ConfigureAwait(false);
             var (docCount, lineCount) = await InsertOpeningStockAsync(

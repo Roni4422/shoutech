@@ -2273,7 +2273,7 @@ foreach (var (key, label) in SourceFilters)
         _analysis.Bind(
             new RptAnV.Context(_def.ReportKey, T(_def.TitleTextKey),
                 CurrentCompanyDisplay, CurrentUserDisplay,
-                UsrPref.Load().CurrencyCode, this),
+                CoCcy.Code(), this),
             fields, _data.Rows);
     }
 

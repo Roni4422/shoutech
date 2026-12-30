@@ -89,7 +89,7 @@ public sealed class JournalService
         IEnumerable<JournalLineRequest> lines,
         CancellationToken cancellationToken = default,
         string? referenceNumber = null,
-        string currencyCode = "SAR",
+        string currencyCode = "",
         decimal exchangeRate = 1m,
         string? documentNumber = null,
         VoucherPartyLinkRequest? partyLink = null,
@@ -116,7 +116,7 @@ public sealed class JournalService
         IEnumerable<JournalLineRequest> lines,
         CancellationToken cancellationToken = default,
         string? referenceNumber = null,
-        string currencyCode = "SAR",
+        string currencyCode = "",
         decimal exchangeRate = 1m)
     {
         Require("ACC.JOURNAL.UPDATE");

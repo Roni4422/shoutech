@@ -89,7 +89,7 @@ public sealed class CurCard : BaseWin
             var service = AppHost.MasterCards;
             if (service is null) { FocusCode(); return; }
             _all = await service.GetCurrenciesAsync(CurrentCompanyCode);
-            var baseCode = CompanyCurrencyCode();
+            var baseCode = CoCcy.Code();
             var existing = _all.FirstOrDefault(c =>
                 string.Equals(c.Code, baseCode, StringComparison.OrdinalIgnoreCase))
                 ?? (_all.Count > 0 ? _all[0] : null);
@@ -118,75 +118,10 @@ public sealed class CurCard : BaseWin
         }
     }
 
-    /// <summary>The company base currency: companies.currency_code
-    /// first (the posting truth), then company options, then the
-    /// configured exchange-rate base. Blank when none is known.</summary>
-    private static string CompanyCurrencyCode()
-    {
-        try
-        {
-            var cs = DatabaseRuntime.GetConnectionString();
-            if (!string.IsNullOrWhiteSpace(cs))
-            {
-                using var connection = DatabaseRuntime.IsPostgreSql()
-                    ? (System.Data.Common.DbConnection)new ShouTech.Infrastructure.GuardedPgConnection(cs)
-                    : new Microsoft.Data.Sqlite.SqliteConnection(
-                        DatabaseRuntime.NormalizeSqliteConnectionString(cs));
-                connection.Open();
-                using var command = connection.CreateCommand();
-                command.CommandText =
-                    "SELECT currency_code FROM companies WHERE company_code = @company";
-                var parameter = command.CreateParameter();
-                parameter.ParameterName = "@company";
-                parameter.Value = CurrentCompanyCode;
-                command.Parameters.Add(parameter);
-                if (command.ExecuteScalar() is string code && !string.IsNullOrWhiteSpace(code))
-                    return code.Trim().ToUpperInvariant();
-            }
-        }
-        catch (Exception ex)
-        {
-            // Old databases may lack the column; fall through to the
-            // configured defaults, catalog-coded, never silent.
-            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "CurCard.CompanyCurrency");
-        }
-        var configured = CoOptSvc.Load().DefaultCurrencyCode;
-        if (!string.IsNullOrWhiteSpace(configured))
-            return configured.Trim().ToUpperInvariant();
-        try
-        {
-            var baseCurrency = AppCfgSvc.Current.Currency.ExchangeRates.BaseCurrency;
-            if (!string.IsNullOrWhiteSpace(baseCurrency))
-                return baseCurrency.Trim().ToUpperInvariant();
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "CurCard.CompanyCurrency.Config");
-        }
-        return string.Empty;
-    }
-
     /// <summary>Catalog defaults (name, symbol, fraction) for a code,
     /// so a known currency never opens with empty fields.</summary>
     private static (string NameEn, string NameAr, string Symbol, string Fraction) Catalog(string code)
-        => code.Trim().ToUpperInvariant() switch
-        {
-            "KWD" => ("Kuwaiti Dinar", "\u062f\u064a\u0646\u0627\u0631 \u0643\u0648\u064a\u062a\u064a", "\u062f.\u0643", "\u0641\u0644\u0633"),
-            "SAR" => ("Saudi Riyal", "\u0631\u064a\u0627\u0644 \u0633\u0639\u0648\u062f\u064a", "\u0631.\u0633", "\u0647\u0644\u0644\u0629"),
-            "AED" => ("UAE Dirham", "\u062f\u0631\u0647\u0645 \u0625\u0645\u0627\u0631\u0627\u062a\u064a", "\u062f.\u0625", "\u0641\u0644\u0633"),
-            "QAR" => ("Qatari Riyal", "\u0631\u064a\u0627\u0644 \u0642\u0637\u0631\u064a", "\u0631.\u0642", "\u062f\u0631\u0647\u0645"),
-            "BHD" => ("Bahraini Dinar", "\u062f\u064a\u0646\u0627\u0631 \u0628\u062d\u0631\u064a\u0646\u064a", "\u062f.\u0628", "\u0641\u0644\u0633"),
-            "OMR" => ("Omani Rial", "\u0631\u064a\u0627\u0644 \u0639\u0645\u0627\u0646\u064a", "\u0631.\u0639", "\u0628\u064a\u0633\u0629"),
-            "JOD" => ("Jordanian Dinar", "\u062f\u064a\u0646\u0627\u0631 \u0623\u0631\u062f\u0646\u064a", "\u062f.\u0623", "\u0641\u0644\u0633"),
-            "EGP" => ("Egyptian Pound", "\u062c\u0646\u064a\u0647 \u0645\u0635\u0631\u064a", "\u062c.\u0645", "\u0642\u0631\u0634"),
-            "SYP" => ("Syrian Pound", "\u0644\u064a\u0631\u0629 \u0633\u0648\u0631\u064a\u0629", "\u0644.\u0633", "\u0642\u0631\u0634"),
-            "IQD" => ("Iraqi Dinar", "\u062f\u064a\u0646\u0627\u0631 \u0639\u0631\u0627\u0642\u064a", "\u062f.\u0639", "\u0641\u0644\u0633"),
-            "USD" => ("US Dollar", "\u062f\u0648\u0644\u0627\u0631 \u0623\u0645\u0631\u064a\u0643\u064a", "$", "\u0633\u0646\u062a"),
-            "EUR" => ("Euro", "\u064a\u0648\u0631\u0648", "\u20ac", "\u0633\u0646\u062a"),
-            "GBP" => ("Pound Sterling", "\u062c\u0646\u064a\u0647 \u0627\u0633\u062a\u0631\u0644\u064a\u0646\u064a", "\u00a3", "\u0628\u0646\u0633"),
-            "TRY" => ("Turkish Lira", "\u0644\u064a\u0631\u0629 \u062a\u0631\u0643\u064a\u0629", "\u20ba", "\u0642\u0631\u0634"),
-            var other => (other, string.Empty, other, string.Empty)
-        };
+        => ShouTech.Infrastructure.CoCur.Catalog(code);
 
     private void PrefillFromCatalog(string code)
     {
@@ -494,10 +429,9 @@ public sealed class CurCard : BaseWin
                     MinRate = ParseNullableDecimal(_txtMinRate.Text),
                     MaxRate = ParseNullableDecimal(_txtMaxRate.Text)
                 };
-                string? baseCurrency = null;
-                try { baseCurrency = AppCfgSvc.Current.Currency.ExchangeRates.BaseCurrency; }
-                catch (Exception cfgEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, cfgEx, "CurCard.Save.BaseCurrency"); }
-                await service.AddRateAsync(CurrentCompanyCode, rate, CurrentUserId, baseCurrency);
+                // Base currency = open company's currency (2.11),
+                // never app config.
+                await service.AddRateAsync(CurrentCompanyCode, rate, CurrentUserId, CoCcy.Code());
                 await RefreshRatesAsync();
             }
             _all = await service.GetCurrenciesAsync(CurrentCompanyCode);

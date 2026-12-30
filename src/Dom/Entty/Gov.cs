@@ -179,7 +179,7 @@ public sealed class SalesContract
     public string StartDate { get; set; } = string.Empty;
     public string EndDate { get; set; } = string.Empty;
     public string Status { get; set; } = ContractStatuses.Draft;
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public string? PaymentTerms { get; set; }
     public string? GuaranteeText { get; set; }
     public decimal GuaranteeAmount { get; set; }

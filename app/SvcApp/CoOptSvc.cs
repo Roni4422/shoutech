@@ -30,7 +30,7 @@ public static class CoOptSvc
         if (string.IsNullOrWhiteSpace(company))
             return CompanyOptions.Defaults;
         if (_cached is not null && _cachedCompany == company)
-            return _cached;
+            return BindCurrency(_cached);
         try
         {
             using var connection = OpenConnection();
@@ -55,7 +55,7 @@ public static class CoOptSvc
             {
                 _cached = CompanyOptions.Defaults;
                 _cachedCompany = company;
-                return _cached;
+                return BindCurrency(_cached);
             }
             _cached = new CompanyOptions(
                 DateOrNull(reader.GetValue(0)),
@@ -84,12 +84,12 @@ public static class CoOptSvc
                 Math.Max(0, Int(reader.GetValue(23))),
                 Math.Max(0, Int(reader.GetValue(24))));
             _cachedCompany = company;
-            return _cached;
+            return BindCurrency(_cached);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.SettingsLoadFailed, ex, "CoOptSvc.Load");
-            return CompanyOptions.Defaults;
+            return BindCurrency(CompanyOptions.Defaults);
         }
     }
 
@@ -167,7 +167,9 @@ public static class CoOptSvc
         Add(command, "@scrapAccount", NullIfBlank(rec.ScrapExpenseAccountCode));
         Add(command, "@scrapWarehouse", NullIfBlank(rec.ScrapWarehouseCode));
         Add(command, "@defWarehouse", NullIfBlank(rec.DefaultWarehouseName));
-        Add(command, "@defCurrency", NullIfBlank(rec.DefaultCurrencyCode)?.ToUpperInvariant());
+        // 2.11: the option mirrors the company currency; a typed
+        // value here can never become a competing default.
+        Add(command, "@defCurrency", NullIfBlank(CoCcy.Code()));
         Add(command, "@defPayment", NormalizePaymentKind(rec.DefaultPaymentKind));
         Add(command, "@defDueDays", Math.Clamp(rec.DefaultDueDays, 0, 3650));
         Add(command, "@defSalesRep", NullIfBlank(rec.DefaultSalesRepName));
@@ -177,8 +179,19 @@ public static class CoOptSvc
         Add(command, "@archiveAfterDays", Math.Clamp(rec.DocArchiveAfterDays, 0, 36500));
         Add(command, "@actor", actor);
         command.ExecuteNonQuery();
-        _cached = rec;
+        _cached = BindCurrency(rec);
         _cachedCompany = company;
+    }
+
+    /// <summary>DefaultCurrencyCode is bound to the open company's
+    /// currency (Man 2026-12-30, 2.11): whatever an old row stored,
+    /// consumers only ever see companies.currency_code.</summary>
+    private static CompanyOptions BindCurrency(CompanyOptions options)
+    {
+        var code = CoCcy.Code();
+        return code.Length == 0 || options.DefaultCurrencyCode == code
+            ? options
+            : options with { DefaultCurrencyCode = code };
     }
 
     private static DbConnection OpenConnection()

@@ -67,7 +67,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
     private readonly TextBox _txtDocNo = new();
     private readonly DatePicker _dtDate = new() { SelectedDate = AppClock.Today };
     private readonly TextBox _txtRefNo = new();
-    private readonly TextBox _txtCur = new() { Text = UsrPref.Load().CurrencyCode };
+    private readonly TextBox _txtCur = new() { Text = CoCcy.Code() };
     private readonly TextBox _txtRate = new() { Text = "1.00" };
     private readonly TextBox _txtCc = new();
     private readonly TextBox _txtMemo = new();

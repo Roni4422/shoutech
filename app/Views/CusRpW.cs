@@ -447,7 +447,7 @@ public sealed class CustomReportsWin : BaseWin
                 string.IsNullOrWhiteSpace(def.ReportName)
                     ? T("CustomReports.Title") : def.ReportName,
                 CurrentCompanyDisplay, CurrentUserDisplay,
-                UsrPref.Load().CurrencyCode, this),
+                CoCcy.Code(), this),
             fields, rows);
     }
 

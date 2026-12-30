@@ -197,7 +197,7 @@ public static class GlPosting
         // carries BOTH its transaction amount and its base amount
         // (transaction x effective rate, migration 062).
         var fx = FxRates.Resolve(connection, transaction, prov, request.CompanyId,
-            string.IsNullOrWhiteSpace(request.CurrencyCode) ? "SAR" : request.CurrencyCode,
+            CoCur.Normalize(request.CurrencyCode),
             request.EntryDate, request.ExchangeRate);
         var hasLineBase = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entry_lines", "base_debit");
         var hasHeaderBase = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entries", "base_currency_code");
@@ -247,7 +247,7 @@ public static class GlPosting
             Add(insert, "@actor", userId.Trim());
             Add(insert, "@period", prov == "PostgreSQL" ? (object)Guid.Parse(periodId) : periodId);
             Add(insert, "@reference", request.SourceDocNo.Trim());
-            Add(insert, "@currency", string.IsNullOrWhiteSpace(request.CurrencyCode) ? "SAR" : request.CurrencyCode.Trim().ToUpperInvariant());
+            Add(insert, "@currency", CoCur.ResolveOrCompany(connection, transaction, prov, request.CompanyId.ToString("D"), request.CurrencyCode));
             // The header stores the EFFECTIVE rate (post-resolution), so
             // the header, the lines, and the reports can never disagree
             // about which rate was applied.

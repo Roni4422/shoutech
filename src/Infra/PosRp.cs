@@ -80,7 +80,7 @@ public sealed class PosRepository : IPosRepository
                 TerminalCode = terminalCode.Trim(),
                 Cashier = cashier?.Trim() ?? string.Empty,
                 WarehouseId = warehouseId,
-                CurrencyCode = string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim(),
+                CurrencyCode = CoCur.ResolveOrCompany(connection, transaction, _provider, companyId, currencyCode),
                 OpeningCash = openingCash,
                 Status = PosSessionStatuses.Open,
                 OpenedBy = userId
@@ -499,7 +499,7 @@ public sealed class PosRepository : IPosRepository
     private (string Currency, decimal Rate) SessionCurrencyRate(
         DbConnection connection, DbTransaction transaction, Guid companyGuid, string? sessionCurrency)
     {
-        var currency = string.IsNullOrWhiteSpace(sessionCurrency) ? "SAR" : sessionCurrency.Trim();
+        var currency = CoCur.ResolveOrCompany(connection, transaction, _provider, companyGuid.ToString("D"), sessionCurrency);
         var baseCurrency = FxRates.ResolveBaseCurrency(connection, transaction, _provider, companyGuid);
         var rate = baseCurrency is null
             || string.Equals(currency, baseCurrency, StringComparison.OrdinalIgnoreCase) ? 1m : 0m;
@@ -867,7 +867,7 @@ public sealed class PosRepository : IPosRepository
                 ("@party", (object?)bill.PartyId ?? DBNull.Value),
                 ("@pcode", (object?)NullIfBlank(bill.PartyCode) ?? DBNull.Value),
                 ("@pname", (object?)NullIfBlank(bill.PartyName) ?? DBNull.Value),
-                ("@currency", string.IsNullOrWhiteSpace(bill.CurrencyCode) ? "SAR" : bill.CurrencyCode),
+                ("@currency", CoCur.ResolveOrCompany(connection, transaction, _provider, companyId, bill.CurrencyCode)),
                 ("@discount", bill.BillDiscount), ("@notes", (object?)NullIfBlank(bill.Notes) ?? DBNull.Value),
                 ("@user", userId)).ConfigureAwait(false);
             var lineNo = 0;
@@ -938,7 +938,7 @@ public sealed class PosRepository : IPosRepository
                 HeldNo = ReadString(reader, 2) ?? string.Empty, Cashier = ReadString(reader, 3) ?? string.Empty,
                 PartyId = reader.IsDBNull(4) ? null : Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture),
                 PartyCode = ReadString(reader, 5), PartyName = ReadString(reader, 6),
-                CurrencyCode = ReadString(reader, 7) ?? "SAR", BillDiscount = ReadDecimal(reader, 8),
+                CurrencyCode = ReadString(reader, 7) ?? string.Empty, BillDiscount = ReadDecimal(reader, 8),
                 Notes = ReadString(reader, 9), Status = ReadString(reader, 10) ?? PosHeldStatuses.Held,
                 CreatedAt = ReadString(reader, 11)
             };
@@ -1031,7 +1031,7 @@ public sealed class PosRepository : IPosRepository
                 DocDate = ReadString(reader, 2) ?? string.Empty,
                 PartyId = reader.IsDBNull(3) ? null : Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture),
                 PartyCode = ReadString(reader, 4), PartyName = ReadString(reader, 5),
-                CurrencyCode = ReadString(reader, 6) ?? "SAR",
+                CurrencyCode = ReadString(reader, 6) ?? string.Empty,
                 ExchangeRate = reader.IsDBNull(7) ? 1m : ReadDecimal(reader, 7),
                 DiscountAmount = ReadDecimal(reader, 8), ExtraAmount = ReadDecimal(reader, 9),
                 GrandTotal = ReadDecimal(reader, 10), PaidAmount = ReadDecimal(reader, 11),
@@ -1809,7 +1809,7 @@ public sealed class PosRepository : IPosRepository
         Id = ReadGuid(reader, 0), SessionNo = ReadString(reader, 1) ?? string.Empty,
         TerminalCode = ReadString(reader, 2) ?? string.Empty, Cashier = ReadString(reader, 3) ?? string.Empty,
         WarehouseId = reader.IsDBNull(4) ? null : Convert.ToInt32(reader.GetValue(4), CultureInfo.InvariantCulture),
-        CurrencyCode = ReadString(reader, 5) ?? "SAR", OpeningCash = ReadDecimal(reader, 6),
+        CurrencyCode = ReadString(reader, 5) ?? string.Empty, OpeningCash = ReadDecimal(reader, 6),
         Status = ReadString(reader, 7) ?? PosSessionStatuses.Open, OpenedAt = ReadString(reader, 8),
         OpenedBy = ReadString(reader, 9), ClosedAt = ReadString(reader, 10), ClosedBy = ReadString(reader, 11),
         CountedCash = reader.IsDBNull(12) ? null : ReadDecimal(reader, 12),

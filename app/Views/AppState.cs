@@ -51,6 +51,8 @@ namespace ShouTech.App
         public static void SetCompany(string? code, string? nameLocal, string? nameEn)
         {
             CurrentCompanyCode = code;
+            // Company currency follows the open company live (2.11).
+            Services.CoCcy.Invalidate();
             CurrentCompanyName = nameLocal;
             CurrentCompanyNameEn = nameEn;
         }
@@ -58,6 +60,7 @@ namespace ShouTech.App
         public static void ClearCompany()
         {
             CurrentCompanyCode = null;
+            Services.CoCcy.Invalidate();
             CurrentCompanyName = null;
             CurrentCompanyNameEn = null;
 			CurrentDatabaseName = null;

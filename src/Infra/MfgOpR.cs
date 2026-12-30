@@ -293,7 +293,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG operation {documentNo}", "MFG-OPER", order.Id.ToString("D") + "#" + seq, documentNo,
-                        "SAR", 1m, new List<GlLineRequest>
+                        string.Empty, 1m, new List<GlLineRequest>
                         {
                             new(wipAccount, cost, 0m, NullIfBlank(order.CostCenter)),
                             new(overheadAccount, 0m, cost)

@@ -69,7 +69,7 @@ public sealed class PosSession
     public string TerminalCode { get; set; } = string.Empty;
     public string Cashier { get; set; } = string.Empty;
     public int? WarehouseId { get; set; }
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public decimal OpeningCash { get; set; }
     public string Status { get; set; } = PosSessionStatuses.Open;
     public string? OpenedAt { get; set; }
@@ -157,7 +157,7 @@ public sealed class PosHeldBill
     public long? PartyId { get; set; }
     public string? PartyCode { get; set; }
     public string? PartyName { get; set; }
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public decimal BillDiscount { get; set; }
     public string? Notes { get; set; }
     public string Status { get; set; } = PosHeldStatuses.Held;
@@ -455,7 +455,7 @@ public sealed class PosOriginalBill
     public long? PartyId { get; set; }
     public string? PartyCode { get; set; }
     public string? PartyName { get; set; }
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "";
     public decimal ExchangeRate { get; set; } = 1m;
     public decimal DiscountAmount { get; set; }
     public decimal ExtraAmount { get; set; }

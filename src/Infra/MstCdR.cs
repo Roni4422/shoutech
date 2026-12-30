@@ -670,7 +670,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         Add(command, "@branch", (object?)NullIfBlank(bank.BranchName) ?? DBNull.Value);
         Add(command, "@accountNo", (object?)NullIfBlank(bank.AccountNo) ?? DBNull.Value);
         Add(command, "@iban", (object?)NullIfBlank(bank.Iban) ?? DBNull.Value);
-        Add(command, "@currency", string.IsNullOrWhiteSpace(bank.CurrencyCode) ? "SAR" : bank.CurrencyCode.Trim().ToUpperInvariant());
+        Add(command, "@currency", CoCur.Normalize(bank.CurrencyCode));
         Add(command, "@gl", (object?)NullIfBlank(bank.GlAccountCode) ?? DBNull.Value);
         Add(command, "@isActive", DbBool(bank.IsActive));
         Add(command, "@notes", (object?)NullIfBlank(bank.Notes) ?? DBNull.Value);
@@ -686,7 +686,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         BranchName = ReadString(reader, 4),
         AccountNo = ReadString(reader, 5),
         Iban = ReadString(reader, 6),
-        CurrencyCode = ReadString(reader, 7) ?? "SAR",
+        CurrencyCode = ReadString(reader, 7) ?? string.Empty,
         GlAccountCode = ReadString(reader, 8),
         IsActive = ReadBool(reader, 9),
         Notes = ReadString(reader, 10)
@@ -1761,7 +1761,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
                 new GlDocumentRequest(companyGuid, openingDate,
                     $"Opening balance — {partyKind} {party.Code} {party.NameEn}",
                     "OPN", party.Id.ToString("D"), sourceNo,
-                    string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim().ToUpperInvariant(), 0m, lines),
+                    CoCur.Normalize(currencyCode), 0m, lines),
                 userId);
 
             var companyCode = await PartyLedger.ResolveCompanyCodeAsync(connection, transaction, _provider, companyId, cancellationToken).ConfigureAwait(false);
@@ -1773,7 +1773,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
             PartyLedger.WriteEntry(connection, transaction, _provider, companyCode, partyKind, party.LedgerId,
                 "OPN", null, sourceNo, openingDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ledgerDebit, ledgerCredit,
-                string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim().ToUpperInvariant(),
+                CoCur.Normalize(currencyCode),
                 "Opening balance", result.JournalEntryId.ToString("D"));
 
             await using (var mark = CreateCommand(connection, transaction,

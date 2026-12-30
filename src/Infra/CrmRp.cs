@@ -485,7 +485,7 @@ public sealed class CrmRepository : ICrmRepository
                 StageId = firstOpen.Id,
                 Probability = firstOpen.Probability,
                 ExpectedAmount = 0m,
-                CurrencyCode = string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim(),
+                CurrencyCode = CoCur.Normalize(currencyCode),
                 OppType = CrmOpportunityTypes.NewBusiness,
                 Source = lead.Source,
                 Campaign = lead.Campaign,
@@ -928,7 +928,7 @@ public sealed class CrmRepository : ICrmRepository
             // ACC-5015 is recorded as rate 0 ("no document rate" — the
             // OrderDocumentRepository convention, resolved at posting)
             // instead of fabricating 1.
-            var currency = string.IsNullOrWhiteSpace(opp.CurrencyCode) ? "SAR" : opp.CurrencyCode.Trim();
+            var currency = CoCur.Normalize(opp.CurrencyCode);
             decimal exchangeRate;
             try
             {
@@ -1972,7 +1972,7 @@ public sealed class CrmRepository : ICrmRepository
         Add(insert, "@stage", FormatGuidOrNull(o.StageId));
         Add(insert, "@prob", o.Probability);
         Add(insert, "@amount", o.ExpectedAmount);
-        Add(insert, "@currency", string.IsNullOrWhiteSpace(o.CurrencyCode) ? "SAR" : o.CurrencyCode.Trim());
+        Add(insert, "@currency", CoCur.Normalize(o.CurrencyCode));
         Add(insert, "@close", (object?)NullIfBlank(o.ExpectedCloseDate) ?? DBNull.Value);
         Add(insert, "@type", (object?)NullIfBlank(o.OppType) ?? DBNull.Value);
         Add(insert, "@source", (object?)NullIfBlank(o.Source) ?? DBNull.Value);
@@ -2127,7 +2127,7 @@ public sealed class CrmRepository : ICrmRepository
         Add(command, "@party", FormatGuidOrNull(o.PartyId));
         Add(command, "@lead", FormatGuidOrNull(o.LeadId));
         Add(command, "@amount", o.ExpectedAmount);
-        Add(command, "@currency", string.IsNullOrWhiteSpace(o.CurrencyCode) ? "SAR" : o.CurrencyCode.Trim());
+        Add(command, "@currency", CoCur.Normalize(o.CurrencyCode));
         Add(command, "@close", (object?)NullIfBlank(o.ExpectedCloseDate) ?? DBNull.Value);
         Add(command, "@type", (object?)NullIfBlank(o.OppType) ?? DBNull.Value);
         Add(command, "@source", (object?)NullIfBlank(o.Source) ?? DBNull.Value);
@@ -2426,7 +2426,7 @@ public sealed class CrmRepository : ICrmRepository
         StageType = ReadString(reader, 8),
         Probability = Convert.ToDecimal(reader.GetValue(9), CultureInfo.InvariantCulture),
         ExpectedAmount = Convert.ToDecimal(reader.GetValue(10), CultureInfo.InvariantCulture),
-        CurrencyCode = ReadString(reader, 11) ?? "SAR",
+        CurrencyCode = ReadString(reader, 11) ?? string.Empty,
         ExpectedCloseDate = ReadString(reader, 12),
         OppType = ReadString(reader, 13),
         Source = ReadString(reader, 14),

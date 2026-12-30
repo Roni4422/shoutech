@@ -533,7 +533,7 @@ public sealed class PlanningRepository : IPlanningRepository
             companyGuid, CommercialDocKinds.PurchaseOrder, docNo,
             DateOnly.FromDateTime(AppClock.Today),
             PartyId: null, PartyName: null, WarehouseId: null,
-            CurrencyCode: "SAR", ExchangeRate: 1m,
+            CurrencyCode: string.Empty, ExchangeRate: 1m,
             Notes: $"Planning suggestion {row.Id:D} (planning run {row.RunId:D})",
             Lines: new[]
             {

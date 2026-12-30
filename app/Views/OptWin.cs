@@ -281,7 +281,7 @@ public sealed class OptWin : BaseWin
     // Document retention policy (migration 170): days, 0 = off.
     private readonly TextBox _txtDocRetentionDays = new();
     private readonly TextBox _txtDocArchiveAfterDays = new();
-    private readonly TextBox _txtDefCurrency = new();
+    private readonly TextBox _txtDefCurrency = new() { IsReadOnly = true }; // company currency, not an option (2.11)
     private readonly ComboBox _cmbDefPayment = new();
     private readonly TextBox _txtDefDueDays = new();
     private readonly TextBox _txtDefSalesRep = new();

@@ -51,7 +51,7 @@ public sealed class NewCoReq
         public string Notes { get; set; } = string.Empty;
         public DateTime FiscalYearStart { get; set; }
         public DateTime FiscalYearEnd { get; set; }
-        public string CurrencyCode { get; set; } = "SYP";
+        public string CurrencyCode { get; set; } = string.Empty; // chosen at creation; no assumed currency (2.11)
         public int DecimalPlaces { get; set; } = 2;
         public string CalendarType { get; set; } = "Gregorian";
         public string NumberGrouping { get; set; } = "3-3-3";
@@ -2897,6 +2897,15 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         await cmd.ExecuteNonQueryAsync();
                     }
 
+                    // Chosen currency defined complete from birth:
+                    // symbol/fraction at rate 1 (Man 2026-12-30, 2.11).
+                    if (!string.IsNullOrWhiteSpace(record.CurrencyCode))
+                        ShouTech.Infrastructure.CoCur.EnsureDefinition(
+                            connection, transaction, "PostgreSQL", record.Code,
+                            record.CurrencyCode, "system",
+                            DateOnly.FromDateTime(record.FiscalYearStart == default
+                                ? AppClock.Today : record.FiscalYearStart));
+
                     if (record.TaxEnabled)
                     {
                         var taxScheme = TaxCountryPackCatalog.TryGet(record.TaxCountryCode, out var selectedPack)
@@ -3130,6 +3139,13 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     ("grouping", string.IsNullOrWhiteSpace(record.NumberGrouping) ? "3-3-3" : record.NumberGrouping.Trim()),
                     ("coa", string.IsNullOrWhiteSpace(record.CoaTemplateCode) ? "SIMPLE" : record.CoaTemplateCode.Trim()),
                     ("tz", CoZone.Resolve(record)));
+
+                if (!string.IsNullOrWhiteSpace(record.CurrencyCode))
+                    ShouTech.Infrastructure.CoCur.EnsureDefinition(
+                        connection, transaction, "SQLite", record.Code,
+                        record.CurrencyCode, "system",
+                        DateOnly.FromDateTime(record.FiscalYearStart == default
+                            ? AppClock.Today : record.FiscalYearStart));
 
                 if (record.TaxEnabled)
                 {

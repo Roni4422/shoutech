@@ -295,7 +295,7 @@ public sealed class PosSessionWin : BaseWin
             }
             _open = await service.OpenSessionAsync(CurrentCompanyCode, _terminal.Text.Trim(), CurrentUserDisplay,
                 warehouseId,
-                string.IsNullOrWhiteSpace(terminal?.CurrencyCode) ? UsrPref.Load().CurrencyCode : terminal.CurrencyCode!.Trim(),
+                string.IsNullOrWhiteSpace(terminal?.CurrencyCode) ? CoCcy.Code() : terminal.CurrencyCode!.Trim(),
                 F2Ui.ParseDecimal(_opening.Text), CurrentUserId);
             UpdateInfo();
             await RefreshAsync();
