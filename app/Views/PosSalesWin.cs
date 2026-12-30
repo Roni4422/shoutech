@@ -214,7 +214,7 @@ public sealed class PosSalesWin : BaseWin
             var dialog = new Window
             {
                 Title = T("PosSales.Activity"), Width = 1180, Height = 600,
-                MinWidth = 760, MinHeight = 380, Owner = this,
+                MinWidth = 660, MinHeight = 360, Owner = this,
                 WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 FlowDirection = FlowDirection, Content = layout
             };
