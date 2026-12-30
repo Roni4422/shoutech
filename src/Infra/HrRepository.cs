@@ -1522,7 +1522,7 @@ public sealed class HrRepository : IHrRepository
         FirstRecoveryDate = ReadString(reader, 12) ?? string.Empty,
         ReceivableAccount = ReadString(reader, 13) ?? HrGlAccounts.EmployeeAdvances,
         PaymentAccount = ReadString(reader, 14) ?? HrGlAccounts.Cash,
-        CurrencyCode = ReadString(reader, 15) ?? "SAR",
+        CurrencyCode = ReadString(reader, 15) ?? string.Empty,
         Status = ReadString(reader, 16) ?? HrLoanStatuses.Active,
         JournalDocNo = ReadString(reader, 17), Notes = ReadString(reader, 18)
     };
