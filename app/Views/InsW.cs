@@ -1114,6 +1114,7 @@ public sealed class InstallmentsWin : BaseWin
         private readonly DataGridTextColumn _referenceColumn = new();
         private readonly DataGridTextColumn _notesColumn = new();
         private readonly Button _closeButton = new();
+        private readonly string _currencyCode;
 
         protected override bool PersistGeometry => false;
 
@@ -1122,6 +1123,7 @@ public sealed class InstallmentsWin : BaseWin
             IReadOnlyList<InstallmentManualPayment> payments,
             string currencyCode)
         {
+            _currencyCode = currencyCode?.Trim().ToUpperInvariant() ?? string.Empty;
             Owner = owner;
             Title = T("Installments.PaymentHistory");
             Width = 820;
@@ -1168,14 +1170,15 @@ public sealed class InstallmentsWin : BaseWin
             Content = root;
 
             ApplyLocalizedText();
-            _amountColumn.Header = $"{T("Installments.Amount")} ({currencyCode})";
         }
 
         protected override void ApplyLocalizedText()
         {
             Title = T("Installments.PaymentHistory");
             _dateColumn.Header = T("Installments.PaymentDate");
-            _amountColumn.Header = T("Installments.Amount");
+            _amountColumn.Header = string.IsNullOrWhiteSpace(_currencyCode)
+                ? T("Installments.Amount")
+                : $"{T("Installments.Amount")} ({_currencyCode})";
             _referenceColumn.Header = T("Installments.PaymentReference");
             _notesColumn.Header = T("Installments.PaymentNotes");
             _closeButton.Content = T("Common.Close");
