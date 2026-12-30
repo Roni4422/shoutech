@@ -241,7 +241,14 @@ public sealed class InstallmentsWin : BaseWin
         ConfigureGrid(_grid);
         _grid.Columns.Add(TextCol("Installments.PartyCode", nameof(InstallmentPlan.PartyCode), 110));
         _grid.Columns.Add(TextCol("Installments.DocRef", nameof(InstallmentPlan.DocRef), 110));
-        _grid.Columns.Add(TextCol("Installments.Mode", nameof(InstallmentPlan.Mode), 110));
+        var modeColumn = new DataGridTextColumn
+        {
+            Header = T("Installments.Mode"),
+            Binding = new Binding(nameof(InstallmentPlan.Mode)) { Converter = new InstallmentModeConverter(T) },
+            Width = new DataGridLength(110)
+        };
+        _headers.Add((modeColumn, "Installments.Mode"));
+        _grid.Columns.Add(modeColumn);
         _grid.Columns.Add(TextCol("Installments.Currency", nameof(InstallmentPlan.CurrencyCode), 70, center: true));
         _grid.Columns.Add(TextCol("Installments.Total", nameof(InstallmentPlan.TotalAmount), 110, numeric: true));
         _grid.Columns.Add(TextCol("Installments.DownPayment", nameof(InstallmentPlan.DownPayment), 110, numeric: true));
@@ -1065,5 +1072,27 @@ public sealed class InstallmentsWin : BaseWin
             int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out v))
             return v;
         throw new InvalidOperationException("Installment count must be a whole number.");
+    }
+    private sealed class InstallmentModeConverter : IValueConverter
+    {
+        private readonly Func<string, string> _translate;
+
+        public InstallmentModeConverter(Func<string, string> translate)
+            => _translate = translate;
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            var key = value?.ToString() switch
+            {
+                InstallmentModes.Independent => "Installments.ModeIndependent",
+                InstallmentModes.InvoiceLinked => "Installments.ModeInvoiceLinked",
+                InstallmentModes.LegacyUnlinked => "Installments.ModeLegacy",
+                _ => null
+            };
+            return key is null ? value?.ToString() ?? string.Empty : _translate(key);
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            => Binding.DoNothing;
     }
 }
