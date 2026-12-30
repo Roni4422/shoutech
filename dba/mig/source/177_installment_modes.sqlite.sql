@@ -20,3 +20,5 @@ CREATE TABLE installment_manual_payments (
 
 CREATE INDEX ix_installment_manual_payments_schedule
     ON installment_manual_payments(company_id, schedule_id, is_deleted);
+CREATE INDEX ix_installment_manual_payments_plan
+    ON installment_manual_payments(company_id, installment_id, paid_date, created_at);
