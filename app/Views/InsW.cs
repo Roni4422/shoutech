@@ -445,8 +445,8 @@ public sealed class InstallmentsWin : BaseWin
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateModeVisuals();
-        if (_scheduleGrid.SelectedItem is InstallmentScheduleRow selectedRow)
-            OnScheduleSelected(selectedRow);
+        if (_scheduleGrid.SelectedItem is InstallmentScheduleRow)
+            OnScheduleSelected();
         UpdateStatusBar();
         if (_hasAccess)
             _ = RefreshDueAlertAsync();
