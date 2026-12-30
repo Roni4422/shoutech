@@ -45,7 +45,7 @@ dotnet run --project tools/SqlMigrator -- --provider postgresql --connection "Ho
 
 Connection strings can be passed through `SHOUTECH_CONNECTION_STRING` or `SHOUTECH_DB_CONNECTION`; select the provider with `SHOUTECH_DB_PROVIDER`.
 
-The desktop startup migrator and administrative `SqlMigrator` use the same bundle reader and migration identity/checksum rules. CI verifies the twenty bundles and runs fresh-database plus repeat-run smoke tests for both providers. For SQLite, both migration runners must enable foreign-key enforcement at connection open (the administrative runner sets `ForeignKeys=true` in its connection string); a `PRAGMA foreign_keys=ON` statement inside a migration transaction is too late because SQLite treats it as a no-op there.
+The desktop startup migrator and administrative `SqlMigrator` use the same bundle reader and migration identity/checksum rules. CI verifies the twenty bundles and runs fresh-database plus repeat-run smoke tests for both providers. For SQLite, both migration runners must enable foreign-key enforcement at connection open (the administrative runner sets `ForeignKeys=true` in its connection string and verifies `PRAGMA foreign_keys=1` immediately after opening); a `PRAGMA foreign_keys=ON` statement inside a migration transaction is too late because SQLite treats it as a no-op there.
 
 ## Background outbox
 
