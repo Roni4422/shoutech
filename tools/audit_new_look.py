@@ -157,8 +157,8 @@ def check_tokens_and_mechanisms():
         failures.append("BaseWin does not apply VisuId.ApplyWindow centrally")
     if "VisuId.ApplyTextAlignment(this)" not in basewin:
         failures.append("BaseWin does not apply the central text-alignment pass")
-    if "WorkAreaSizeCapFraction = 0.5" not in basewin:
-        failures.append("50% first-open cap missing from BaseWin")
+    if "WindowOpenPolicy.OpeningSize" not in basewin:
+        failures.append("family opening-size contract missing from BaseWin")
     visucs = read(VISUCS)
     for needle, label in [
         ("RegisterGlobalWindowCoverage", "global window coverage registration"),

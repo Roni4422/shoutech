@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls.Ribbon;
+using System.Windows.Media;
 using ShouTech.Domain;
 
 namespace ShouTech.App.Services;
@@ -87,6 +89,35 @@ public static class WindowModePolicy
 /// </summary>
 public static class WindowActivator
 {
+    /// <summary>Man 2026-12-30: a window opened from the
+    /// minimized ribbon appeared BEHIND the still-open ribbon
+    /// dropdown popup for seconds. The popup closes before any
+    /// window shows or reactivates, centrally here, so no
+    /// ribbon command can leave it covering the new window.</summary>
+    public static void CloseShellRibbonPopups()
+    {
+        try
+        {
+            if (System.Windows.Application.Current?.MainWindow is not { } shell)
+                return;
+            var pending = new Stack<DependencyObject>();
+            pending.Push(shell);
+            while (pending.Count > 0)
+            {
+                var node = pending.Pop();
+                if (node is Ribbon ribbon && ribbon.IsDropDownOpen)
+                    ribbon.IsDropDownOpen = false;
+                for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                    pending.Push(VisualTreeHelper.GetChild(node, i));
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex,
+                "WindowActivator.CloseShellRibbonPopups");
+        }
+    }
+
     public static void Show(Window window, Window? owner)
     {
         try
@@ -103,6 +134,7 @@ public static class WindowActivator
             {
                 var existing = open.First(o =>
                     WindowModePolicy.IsMatch(o.Type, o.ModeKey, window.GetType(), requestedMode)).Window;
+                CloseShellRibbonPopups();
                 existing.Activate();
                 if (existing.WindowState == WindowState.Minimized)
                     existing.WindowState = WindowState.Normal;
@@ -133,6 +165,7 @@ public static class WindowActivator
             // Man 2026-12-30: every window opens in the middle of
             // the screen, regardless of the main window's place.
             WindowCentering.CenterOnScreen(window);
+            CloseShellRibbonPopups();
             window.Show();
             window.Activate();
         }
@@ -173,6 +206,7 @@ public static class WindowActivator
                 {
                     if (open.WindowState == WindowState.Minimized)
                         open.WindowState = WindowState.Normal;
+                    CloseShellRibbonPopups();
                     open.Activate();
                     return true;
                 }
@@ -201,6 +235,7 @@ public static class WindowActivator
                 window.Closed += (_, _) => onClosed();
             window.Closed += (_, _) => RestoreOwnerAfterClose(window);
             WindowCentering.CenterOnScreen(window);
+            CloseShellRibbonPopups();
             window.Show();
             window.Activate();
             return true;
@@ -289,6 +324,7 @@ public static class WindowActivator
                 if (w.IsVisible
                     && WindowModePolicy.IsMatch(w.GetType(), WindowModePolicy.ModeKeyOf(w), windowType, modeKey))
                 {
+                    WindowActivator.CloseShellRibbonPopups();
                     w.Activate();
                     if (w.WindowState == WindowState.Minimized)
                         w.WindowState = WindowState.Normal;
@@ -357,6 +393,62 @@ public static class WindowOpenPolicy
     /// work area, clamped so the window never leaves the area; a
     /// window larger than the area is pinned to its top-left and
     /// the caller trims its size.</summary>
+    /// <summary>Window family for the opening-size contract
+    /// (Man 2026-12-30, photo acceptance: item card resized by
+    /// hand to about half the screen width, full height —
+    /// «يكفي هكذا»). Cards open about 50% of the work-area
+    /// width, height to their declared content up to near-full;
+    /// grid/invoice/report windows open wider so the table
+    /// dominates, capped below absurd; other entry/tool windows
+    /// keep the old half-screen spirit with a sane height cap.
+    /// A saved oversized geometry is clamped to the same caps
+    /// on open (free resize/maximize after opening untouched);
+    /// a saved narrower card/entry size wins as left.</summary>
+    public enum SizeFamily { Card, Grid, Entry, Exempt }
+
+    public static (double Width, double Height) OpeningSize(
+        SizeFamily family, double declaredWidth, double declaredHeight,
+        double workWidth, double workHeight,
+        double minWidth, double minHeight, bool saved)
+    {
+        double Cap(double value, double fraction, double floor) =>
+            Math.Min(value, Math.Max(floor, workWidth * fraction));
+        double CapH(double value, double fraction, double floor) =>
+            Math.Min(value, Math.Max(floor, workHeight * fraction));
+        var w = double.IsFinite(declaredWidth) && declaredWidth > 0
+            ? declaredWidth : workWidth * 0.5;
+        var h = double.IsFinite(declaredHeight) && declaredHeight > 0
+            ? declaredHeight : workHeight * 0.6;
+        switch (family)
+        {
+            case SizeFamily.Card:
+                // First open: about half the work area wide
+                // (never past 980 on very wide screens); saved:
+                // only the 52% cap trims an old oversized size.
+                if (!saved)
+                    w = Math.Max(w, Math.Min(workWidth * 0.50, 980));
+                w = Cap(w, 0.52, minWidth);
+                h = CapH(h, 0.94, minHeight);
+                break;
+            case SizeFamily.Grid:
+                w = Math.Max(Math.Min(w, Math.Max(minWidth, workWidth * 0.88)),
+                    Math.Min(workWidth * 0.78, workWidth));
+                h = Math.Max(Math.Min(h, Math.Max(minHeight, workHeight * 0.92)),
+                    Math.Min(workHeight * 0.84, workHeight));
+                break;
+            case SizeFamily.Exempt:
+                w = Math.Min(w, workWidth);
+                h = Math.Min(h, workHeight);
+                break;
+            default:
+                w = Cap(w, 0.62, minWidth);
+                h = CapH(h, 0.88, minHeight);
+                break;
+        }
+        return (Math.Max(Math.Min(w, workWidth), Math.Min(minWidth, workWidth)),
+                Math.Max(Math.Min(h, workHeight), Math.Min(minHeight, workHeight)));
+    }
+
     public static (double Left, double Top) CenteredTopLeft(
         double workLeft, double workTop, double workWidth, double workHeight,
         double width, double height)
@@ -467,6 +559,7 @@ public static class ExclusiveWindowGate
                     // The window cancelled its own close (its own
                     // unsaved-work guard): do not force it, and do
                     // not start the exclusive work over it.
+                    WindowActivator.CloseShellRibbonPopups();
                     w.Activate();
                     return false;
                 }

@@ -94,6 +94,24 @@ namespace ShouTech.App.Views
                         Dispatcher.BeginInvoke(
                             System.Windows.Threading.DispatcherPriority.Loaded,
                             new Action(FlattenRibbonChrome));
+                    // Man 2026-12-30: a ribbon command's window
+                    // must not open behind the ribbon dropdown.
+                    // WindowActivator closes it before showing;
+                    // this covers direct-Show command paths too —
+                    // queued at Input priority so the command
+                    // itself runs first, the popup closes in the
+                    // same input cycle, never seconds later.
+                    RibbonControl.AddHandler(
+                        RibbonButton.ClickEvent,
+                        new RoutedEventHandler((_, _) =>
+                            Dispatcher.BeginInvoke(
+                                System.Windows.Threading.DispatcherPriority.Input,
+                                new Action(() =>
+                                {
+                                    if (RibbonControl.IsDropDownOpen)
+                                        RibbonControl.IsDropDownOpen = false;
+                                }))),
+                        handledEventsToo: true);
                     // Owner rule: an opened ribbon menu must not
                     // cover the clock; the clock stays under the
                     // ribbon bar, below the opened menu.

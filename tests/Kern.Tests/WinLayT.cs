@@ -98,9 +98,91 @@ public sealed class WinLayT
         var baseWin = File.ReadAllText(
             Path.Combine(root, "app", "Views", "BaseWin.cs"));
         Assert.Contains("ApplyGridDominantLayout", baseWin);
-        Assert.Contains("GridWindowWidthFraction = 0.84", baseWin);
-        Assert.Contains("GridWindowHeightFraction = 0.86", baseWin);
+        Assert.Contains("GridWindowWidthFraction = 0.78", baseWin);
+        Assert.Contains("GridWindowHeightFraction = 0.84", baseWin);
         Assert.Contains("WindowCentering.CenterOnScreen(this)", baseWin);
+    }
+
+
+    [Fact]
+    public void OpeningSize_CardAboutHalfWidth_GridWide_SavedOversizedClamped()
+    {
+        // Man photo acceptance 2026-12-30: item card hand-resized
+        // to about half screen width, full height, "enough like
+        // this". Declared 830x560 on 1920x1040 opens ~960 wide.
+        var card = WindowOpenPolicy.OpeningSize(
+            WindowOpenPolicy.SizeFamily.Card, 830, 560,
+            1920, 1040, 660, 360, saved: false);
+        Assert.Equal(960, card.Width);
+        Assert.Equal(560, card.Height);
+        // Small screen: card stays about half, minimum respected.
+        var small = WindowOpenPolicy.OpeningSize(
+            WindowOpenPolicy.SizeFamily.Card, 830, 560,
+            1366, 728, 660, 360, saved: false);
+        Assert.True(small.Width <= 1366 * 0.52 + 1, small.Width.ToString());
+        Assert.True(small.Height <= 728 * 0.94 + 1);
+        // Saved oversized card (old near-fullscreen) clamped;
+        // saved narrower kept as left.
+        var savedBig = WindowOpenPolicy.OpeningSize(
+            WindowOpenPolicy.SizeFamily.Card, 1700, 1000,
+            1920, 1040, 660, 360, saved: true);
+        Assert.True(savedBig.Width <= 1920 * 0.52 + 1);
+        Assert.True(savedBig.Height <= 1040 * 0.94 + 1);
+        var savedSmall = WindowOpenPolicy.OpeningSize(
+            WindowOpenPolicy.SizeFamily.Card, 700, 500,
+            1920, 1040, 660, 360, saved: true);
+        Assert.Equal(700, savedSmall.Width);
+        // Grid/invoice: wide for the table, never absurd.
+        var grid = WindowOpenPolicy.OpeningSize(
+            WindowOpenPolicy.SizeFamily.Grid, 1180, 680,
+            1920, 1040, 660, 372, saved: false);
+        Assert.Equal(1920 * 0.78, grid.Width, 1);
+        Assert.Equal(1040 * 0.84, grid.Height, 1);
+        var gridSaved = WindowOpenPolicy.OpeningSize(
+            WindowOpenPolicy.SizeFamily.Grid, 1900, 1030,
+            1920, 1040, 660, 372, saved: true);
+        Assert.True(gridSaved.Width <= 1920 * 0.88 + 1);
+        Assert.True(gridSaved.Height <= 1040 * 0.92 + 1);
+        // Entry/tool and exempt caps.
+        var entry = WindowOpenPolicy.OpeningSize(
+            WindowOpenPolicy.SizeFamily.Entry, 1600, 1000,
+            1920, 1040, 400, 300, saved: false);
+        Assert.True(entry.Width <= 1920 * 0.62 + 1);
+        Assert.True(entry.Height <= 1040 * 0.88 + 1);
+        var exempt = WindowOpenPolicy.OpeningSize(
+            WindowOpenPolicy.SizeFamily.Exempt, 900, 860,
+            1366, 728, 420, 360, saved: false);
+        Assert.Equal(900, exempt.Width);
+        Assert.Equal(728, exempt.Height);
+    }
+
+    [Fact]
+    public void CardWithTabGridIsNotGridDominant()
+    {
+        var root = FindRepoRoot();
+        var baseWin = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "BaseWin.cs"));
+        Assert.Contains("!IsCardWindow", baseWin);
+        Assert.Contains(
+            "ContainsOutsideTabs(content, typeof(DataGrid))", baseWin);
+        Assert.Contains("WindowOpenPolicy.OpeningSize", baseWin);
+    }
+
+
+    [Fact]
+    public void RibbonPopupClosesBeforeWindowShows()
+    {
+        var root = FindRepoRoot();
+        var activator = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "WinAct.cs"));
+        Assert.Contains("CloseShellRibbonPopups", activator);
+        Assert.Contains("ribbon.IsDropDownOpen = false", activator);
+        // Every show path closes it first.
+        Assert.True(activator.Split("CloseShellRibbonPopups();").Length >= 5);
+        var shell = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "MWin.xaml.cs"));
+        Assert.Contains("RibbonButton.ClickEvent", shell);
+        Assert.Contains("RibbonControl.IsDropDownOpen = false", shell);
     }
 
     [Fact]
