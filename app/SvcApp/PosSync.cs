@@ -61,9 +61,10 @@ public static class PosSyncEngine
     public const string SignatureHeaderName = "X-ShouTech-Signature";
     public const string TimestampHeaderName = "X-ShouTech-Timestamp";
 
-    /// <summary>Configured signing secret, or null when signing is
-    /// disabled (deliveries then go unsigned for receiver
-    /// compatibility; see docs/POS_SYNC_RECEIVER.md).</summary>
+    /// <summary>Configured signing secret, or null when none is
+    /// configured. Stage 3 (Man 2026-12-30): a branch sender NEVER
+    /// sends unsigned — without the secret deliveries stay queued
+    /// with a declared error until the operator configures it.</summary>
     public static string? GetConfiguredSecret()
     {
         var secret = Environment.GetEnvironmentVariable(SecretEnvironmentVariable);
@@ -213,7 +214,28 @@ public static class PosSyncEngine
         if (!await Gate.WaitAsync(0, ct).ConfigureAwait(false)) return 0;
         try
         {
+            var defaultSender = sender is null;
             sender ??= SendHttpAsync;
+            if (defaultSender && GetConfiguredSecret() is null)
+            {
+                // Fail closed without burning retry attempts: the
+                // queue waits, visibly, for the signing secret.
+                using var waitConnection = Open();
+                using var wait = waitConnection.CreateCommand();
+                var next = DatabaseRuntime.IsPostgreSql()
+                    ? "CURRENT_TIMESTAMP + INTERVAL '15 minutes'"
+                    : "datetime('now', '+15 minutes')";
+                wait.CommandText = $"""
+                    UPDATE outbound_messages
+                    SET last_error = @error, next_attempt_at = {next},
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE channel = 'WEBHOOK' AND status = 'QUEUED'
+                    """;
+                Add(wait, "@error",
+                    $"POS sync signing secret is not configured ({SecretEnvironmentVariable}); refusing to send unsigned.");
+                wait.ExecuteNonQuery();
+                return 0;
+            }
             ReconcilePosted();
             var sent = 0;
             using var connection = Open();
@@ -366,16 +388,17 @@ public static class PosSyncEngine
             request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
         request.Headers.TryAddWithoutValidation("User-Agent", "ShouTech-POS-Sync/1");
         AddBranchHeader(request);
-        // Sign each attempt fresh (new timestamp; key/body stable)
-        // when the operator configured the secret.
-        if (GetConfiguredSecret() is string secret)
-        {
-            var timestamp = AppClock.UtcNowOffset.ToUnixTimeSeconds();
-            request.Headers.TryAddWithoutValidation(TimestampHeaderName,
-                timestamp.ToString(CultureInfo.InvariantCulture));
-            request.Headers.TryAddWithoutValidation(SignatureHeaderName,
-                ComputeSignatureHeaderValue(secret, timestamp, idempotencyKey, json));
-        }
+        // Sign each attempt fresh (new timestamp; key/body stable).
+        // Fail closed: no secret, no send — an unsigned branch
+        // payload must never leave the device.
+        var secret = GetConfiguredSecret()
+            ?? throw new InvalidOperationException(
+                $"POS sync signing secret is not configured ({SecretEnvironmentVariable}); refusing to send unsigned.");
+        var timestamp = AppClock.UtcNowOffset.ToUnixTimeSeconds();
+        request.Headers.TryAddWithoutValidation(TimestampHeaderName,
+            timestamp.ToString(CultureInfo.InvariantCulture));
+        request.Headers.TryAddWithoutValidation(SignatureHeaderName,
+            ComputeSignatureHeaderValue(secret, timestamp, idempotencyKey, json));
         using var response = await http.SendAsync(request, ct).ConfigureAwait(false);
         return (int)response.StatusCode;
     }
