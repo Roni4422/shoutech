@@ -1409,14 +1409,17 @@ public sealed class DefinitionRepository : IDefinitionRepository
             // collections (exact, even with partial collects).
             decimal scheduleAmount, remainingPaid;
             DateOnly? lastPaidDate;
+            // released_amount arrives with migration 217 alongside
+            // collection_kind; older schemas sum the plain amount.
+            var released = hasKind ? "c.released_amount" : "0";
             await using (var schedule = CreateCommand(connection, transaction,
-                @"SELECT s.amount,
-                         COALESCE((SELECT SUM(c.amount - c.released_amount) FROM installment_collections c
+                $@"SELECT s.amount,
+                         COALESCE((SELECT SUM(c.amount - {released}) FROM installment_collections c
                                    WHERE c.company_id = @company AND c.schedule_id = s.id
                                      AND c.status = 'Posted' AND c.id <> @collection), 0),
                          (SELECT MAX(c.paid_date) FROM installment_collections c
                           WHERE c.company_id = @company AND c.schedule_id = s.id
-                            AND c.status = 'Posted' AND c.amount > c.released_amount AND c.id <> @collection)
+                            AND c.status = 'Posted' AND c.amount > {released} AND c.id <> @collection)
                   FROM installment_schedule s
                   WHERE s.company_id = @company AND s.id = @schedule"))
             {

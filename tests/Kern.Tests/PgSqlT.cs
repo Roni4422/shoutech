@@ -60,6 +60,9 @@ public sealed class PgSqlT
         "app/SvcApp/PosPosting.cs|var notDeleted = DatabaseRuntime.IsPostgreSql() ? \"t.is_deleted = false\" : \"t.is_deleted = 0\";",
         "app/SvcApp/PosTermRepo.cs|AND u.is_active = 1 AND u.is_deleted = 0;",
         "app/SvcApp/PtyLgS.cs|var deletedPredicate = \"is_deleted = 0\";",
+        // installments.is_deleted is BOOLEAN; the window also names
+        // the integer-flagged document tables the plan lookup joins.
+        "app/SvcApp/PtyLgS.cs|var planDeleted = DatabaseRuntime.IsPostgreSql() ? \"i.is_deleted = FALSE\" : \"i.is_deleted = 0\";",
         "app/SvcApp/Rpt.cs|AND COALESCE(g.is_deleted, 0) = 0",
         "app/SvcApp/Rpt.cs|AND COALESCE(gg.is_deleted, 0) = 0)",
         "app/SvcApp/Rpt.cs|AND a.is_deleted = 0",
