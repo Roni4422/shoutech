@@ -690,7 +690,7 @@ public static class DbConv
                 var table = reader.GetString(0);
                 var rowLevel = reader.GetBoolean(2);
                 var enabled = reader.GetString(4);
-                if (!string.Equals(enabled, "O", StringComparison.OrdinalIgnoreCase))
+                if (enabled is not ("O" or "A"))
                     schemaIssues.Add($"PostgreSQL trigger on '{table}' is not enabled for normal sessions.");
                 result.Add(string.Join("|",
                     table.ToLowerInvariant(),
