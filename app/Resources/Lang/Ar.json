@@ -3848,7 +3848,8 @@
     "LegacyReadOnly": "هذه الخطة القديمة لا تملك مرجع فاتورة موثقاً؛ وهي للقراءة فقط حتى مراجعتها وترحيلها.",
     "CancelRefund": "إلغاء رد المبلغ",
     "RefundVoucherNo": "رقم سند رد المبلغ",
-    "RefundVoucherAmount": "مبلغ سند رد المبلغ"
+    "RefundVoucherAmount": "مبلغ سند رد المبلغ",
+    "Overdue": "متأخر"
   },
   "Loyalty": {
     "Title": "نقاط الولاء",
