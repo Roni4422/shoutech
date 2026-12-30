@@ -474,6 +474,44 @@ public static class GlPosting
             || !string.Equals(linkCurrency, planCurrency, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("The installment voucher must be a positive customer settlement for the plan currency and company.");
 
+        var expectedParty = PartyLedger.ResolveLedgerId(connection, transaction, prov, companyCode, "C", partyCode);
+        if (expectedParty is null || expectedParty.Value != linkParty)
+            throw new InvalidOperationException("The receipt customer does not match the customer assigned to this installment plan.");
+
+        if (!string.Equals(sourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+            || sourceDocId <= 0
+            || sourceDocKind is not ("SAL" or "POS")
+            || string.IsNullOrWhiteSpace(sourceDocNo))
+            throw new InvalidOperationException(
+                "This installment plan has no verified source invoice. Link it to a posted customer invoice before posting collections.");
+
+        string documentCompanyId;
+        using (var sourceDocument = CreateCommand(connection, transaction,
+            $"""
+            SELECT CAST(company_id AS TEXT), doc_no
+            FROM sales_documents
+            WHERE CAST(company_id AS TEXT) = @company
+              AND doc_id = @doc
+              AND doc_kind = @kind
+              AND status = 'Posted'
+              AND is_deleted = {deletedValue}
+            """))
+        {
+            Add(sourceDocument, "@company", FormatGuid(prov, companyId));
+            Add(sourceDocument, "@doc", sourceDocId);
+            Add(sourceDocument, "@kind", sourceDocKind);
+            using var reader = sourceDocument.ExecuteReader();
+            if (!reader.Read())
+                throw new InvalidOperationException("The installment source invoice is no longer posted or is outside the active company.");
+            documentCompanyId = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
+            var currentDocNo = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty;
+            if (!string.Equals(currentDocNo, sourceDocNo, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The installment source invoice reference changed. Reload the plan before collecting.");
+        }
+
+        var reconciliation = new ReconciliationRepository(
+            prov, connection.ConnectionString ?? throw new InvalidOperationException("The posting connection has no connection string."));
+        
         if (isRefund)
         {
             if (string.IsNullOrWhiteSpace(originalReceiptNo))
@@ -589,43 +627,7 @@ public static class GlPosting
                 sourceDocId, linkAmount, actor);
         }
 
-        var expectedParty = PartyLedger.ResolveLedgerId(connection, transaction, prov, companyCode, "C", partyCode);
-        if (expectedParty is null || expectedParty.Value != linkParty)
-            throw new InvalidOperationException("The receipt customer does not match the customer assigned to this installment plan.");
 
-        if (!string.Equals(sourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
-            || sourceDocId <= 0
-            || sourceDocKind is not ("SAL" or "POS")
-            || string.IsNullOrWhiteSpace(sourceDocNo))
-            throw new InvalidOperationException(
-                "This installment plan has no verified source invoice. Link it to a posted customer invoice before posting collections.");
-
-        string documentCompanyId;
-        using (var sourceDocument = CreateCommand(connection, transaction,
-            $"""
-            SELECT CAST(company_id AS TEXT), doc_no
-            FROM sales_documents
-            WHERE CAST(company_id AS TEXT) = @company
-              AND doc_id = @doc
-              AND doc_kind = @kind
-              AND status = 'Posted'
-              AND is_deleted = {deletedValue}
-            """))
-        {
-            Add(sourceDocument, "@company", FormatGuid(prov, companyId));
-            Add(sourceDocument, "@doc", sourceDocId);
-            Add(sourceDocument, "@kind", sourceDocKind);
-            using var reader = sourceDocument.ExecuteReader();
-            if (!reader.Read())
-                throw new InvalidOperationException("The installment source invoice is no longer posted or is outside the active company.");
-            documentCompanyId = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
-            var currentDocNo = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty;
-            if (!string.Equals(currentDocNo, sourceDocNo, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("The installment source invoice reference changed. Reload the plan before collecting.");
-        }
-
-        var reconciliation = new ReconciliationRepository(
-            prov, connection.ConnectionString ?? throw new InvalidOperationException("The posting connection has no connection string."));
 
         decimal paidTotal;
         DateOnly? paidDate = null;
