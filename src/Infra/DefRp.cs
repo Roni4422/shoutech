@@ -635,7 +635,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 SourceDocId = reader.IsDBNull(12) ? null : ReadLong(reader, 12),
                 SourceDocKind = ReadString(reader, 13),
                 SourceDocNo = ReadString(reader, 14),
-                Mode = ReadString(reader, 15) ?? InstallmentModes.InvoiceLinked
+                Mode = ReadString(reader, 15) ?? InstallmentModes.LegacyUnlinked
             });
         }
         return result;
