@@ -3593,7 +3593,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnOriginal.IsEnabled = _doc.OriginalDocId is > 0;
         _btnInstallments.IsEnabled = posted
             && _doc.DocId > 0
-            && _doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PosSale
+            && (_doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PosSale)
             && _doc.PartyId is > 0
             && _doc.RemainingAmount > 0.005m;
     }
