@@ -368,6 +368,40 @@ public class DefinitionServiceTests
     }
 
     [Fact]
+    public async Task Installment_MigratedPlansDefaultToLegacyReadOnlyMode()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            await using (var connection = new SqliteConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = """
+                    INSERT INTO installments (
+                        id, company_id, party_code, doc_ref, total_amount, down_payment,
+                        installment_count, start_date, status, notes, created_by
+                    )
+                    VALUES (
+                        'LEGACY-INSTALLMENT-01', $company, 'Legacy customer', 'LEGACY-REF',
+                        300, 0, 3, '2026-02-01', 'Active', 'Existing plan', 'tester'
+                    );
+                    """;
+                command.Parameters.AddWithValue("$company", Company);
+                await command.ExecuteNonQueryAsync();
+            }
+
+            var legacy = Assert.Single(await service.ListInstallmentsAsync(Company, "Legacy customer", null));
+            Assert.Equal("LEGACY-INSTALLMENT-01", legacy.Id);
+            Assert.Equal(InstallmentModes.LegacyUnlinked, legacy.Mode);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
     public async Task Installment_IndependentModeAllowsFreeTextCustomerButLinkedModeRequiresInvoice()
     {
         var (service, _, cleanup) = await CreateAsync();
