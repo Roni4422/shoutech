@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4046b3bffd9167d42d39f8a70bbba916a7aeda43",
+  "generated_from_commit": "20250288d29a08be003a2c6bcf38de7a407ef8cc",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 226967,
-      "lines": 4459,
-      "sha256": "e218a1b29044612a4e5b2ca531c46b9c6afce3768729f4d5fd3ce9ca2160a29a",
-      "git_blob": "d2481e90f4617a113d7756e014a6d40a15ef19c3",
+      "bytes": 227545,
+      "lines": 4468,
+      "sha256": "54c9497b6f7ad9e1c61dc3e9ac0fcc4c1e3e1e4792f0d85463a5de7f6517447b",
+      "git_blob": "242bcd274bb5f6f9ece1b2c9d01e2f7b8bdf9fcd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -4595,10 +4595,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 854063,
-      "lines": 19635,
-      "sha256": "9c179cb8642b4563792644c66e4874532f47f26463ad2c225da86d00ecb7b739",
-      "git_blob": "140320785b02f1cb2e959cad27057aa7a130294c",
+      "bytes": 856066,
+      "lines": 19681,
+      "sha256": "cad6bbf4ddc01c44447b73568bc659d59a4f8a3795917f05fd1ff1c0bedb637b",
+      "git_blob": "80ca4b94cdbdb1b04a462029ad5228513b61ac74",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4607,28 +4607,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "e75c5ded3879843dbbde8e0a477896b20e3a25cc712a8761d70b33fec2939a7b",
-      "git_blob": "1178c2e7c56f1f1ce963b0e5d3040638f8fb3a12",
+      "sha256": "b2a4ef04dedbdbbf989a577d3557d40ac64562ebcd7282cc9a81c1c80306d90c",
+      "git_blob": "55287646ce79c7698531768ae1c83899a1b2676c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 300044,
-      "lines": 1116,
-      "sha256": "1eb023677cd7763e7d0356ca8856cb3cd0d1cd9fa0f7823804a780b4b173fc42",
-      "git_blob": "903fb8cc01f42bc666533e6222064fcd2e67a930",
+      "bytes": 300672,
+      "lines": 1118,
+      "sha256": "4a72d1641c74e461aa3623cef83d27f8ee3c58f07b92028bb66278e1d4d08f8b",
+      "git_blob": "44a52782af5d773c1361e8e48b416fa6c4cecdfb",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 472555,
-      "lines": 15303,
-      "sha256": "898d0852023d9ae7c24a2f699538490245d3566a95c1a1af928fa72e615d58f5",
-      "git_blob": "c658884613959e1efc7979183f449399190866b5",
+      "bytes": 473348,
+      "lines": 15327,
+      "sha256": "cd9b7e8b7796c2853d5b80c1623049c1a93be3752bb71d2dd318a0e6a2be8054",
+      "git_blob": "db8c9cda9fe7e668f791017875bd9a7cb93799be",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7595,10 +7595,10 @@
     },
     {
       "path": "tests/Kern.Tests/BkpCmpT.cs",
-      "bytes": 11779,
-      "lines": 233,
-      "sha256": "243c0fa13fb26e5dc65d6cdd1d91ec478fa5c9abf11873b2c6eeb00f1027b438",
-      "git_blob": "9b4634c596fbafd9ffb9da22cfb6528c8598be06",
+      "bytes": 11982,
+      "lines": 234,
+      "sha256": "5bb757c08e912f7bf372501052a936caae4c128e8afbcf1b5bc94a0cda9242f2",
+      "git_blob": "4b4bb88f347089f04fa27793c2d4318adf3331b4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Complete-backup contract (owner concern 2026-12-30: the backup skipped users). A complete backup must carry identity (users with password hashes, roles, permission grants), audit, settings, preference/design files and empty tables, and a cl"
@@ -11065,6 +11065,7 @@
       "docs/APPROVAL_ENGINE.md",
       "docs/ARCHITECTURE.md",
       "docs/AUDIT_CHAIN.md",
+      "docs/BACKUP_COMPLETENESS_2026-12-30.md",
       "docs/BANK_IMPORT_STUDY.md",
       "docs/BARCODE_DESIGNER_RESEARCH_2026-12-26.md",
       "docs/BRANCH_ANALYSIS_2026-12-08.md",
@@ -11400,6 +11401,7 @@
       "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
+      "tests/Kern.Tests/BkpCmpT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtnFitT.cs",
       "tests/Kern.Tests/BtSerT.cs",
@@ -12077,6 +12079,7 @@
       "docs/APPROVAL_ENGINE.md",
       "docs/ARCHITECTURE.md",
       "docs/AUDIT_CHAIN.md",
+      "docs/BACKUP_COMPLETENESS_2026-12-30.md",
       "docs/BANK_IMPORT_STUDY.md",
       "docs/BARCODE_DESIGNER_RESEARCH_2026-12-26.md",
       "docs/BRANCH_ANALYSIS_2026-12-08.md",
@@ -12412,6 +12415,7 @@
       "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
+      "tests/Kern.Tests/BkpCmpT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtnFitT.cs",
       "tests/Kern.Tests/BtSerT.cs",
@@ -13123,6 +13127,7 @@
       "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
+      "tests/Kern.Tests/BkpCmpT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/BtnFitT.cs",
       "tests/Kern.Tests/BtSerT.cs",
@@ -16470,6 +16475,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/BACKUP_COMPLETENESS_2026-12-30.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/BANK_IMPORT_STUDY.md": [
       "dba/mig/sqlite/vch.sql",
       "docs/FILE_DEPENDENCIES.json",
@@ -18355,7 +18364,10 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/BkpCmpT.cs": [
-      "docs/BACKUP_COMPLETENESS_2026-12-30.md"
+      "docs/BACKUP_COMPLETENESS_2026-12-30.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/BsCcyT.cs": [
       "docs/FILE_ABBR.md",
