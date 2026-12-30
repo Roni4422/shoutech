@@ -204,7 +204,7 @@ public sealed class WhWinT
         Assert.Contains("grid.SelectionUnit = DataGridSelectionUnit.FullRow;", behavior);
         Assert.Contains("grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;", behavior);
         var theme = Read("app", "Themes", "VisuId.xaml");
-        var cell = theme.IndexOf("VisuDataGridCellStyle", StringComparison.Ordinal);
+        var cell = theme.IndexOf("x:Key=\"VisuDataGridCellStyle\"", StringComparison.Ordinal);
         var cellEnd = theme.IndexOf("VisuDataGridNumericCellStyle", cell, StringComparison.Ordinal);
         var cellStyle = theme.Substring(cell, cellEnd - cell);
         // Man 2026-12-26: the cell being written in is never
