@@ -698,3 +698,25 @@ CREATE INDEX IF NOT EXISTS ix_installment_allocation_refunds_payment
     ON public.installment_allocation_refunds(company_id, payment_ledger_id);
 CREATE INDEX IF NOT EXISTS ix_installment_allocation_refunds_document
     ON public.installment_allocation_refunds(company_id, doc_table, doc_id);
+
+-- @shoutech-migration 177_installment_modes.sql 24FAE3F657E28ACF2BC9F8597CDFAFB7DDA7A4C13124DA2B3B6777AAB5928148 A34C3408EB4F0635C5798DB762837E5A660E46D925C3B6C766BBB07C21B870A8 A34C3408EB4F0635C5798DB762837E5A660E46D925C3B6C766BBB07C21B870A8 A34C3408EB4F0635C5798DB762837E5A660E46D925C3B6C766BBB07C21B870A8
+-- 177 - Add persisted installment operation modes and manual independent payments.
+-- Existing plans remain legacy-unlinked until an operator verifies their source.
+ALTER TABLE public.installments ADD COLUMN mode VARCHAR(24) NOT NULL DEFAULT 'LegacyUnlinked';
+
+CREATE TABLE public.installment_manual_payments (
+    id UUID PRIMARY KEY,
+    company_id UUID NOT NULL,
+    installment_id UUID NOT NULL REFERENCES public.installments(id),
+    schedule_id UUID NOT NULL REFERENCES public.installment_schedule(id),
+    amount NUMERIC(20,4) NOT NULL CHECK (amount > 0),
+    paid_date DATE NOT NULL,
+    reference_no VARCHAR(160) NULL,
+    notes TEXT NULL,
+    created_by VARCHAR(120) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE INDEX ix_installment_manual_payments_schedule
+    ON public.installment_manual_payments(company_id, schedule_id, is_deleted);
