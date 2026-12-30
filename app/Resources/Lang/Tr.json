@@ -2467,6 +2467,7 @@
     }
   },
   "AccountCard": "Hesap Kartı",
+  "ShortcutMap": "Alt+Arapça harf kısayolları (klavyenin sol tarafı, Arapça veya İngilizce düzende aynı fiziksel tuş): Alt+ص Yeni, Alt+ت Düzenle, Alt+ف Kaydet, Alt+ذ Sil, Alt+غ İptal, Alt+ق Kapat, Alt+ب Ara, Alt+ش Önizleme, Alt+ط Yazdır, Alt+ث Yenile, Alt+س Taksitler, Alt+ل Ödeme, Alt+خ İndirim.",
   "DataExchange": {
     "ImportTooLarge": "Çalışma kitabı güvenli içe aktarma için çok büyük veya bozuk. Daha küçük dosyalara bölüp yeniden deneyin.",
     "ChooseDataset": "Excel, PDF veya şifreli bir STEI paketi olarak dışa aktarılacak veri türünü seçin. Excel dosyaları gizli şifreli bir tür işareti içerir; sütun başlıklarını değil, veri hücrelerini düzenleyin.",

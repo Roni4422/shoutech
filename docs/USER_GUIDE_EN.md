@@ -971,14 +971,18 @@ items below; a item may belong to more than one group.
   a schedule it stops on the first cell only; the next Tab leaves
   the schedule for the fields or buttons below it, and Shift+Tab
   reverses. Inside a schedule, move with the arrow keys and Enter.
-- Program action shortcuts sit on the left side of the keyboard
-  and press the window's own button (same permission and enabled
-  state as a click; the shortcut is shown in the button tooltip):
-  Ctrl+N New, Ctrl+E Edit, Ctrl+S Save, Alt+D Delete, Ctrl+Q
-  Cancel, Ctrl+W Close, Ctrl+F Search, Ctrl+T Preview, Ctrl+G
-  Print, Ctrl+R Refresh. Clipboard and undo chords (Ctrl+A/C/V/X/Z)
-  keep their text meaning, and Ctrl+D stays Excel fill-down inside
-  a schedule, which is why Delete is Alt+D.
+- Program action shortcuts are Alt + an Arabic letter on the
+  left side of the keyboard (ShouTech's own map) and press the
+  window's own button (same permission and enabled state as a
+  click; the shortcut is shown in the button tooltip). The chord
+  is the same physical key in an Arabic or an English keyboard
+  layout: Alt+ص New (W), Alt+ت Edit (J), Alt+ف Save (T),
+  Alt+ذ Delete (grave key), Alt+غ Cancel (Y), Alt+ق Close (R),
+  Alt+ب Search (F), Alt+ش Preview (A), Alt+ط Print (quote key),
+  Alt+ث Refresh (E), Alt+س Installments (S), Alt+ل Payment (G),
+  Alt+خ Discount (O). Clipboard and undo chords (Ctrl+A/C/V/X/Z)
+  keep their text meaning, Ctrl+D stays Excel fill-down inside a
+  schedule, and Ctrl+F/F3 still open the schedule search.
 - At the POS till the operator keys differ: with a line selected
   and the scan box empty, `+` then a number and Enter sets the
   line's unit price, `*` then a number and Enter sets its

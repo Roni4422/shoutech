@@ -454,45 +454,89 @@ public static class GridBindingPath
 }
 
 /// <summary>
-/// Man 2026-12-30: program action shortcuts live on the LEFT side
-/// of the keyboard, so the right hand stays on the mouse / numeric
-/// pad. Standard Windows chords keep their meaning (Ctrl+N new,
-/// Ctrl+S save, Ctrl+F search, Ctrl+W close window, Ctrl+R
-/// refresh); the remaining verbs take the nearest free left-hand
-/// letter. Delete is Alt+D because Ctrl+D is Excel fill-down
-/// inside a grid and must not become a record delete there.
-/// Clipboard/undo chords (Ctrl+A/C/V/X/Z) are never claimed.
+/// Man 2026-12-30: ShouTech's OWN shortcut map. The functional
+/// principle only is Alt + a mnemonic Arabic letter on the left /
+/// left-centre of the physical keyboard, so the right hand stays
+/// on the mouse / numeric pad; the visible map, letters and help
+/// text are original ShouTech choices from its own Arabic action
+/// names, not a copied competitor map. Alt+ت edit and Alt+ط print
+/// use the obvious first letter of تعديل/طباعة; save deliberately
+/// takes ف of احفظ on T. The chord is recognized by
+/// PHYSICAL key position (WPF Key), never by the produced
+/// character, so it works identically with an Arabic or an
+/// English keyboard layout: ف sits on T, ص on W, ث on E, ق on R,
+/// ل on G, غ on Y, ش on A, س on S, ب on F, ت on J, خ on O,
+/// ذ on the grave key (Oem3), ط on the quote key (OemQuotes).
+/// ت/ط are not far-left but Man named them, so they are fixed.
+/// Clipboard/undo chords (Ctrl+A/C/V/X/Z), Tab/arrows/Enter and
+/// the POS operator keys are never claimed; POS opts out.
 /// Pure seam: no WPF types, unit-tested directly.
 /// </summary>
 public static class WindowShortcuts
 {
     public readonly record struct Def(
-        string Action, bool Ctrl, bool Alt, string Key, string Gesture);
+        string Action, string Arabic, string Key, string Zone)
+    {
+        public string Gesture => "Alt+" + Arabic;
+    }
 
     public static readonly IReadOnlyList<Def> All = new[]
     {
-        new Def("New",     true,  false, "N", "Ctrl+N"),
-        new Def("Edit",    true,  false, "E", "Ctrl+E"),
-        new Def("Save",    true,  false, "S", "Ctrl+S"),
-        new Def("Delete",  false, true,  "D", "Alt+D"),
-        new Def("Cancel",  true,  false, "Q", "Ctrl+Q"),
-        new Def("Close",   true,  false, "W", "Ctrl+W"),
-        new Def("Search",  true,  false, "F", "Ctrl+F"),
-        new Def("Preview", true,  false, "T", "Ctrl+T"),
-        new Def("Print",   true,  false, "G", "Ctrl+G"),
-        new Def("Refresh", true,  false, "R", "Ctrl+R"),
+        // ص of إنشاء (create), W: far left.
+        new Def("New",          "ص", "W",         "Left"),
+        // ت, first letter of تعديل (edit), J.
+        new Def("Edit",         "ت", "J",         "Man"),
+        // ف of احفظ (save), T: left-centre, ShouTech's own choice.
+        new Def("Save",         "ف", "T",         "LeftCentre"),
+        // ذ of حذف (delete), grave key: far left.
+        new Def("Delete",       "ذ", "Oem3",      "Left"),
+        // غ of إلغاء (cancel), Y: left-centre.
+        new Def("Cancel",       "غ", "Y",         "LeftCentre"),
+        // ق of إغلاق (close), R: left.
+        new Def("Close",        "ق", "R",         "Left"),
+        // ب of بحث (search), F: left home row.
+        new Def("Search",       "ب", "F",         "Left"),
+        // ش of مشاهدة (preview), A: far left.
+        new Def("Preview",      "ش", "A",         "Left"),
+        // ط, first letter of طباعة (print), quote key.
+        new Def("Print",        "ط", "OemQuotes", "Man"),
+        // ث of تحديث (refresh), E: left.
+        new Def("Refresh",      "ث", "E",         "Left"),
+        // س of أقساط (installments), S: left home row.
+        new Def("Installments", "س", "S",         "Left"),
+        // ل of تحصيل (collect/payment), G: left-centre.
+        new Def("Collect",      "ل", "G",         "LeftCentre"),
+        // خ of خصم (discount), O: centre, mnemonic first letter.
+        new Def("Discount",     "خ", "O",         "LeftCentre"),
     };
 
-    /// <summary>Letters of the left half of a QWERTY board.</summary>
-    public const string LeftSideLetters = "QWERTASDFGZXCVB";
+    /// <summary>Physical keys of the left / left-centre board,
+    /// plus the two first-letter exceptions (J for ت, quote for ط).</summary>
+    public const string LeftSideKeys =
+        "Oem3,Q,W,E,R,T,Y,A,S,F,G,Z,X,C,V,B,O,J,OemQuotes";
 
     public static string? ActionFor(bool ctrl, bool alt, bool shift, string? key)
     {
-        if (shift || string.IsNullOrEmpty(key))
+        // Alt + physical key only: Ctrl/Shift variants and the
+        // bare key are never claimed, so text editing, Tab,
+        // arrows and Enter keep their meanings in both layouts.
+        if (ctrl || !alt || shift || string.IsNullOrEmpty(key))
             return null;
         foreach (var def in All)
-            if (def.Ctrl == ctrl && def.Alt == alt &&
-                string.Equals(def.Key, key, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(def.Key, key, StringComparison.OrdinalIgnoreCase))
+                return def.Action;
+        return null;
+    }
+
+    /// <summary>The Arabic letter of the chord, for help/tooltip
+    /// text and for proving the Arabic-layout letter and the
+    /// English-layout physical key name the same action.</summary>
+    public static string? ActionForArabic(string? arabic)
+    {
+        if (string.IsNullOrEmpty(arabic))
+            return null;
+        foreach (var def in All)
+            if (string.Equals(def.Arabic, arabic, StringComparison.Ordinal))
                 return def.Action;
         return null;
     }

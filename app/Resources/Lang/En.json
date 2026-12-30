@@ -4,6 +4,7 @@
     "OverrideConfirm": "Post anyway with a price override? The override will be recorded."
   },
   "AccountCard": "Account Card",
+  "ShortcutMap": "Alt+Arabic-letter shortcuts (left side of the keyboard, same physical key in Arabic or English layout): Alt+ص New, Alt+ت Edit, Alt+ف Save, Alt+ذ Delete, Alt+غ Cancel, Alt+ق Close, Alt+ب Search, Alt+ش Preview, Alt+ط Print, Alt+ث Refresh, Alt+س Installments, Alt+ل Payment, Alt+خ Discount.",
   "Accounts": {
     "AIAnalysis": "AI",
     "AccountBalance": "Account Balance",

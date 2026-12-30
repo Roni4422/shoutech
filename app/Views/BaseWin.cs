@@ -219,6 +219,13 @@ public abstract class BaseWin : Window, IUnsavedWork
         "Cancel" => "Cancel",
         "Print" => "Print",
         "Refresh" => "Refresh",
+        // Invoice recurring actions (Alt+س/ل/خ): only fire when
+        // the window really carries that button.
+        _ when segment is not null &&
+            segment.StartsWith("Installment", StringComparison.Ordinal)
+            => "Installments",
+        "Collect" or "PayMethodsButton" => "Collect",
+        "Discount" => "Discount",
         _ => null
     };
 
@@ -279,13 +286,15 @@ public abstract class BaseWin : Window, IUnsavedWork
     /// swallow the key before the window's own handler runs.</summary>
     protected virtual bool RegionCycleKeyEnabled => true;
 
-    /// <summary>Man 2026-12-30: left-hand program action shortcuts
-    /// (Ctrl+N new, Ctrl+E edit, Ctrl+S save, Alt+D delete,
-    /// Ctrl+Q cancel, Ctrl+W close, Ctrl+F search, Ctrl+T
-    /// preview, Ctrl+G print, Ctrl+R refresh) invoke this
-    /// window's own buttons, so permissions and enabled state
-    /// govern exactly as a click does. POS opts out: the till has
-    /// its own operator keys (+ price, * quantity, / unit).</summary>
+    /// <summary>Man 2026-12-30: program action shortcuts are
+    /// Alt + Arabic letter on the left of the keyboard
+    /// (ShouTech's own map: Alt+ف save, Alt+ط print, Alt+ت edit;
+    /// full map in WindowShortcuts) and invoke this window's own
+    /// buttons, so permissions and enabled state govern exactly
+    /// as a click does. Recognized by physical key, so the chord
+    /// survives switching Arabic/English layout. POS opts out:
+    /// the till has its own operator keys (+ price, * quantity,
+    /// / unit).</summary>
     protected virtual bool WindowActionShortcutsEnabled => true;
 
     protected BaseWin()
@@ -687,7 +696,7 @@ public abstract class BaseWin : Window, IUnsavedWork
             box.SelectAll();
     }
 
-    /// <summary>Left-hand action shortcut (WindowShortcuts map):
+    /// <summary>Alt+Arabic action shortcut (WindowShortcuts map):
     /// invokes this window's own button for the verb — the same
     /// handler, permission and enabled state as a click. A
     /// disabled or absent action swallows the chord and does
@@ -725,7 +734,7 @@ public abstract class BaseWin : Window, IUnsavedWork
         var matches = candidates
             .Where(b => MainVerbForSegment(PrimarySegment(b)) == action)
             .ToList();
-        // While the Edit button carries Save, Ctrl+E must not
+        // While the Edit button carries Save, Alt+ت must not
         // press it (that would save); Edit is unavailable then.
         if (action == "Edit" && _editCarrierShowsSave)
             matches.RemoveAll(b => ReferenceEquals(b, _editCarrierButton));
@@ -741,7 +750,7 @@ public abstract class BaseWin : Window, IUnsavedWork
 
     private readonly Dictionary<Button, string?> _shortcutTipBase = new();
 
-    /// <summary>Shows each action button's left-hand shortcut in
+    /// <summary>Shows each action button's Alt+Arabic shortcut in
     /// its tooltip, in the active language, so the map is
     /// discoverable on the button itself.</summary>
     private void ApplyShortcutToolTips()

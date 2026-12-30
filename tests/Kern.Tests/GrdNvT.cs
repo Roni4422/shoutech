@@ -636,30 +636,67 @@ namespace Kern.Tests
         // Man 2026-12-30 keyboard contract.
 
         [Fact]
-        public void WindowShortcutsAreLeftHandAndNeverClaimEditingChords()
+        public void WindowShortcutsAreAltArabicLeftHandAndNeverClaimEditingChords()
         {
-            Assert.Equal(10, WindowShortcuts.All.Count);
+            // ShouTech's own map: save is ف of احفظ, not a copied map.
+            Assert.Equal("Save", WindowShortcuts.ActionForArabic("ف"));
+            Assert.Null(WindowShortcuts.ActionForArabic("ض"));
+            Assert.Equal("Print", WindowShortcuts.ActionForArabic("ط"));
+            Assert.Equal("Edit", WindowShortcuts.ActionForArabic("ت"));
+            Assert.Equal(13, WindowShortcuts.All.Count);
+            var leftKeys = WindowShortcuts.LeftSideKeys.Split(',');
             foreach (var def in WindowShortcuts.All)
             {
-                Assert.Contains(def.Key, WindowShortcuts.LeftSideLetters);
-                Assert.False(def.Ctrl && def.Alt);
+                Assert.Contains(def.Key, leftKeys);
+                Assert.Contains(def.Zone,
+                    new[] { "Left", "LeftCentre", "Man" });
+                Assert.Equal("Alt+" + def.Arabic, def.Gesture);
+                // Arabic-layout letter and English-layout physical
+                // key name the same action (layout-independent).
+                Assert.Equal(def.Action,
+                    WindowShortcuts.ActionFor(false, true, false, def.Key));
+                Assert.Equal(def.Action,
+                    WindowShortcuts.ActionForArabic(def.Arabic));
+                // Ctrl/Shift/bare variants are never claimed.
+                Assert.Null(WindowShortcuts.ActionFor(true, true, false, def.Key));
+                Assert.Null(WindowShortcuts.ActionFor(false, true, true, def.Key));
+                Assert.Null(WindowShortcuts.ActionFor(false, false, false, def.Key));
             }
-            // Clipboard/undo and Excel fill-down stay untouched.
-            foreach (var key in new[] { "A", "C", "V", "X", "Z", "D" })
+            // Clipboard/undo, Excel fill-down, Tab/arrows/Enter and
+            // POS operator keys stay untouched.
+            foreach (var key in new[]
+                     { "A", "C", "V", "X", "Z", "D", "Tab", "Enter",
+                       "Up", "Down", "Left", "Right" })
                 Assert.Null(WindowShortcuts.ActionFor(true, false, false, key));
-            Assert.Equal("New", WindowShortcuts.ActionFor(true, false, false, "N"));
-            Assert.Equal("Edit", WindowShortcuts.ActionFor(true, false, false, "E"));
-            Assert.Equal("Save", WindowShortcuts.ActionFor(true, false, false, "S"));
-            Assert.Equal("Delete", WindowShortcuts.ActionFor(false, true, false, "D"));
-            Assert.Equal("Cancel", WindowShortcuts.ActionFor(true, false, false, "Q"));
-            Assert.Equal("Close", WindowShortcuts.ActionFor(true, false, false, "W"));
-            Assert.Equal("Search", WindowShortcuts.ActionFor(true, false, false, "F"));
-            Assert.Equal("Preview", WindowShortcuts.ActionFor(true, false, false, "T"));
-            Assert.Equal("Print", WindowShortcuts.ActionFor(true, false, false, "G"));
-            Assert.Equal("Refresh", WindowShortcuts.ActionFor(true, false, false, "R"));
-            // Shifted variants are not claimed.
-            Assert.Null(WindowShortcuts.ActionFor(true, false, true, "N"));
-            Assert.Null(WindowShortcuts.ActionFor(false, false, false, "N"));
+            Assert.Equal("New", WindowShortcuts.ActionFor(false, true, false, "W"));
+            Assert.Equal("Delete", WindowShortcuts.ActionFor(false, true, false, "Oem3"));
+            Assert.Equal("Cancel", WindowShortcuts.ActionFor(false, true, false, "Y"));
+            Assert.Equal("Close", WindowShortcuts.ActionFor(false, true, false, "R"));
+            Assert.Equal("Search", WindowShortcuts.ActionFor(false, true, false, "F"));
+            Assert.Equal("Preview", WindowShortcuts.ActionFor(false, true, false, "A"));
+            Assert.Equal("Refresh", WindowShortcuts.ActionFor(false, true, false, "E"));
+            Assert.Equal("Installments", WindowShortcuts.ActionFor(false, true, false, "S"));
+            Assert.Equal("Collect", WindowShortcuts.ActionFor(false, true, false, "G"));
+            Assert.Equal("Save", WindowShortcuts.ActionFor(false, true, false, "T"));
+            Assert.Equal("Discount", WindowShortcuts.ActionFor(false, true, false, "O"));
+            Assert.Equal("Alt+ف", WindowShortcuts.GestureFor("Save"));
+            Assert.Equal("Alt+ط", WindowShortcuts.GestureFor("Print"));
+            Assert.Equal("Alt+ت", WindowShortcuts.GestureFor("Edit"));
+            // POS opts out of the window map entirely.
+            var pos = Read("app", "Views", "PosWin.cs");
+            Assert.Contains(
+                "WindowActionShortcutsEnabled => false", pos,
+                StringComparison.Ordinal);
+            // Four-language shortcut help keeps the Arabic letters.
+            foreach (var lang in new[] { "Ar", "En", "Fr", "Tr" })
+            {
+                var json = Read("app", "Resources", "Lang", lang + ".json");
+                Assert.Contains("\"ShortcutMap\"", json,
+                    StringComparison.Ordinal);
+                Assert.Contains("Alt+ف", json, StringComparison.Ordinal);
+                Assert.Contains("Alt+ط", json, StringComparison.Ordinal);
+                Assert.Contains("Alt+ت", json, StringComparison.Ordinal);
+            }
         }
 
         [Theory]

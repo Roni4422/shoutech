@@ -2448,6 +2448,7 @@
     }
   },
   "AccountCard": "Fiche de compte",
+  "ShortcutMap": "Raccourcis Alt+lettre arabe (côté gauche du clavier, même touche physique en disposition arabe ou anglaise) : Alt+ص Nouveau, Alt+ت Modifier, Alt+ف Enregistrer, Alt+ذ Supprimer, Alt+غ Annuler, Alt+ق Fermer, Alt+ب Rechercher, Alt+ش Aperçu, Alt+ط Imprimer, Alt+ث Actualiser, Alt+س Échéances, Alt+ل Paiement, Alt+خ Remise.",
   "DataExchange": {
     "ImportTooLarge": "Le classeur est trop volumineux ou malformé pour être importé en sécurité. Divisez-le en fichiers plus petits et réessayez.",
     "ChooseDataset": "Sélectionnez un type de données à exporter au format Excel, PDF ou paquet STEI chiffré. Les fichiers Excel contiennent un marqueur de type chiffré masqué ; modifiez les cellules de données, pas les en-têtes de colonnes.",
