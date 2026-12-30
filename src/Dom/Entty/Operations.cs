@@ -363,6 +363,43 @@ public sealed class FiscalYearRow
     public bool PeriodEndActivation { get; set; } = true;
 }
 
+/// <summary>One line of a year-end closing-entry preview
+/// (Ultimate family 2 A9): a revenue/expense clearing leg per
+/// account and cost center, or the retained-earnings leg.</summary>
+public sealed class ClosingEntryLineRow
+{
+    public string AccountCode { get; set; } = string.Empty;
+    public string AccountName { get; set; } = string.Empty;
+    public string AccountType { get; set; } = string.Empty;
+    public string? CostCenter { get; set; }
+    public decimal Debit { get; set; }
+    public decimal Credit { get; set; }
+}
+
+/// <summary>Preview of the closing entry for one fiscal year:
+/// balanced lines, the closing account, and net profit
+/// (positive) or loss (negative) still to transfer.</summary>
+public sealed class ClosingEntryPreviewRow
+{
+    public long FiscalYearId { get; set; }
+    public int FiscalYear { get; set; }
+    public string EntryDate { get; set; } = string.Empty;
+    public string ClosingAccountCode { get; set; } = string.Empty;
+    public decimal NetProfit { get; set; }
+    public IReadOnlyList<ClosingEntryLineRow> Lines { get; set; } =
+        Array.Empty<ClosingEntryLineRow>();
+}
+
+/// <summary>Result of generating a closing entry. Posted is
+/// false when nothing remained to clear (no-op, no zero journal).</summary>
+public sealed class ClosingEntryResultRow
+{
+    public bool Posted { get; set; }
+    public string? DocumentNumber { get; set; }
+    public decimal NetProfit { get; set; }
+    public int LineCount { get; set; }
+}
+
 /// <summary>Result of rolling a company into a NEW database
 /// (Man 2026-12-26): all cards/settings copied, account cards
 /// without balances, one opening journal voucher with every

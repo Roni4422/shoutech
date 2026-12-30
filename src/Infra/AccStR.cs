@@ -311,6 +311,297 @@ public sealed class AccountingStructureRepository
         return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0;
     }
 
+    /// <summary>One line of a closing-entry preview: the amount that
+    /// clears one revenue/expense account (per cost center) or the
+    /// retained-earnings leg that receives the net result.</summary>
+    public sealed record ClosingEntryLine(
+        string AccountCode, string AccountName, string AccountType,
+        string? CostCenter, decimal Debit, decimal Credit);
+
+    /// <summary>Preview of the year-end closing entry: every
+    /// revenue/expense balance still open at the year end, the
+    /// closing (retained-earnings) account that receives the net
+    /// result, and the balanced lines generation would post.
+    /// NetProfit is positive for a profit, negative for a loss.</summary>
+    public sealed record ClosingEntryPreview(
+        long FiscalYearId, int FiscalYear, DateOnly EntryDate,
+        string ClosingAccountCode, decimal NetProfit,
+        IReadOnlyList<ClosingEntryLine> Lines);
+
+    /// <summary>Result of generating a closing entry. Posted is
+    /// false when nothing remained to clear (already closed P&amp;L):
+    /// generation is then a no-op, never a zero journal.</summary>
+    public sealed record ClosingEntryResult(
+        bool Posted, string? DocumentNumber, decimal NetProfit,
+        int LineCount);
+
+    /// <summary>
+    /// Year-end closing-entry generator (Ultimate family 2 A9,
+    /// docs/ULTIMATE2_ACCOUNTING_PLAN_2026-12-30.md): the ERPNext
+    /// Period Closing Voucher shape adapted to ShouTech — preview
+    /// first, then one explicit balanced journal through the ONE GL
+    /// posting path, dated the fiscal year end, source type YEC.
+    /// Balances are cumulative to the year end in base currency,
+    /// exactly the predicate CloseFiscalYearAsync enforces, grouped
+    /// by account AND cost center so center reports clear too; the
+    /// retained-earnings leg is booked per cost center. A later run
+    /// transfers only the pending balance (late entries after an
+    /// earlier closing), and a run with nothing pending posts
+    /// nothing. Reversal uses the normal journal-reversal path.
+    /// </summary>
+    public async Task<ClosingEntryPreview> PreviewClosingEntryAsync(
+        long fiscalYearId, string? closingAccountCode = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (fiscalYearId <= 0) throw new ArgumentOutOfRangeException(nameof(fiscalYearId));
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var preview = await BuildClosingPreviewAsync(
+                connection, transaction, fiscalYearId, closingAccountCode,
+                cancellationToken).ConfigureAwait(false);
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            return preview;
+        }
+        catch { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); throw; }
+    }
+
+    public async Task<ClosingEntryResult> GenerateClosingEntryAsync(
+        long fiscalYearId, string actor, string? closingAccountCode = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (fiscalYearId <= 0) throw new ArgumentOutOfRangeException(nameof(fiscalYearId));
+        if (string.IsNullOrWhiteSpace(actor)) throw new ArgumentException("Actor is required.", nameof(actor));
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var (preview, companyId) = await BuildClosingPreviewCoreAsync(
+                connection, transaction, fiscalYearId, closingAccountCode,
+                cancellationToken).ConfigureAwait(false);
+            if (preview.Lines.Count == 0)
+            {
+                await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                return new ClosingEntryResult(false, null, 0m, 0);
+            }
+
+            // One live YEC entry per generation: the source id
+            // carries the generation number so a pending-balance
+            // closing after late entries is a new document, while
+            // the duplicate guard in GlPosting still refuses the
+            // same generation twice.
+            long generation;
+            await using (var count = CreateCommand(connection, transaction,
+                "SELECT COUNT(*) FROM journal_entries WHERE company_id=@company AND source_doc_type='YEC' AND source_doc_no LIKE @prefix"))
+            {
+                Add(count, "@company", CompanyValue(companyId));
+                Add(count, "@prefix", $"YEC-{preview.FiscalYear}-%");
+                generation = Convert.ToInt64(
+                    await count.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture) + 1;
+            }
+            var sourceNo = $"YEC-{preview.FiscalYear}-{generation}";
+
+            var baseCurrency = await ResolveBaseCurrencyAsync(
+                connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+            var lines = preview.Lines
+                .Select(l => new ShouTech.Domain.Entities.GlLineRequest(
+                    l.AccountCode, l.Debit, l.Credit, l.CostCenter,
+                    $"Year-end closing {preview.FiscalYear}"))
+                .ToList();
+            var posted = GlPosting.PostInTransaction(
+                connection, transaction, _provider,
+                new ShouTech.Domain.Entities.GlDocumentRequest(
+                    companyId, preview.EntryDate,
+                    $"Year-end closing entry {preview.FiscalYear}",
+                    "YEC", sourceNo, sourceNo,
+                    baseCurrency, 1m, lines),
+                actor.Trim());
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return new ClosingEntryResult(
+                true, posted.DocumentNumber, preview.NetProfit, lines.Count);
+        }
+        catch { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); throw; }
+    }
+
+    private async Task<ClosingEntryPreview> BuildClosingPreviewAsync(
+        DbConnection c, DbTransaction t, long fiscalYearId,
+        string? closingAccountCode, CancellationToken ct)
+        => (await BuildClosingPreviewCoreAsync(c, t, fiscalYearId, closingAccountCode, ct)
+            .ConfigureAwait(false)).Preview;
+
+    private async Task<(ClosingEntryPreview Preview, Guid CompanyId)> BuildClosingPreviewCoreAsync(
+        DbConnection c, DbTransaction t, long fiscalYearId,
+        string? closingAccountCode, CancellationToken ct)
+    {
+        Guid companyId;
+        int fiscalYear;
+        DateOnly endDate;
+        await using (var year = CreateCommand(c, t,
+            "SELECT CAST(company_id AS TEXT), fiscal_year, CAST(end_date AS TEXT), is_closed FROM fiscal_years WHERE fiscal_year_id=@year"))
+        {
+            Add(year, "@year", fiscalYearId);
+            await using var reader = await year.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            if (!await reader.ReadAsync(ct).ConfigureAwait(false)
+                || Convert.ToBoolean(reader.GetValue(3), CultureInfo.InvariantCulture))
+                throw CatalogError(ErrorCodes.ClosingYearNotOpen,
+                    "A closing entry cannot be generated for fiscal year {0} because the year is closed or was not found.",
+                    fiscalYearId);
+            companyId = Guid.Parse(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)!);
+            fiscalYear = Convert.ToInt32(reader.GetValue(1), CultureInfo.InvariantCulture);
+            endDate = DateOnly.Parse(
+                Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture)![..10],
+                CultureInfo.InvariantCulture);
+        }
+
+        var closingCode = await ResolveClosingAccountAsync(
+            c, t, companyId, closingAccountCode, ct).ConfigureAwait(false);
+
+        var hasCostCenter = await ColumnExistsAsync(
+            c, t, "journal_entry_lines", "cost_center", ct).ConfigureAwait(false);
+        var centerExpr = hasCostCenter ? "l.cost_center" : "NULL";
+        var balances = new List<(string Code, string Name, string Type, string? Center, decimal Balance)>();
+        await using (var cmd = CreateCommand(c, t, $"""
+            SELECT a.account_code, a.account_name, a.account_type, {centerExpr},
+                   SUM(COALESCE(l.base_debit,l.debit)-COALESCE(l.base_credit,l.credit))
+            FROM journal_entries e
+            JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id
+            JOIN chart_of_accounts a ON a.account_id=l.account_id AND a.company_id=e.company_id
+            WHERE e.company_id=@company AND e.entry_date<=@end AND e.status IN (1,2)
+              AND a.account_type IN ('REVENUE','EXPENSE')
+            GROUP BY a.account_code, a.account_name, a.account_type, {centerExpr}
+            HAVING ABS(SUM(COALESCE(l.base_debit,l.debit)-COALESCE(l.base_credit,l.credit))) > 0.0001
+            ORDER BY a.account_code, {centerExpr}
+            """))
+        {
+            Add(cmd, "@company", CompanyValue(companyId));
+            Add(cmd, "@end", DateValue(endDate));
+            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                balances.Add((
+                    Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
+                    Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                    Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty,
+                    reader.IsDBNull(3) ? null
+                        : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture),
+                    Math.Round(Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture),
+                        4, MidpointRounding.AwayFromZero)));
+            }
+        }
+
+        var lines = new List<ClosingEntryLine>();
+        foreach (var b in balances)
+        {
+            // Clearing leg is the mirror of the open balance.
+            lines.Add(b.Balance > 0m
+                ? new ClosingEntryLine(b.Code, b.Name, b.Type, b.Center, 0m, b.Balance)
+                : new ClosingEntryLine(b.Code, b.Name, b.Type, b.Center, -b.Balance, 0m));
+        }
+        // Retained-earnings leg per cost center: credit the center's
+        // net profit, debit its net loss; a center that nets to zero
+        // needs no leg (its clearing lines already balance).
+        foreach (var group in balances.GroupBy(b => b.Center))
+        {
+            var netProfit = -group.Sum(b => b.Balance);
+            if (netProfit == 0m) continue;
+            lines.Add(netProfit > 0m
+                ? new ClosingEntryLine(closingCode, string.Empty, "EQUITY", group.Key, 0m, netProfit)
+                : new ClosingEntryLine(closingCode, string.Empty, "EQUITY", group.Key, -netProfit, 0m));
+        }
+
+        var preview = new ClosingEntryPreview(
+            fiscalYearId, fiscalYear, endDate, closingCode,
+            -balances.Sum(b => b.Balance), lines);
+        return (preview, companyId);
+    }
+
+    private async Task<string> ResolveClosingAccountAsync(
+        DbConnection c, DbTransaction t, Guid companyId,
+        string? closingAccountCode, CancellationToken ct)
+    {
+        var active = _provider == "PostgreSQL"
+            ? "is_active=true AND is_deleted=false AND is_postable=true"
+            : "is_active=1 AND is_deleted=0 AND is_postable=1";
+        async Task<string?> FindAsync(string sql, string? value)
+        {
+            await using var cmd = CreateCommand(c, t, sql);
+            Add(cmd, "@company", CompanyValue(companyId));
+            if (value is not null) Add(cmd, "@value", value);
+            var found = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
+            return found is null or DBNull
+                ? null : Convert.ToString(found, CultureInfo.InvariantCulture);
+        }
+
+        if (!string.IsNullOrWhiteSpace(closingAccountCode))
+        {
+            var code = closingAccountCode.Trim();
+            var ok = await FindAsync(
+                $"SELECT account_code FROM chart_of_accounts WHERE company_id=@company AND account_code=@value AND account_type='EQUITY' AND {active} LIMIT 1",
+                code).ConfigureAwait(false);
+            if (ok is null)
+                throw CatalogError(ErrorCodes.ClosingAccountInvalid,
+                    "The closing account {0} is not a postable equity account of this company.", code);
+            return ok;
+        }
+
+        if (await ColumnExistsAsync(c, t, "chart_of_accounts", "account_role", ct).ConfigureAwait(false))
+        {
+            var byRole = await FindAsync(
+                $"SELECT account_code FROM chart_of_accounts WHERE company_id=@company AND account_role='RETAINED_EARNINGS' AND account_type='EQUITY' AND {active} ORDER BY account_code LIMIT 1",
+                null).ConfigureAwait(false);
+            if (byRole is not null) return byRole;
+        }
+        foreach (var candidate in new[]
+                 { GlAccounts.RetainedEarnings, GlAccounts.LegacyOpeningBalanceEquity })
+        {
+            var found = await FindAsync(
+                $"SELECT account_code FROM chart_of_accounts WHERE company_id=@company AND account_code=@value AND account_type='EQUITY' AND {active} LIMIT 1",
+                candidate).ConfigureAwait(false);
+            if (found is not null) return found;
+        }
+        throw CatalogError(ErrorCodes.ClosingAccountInvalid,
+            "The closing account {0} is not a postable equity account of this company.",
+            GlAccounts.RetainedEarnings);
+    }
+
+    private async Task<string> ResolveBaseCurrencyAsync(
+        DbConnection c, DbTransaction t, Guid companyId, CancellationToken ct)
+    {
+        if (await ColumnExistsAsync(c, t, "companies", "currency_code", ct).ConfigureAwait(false))
+        {
+            await using var cmd = CreateCommand(c, t,
+                "SELECT currency_code FROM companies WHERE company_id=@company");
+            Add(cmd, "@company", CompanyValue(companyId));
+            var value = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
+            var code = value is null or DBNull
+                ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+            if (!string.IsNullOrWhiteSpace(code))
+                return code.Trim().ToUpperInvariant();
+        }
+        // Closing amounts are already base-currency amounts; without
+        // a configured base currency there is no honest header label,
+        // so refuse instead of inventing one.
+        throw CatalogError(ErrorCodes.BaseCurrencyMissing,
+            "The company base currency is not configured, so base-currency amounts cannot be labelled.");
+    }
+
+    private async Task<bool> ColumnExistsAsync(
+        DbConnection c, DbTransaction t, string table, string column, CancellationToken ct)
+    {
+        var sql = _provider == "PostgreSQL"
+            ? "SELECT COUNT(*) FROM information_schema.columns WHERE table_name=@table AND column_name=@column"
+            : "SELECT COUNT(*) FROM pragma_table_info(@table) WHERE name=@column";
+        await using var cmd = CreateCommand(c, t, sql);
+        Add(cmd, "@table", table);
+        Add(cmd, "@column", column);
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false),
+            CultureInfo.InvariantCulture) > 0;
+    }
+
     public async Task CloseFiscalYearAsync(long fiscalYearId, string actor, CancellationToken cancellationToken = default)
     {
         if (fiscalYearId <= 0) throw new ArgumentOutOfRangeException(nameof(fiscalYearId));

@@ -1827,5 +1827,23 @@
     "name": "MsgChannelInvalid",
     "message": "Canal de messagerie inconnu.",
     "hint": "Utilisez EMAIL, SMS ou WHATSAPP."
+  },
+  "ACC-5038": {
+    "code": "ACC-5038",
+    "name": "Compte de clôture invalide",
+    "message": "Le compte de clôture {0} n'est pas un compte de capitaux propres imputable de cette société.",
+    "hint": "Choisissez un compte de capitaux propres imputable (bénéfices non distribués) dans le plan comptable, puis générez à nouveau l'écriture de clôture."
+  },
+  "ACC-5039": {
+    "code": "ACC-5039",
+    "name": "Exercice de clôture non ouvert",
+    "message": "Une écriture de clôture ne peut pas être générée pour l'exercice {0} car il est clôturé ou introuvable.",
+    "hint": "Rouvrez d'abord l'exercice par la procédure auditée, ou choisissez un exercice ouvert."
+  },
+  "ACC-5040": {
+    "code": "ACC-5040",
+    "name": "Devise de base manquante",
+    "message": "La devise de base de la société n'est pas configurée; les montants en devise de base ne peuvent pas être libellés.",
+    "hint": "Définissez la devise de la société dans ses paramètres, puis réessayez."
   }
 }

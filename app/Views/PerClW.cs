@@ -45,6 +45,8 @@ public sealed class PeriodCloseWin : BaseWin
     private readonly TextBox _reasonBox = new();
     private readonly TextBlock _statusBar = new();
     private readonly Button _closePeriodButton = new();
+    private readonly Button _closingEntryButton = new();
+    private readonly TextBox _closingAccountBox = new();
     private readonly Button _reopenButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
@@ -64,6 +66,7 @@ public sealed class PeriodCloseWin : BaseWin
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         _closePeriodButton.IsEnabled = AppHost.Permissions.Has(PermCat.System.PeriodClose);
+        _closingEntryButton.IsEnabled = AppHost.Permissions.Has(PermCat.System.PeriodClose);
         _reopenButton.IsEnabled = AppHost.Permissions.Has(PermCat.System.PeriodReopen);
         await RefreshAsync();
     }
@@ -74,14 +77,16 @@ public sealed class PeriodCloseWin : BaseWin
         root.Children.Add(F2Ui.StatusBar(_statusBar));
 
         F2Ui.StyleButton(_closePeriodButton, "PeriodClose.ClosePeriod");
+        F2Ui.StyleButton(_closingEntryButton, "PeriodClose.GenerateClosing");
         F2Ui.StyleButton(_reopenButton, "PeriodClose.ReopenPeriod");
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _closePeriodButton.Click += async (_, _) => await ClosePeriodAsync();
+        _closingEntryButton.Click += async (_, _) => await GenerateClosingEntryAsync();
         _reopenButton.Click += async (_, _) => await ReopenPeriodAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_closePeriodButton, _reopenButton, _refreshButton, _closeButton));
+        root.Children.Add(F2Ui.BottomBar(_closePeriodButton, _closingEntryButton, _reopenButton, _refreshButton, _closeButton));
 
         var content = new Grid();
         content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -98,6 +103,11 @@ public sealed class PeriodCloseWin : BaseWin
         _yearCombo.MinWidth = 300;
         _yearCombo.SelectionChanged += async (_, _) => await OnYearChangedAsync();
         yearRow.Children.Add(_yearCombo);
+        var closingAccountLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 8, 0) };
+        _labels.Add((closingAccountLabel, "PeriodClose.ClosingAccount"));
+        yearRow.Children.Add(closingAccountLabel);
+        _closingAccountBox.MinWidth = 140;
+        yearRow.Children.Add(_closingAccountBox);
         Grid.SetRow(yearRow, 0);
         content.Children.Add(yearRow);
 
@@ -150,7 +160,7 @@ public sealed class PeriodCloseWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("PeriodClose.Title");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _closePeriodButton, _reopenButton, _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _closePeriodButton, _closingEntryButton, _reopenButton, _refreshButton, _closeButton }, T);
         UpdateYearInfo();
     }
 
@@ -296,6 +306,51 @@ public sealed class PeriodCloseWin : BaseWin
         }
         catch (AppError ex) { ShowCodedError(ex, "PeriodCloseWin.ClosePeriod"); }
         catch (Exception ex) { ReportAndShow(ex, "PeriodCloseWin.ClosePeriod"); }
+    }
+
+    private async Task GenerateClosingEntryAsync()
+    {
+        try
+        {
+            if (_service is null)
+                throw new InvalidOperationException(T("PeriodClose.ServiceUnavailable"));
+            if (SelectedYear is not { } year)
+            {
+                ShowWarn("PeriodClose.SelectYear");
+                return;
+            }
+            if (!AppHost.Permissions.Require(PermCat.System.PeriodClose, docKind: "PERIOD", docNo: year.FiscalYear.ToString(CultureInfo.InvariantCulture)))
+            {
+                ShowWarn("PeriodClose.PermissionDenied");
+                return;
+            }
+            var account = string.IsNullOrWhiteSpace(_closingAccountBox.Text)
+                ? null : _closingAccountBox.Text.Trim();
+            var preview = await _service.PreviewClosingEntryAsync(
+                CurrentCompanyCode, year.Id, account);
+            if (preview.Lines.Count == 0)
+            {
+                ShowInfo("PeriodClose.ClosingNothing");
+                return;
+            }
+            if (!DlgSvc.ConfirmDestructive(this, Tf("PeriodClose.ConfirmClosing",
+                    preview.FiscalYear, preview.Lines.Count, preview.EntryDate,
+                    preview.NetProfit.ToString("N2", CultureInfo.InvariantCulture),
+                    preview.ClosingAccountCode), Title))
+                return;
+            var result = await _service.GenerateClosingEntryAsync(
+                CurrentCompanyCode, year.Id, CurrentUserId, account);
+            if (!result.Posted)
+            {
+                ShowInfo("PeriodClose.ClosingNothing");
+                return;
+            }
+            DlgSvc.Info(this, Tf("PeriodClose.ClosingPosted", result.DocumentNumber ?? string.Empty,
+                result.NetProfit.ToString("N2", CultureInfo.InvariantCulture)), T("Common.Info"));
+            await RefreshAsync();
+        }
+        catch (AppError ex) { ShowCodedError(ex, "PeriodCloseWin.GenerateClosingEntry"); }
+        catch (Exception ex) { ReportAndShow(ex, "PeriodCloseWin.GenerateClosingEntry"); }
     }
 
     private async Task ReopenPeriodAsync()

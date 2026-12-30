@@ -7654,7 +7654,13 @@
     "ActivationOn": "on",
     "ActivationOff": "off",
     "PeriodEnded": "The period has ended.",
-    "StatusLine": "{0} period(s), {1} unposted item(s)"
+    "StatusLine": "{0} period(s), {1} unposted item(s)",
+    "GenerateClosing": "Generate closing entry",
+    "ClosingAccount": "Closing account (optional)",
+    "SelectYear": "Select a fiscal year first.",
+    "ConfirmClosing": "Generate the closing entry for fiscal year {0}? {1} line(s) dated {2} transfer net {3} to account {4}. The entry posts immediately and can be reversed like any journal.",
+    "ClosingPosted": "Closing entry {0} was posted. Net result transferred: {1}.",
+    "ClosingNothing": "Nothing to close: revenue and expense balances are already cleared for this year."
   },
   "PermTpl": {
     "Title": "Permission Templates",

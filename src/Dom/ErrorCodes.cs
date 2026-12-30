@@ -151,6 +151,13 @@ public static class ErrorCodes
     // schedule/cheque state that only their dedicated reversal paths
     // restore; direct journal reversal is refused (ACC-5037).
     public const string SettlementJournalDirectReversalBlocked = "ACC-5037";
+    // Year-end closing-entry generator (Ultimate family 2,
+    // docs/ULTIMATE2_ACCOUNTING_PLAN_2026-12-30.md A9): the closing
+    // (retained-earnings) account must be a postable equity account,
+    // and a closing entry can only be generated for an open year.
+    public const string ClosingAccountInvalid = "ACC-5038";
+    public const string ClosingYearNotOpen = "ACC-5039";
+    public const string BaseCurrencyMissing = "ACC-5040";
 
     // ---- INV 6000-6999 -------------------------------------------------
     public const string InventoryOperationFailed = "INV-6001";

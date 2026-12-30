@@ -7665,7 +7665,13 @@
     "ActivationOn": "açık",
     "ActivationOff": "kapalı",
     "PeriodEnded": "Dönem sona erdi.",
-    "StatusLine": "{0} dönem, {1} nakledilmemiş öğe"
+    "StatusLine": "{0} dönem, {1} nakledilmemiş öğe",
+    "GenerateClosing": "Kapanış kaydını oluştur",
+    "ClosingAccount": "Kapanış hesabı (isteğe bağlı)",
+    "SelectYear": "Önce bir mali yıl seçin.",
+    "ConfirmClosing": "{0} mali yılı kapanış kaydı oluşturulsun mu? {2} tarihli {1} satır, net {3} tutarını {4} hesabına aktarır. Kayıt hemen işlenir ve her yevmiye gibi ters çevrilebilir.",
+    "ClosingPosted": "Kapanış kaydı {0} işlendi. Aktarılan net sonuç: {1}.",
+    "ClosingNothing": "Kapatılacak bir şey yok: bu yılın gelir ve gider bakiyeleri zaten sıfırlanmış."
   },
   "PermTpl": {
     "Title": "Izin Sablonlari",

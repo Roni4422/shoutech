@@ -135,6 +135,8 @@ public interface IOperationsRepository
         string newCompanyCode, string newCompanyName,
         CancellationToken cancellationToken = default);
     Task CloseFiscalYearAsync(string companyId, long fiscalYearId, string userId, CancellationToken cancellationToken = default);
+    Task<ClosingEntryPreviewRow> PreviewClosingEntryAsync(string companyId, long fiscalYearId, string? closingAccountCode = null, CancellationToken cancellationToken = default);
+    Task<ClosingEntryResultRow> GenerateClosingEntryAsync(string companyId, long fiscalYearId, string userId, string? closingAccountCode = null, CancellationToken cancellationToken = default);
     Task ReopenFiscalYearAsync(string companyId, long fiscalYearId, string userId, string reason, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<FiscalPeriodRow>> GetFiscalPeriodsAsync(string companyId, long fiscalYearId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<PeriodUnpostedItemRow>> GetPeriodUnpostedItemsAsync(string companyId, Guid fiscalPeriodId, CancellationToken cancellationToken = default);

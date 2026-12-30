@@ -1827,5 +1827,23 @@
     "name": "MsgChannelInvalid",
     "message": "Bilinmeyen mesajlaşma kanalı.",
     "hint": "EMAIL, SMS veya WHATSAPP kullanın."
+  },
+  "ACC-5038": {
+    "code": "ACC-5038",
+    "name": "Kapanış hesabı geçersiz",
+    "message": "Kapanış hesabı {0}, bu şirketin kayıt yapılabilir bir öz kaynak hesabı değil.",
+    "hint": "Hesap planından kayıt yapılabilir bir öz kaynak hesabı (geçmiş yıl kârları) seçip kapanış kaydını yeniden oluşturun."
+  },
+  "ACC-5039": {
+    "code": "ACC-5039",
+    "name": "Kapanış yılı açık değil",
+    "message": "{0} mali yılı kapalı olduğu veya bulunamadığı için kapanış kaydı oluşturulamaz.",
+    "hint": "Önce mali yılı denetimli yeniden açma yoluyla açın veya açık bir mali yıl seçin."
+  },
+  "ACC-5040": {
+    "code": "ACC-5040",
+    "name": "Temel para birimi eksik",
+    "message": "Şirketin temel para birimi tanımlı değil; temel para birimi tutarları etiketlenemez.",
+    "hint": "Şirket ayarlarından şirket para birimini tanımlayıp yeniden deneyin."
   }
 }

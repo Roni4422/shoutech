@@ -1827,5 +1827,23 @@
     "name": "MsgChannelInvalid",
     "message": "Unknown messaging channel.",
     "hint": "Use EMAIL, SMS or WHATSAPP."
+  },
+  "ACC-5038": {
+    "code": "ACC-5038",
+    "name": "Closing account invalid",
+    "message": "The closing account {0} is not a postable equity account of this company.",
+    "hint": "Choose a postable equity account (retained earnings) in the chart of accounts, then generate the closing entry again."
+  },
+  "ACC-5039": {
+    "code": "ACC-5039",
+    "name": "Closing year not open",
+    "message": "A closing entry cannot be generated for fiscal year {0} because the year is closed or was not found.",
+    "hint": "Reopen the fiscal year through the audited reopen path first, or choose an open fiscal year."
+  },
+  "ACC-5040": {
+    "code": "ACC-5040",
+    "name": "Base currency missing",
+    "message": "The company base currency is not configured, so base-currency amounts cannot be labelled.",
+    "hint": "Set the company currency in company settings, then try again."
   }
 }

@@ -7665,7 +7665,13 @@
     "ActivationOn": "activée",
     "ActivationOff": "désactivée",
     "PeriodEnded": "La période est terminée.",
-    "StatusLine": "{0} période(s), {1} élément(s) non comptabilisé(s)"
+    "StatusLine": "{0} période(s), {1} élément(s) non comptabilisé(s)",
+    "GenerateClosing": "Générer l'écriture de clôture",
+    "ClosingAccount": "Compte de clôture (optionnel)",
+    "SelectYear": "Sélectionnez d'abord un exercice.",
+    "ConfirmClosing": "Générer l'écriture de clôture de l'exercice {0} ? {1} ligne(s) datées du {2} transfèrent le net {3} au compte {4}. L'écriture est comptabilisée immédiatement et peut être extournée comme tout journal.",
+    "ClosingPosted": "L'écriture de clôture {0} a été comptabilisée. Résultat net transféré : {1}.",
+    "ClosingNothing": "Rien à clôturer : les soldes de produits et charges sont déjà soldés pour cet exercice."
   },
   "PermTpl": {
     "Title": "Modèles d'autorisations",

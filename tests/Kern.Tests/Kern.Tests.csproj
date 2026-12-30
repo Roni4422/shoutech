@@ -25,6 +25,7 @@
     <Compile Include="TstMig.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="..\..\app\SvcApp\SchMig.cs" Link="SchMig.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="YrCloseT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="ClsEntT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="PermPoT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="DocSrchT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="MntT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
