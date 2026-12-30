@@ -826,6 +826,39 @@ public sealed class InstallmentsWin : BaseWin
         }
     }
 
+    private async Task ShowManualPaymentHistoryAsync()
+    {
+        try
+        {
+            if (_service is null || _selectedPlanId is null
+                || _scheduleGrid.SelectedItem is not InstallmentScheduleRow selectedRow)
+                return;
+            var plan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
+            if (plan is null || !string.Equals(plan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            var allPayments = await _service.ListManualInstallmentPaymentsAsync(CurrentCompanyCode, _selectedPlanId);
+            var payments = allPayments
+                .Where(payment => string.Equals(payment.ScheduleId, selectedRow.Id, StringComparison.Ordinal))
+                .OrderBy(payment => payment.PaidDate)
+                .ThenBy(payment => payment.Id, StringComparer.Ordinal)
+                .ToArray();
+            if (payments.Length == 0)
+            {
+                MessageBox.Show(this, T("Installments.NoManualPayments"), Title,
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var dialog = new ManualPaymentHistoryWin(this, payments, plan.CurrencyCode);
+            dialog.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            ReportWindowError(ex, MessageBoxImage.Error);
+        }
+    }
+
     private async Task OpenReceiptAsync()
     {
         try
