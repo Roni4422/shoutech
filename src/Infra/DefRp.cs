@@ -785,6 +785,32 @@ public sealed class DefinitionRepository : IDefinitionRepository
                         "An installment plan with recorded payments cannot be deleted. Reverse its linked accounting documents first.");
             }
 
+            await using (var voucherHistory = CreateCommand(connection, transaction,
+                """
+                SELECT COUNT(*)
+                FROM installment_schedule s
+                WHERE s.company_id = @company AND s.installment_id = @id
+                  AND EXISTS (
+                      SELECT 1
+                      FROM journal_entries j
+                      JOIN companies c
+                        ON CAST(c.company_id AS TEXT) = CAST(j.company_id AS TEXT)
+                      WHERE c.company_code = @company
+                        AND (j.reference_number = 'INS:' || s.id
+                          OR j.reference_number LIKE 'INS-RETURN:' || s.id || ':%')
+                  )
+                """))
+            {
+                Add(voucherHistory, "@company", companyId.Trim());
+                Add(voucherHistory, "@id", installmentId.Trim());
+                var historyCount = Convert.ToInt64(
+                    await voucherHistory.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture);
+                if (historyCount > 0)
+                    throw new InvalidOperationException(
+                        "An installment plan with posted receipt or refund voucher history cannot be deleted.");
+            }
+
             await using var command = CreateCommand(connection, transaction,
                 $"UPDATE installments SET is_deleted = {DeletedValue}, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
             Add(command, "@company", companyId.Trim());
