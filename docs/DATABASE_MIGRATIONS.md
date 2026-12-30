@@ -146,3 +146,24 @@ Official references:
 - Npgsql pooled-connection reset: https://www.npgsql.org/doc/performance.html
 
 The remaining #38 work is a complete inventory of every runtime connection factory and provider-specific schema object parity (indexes, triggers, check constraints, defaults, generated values, and sequences). No build or database execution was performed for this audit update.
+
+
+## Provider schema parity inspection — 2026-12-30
+
+The read-only `DbChk` parity preflight was extended beyond column names and index presence:
+
+- SQLite now uses `PRAGMA table_xinfo`, not `table_info`, so generated and hidden columns are visible. PostgreSQL column metadata reads `is_generated`, `generation_expression`, `is_identity`, and `identity_generation`.
+- The comparison now checks generated-column mode and whether integer keys/serial or identity columns have equivalent BY DEFAULT generation semantics. Generated-expression equivalence remains a manual review warning because SQLite's pragma does not expose the expression separately.
+- Foreign-key deferrability and initially-deferred counts are compared per table; PostgreSQL CHECK constraints that are not validated are blockers.
+- CHECK expression signatures are extracted from SQLite table DDL and PostgreSQL `pg_get_constraintdef`, then conservatively normalized. Dialect-level differences are reported for manual semantic review rather than silently treated as equivalent.
+- Existing index comparison already includes uniqueness, access method, ordered key terms, expressions, collations, and partial predicates. Trigger comparison checks timing/event/row-level shape and enabled state.
+
+Remaining manual/data-state gates: trigger body semantics, generated-expression equivalence, and current sequence values/next-value safety after restore or provider migration. SQLite's `sqlite_sequence` is specific to `AUTOINCREMENT`; PostgreSQL identity/serial sequences are inspected through catalog metadata. Sequence values must be verified in the restore/cutover drill, not equated by their current numeric value during schema comparison.
+
+Official metadata references:
+- SQLite `table_xinfo`: https://www.sqlite.org/pragma.html#pragma_table_xinfo
+- SQLite `sqlite_sequence`: https://www.sqlite.org/fileformat.html#the_sqlite_sequence_table
+- PostgreSQL `information_schema.columns`: https://www.postgresql.org/docs/18/infoschema-columns.html
+- PostgreSQL system information functions: https://www.postgresql.org/docs/18/functions-info.html
+
+Microsoft's provider guidance supports per-connection foreign-key enforcement through `SqliteConnectionStringBuilder.ForeignKeys`. For the ERP comparison, SQL Server/Dynamics patterns treat constraints and generated keys as database contracts; ERPNext and Odoo likewise rely on relational database constraints and migration-aware schema definitions. Public implementation evidence is not sufficient to claim exact Al Ameen or Phenix internal trigger/sequence designs; Phenix comparisons must remain tied to the user-supplied schema/export evidence.
