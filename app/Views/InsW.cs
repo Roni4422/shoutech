@@ -574,11 +574,15 @@ public sealed class InstallmentsWin : BaseWin
         {
             var today = DateOnly.FromDateTime(DateTime.Today);
             var tomorrow = today.AddDays(1);
-            var rows = await _service.ListUpcomingInstallmentsAsync(CurrentCompanyCode, today, tomorrow);
-            var dueToday = rows.Count(row => row.DueDate == today);
-            var dueTomorrow = rows.Count(row => row.DueDate == tomorrow);
+            var overdueRows = await _service.ListUpcomingInstallmentsAsync(
+                CurrentCompanyCode, DateOnly.MinValue, today.AddDays(-1));
+            var dueTodayRows = await _service.ListUpcomingInstallmentsAsync(CurrentCompanyCode, today, today);
+            var dueTomorrowRows = await _service.ListUpcomingInstallmentsAsync(CurrentCompanyCode, tomorrow, tomorrow);
+            var dueToday = dueTodayRows.Count;
+            var dueTomorrow = dueTomorrowRows.Count;
+            var overdue = overdueRows.Count;
 
-            if (rows.Count == 0)
+            if (dueToday + dueTomorrow + overdue == 0)
             {
                 _dueAlert.Visibility = Visibility.Collapsed;
                 _dueAlertText.Text = string.Empty;
@@ -587,10 +591,12 @@ public sealed class InstallmentsWin : BaseWin
             }
 
             _dueAlertText.Text =
-                T("Installments.DueToday") + ": " + dueToday.ToString(CultureInfo.CurrentCulture)
+                T("Installments.Overdue") + ": " + overdue.ToString(CultureInfo.CurrentCulture)
+                + "    " + T("Installments.DueToday") + ": " + dueToday.ToString(CultureInfo.CurrentCulture)
                 + "    " + T("Installments.DueTomorrow") + ": " + dueTomorrow.ToString(CultureInfo.CurrentCulture);
 
-            var details = rows.Take(8).Select(row =>
+            var rows = overdueRows.Take(3).Concat(dueTodayRows.Take(3)).Concat(dueTomorrowRows.Take(2));
+            var details = rows.Select(row =>
                 T("Installments.PartyCode") + ": " + row.PartyCode
                 + " | " + T("Installments.DocRef") + ": " + (row.DocRef ?? "-")
                 + " | " + T("Installments.DueDate") + ": " + row.DueDate.ToString("d", CultureInfo.CurrentCulture)
