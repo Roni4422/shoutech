@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "69b539efafd5583c6e08eac569f45a05968e10e3",
+  "generated_from_commit": "55f0bbd68cd1fa4d7a340ed3a69b3276fbfc3b7f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,23 +95,23 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 73565,
-      "lines": 1742,
-      "sha256": "78fa42ef2ace7b54f7e5ca6956b16e916a6ef4c5b97ae81e283eed5c8770b96f",
-      "git_blob": "c6fc63d5d4aaa28238bf385ca383418705881e5d",
+      "bytes": 73771,
+      "lines": 1746,
+      "sha256": "5abb7a2e2598440678e94a83b150a77cd25bfde7a29ab5f24585c0d0cb5cf6ca",
+      "git_blob": "35c99c413977986ba385d860239647dae380b1e4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
     },
     {
       "path": "app/AppConfig.cs",
-      "bytes": 28317,
-      "lines": 676,
-      "sha256": "28242b1fd87349f22ade6320ab09dc21f99d92ac9c1829f21e71a7672cf8b4ca",
-      "git_blob": "e338531f763b95ca3b494ff434b3316715c8f362",
+      "bytes": 32106,
+      "lines": 747,
+      "sha256": "c91a245d4f63eb3d7a6a7016a2fe9527a396a7d711caacd5107fe1b9e9bde431",
+      "git_blob": "55f7f41030e7f21b7b8a1e56066332f6cb18391e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "Explicit company IANA zone; empty derives from the company country, never a silent default."
+      "description": "Filesystem-safe company folder/file name: the company name itself, with invalid characters collapsed to spaces; reserved Windows names and empty names fall back to the company code."
     },
     {
       "path": "app/BoolVisConv.cs",
@@ -735,10 +735,10 @@
     },
     {
       "path": "app/SvcApp/AppHost.cs",
-      "bytes": 53612,
+      "bytes": 53723,
       "lines": 941,
-      "sha256": "61fae6ac02eb55f6ab7ec89b4fb79be88fd7308489f72e0b31e88152bae1f034",
-      "git_blob": "0b7034c5e8ccdc09485a82e20477e5d5bdff19bb",
+      "sha256": "014022c4c9e3848f94277a39151b48ad6084a859eb33722fcc646d283f02efb2",
+      "git_blob": "8506b27ea66a62771956a5456b3086c626e85eef",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Immutable database identity captured by one company scope."
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 240506,
-      "lines": 4721,
-      "sha256": "191263bbe74e141561886904b941d512f7ba0847dae78d0a1711a2326eb2fcdf",
-      "git_blob": "513c852af60eb2a37efccffcb71ec7fe560c0459",
+      "bytes": 240736,
+      "lines": 4728,
+      "sha256": "f65ced6ea4c19568bbd65fdba9bbe635c4502da268a3830c8ffa1802bfe9b20d",
+      "git_blob": "b2d612f4fc6419417aae281cd54206869f4e0eb9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -835,10 +835,10 @@
     },
     {
       "path": "app/SvcApp/Company.cs",
-      "bytes": 183860,
-      "lines": 3659,
-      "sha256": "d79a9afd8433132159d7538652c53279d5f86eedde5cf73e5b0c190ba5131c86",
-      "git_blob": "d3b64ec45b434ea43bd553bfb509638c479c4dc0",
+      "bytes": 203677,
+      "lines": 4095,
+      "sha256": "8d44389dab5e0b6edce3405fe76f497a4f9d036a03dfce13a6fba2526ae1161e",
+      "git_blob": "c29bb6bde5b9dfffc2b96ca0d04f359b51a2cc06",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Explicit IANA company zone; empty derives from tax country / country at creation."
@@ -865,10 +865,10 @@
     },
     {
       "path": "app/SvcApp/Data.cs",
-      "bytes": 78588,
-      "lines": 1817,
-      "sha256": "616da25f619977fd9dc526e37c679e9e641b1d712b3b2a8d98ef2bc3ca16ef99",
-      "git_blob": "0b57597d48201e9fb651e41e332cdee6097cb4b4",
+      "bytes": 78710,
+      "lines": 1819,
+      "sha256": "3b9c0e733d64695d0987c423aca938eee3fb743dd61cb084068667c7d1eb1b37",
+      "git_blob": "23efacea4e50312281ce79dc1076d5e6aeb9e150",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Dashboard data service. Every figure is queried live from the active company database (the connection string resolved by already targets the selected company). Semantics: customers = customer rows in the canonical `parties` master (migratio"
@@ -885,10 +885,10 @@
     },
     {
       "path": "app/SvcApp/DbEnc.cs",
-      "bytes": 23422,
-      "lines": 492,
-      "sha256": "974bbf80a50f83c030057b42eb74aa708f0bd8038de324461312e62bbc71a1ee",
-      "git_blob": "af5bc9d4db4dfcb42b499b5dc5c93314900c86d7",
+      "bytes": 24481,
+      "lines": 515,
+      "sha256": "ab49595d61354e95f0fbd6e67b1a7aa524cdb3f05e7ed292e7bd4bf4dcf318f9",
+      "git_blob": "90efce586da8c5a54d86eeaa599e1b1b61633c9f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "SQLite database encryption key custody and safe migration of existing plaintext company databases."
@@ -975,10 +975,10 @@
     },
     {
       "path": "app/SvcApp/EinvSvc.cs",
-      "bytes": 54697,
-      "lines": 1145,
-      "sha256": "57931f79c37c77172b5c19f4e514f6995e55b7ad895e5af71dad8c6916eb33ab",
-      "git_blob": "ab85efbd46fa2fa388faeb3a3399b64cfb1ec4ce",
+      "bytes": 54940,
+      "lines": 1149,
+      "sha256": "8ffc1cdf9248342a216e184f5e0f74dcf42cfbb3b64ec836e74cf459d1bfbec2",
+      "git_blob": "0705a8a874e77c936023075db4b65df306da18e6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Per-company Gulf e-invoice configuration (migration 142). Secrets never live here: only names the secure-store entry holding the certificate/CSID item."
@@ -1205,10 +1205,10 @@
     },
     {
       "path": "app/SvcApp/MsgSvc.cs",
-      "bytes": 54931,
+      "bytes": 54986,
       "lines": 1049,
-      "sha256": "69ded3147aa49fd662bb5aa8632f87ac6d19bbb2ceea8db5a18a24f0e3029273",
-      "git_blob": "7068b38295e0f0fab591d9e77b4fd28a6ba189bb",
+      "sha256": "ad71e439f390730c079af34cb3eb80b824705c3d0c15ba8de022e208b31db3de",
+      "git_blob": "8faa0383d3e53e98b55747c7d89a866857e4ef64",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Messaging infrastructure (functional-gaps stage 2026-12-25, migration 213): Email (SMTP), SMS and WhatsApp (provider-agnostic HTTP adapters) on the existing outbound_messages queue, so sending is offline-first — messages queue while offline"
@@ -3225,10 +3225,10 @@
     },
     {
       "path": "app/Views/RolloverWin.cs",
-      "bytes": 13767,
-      "lines": 302,
-      "sha256": "09411760d4fc5b1a3f4dfee92048abc5e43e6068e1258a1be3855c0b05c96d75",
-      "git_blob": "0509ffef042214e28ef3522bf7047b9ffc5bdca8",
+      "bytes": 13563,
+      "lines": 299,
+      "sha256": "fbe084720982f7f880c8e57104f81c5d8dbf7437cfae2561f6d822a3d5555444",
+      "git_blob": "9b97bd232cccee4a534bbb1ecd80c6c94e6378f8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Data rollover window (Man 2026-12-26): roll over to a NEW database — every card with its full data, account cards without balances, one opening journal voucher with every account balance, opening-goods invoices at cost, source database unch"
@@ -3425,10 +3425,10 @@
     },
     {
       "path": "app/Views/StpWiz.xaml.cs",
-      "bytes": 76755,
-      "lines": 2206,
-      "sha256": "0e833aee9d5569c82fe938a08b4ef484d789b4f166fc267aa1e1fde9973d5821",
-      "git_blob": "1782f230e20216f805c90b24c0a5a797c451d758",
+      "bytes": 77234,
+      "lines": 2213,
+      "sha256": "5dc02c6176bb9f14a7e206cad37528615fff35cec615263bfbffba320967a9cc",
+      "git_blob": "b4d15514a54e38d76bde72d2302960de6227cefc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Defines the available chart of accounts templates."
@@ -4585,10 +4585,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 913354,
-      "lines": 21039,
-      "sha256": "96adb520b9d924ca651807bd0a70814f1ee524b9ecb868e9727be9c2f415da47",
-      "git_blob": "e51464fd8283bddaa505c1222ebb3f4a64ae7ce2",
+      "bytes": 914023,
+      "lines": 21049,
+      "sha256": "821880fa390531fc025fa8b894556d8fb78403f707e8aee1327c3c0ddd3419d1",
+      "git_blob": "8df196204b39f8c76355e16c471050f0860e7084",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4597,28 +4597,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "857f90782675f903d14839bb8396cb3303689526020b40863012e0978996f5cf",
-      "git_blob": "89b704f236db426c4c6dbb056cc37431125b8435",
+      "sha256": "a8cd6eca3c16e9ae73a840a8c9b2cf6343c9413577e29429495a49723e658bc5",
+      "git_blob": "e9f68494cc690e7a3cb314afd77c9ff1b0259436",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 320032,
-      "lines": 1196,
-      "sha256": "4795cf72af116a4f7bbfe47a350d1927fbe7d0f6c631ae2f4c2572c806e4f260",
-      "git_blob": "586a9379754db675ceab5d7bed7e8f0ed3fe3a1a",
+      "bytes": 320445,
+      "lines": 1197,
+      "sha256": "85732d316e75ec9dd2df61b4b74d5965d1f60853cdf994d8086824d994cd7384",
+      "git_blob": "1ed0dc5410e2d7d7f47268efc3226580923b275a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 489786,
-      "lines": 15875,
-      "sha256": "1765d22a4399d474de9fdd575fa8786908d72f1e3ea54ddfc00056833d13b233",
-      "git_blob": "939c503ae9ac2fa1251ac114783f73c06e0b0315",
+      "bytes": 490399,
+      "lines": 15895,
+      "sha256": "c5257002be10346388053c4b9729964bf202c7c947e4fffc40f53b10ec78ddca",
+      "git_blob": "c00e7dcc15fd9482e825b8240a9c20a258601a04",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6765,10 +6765,10 @@
     },
     {
       "path": "src/App/SvcApp/DocAttSvc.cs",
-      "bytes": 46149,
-      "lines": 714,
-      "sha256": "c1a323f8dfa86b6a033864158a18cf315633e2e2d4d5edf84b7a87357e5a1b1b",
-      "git_blob": "c05ae6ce93cecf6a38ff81cbdfada1cdab7a2a17",
+      "bytes": 46460,
+      "lines": 720,
+      "sha256": "1223a5c943410f2c3fe1862b60711eab77c5a57056a55d43106fd0ec17746a0e",
+      "git_blob": "aa8c4ea2e10df3e6e6e8ccaca838aea635c42ca4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Secure company-scoped document attachments. File bytes are stored outside the database; only metadata and hashes are persisted. Migration 098 generalized the 086 purchase store: the same service now serves purchase documents (PURDOC), sales"
@@ -8515,10 +8515,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 34587,
+      "bytes": 34552,
       "lines": 661,
-      "sha256": "7658be327d6ee8453678cc5c6bf35149b377037dd98c4a84fc3bd35760a5aa8e",
-      "git_blob": "57d26b6d048a092d9a5e8e6b06f98d0dfff88911",
+      "sha256": "49306c0bd9c670de55405e5d62b362e1b2d20e58609c22efd4d7963dcdc3920a",
+      "git_blob": "d7db9f1430c5c76d5145d176f8f8536a108c7586",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
@@ -8785,10 +8785,10 @@
     },
     {
       "path": "tests/Kern.Tests/PgChT.cs",
-      "bytes": 20200,
-      "lines": 491,
-      "sha256": "adaabaea978da2942b0a4dc5d013710a09d6ad6f90471f79a3fa5be93784bfe8",
-      "git_blob": "96be7e8b8042bbb35ac300938e339d6daf9431fe",
+      "bytes": 19807,
+      "lines": 511,
+      "sha256": "c66026391fa871124c1197693ed91551364fb07e8ed0cc2bd84f105e18b0cdc9",
+      "git_blob": "f5cc0e02257b1db42c4217736bf68c3a695f0723",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares PgChoiceTests"
@@ -10355,13 +10355,13 @@
     },
     {
       "path": "tools/StCore/Paths.cs",
-      "bytes": 8998,
-      "lines": 220,
-      "sha256": "76839e3d0e0bf79f7dc80e2fee2ab69a3ac9f4c8cbc95947cfa1f9617a2f398e",
-      "git_blob": "e3d9b694f7c8becaec8ff5ab35d8b5fe9c644fcb",
+      "bytes": 8921,
+      "lines": 221,
+      "sha256": "aebf0557e7d9f54f437638185020630f5b73acee6daeccfa1b62b29b67c019e1",
+      "git_blob": "9b572d366e9b3cddefd71bd3f527e578bfb0aa38",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
-      "description": "Data locations shared with the main program. Company data lives per Windows user under %LOCALAPPDATA%\\ShouTech\\ERP with exactly Settings / Database / Backups (AppPaths in the main program); tools read the same places and never invent their "
+      "description": "Data locations shared with the main program. Company data lives per Windows user under %LOCALAPPDATA%\\ShouTech with exactly Data / Backups (owner layout 2026-12-30; AppPaths in the main program); tools read the same places and never invent "
     },
     {
       "path": "tools/StCore/StCore.csproj",
@@ -10375,10 +10375,10 @@
     },
     {
       "path": "tools/StCore/Supp.cs",
-      "bytes": 10787,
+      "bytes": 10785,
       "lines": 276,
-      "sha256": "7be9234454cbe45ac7cdd0d5da1675a050b9719bcc53d4a0bc79e80dded89064",
-      "git_blob": "1d607ad46eb9ff33566b333bf81e387c7ed52342",
+      "sha256": "42ddefab18f40c27f5b7f1522be4bfd91d032578a94bea3e7d898e2c6b0c6d56",
+      "git_blob": "6a93eb804f825d4b539e47c504afe5d7dadfdd66",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Image rules for the support chat (stage 14.4)."
@@ -10415,10 +10415,10 @@
     },
     {
       "path": "tools/StDevId/Program.cs",
-      "bytes": 22511,
+      "bytes": 22469,
       "lines": 300,
-      "sha256": "7db135cf9055fb3e4ec8a42f3661f14addffc2854b9fb8f06c3b7d1a6d88faa9",
-      "git_blob": "1e6738b7dade2b7c3cc668083a1f02d07f9bcdd5",
+      "sha256": "3bd0ba905f10797d48073a6df74c2a642d4ca4f998364678016c5be9c4149be6",
+      "git_blob": "0e40811cb8fd0b31add4db22d26ffe4df5bebc06",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Declares Program"
@@ -12258,6 +12258,7 @@
       "tests/Kern.Tests/ScSecT.cs",
       "tests/Kern.Tests/Sec41T.cs",
       "tests/Kern.Tests/SecDistT.cs",
+      "tests/Kern.Tests/SecStT.cs",
       "tests/Kern.Tests/SpecWinT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/StkIoT.cs",
@@ -13341,6 +13342,7 @@
       "tests/Kern.Tests/ScSecT.cs",
       "tests/Kern.Tests/Sec41T.cs",
       "tests/Kern.Tests/SecDistT.cs",
+      "tests/Kern.Tests/SecStT.cs",
       "tests/Kern.Tests/SpecWinT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/StkIoT.cs",
@@ -14073,6 +14075,7 @@
       "tests/Kern.Tests/ScnQtyT.cs",
       "tests/Kern.Tests/ScSecT.cs",
       "tests/Kern.Tests/SecDistT.cs",
+      "tests/Kern.Tests/SecStT.cs",
       "tests/Kern.Tests/SpecWinT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/StlColT.cs",
@@ -20236,6 +20239,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/SECURITY_SALE_CHECKLIST.md"
+    ],
+    "tests/Kern.Tests/SecStT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/SpecWinT.cs": [
       "docs/FILE_DEPENDENCIES.json",
