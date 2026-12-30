@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "b9c5757106f3e12aa5da2596b2d8d79d56cc4cfb",
+  "generated_from_commit": "6f61410116150efa7e68775c1fae0a621e0f63ff",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3035,10 +3035,10 @@
     },
     {
       "path": "app/Views/PrnDesWin.cs",
-      "bytes": 46980,
-      "lines": 1029,
-      "sha256": "fafa9252c94286343e716741d49f83d5562d94f89a14f7474f6c73b5f33d42e5",
-      "git_blob": "85787c214a523ccb5f0013715056bbe849ef87bd",
+      "bytes": 50479,
+      "lines": 1115,
+      "sha256": "03f1529bbbaa97ed8d91a3911121327df6bc119cb57b6addca6bdff26f7eae9f",
+      "git_blob": "bc152ab49fa2d9aa8cde59900547c25900cd5307",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Unified Print Designer: one professional entry for every printable window/document kind. The window owns the shared page setup (sheet, thermal roll and adhesive label roll), routes to the band/column design surface for the selected target ("
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 913577,
       "lines": 21039,
-      "sha256": "ac7bc805417d3dd32da575a17aed3a594be09d1b1881adb0dcd1758687ba6bee",
-      "git_blob": "5fb0da334ea49650931c73fb13ffd80c2e6c1f6e",
+      "sha256": "21edc49348a0c4b51b10a50372f334d1c709e4df9cd556e939db3a1a705f2484",
+      "git_blob": "21c88ad169d34c4ff71f947be75410a157c3d415",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4677,8 +4677,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "5882ad563d3c566b3323135f54c9ce3594da3bce5f53f737f6170d24192e5674",
-      "git_blob": "50b9acfe951f3eb30d46a1cf83bf3ba063180a19",
+      "sha256": "9415ddb9bd134e775ccb340ab430bc99015b1fa4a2ffafb934eeb59ad61b219a",
+      "git_blob": "04e6e2bbb36c93e616dd6db0a3e1067e9546c2d5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4687,18 +4687,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 320164,
       "lines": 1197,
-      "sha256": "80062b1eaa49dfff994ccc97a0ecb520dd448271ec1ac15cd7b9679746e54a34",
-      "git_blob": "90432362a234d2ce1b14581c6a3574882f518f1a",
+      "sha256": "43676172b8392f4c1596d8d7c6e8f42024ed30c8a9af7f0a9ce784d629e916c5",
+      "git_blob": "e5ce1ae75ab9c7f7e814dcd1bab0fd7ed20a7e2f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 489387,
-      "lines": 15863,
-      "sha256": "47f9c7e89bb2e8959d758b2eebcd4324e84fd7cc18ed51e57eaabc8f33238ef9",
-      "git_blob": "c34aaf88577a16a2af9ce72c2f77f99bc79893f6",
+      "bytes": 489658,
+      "lines": 15871,
+      "sha256": "51fee682e8f567f648c008adc2dd1bf2386247d56151594afd85924880d6761e",
+      "git_blob": "cb05613aebca4329daba5ea9420077f24d4085b8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
