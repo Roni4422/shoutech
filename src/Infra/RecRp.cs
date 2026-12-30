@@ -981,7 +981,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
         DbConnection connection, DbTransaction transaction, string companyId,
         string documentCompanyId, string scheduleId, string sourceDocKind,
         long salesDocumentId, Guid refundJournalId, Guid cancellationJournalId,
-        decimal amount, string userId)
+        decimal amount, string userId, string sourceDocNo)
     {
         if (amount <= 0m || refundJournalId == Guid.Empty || cancellationJournalId == Guid.Empty)
             throw new InvalidOperationException("The installment refund cancellation details are invalid.");
@@ -1066,7 +1066,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
 
         DocEvents.Write(
             connection, transaction, _provider, documentCompanyId,
-            "SALES", sourceDocKind, salesDocumentId, string.Empty,
+            "SALES", sourceDocKind, salesDocumentId, sourceDocNo,
             DocEventTypes.Allocated, userId,
             $"Installment refund voucher {refundJournalId:D} was cancelled by opposite receipt voucher {cancellationJournalId:D}.");
     }
