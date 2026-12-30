@@ -376,6 +376,8 @@ public static class GlPosting
         var isRefund = referenceNumber.StartsWith("INS-RETURN:", StringComparison.Ordinal);
         if (!isReceipt && !isRefund)
             return;
+        if (reversing)
+            throw new InvalidOperationException("Installment receipt and refund corrections must use a separate opposite customer voucher, not direct journal reversal.");
         if ((isReceipt && !string.Equals(sourceType, "RCV", StringComparison.OrdinalIgnoreCase))
             || (isRefund && !string.Equals(sourceType, "PAY", StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("Installment receipts must use customer receipt vouchers and refunds must use customer payment vouchers.");
@@ -553,7 +555,7 @@ public static class GlPosting
 
             reconciliation.ReleaseInstallmentAllocationForRefundInTransaction(
                 connection, transaction, companyCode, documentCompanyId,
-                scheduleId, originalReceiptLedgerId, sourceDocId,
+                scheduleId, sourceDocKind, originalReceiptLedgerId, sourceDocId,
                 journalEntryId, originalReceiptJournalId, linkAmount, actor);
         }
         else if (isReceipt && !reversing)
