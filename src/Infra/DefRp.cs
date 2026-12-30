@@ -562,7 +562,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 Add(insert, "@status", plan.Status);
                 Add(insert, "@notes", (object?)NullIfBlank(plan.Notes) ?? DBNull.Value);
                 Add(insert, "@currency", currencyCode);
-                Add(insert, "@sourceTable", plan.SourceDocTable);
+                Add(insert, "@sourceTable", (object?)plan.SourceDocTable ?? DBNull.Value);
                 Add(insert, "@sourceId", (object?)plan.SourceDocId ?? DBNull.Value);
                 Add(insert, "@sourceKind", (object?)plan.SourceDocKind ?? DBNull.Value);
                 Add(insert, "@sourceNo", (object?)plan.SourceDocNo ?? DBNull.Value);
