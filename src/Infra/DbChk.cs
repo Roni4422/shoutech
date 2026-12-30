@@ -95,11 +95,20 @@ public static class DbConv
             }
         }
 
+        var sourceForeignKeys = await ReadForeignKeySignaturesAsync(source, sourceKind, sourceTables, cancellationToken);
+        var targetForeignKeys = await ReadForeignKeySignaturesAsync(target, targetKind, targetTables, cancellationToken);
+        var sourceForeignKeySet = new HashSet<string>(sourceForeignKeys, StringComparer.OrdinalIgnoreCase);
+        var targetForeignKeySet = new HashSet<string>(targetForeignKeys, StringComparer.OrdinalIgnoreCase);
+        foreach (var signature in sourceForeignKeySet.Except(targetForeignKeySet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            schemaIssues.Add($"Target is missing foreign key '{signature}'.");
+        foreach (var signature in targetForeignKeySet.Except(sourceForeignKeySet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            schemaIssues.Add($"Target has extra foreign key '{signature}'.");
+
         foreach (var issue in schemaIssues) blockers.Add("Schema mismatch: " + issue);
         foreach (var pair in conversionCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             warnings.Add($"Explicit value conversion required for {pair.Value} column(s): {pair.Key}. The future copy stage must validate every non-null source value and abort atomically on invalid or lossy data.");
         warnings.Add("This is a structural preflight only. A passed result does not validate row values or authorize data copy, provider switch, or cutover.");
-        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, and primary-key membership. Index, trigger, check-constraint, default-expression, and sequence parity remain later gates.");
+        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, primary-key membership, and foreign-key column mappings with update/delete/match actions. Index, trigger, check-constraint, default-expression, generated-column, deferrability, and sequence parity remain later gates.");
         warnings.Add("Read-only preflight only: it does not copy data, compare business balances, or authorize cutover.");
 
         return new DbConvReport(sourceKind, targetKind, sourceLedger.Count, targetLedger.Count,
@@ -305,6 +314,182 @@ public static class DbConv
         }
         return result;
     }
+
+    private sealed record SqliteForeignKeyPart(
+        int Id, int Sequence, string ReferencedTable, string SourceColumn,
+        string ReferencedColumn, string OnUpdate, string OnDelete, string Match);
+
+    private static async Task<List<string>> ReadForeignKeySignaturesAsync(
+        DbConnection connection, string provider, IReadOnlyList<string> tables, CancellationToken ct)
+    {
+        var result = new List<string>();
+        if (provider == "sqlite")
+        {
+            foreach (var table in tables)
+            {
+                var escaped = table.Replace("\"", "\"\"");
+                await using var command = connection.CreateCommand();
+                command.CommandText = $"PRAGMA foreign_key_list(\"{escaped}\");";
+                var parts = new List<SqliteForeignKeyPart>();
+                await using (var reader = await command.ExecuteReaderAsync(ct))
+                {
+                    while (await reader.ReadAsync(ct))
+                    {
+                        parts.Add(new SqliteForeignKeyPart(
+                            Convert.ToInt32(reader.GetValue(0)),
+                            Convert.ToInt32(reader.GetValue(1)),
+                            reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
+                            reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
+                            reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
+                            reader.IsDBNull(5) ? "NO ACTION" : reader.GetString(5),
+                            reader.IsDBNull(6) ? "NO ACTION" : reader.GetString(6),
+                            reader.IsDBNull(7) ? "NONE" : reader.GetString(7)));
+                    }
+                }
+
+                foreach (var group in parts.GroupBy(x => x.Id))
+                {
+                    var ordered = group.OrderBy(x => x.Sequence).ToArray();
+                    var referencedColumns = ordered.All(x => string.IsNullOrWhiteSpace(x.ReferencedColumn))
+                        ? await ReadPrimaryKeyColumnsAsync(connection, ordered[0].ReferencedTable, ct)
+                        : ordered.Select(x => x.ReferencedColumn).ToArray();
+                    if (referencedColumns.Length != ordered.Length)
+                    {
+                        result.Add(BuildForeignKeySignature(
+                            table, ordered.Select(x => x.SourceColumn), ordered[0].ReferencedTable,
+                            new[] { "<unresolved-primary-key>" }, ordered[0].OnUpdate,
+                            ordered[0].OnDelete, ordered[0].Match));
+                        continue;
+                    }
+
+                    result.Add(BuildForeignKeySignature(
+                        table, ordered.Select(x => x.SourceColumn), ordered[0].ReferencedTable,
+                        referencedColumns, ordered[0].OnUpdate, ordered[0].OnDelete, ordered[0].Match));
+                }
+            }
+
+            return result.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT source_table.relname,
+                       target_table.relname,
+                       array_agg(source_column.attname ORDER BY source_key.ordinality),
+                       array_agg(target_column.attname ORDER BY source_key.ordinality),
+                       constraint_row.confupdtype::text,
+                       constraint_row.confdeltype::text,
+                       constraint_row.confmatchtype::text
+                FROM pg_constraint AS constraint_row
+                JOIN pg_class AS source_table
+                  ON source_table.oid = constraint_row.conrelid
+                JOIN pg_namespace AS source_schema
+                  ON source_schema.oid = source_table.relnamespace
+                JOIN pg_class AS target_table
+                  ON target_table.oid = constraint_row.confrelid
+                CROSS JOIN LATERAL unnest(constraint_row.conkey)
+                    WITH ORDINALITY AS source_key(attnum, ordinality)
+                CROSS JOIN LATERAL unnest(constraint_row.confkey)
+                    WITH ORDINALITY AS target_key(attnum, ordinality)
+                JOIN pg_attribute AS source_column
+                  ON source_column.attrelid = source_table.oid
+                 AND source_column.attnum = source_key.attnum
+                JOIN pg_attribute AS target_column
+                  ON target_column.attrelid = target_table.oid
+                 AND target_column.attnum = target_key.attnum
+                WHERE constraint_row.contype = 'f'
+                  AND source_schema.nspname = 'public'
+                  AND source_key.ordinality = target_key.ordinality
+                GROUP BY source_table.relname, target_table.relname,
+                         constraint_row.conname, constraint_row.confupdtype,
+                         constraint_row.confdeltype, constraint_row.confmatchtype
+                ORDER BY source_table.relname, constraint_row.conname;
+                """;
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                var sourceColumns = reader.GetFieldValue<string[]>(2);
+                var targetColumns = reader.GetFieldValue<string[]>(3);
+                result.Add(BuildForeignKeySignature(
+                    reader.GetString(0), sourceColumns, reader.GetString(1), targetColumns,
+                    NormalizePostgresAction(reader.GetString(4)),
+                    NormalizePostgresAction(reader.GetString(5)),
+                    NormalizePostgresMatch(reader.GetString(6))));
+            }
+        }
+
+        return result.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private static async Task<string[]> ReadPrimaryKeyColumnsAsync(
+        DbConnection connection, string table, CancellationToken ct)
+    {
+        var escaped = table.Replace("\"", "\"\"");
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"PRAGMA table_info(\"{escaped}\");";
+        var columns = new List<(int Position, string Name)>();
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            var position = Convert.ToInt32(reader.GetValue(5));
+            if (position > 0)
+                columns.Add((position, reader.GetString(1)));
+        }
+        return columns.OrderBy(x => x.Position).Select(x => x.Name).ToArray();
+    }
+
+    private static string BuildForeignKeySignature(
+        string sourceTable, IEnumerable<string> sourceColumns, string targetTable,
+        IEnumerable<string> targetColumns, string onUpdate, string onDelete, string match)
+        => string.Join("|",
+            sourceTable.ToLowerInvariant(),
+            string.Join(",", sourceColumns.Select(x => x.ToLowerInvariant())),
+            targetTable.ToLowerInvariant(),
+            string.Join(",", targetColumns.Select(x => x.ToLowerInvariant())),
+            NormalizeSqliteAction(onUpdate),
+            NormalizeSqliteAction(onDelete),
+            NormalizeSqliteMatch(match));
+
+    private static string NormalizeSqliteAction(string action)
+        => action.Trim().ToUpperInvariant() switch
+        {
+            "NO ACTION" => "no action",
+            "RESTRICT" => "restrict",
+            "CASCADE" => "cascade",
+            "SET NULL" => "set null",
+            "SET DEFAULT" => "set default",
+            _ => action.Trim().ToLowerInvariant()
+        };
+
+    private static string NormalizePostgresAction(string action)
+        => action.Trim().ToLowerInvariant() switch
+        {
+            "a" => "no action",
+            "r" => "restrict",
+            "c" => "cascade",
+            "n" => "set null",
+            "d" => "set default",
+            _ => action.Trim().ToLowerInvariant()
+        };
+
+    private static string NormalizeSqliteMatch(string match)
+        => match.Trim().ToUpperInvariant() switch
+        {
+            "NONE" or "SIMPLE" => "simple",
+            "FULL" => "full",
+            "PARTIAL" => "partial",
+            _ => match.Trim().ToLowerInvariant()
+        };
+
+    private static string NormalizePostgresMatch(string match)
+        => match.Trim().ToLowerInvariant() switch
+        {
+            "s" => "simple",
+            "f" => "full",
+            "p" => "partial",
+            _ => match.Trim().ToLowerInvariant()
+        };
 
     private static string NormalizeSqliteType(string declaredType)
     {
