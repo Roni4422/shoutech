@@ -477,6 +477,69 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             openAmount = docTotal - docWithholding - docPaid;
             if (docParty != paymentParty)
                 throw new InvalidOperationException("The payment and the document belong to different parties.");
+
+            string? paymentReference = null;
+            if (!string.IsNullOrWhiteSpace(paymentJournalId))
+            {
+                await using var reference = CreateCommand(connection, transaction,
+                    "SELECT reference_number FROM journal_entries WHERE CAST(journal_entry_id AS TEXT) = @journal AND status = 1");
+                Add(reference, "@journal", paymentJournalId);
+                paymentReference = Convert.ToString(
+                    await reference.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture);
+            }
+
+            var isInstallmentPayment = paymentReference?.StartsWith("INS:", StringComparison.OrdinalIgnoreCase) == true;
+            if (isInstallmentPayment)
+            {
+                if (!string.Equals(docTable, "SALES", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("An installment receipt can only be allocated to its own sales invoice.");
+                await using var sourcePlan = CreateCommand(connection, transaction,
+                    $"""
+                    SELECT COUNT(*)
+                    FROM journal_entries j
+                    JOIN installment_schedule s
+                      ON j.reference_number = 'INS:' || s.id
+                    JOIN installments i
+                      ON i.id = s.installment_id AND i.company_id = s.company_id
+                    JOIN companies c
+                      ON CAST(c.company_id AS TEXT) = CAST(j.company_id AS TEXT)
+                    WHERE c.company_code = @company
+                      AND CAST(j.journal_entry_id AS TEXT) = @journal
+                      AND j.status = 1
+                      AND i.source_doc_table = 'SALES'
+                      AND i.source_doc_id = @doc
+                      AND i.status <> 'Cancelled'
+                      AND {NotDeleted.Replace("is_deleted", "i.is_deleted", StringComparison.OrdinalIgnoreCase)}
+                    """);
+                Add(sourcePlan, "@company", companyId.Trim());
+                Add(sourcePlan, "@journal", paymentJournalId);
+                Add(sourcePlan, "@doc", docId);
+                if (Convert.ToInt64(
+                    await sourcePlan.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture) != 1)
+                    throw new InvalidOperationException("The installment receipt does not belong to the invoice being reconciled.");
+            }
+            else if (string.Equals(docTable, "SALES", StringComparison.OrdinalIgnoreCase))
+            {
+                await using var activePlan = CreateCommand(connection, transaction,
+                    $"""
+                    SELECT COUNT(*)
+                    FROM installments
+                    WHERE company_id = @company
+                      AND source_doc_table = 'SALES'
+                      AND source_doc_id = @doc
+                      AND status <> 'Cancelled'
+                      AND {NotDeleted}
+                    """);
+                Add(activePlan, "@company", companyId.Trim());
+                Add(activePlan, "@doc", docId);
+                if (Convert.ToInt64(
+                    await activePlan.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture) > 0)
+                    throw new InvalidOperationException("This invoice has an active installment plan. Post collections through its installment schedule, not through general reconciliation.");
+            }
+
             // W8: cross-currency allocation is ALLOWED (the pre-W8 hard
             // block is removed). `amount` is consumed from the payment in
             // payment currency; `settledDoc` settles the document in
