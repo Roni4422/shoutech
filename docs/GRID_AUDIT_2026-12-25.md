@@ -201,3 +201,111 @@ additionally scans bare MinWidth/MinHeight assignments in any
 order or alone. The check was not weakened — the cap is
 unchanged and the scan is wider. Guard:
 `StkIoT.WindowMinimumCannotDefeatScreenFitCap`.
+
+## 2026-12-30 — why grids still were not smooth (Man's live verdict)
+
+Inventory at development `20372bad8`: 181 DataGrid creation sites in
+105 files (132 display/report/picker, 49 entry); RptBase's one grid
+serves 97 report windows; 9 XAML grids; late/tab/programmatic grids
+attach through BaseWin Loaded + logical-tree walk.
+
+Root causes found by audit, fixed centrally (not per window):
+
+1. **Selection contract by construction order.** `F2Ui.ConfigureGrid`
+   applied the editable `CellOrRowHeader/Extended` contract before
+   `IsReadOnly = true`, and attach only filled unset values — so ~98
+   report grids selected cells, never the whole one-colour row, and
+   entry grids flipped back from read-only stayed `FullRow/Single`.
+   Fix: `NormalizeSelectionContract` derives selection from
+   `IsReadOnly` (report = FullRow/Single, entry =
+   CellOrRowHeader/Extended), re-runs when `IsReadOnly` flips, and
+   only two declared exceptions preserve their own contract (pivot
+   heat-map, commission multi-settle).
+2. **Style not guaranteed.** `VisuDataGridStyle` carried no
+   Row/Cell/Header/RowHeader setters and attach never assigned them;
+   a grid not referencing all five keys fell back to WPF defaults
+   (grid lines, focus rectangle, two-colour selection, bordered
+   editors). Fix: the keyed style now carries the sub-styles,
+   `EnsureCentralStyles` fills any unset local style, and scoped
+   editor styles cover Text/Combo/Date/Password/CheckBox borderless.
+   Range selection paints the same one orange/red; the writing cell
+   paints the plain surface, never the selection colour.
+3. **Queued activation raced typing.** Click/arrow/typing queued
+   `BeginEdit` at Background/Loaded/ApplicationIdle; fast characters
+   were overwritten by the queued `SelectAll`. Fix: synchronous
+   `BeginEditSync`, typed-text buffer that appends and is consumed
+   by `PreparingCellForEdit`, coalesced move activation (only the
+   latest arrow/Enter target edits), per-Enter diagnostic logging
+   removed.
+4. **Hit testing.** Row-header clicks materialized blank lines,
+   empty-area clicks always landed in the first column, read-only
+   and button cells left stale selection/anchor, right-click in an
+   already-selected row left Copy/Clear/Paste on a stale column, and
+   clicking inside the editing cell restarted the edit. All fixed:
+   row header selects, empty area lands in the clicked column
+   (RTL-aware), selection/anchor follow every click, right-click
+   makes the clicked cell current (range preserved), editing click
+   places the caret natively.
+5. **Keyboard semantics.** Escape cancelled the whole row (now the
+   cell only, refocused), Ctrl+C/X/V/A inside a text editor hit the
+   grid clipboard (now the editor's), Ctrl+D/Delete acted on an
+   uncommitted model (commit first), F2 selected all (now caret at
+   end; typing replaces), arrows died when focus was on the grid
+   itself (now navigate; header focus still yields). Tab is owned
+   by the keyboard/shortcuts session per Man 2026-12-30 (window
+   field order, first cell, then exit below) — not changed here.
+6. **Empty lines.** Materialization required a name+code pair, so
+   definition/units/settings entry grids had dead empty areas; a
+   generic blank with typed qty/price/notes was silently deleted on
+   focus loss. Fix: any writable entry grid with an editable
+   identity column or two editable data columns grows the next real
+   numbered line (sourced qty/amount/check-only grids never do),
+   and blank deletion compares editable cells against fresh-line
+   defaults.
+7. **Studied picks from `work/quality-gate-37-42`** (their row 20
+   and dashed in-cell frame rejected — Man's rules are 22/bold 11,
+   no in-cell frame): column layout persists only on a real user
+   change (`UserLayoutChanged`; opening a window no longer saves the
+   central shape as a user layout defeating name-first), and
+   `LookupSuggest` is non-focusable with stale-focus results dropped.
+
+Guards: `GrdNvT.ExcelLikeGridGuardTests` gained selection-contract,
+synchronous-activation, central-style, layout/suggest facts plus a
+program-wide scan (no local `SelectionUnit.Cell`, no local grid
+lines). Still owed: Man's Windows run — click/type/arrow/Enter
+speed, numbering, one-colour row, writing cell uncoloured, empty
+area, in Arabic and English. Linux/CI cannot prove WPF behaviour.
+
+### Search fields/cells behave one way everywhere (Man 2026-12-30)
+
+«كل حقول البحث وخلايا جدول البحث يجب ان تتصرف بنفس الطريقة» —
+the «كي نت» completion is not invoice/account-specific. Inventory:
+central `ContextualSearchAutoWire` classifies fields and first
+search cells by signal (item/account/party/warehouse/class/group/
+unit/employee/…) in every BaseWin window including late/tab grids;
+29 explicit `LookupSuggest` wirings in 11 files for window-owned
+fields; `GridSrchCell` search-and-insert columns for fixed sets
+(never combo); report grids stay fixed display with double-click
+source. Classification: self-searching field/cell, legitimate
+fixed choice outside grids, or free entry — search is never wired
+into a field that does not ask for it, and excluded windows
+(pickers, login, company) stay excluded.
+
+One behaviour: partial/multi-part any-order completion with
+Arabic-Indic digits folded, no side search button, no freeze, no
+focus steal (suggestion list non-focusable, stale-focus results
+dropped, 120 ms debounce, async version-guarded search); exact/
+unique match fills in place bound to the real identity and fills
+the linked row/fields, then Enter/arrows continue (Tab path owned
+by the keyboard session); several matches show suggestions or the
+contextual search window that knows the field/cell source; no
+match never silently clears text or binds a wrong identity.
+Transliteration aliases («كي نت»=KNET, فيزا=Visa, كاش=Cash,
+ماستركارد=Mastercard) canonicalize in `SrchTok.MatchScore` for
+every in-memory search and as an alternative token set in party
+SQL search, so either stored form matches. Guard:
+`LookupSearchTests.MatchScore_ArabicTransliterationCompletesLatinAccount`
+plus the existing multi-part/Arabic-digit facts. Active cell: its
+own border darkens slightly (`BorderStrongBrush`, 1px, padding
+compensated) — no outer frame, no inner editor border, no fill;
+guard `ActiveCellBorderSlightlyDarkerNoExtraFrameNoFill`.

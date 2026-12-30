@@ -209,6 +209,7 @@ public sealed class RptAnV : UserControl
         // items Analysis (Man 2026-12-25). Cell clicks still
         // select the cell for drillthrough; the row highlights
         // full-width in one color.
+        ShouTech.App.Interaction.DataGridTableBehavior.SetPreserveSelectionContract(_pivotGrid, true);
         _pivotGrid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
         _pivotGrid.SelectionMode = DataGridSelectionMode.Single;
         _drillGrid.SelectionUnit = DataGridSelectionUnit.FullRow;

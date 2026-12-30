@@ -122,8 +122,16 @@ internal sealed class LookupSuggest<T> where T : class
             BorderThickness = new Thickness(0),
             Padding = new Thickness(2),
             FlowDirection = _target.FlowDirection,
-            DisplayMemberPath = nameof(Suggestion.Display)
+            DisplayMemberPath = nameof(Suggestion.Display),
+            // The suggestion list never takes keyboard focus (studied
+            // pick from work/quality-gate-37-42): typing, arrows and
+            // Enter stay in the field/cell editor.
+            Focusable = false
         };
+        KeyboardNavigation.SetTabNavigation(_list, KeyboardNavigationMode.None);
+        var itemStyle = new Style(typeof(ListBoxItem));
+        itemStyle.Setters.Add(new Setter(UIElement.FocusableProperty, false));
+        _list.ItemContainerStyle = itemStyle;
         KeyboardNavigation.SetDirectionalNavigation(_list, KeyboardNavigationMode.Cycle);
         _list.MouseLeftButtonUp += (_, _) => AcceptSelected();
 
@@ -161,10 +169,16 @@ internal sealed class LookupSuggest<T> where T : class
 
         _debounce = new DispatcherTimer(DispatcherPriority.Background)
         {
-            Interval = TimeSpan.FromMilliseconds(275)
+            Interval = TimeSpan.FromMilliseconds(120)
         };
         _debounce.Tick += OnDebounceTick;
         _target.TextChanged += OnTextChanged;
+        _target.LostKeyboardFocus += (_, _) =>
+        {
+            _requestVersion++;
+            _debounce.Stop();
+            _popup.IsOpen = false;
+        };
         if (_openSearch is not null)
             ContextualSearchRegistry.Register(_target,
                 () => { OpenContextualSearch(_target.Text.Trim()); return true; });
@@ -207,7 +221,10 @@ internal sealed class LookupSuggest<T> where T : class
         try
         {
             var results = await _search(query);
+            // Results that arrive after the field lost focus are
+            // stale: never pop suggestions over another field/cell.
             if (_disposed || version != _requestVersion
+                || !_target.IsKeyboardFocusWithin
                 || !string.Equals(query, _target.Text.Trim(), StringComparison.Ordinal))
                 return;
 

@@ -83,6 +83,22 @@ public sealed class LookupSearchTests
     }
 
     [Fact]
+    public void MatchScore_ArabicTransliterationCompletesLatinAccount()
+    {
+        // Man 2026-12-30 (Al-Ameen 7 video): typing «كي نت» in the
+        // first field completed the KNET account at once. Every
+        // search field/cell behaves the same centrally.
+        Assert.True(LookupSearch.MatchScore("132 KNET K-Net", "كي نت") > 0);
+        Assert.True(LookupSearch.MatchScore("حساب كي نت", "knet") > 0);
+        Assert.True(LookupSearch.MatchScore("Visa account", "فيزا") > 0);
+        Assert.True(LookupSearch.MatchScore("Cash box", "كاش") > 0);
+        // Multi-part any order with Arabic-Indic digits still holds.
+        Assert.True(LookupSearch.MatchScore(
+            "رخام عماني فاتح طول 160*30 2سم", "عما ١٦٠ ٣٠") > 0);
+        Assert.Equal(0, LookupSearch.MatchScore("132 KNET", "كي فيزا"));
+    }
+
+    [Fact]
     public void Resolve_ExactAndUniquePartialPlaceInPlace()
     {
         var rows = new[]

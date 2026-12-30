@@ -80,6 +80,78 @@ public static class DataGridTableBehavior
     public static GridCtxFamily GetContextFamily(DependencyObject element) =>
         (GridCtxFamily)element.GetValue(ContextFamilyProperty);
 
+    /// <summary>Explicit opt-out from the central selection contract
+    /// for the rare grid whose selection is its function (analysis
+    /// pivot cell drill, commission multi-settle). Every other grid
+    /// is normalized by read-only state, whenever that state flips:
+    /// assignment order in a window constructor must never leave a
+    /// report selecting cells or an entry grid selecting whole rows
+    /// (the F2Ui order defect behind "some grids" not painting the
+    /// clicked row, Man 2026-12-30).</summary>
+    public static readonly DependencyProperty PreserveSelectionContractProperty =
+        DependencyProperty.RegisterAttached(
+            "PreserveSelectionContract",
+            typeof(bool),
+            typeof(DataGridTableBehavior),
+            new PropertyMetadata(false));
+
+    public static void SetPreserveSelectionContract(DependencyObject element, bool value) =>
+        element.SetValue(PreserveSelectionContractProperty, value);
+
+    public static bool GetPreserveSelectionContract(DependencyObject element) =>
+        (bool)element.GetValue(PreserveSelectionContractProperty);
+
+    /// <summary>One selection contract program-wide: read-only
+    /// report/picker grids select the whole row (one uniform
+    /// colour); editable entry grids select cells with range
+    /// support. Re-applied on every IsReadOnly flip.</summary>
+    public static void NormalizeSelectionContract(DataGrid grid)
+    {
+        if (GetPreserveSelectionContract(grid))
+            return;
+        if (grid.IsReadOnly)
+        {
+            grid.SelectionUnit = DataGridSelectionUnit.FullRow;
+            grid.SelectionMode = DataGridSelectionMode.Single;
+        }
+        else
+        {
+            grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
+            grid.SelectionMode = DataGridSelectionMode.Extended;
+        }
+    }
+
+    /// <summary>Central chrome styles for a grid that did not choose
+    /// its own: without these a local Style assignment (or a plain
+    /// dialog outside BaseWin) falls back to WPF default cell/row
+    /// paint — focus rectangle, system highlight, bordered editor.</summary>
+    public static void EnsureCentralStyles(DataGrid grid)
+    {
+        if (grid.ReadLocalValue(FrameworkElement.StyleProperty)
+                == DependencyProperty.UnsetValue)
+            grid.SetResourceReference(
+                FrameworkElement.StyleProperty, "VisuDataGridStyle");
+        if (grid.ReadLocalValue(DataGrid.ColumnHeaderStyleProperty)
+                == DependencyProperty.UnsetValue)
+            grid.SetResourceReference(
+                DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
+        if (grid.ReadLocalValue(DataGrid.RowHeaderStyleProperty)
+                == DependencyProperty.UnsetValue)
+            grid.SetResourceReference(
+                DataGrid.RowHeaderStyleProperty, "VisuDataGridRowHeaderStyle");
+        if (grid.ReadLocalValue(DataGrid.RowStyleProperty)
+                == DependencyProperty.UnsetValue)
+            grid.SetResourceReference(
+                DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
+        if (grid.ReadLocalValue(DataGrid.CellStyleProperty)
+                == DependencyProperty.UnsetValue)
+            grid.SetResourceReference(
+                DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
+        grid.BorderThickness = new Thickness(0);
+        grid.GridLinesVisibility = DataGridGridLinesVisibility.None;
+        grid.FocusVisualStyle = null;
+    }
+
     /// <summary>Mandatory column: shown in the header checkbox list
     /// checked and locked, so it can never be hidden (invoice core
     /// columns, unit + equivalent, account + debit + credit).</summary>
@@ -1086,10 +1158,39 @@ public static class DataGridTableBehavior
         var stemPair = paths.Any(p => p.Length > 4
             && p.EndsWith("Name", StringComparison.Ordinal)
             && paths.Contains(p[..^4] + "Code"));
-        return ((name && code) || stemPair)
-            && grid.Columns.Any(c =>
-                c.Visibility == Visibility.Visible
-                && IsEditableColumn(grid, c));
+        var editable = grid.Columns
+            .Where(c => c.Visibility == Visibility.Visible
+                        && IsEditableColumn(grid, c))
+            .ToList();
+        if (editable.Count == 0)
+            return false;
+        if ((name && code) || stemPair)
+            return true;
+        // Generalized entry schedule (Man 2026-12-30): any writable
+        // grid whose lines the user creates by typing — an editable
+        // identity/name column, or at least two editable data
+        // columns beyond sourced quantity/amount/check cells —
+        // grows the next real numbered line from its empty area.
+        // Sourced grids (identity read-only, only qty/amount/check/
+        // statement editable) never invent lines.
+        var dataEditable = editable
+            .Where(c => c is not DataGridCheckBoxColumn)
+            .ToList();
+        var identityEditable = dataEditable.Any(c =>
+            ColumnSegment(c) is "Name" or "Description" or "Title"
+            || (ColumnSegment(c) is { Length: > 4 } segment
+                && segment.EndsWith("Name", StringComparison.Ordinal)));
+        if (identityEditable)
+            return true;
+        var sourcedOnly = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Qty", "Quantity", "Amount", "Price", "Statement",
+            "Notes", "Note", "Checked", "Selected", "IsSelected"
+        };
+        return dataEditable.Count >= 2
+            && dataEditable.Any(c =>
+                ColumnSegment(c) is { } segment
+                && !sourcedOnly.Contains(segment));
     }
 
     private static bool IsGenericBlankRow(DataGrid grid, object item)
@@ -1120,6 +1221,43 @@ public static class DataGridTableBehavior
             if (value is string text
                 ? !string.IsNullOrWhiteSpace(text)
                 : value is not null)
+                return false;
+        }
+        // Anything the user typed in an editable cell — quantity,
+        // price, notes — makes the line theirs: focus loss must
+        // never silently discard it just because no identity was
+        // chosen yet. Compare against a fresh line's defaults so
+        // untouched defaults (qty 1, today's date) stay blank.
+        object? fresh = null;
+        try
+        {
+            var ctor = item.GetType().GetConstructor(
+                BindingFlags.Instance | BindingFlags.Public
+                    | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+            fresh = ctor?.Invoke(null);
+        }
+        catch (Exception exFresh)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure,
+                exFresh, "DataGridTableBehavior.IsGenericBlankRow");
+        }
+        if (fresh is null)
+            return true;
+        foreach (var column in grid.Columns)
+        {
+            if (!IsEditableColumn(grid, column, item)
+                || ColumnSegment(column) is "LineNo" or "LineId")
+                continue;
+            var value = ReadColumnValue(column, item);
+            var fallback = ReadColumnValue(column, fresh);
+            if (value is string text)
+            {
+                if (!string.IsNullOrWhiteSpace(text)
+                    && !string.Equals(text, fallback as string,
+                        StringComparison.Ordinal))
+                    return false;
+            }
+            else if (!Equals(value, fallback))
                 return false;
         }
         return true;
@@ -1329,6 +1467,17 @@ public static class DataGridTableBehavior
             // BaseWin later supplies the preference scope.
             GridSearchBehavior.Attach(grid);
             GridSortBehavior.Attach(grid);
+            EnsureCentralStyles(grid);
+            NormalizeSelectionContract(grid);
+            var sheet = StateOf(grid);
+            if (!sheet.ReadOnlyHooked)
+            {
+                sheet.ReadOnlyHooked = true;
+                DependencyPropertyDescriptor
+                    .FromProperty(DataGrid.IsReadOnlyProperty, typeof(DataGrid))
+                    .AddValueChanged(grid, (_, _) =>
+                        NormalizeSelectionContract(grid));
+            }
         }
         else
         {
@@ -1351,8 +1500,6 @@ public static class DataGridTableBehavior
         // compact padding. The cell border carries the edit outline.
         if (e.EditingElement is not Control editor)
             return;
-        if (editor is not (TextBox or ComboBox or DatePicker or PasswordBox))
-            return;
 
         // Minimum, not fixed: 24 Arabic / 22 other at 11pt,
         // growing with a larger grid font instead of clipping.
@@ -1361,12 +1508,42 @@ public static class DataGridTableBehavior
         editor.SetResourceReference(Control.FontSizeProperty, "TableFontSize");
         editor.Padding = new Thickness(3, 0, 3, 0);
         editor.BorderThickness = new Thickness(0);
+        editor.Background = Brushes.Transparent;
+        editor.FocusVisualStyle = null;
         editor.VerticalContentAlignment = VerticalAlignment.Center;
         if (editor is FrameworkElement element)
             element.Margin = new Thickness(0);
         // Excel arrival: text selected, typing replaces at once.
+        // F2 arrival instead keeps the text with caret at the end.
         if (editor is TextBox textBox)
-            textBox.SelectAll();
+        {
+            if (sender is DataGrid grid)
+            {
+                var state = StateOf(grid);
+                if (state.PendingText.Length > 0 &&
+                    ReferenceEquals(state.PendingItem, e.Row.Item) &&
+                    ReferenceEquals(state.PendingColumn, e.Column))
+                {
+                    // Characters typed before the editor existed
+                    // replace the cell content (Excel typing); they
+                    // are never overwritten by SelectAll.
+                    textBox.Text = state.PendingText;
+                    textBox.CaretIndex = textBox.Text.Length;
+                    state.PendingText = string.Empty;
+                    state.PendingItem = null;
+                    state.PendingColumn = null;
+                }
+                else if (state.CaretAtEndOnEdit)
+                {
+                    state.CaretAtEndOnEdit = false;
+                    textBox.CaretIndex = textBox.Text.Length;
+                }
+                else
+                    textBox.SelectAll();
+            }
+            else
+                textBox.SelectAll();
+        }
     }
 
     private static void Grid_PreviewTouchDown(object? sender, TouchEventArgs e)
@@ -1399,112 +1576,142 @@ public static class DataGridTableBehavior
     /// </summary>
     private static void ActivateCell(DataGrid grid, DependencyObject? source, Point position)
     {
-        if (grid.IsReadOnly || !grid.IsEnabled)
+        if (!grid.IsEnabled)
+            return;
+        if (FindParent<System.Windows.Controls.Primitives
+                .DataGridColumnHeader>(source) != null ||
+            FindParent<System.Windows.Controls.Primitives.ScrollBar>(source) != null)
             return;
 
         var cell = FindParent<DataGridCell>(source);
-        if (cell == null)
+        var row = cell != null
+            ? FindParent<DataGridRow>(cell)
+            : FindParent<DataGridRow>(source);
+
+        // The numbering strip selects its row; it never materializes
+        // a blank line or starts an edit (Man 2026-12-30 audit: the
+        // row header fell into the empty-area path).
+        if (FindParent<System.Windows.Controls.Primitives
+                .DataGridRowHeader>(source) != null)
         {
-            // The empty banded area below the lines is part of
-            // the table, not a dead void (Man 2026-12-25, every
-            // window): clicking it activates the next line —
-            // the trailing blank row where the window registered
-            // one, otherwise the last row — in its first
-            // editable column.
-            if (FindParent<System.Windows.Controls.Primitives
-                    .DataGridColumnHeader>(source) != null ||
-                FindParent<System.Windows.Controls.Primitives.ScrollBar>(source) != null)
+            if (row?.Item != null)
+            {
+                var first = VisibleColumns(grid).FirstOrDefault();
+                SelectItem(grid, row.Item, first);
+                var anchorState = StateOf(grid);
+                anchorState.SelectionAnchor = new GridCellNavigator.CellPosition(
+                    grid.Items.IndexOf(row.Item), 0);
+                anchorState.DragAnchor = null;
+                grid.Focus();
+            }
+            return;
+        }
+
+        if (cell == null || row?.Item == null)
+        {
+            // The empty banded area below the lines is part of the
+            // table, not a dead void: clicking it activates the next
+            // real numbered line in the column the user clicked
+            // (Excel), falling back to the first editable column.
+            if (grid.IsReadOnly)
+            {
+                grid.Focus();
                 return;
-            // Materialize the real next line; never edit the
-            // last filled row from an empty-area click. A grid
-            // that must not grow lines (report/sourced) simply
-            // takes focus.
+            }
+            var clicked = ColumnAtPoint(grid, position);
             if (!TryMaterializeBlankRow(grid, out var blank, out var firstEditable)
                 || blank is null || firstEditable is null)
             {
                 grid.Focus();
                 return;
             }
-            SelectItem(grid, blank, firstEditable);
-            grid.ScrollIntoView(blank, firstEditable);
-            grid.Dispatcher.BeginInvoke(new Action(() =>
-            {
-                if (!grid.IsLoaded || grid.IsReadOnly || !grid.IsEnabled)
-                    return;
-                grid.CurrentCell =
-                    new DataGridCellInfo(blank, firstEditable);
-                grid.Focus();
-                grid.BeginEdit();
-            }), System.Windows.Threading.DispatcherPriority.Background);
+            var target = clicked != null &&
+                         IsEditableColumn(grid, clicked, blank)
+                ? clicked
+                : firstEditable;
+            SelectItem(grid, blank, target);
+            grid.ScrollIntoView(blank, target);
+            BeginEditSync(grid, blank, target);
             return;
         }
-        if (cell.IsReadOnly || !IsEditableColumn(grid, cell.Column,
-                FindParent<DataGridRow>(cell)?.Item))
-            return;
 
-        if (FindParent<ComboBox>(source) != null ||
-            FindParent<System.Windows.Controls.Primitives.ButtonBase>(source) != null ||
-            FindParent<System.Windows.Controls.Primitives.ToggleButton>(source) != null)
-            return;
-
-        var row = FindParent<DataGridRow>(cell);
-        if (row?.Item == null)
-            return;
-
+        // Selection and the range anchor follow EVERY click, read-only
+        // cells and button/toggle/combo cells included, so keyboard
+        // navigation and Copy never act on a stale cell.
         SelectItem(grid, row.Item, cell.Column);
-
         var state = StateOf(grid);
         var columns = VisibleColumns(grid);
         state.DragAnchor = new GridCellNavigator.CellPosition(
             grid.Items.IndexOf(row.Item), columns.IndexOf(cell.Column));
         state.DragStart = position;
         state.SelectionAnchor = state.DragAnchor;
-        var editToken = state.EditToken;
-        var item = row.Item;
-        var column = cell.Column;
 
+        if (grid.IsReadOnly || cell.IsReadOnly ||
+            !IsEditableColumn(grid, cell.Column, row.Item))
+        {
+            grid.Focus();
+            return;
+        }
+        if (FindParent<ComboBox>(source) != null ||
+            FindParent<System.Windows.Controls.Primitives.ButtonBase>(source) != null ||
+            FindParent<System.Windows.Controls.Primitives.ToggleButton>(source) != null)
+            return;
+        // Already editing this cell: the click places the caret /
+        // selects a word natively; never restart the edit.
+        if (cell.IsEditing)
+            return;
+
+        // Excel-like (Man 2026-12-23/30): a single click enters edit
+        // SYNCHRONOUSLY. The old Background-queued activation raced
+        // fast typing: characters typed before the editor existed
+        // were overwritten by the queued BeginEdit + SelectAll.
+        BeginEditSync(grid, row.Item, cell.Column);
+    }
+
+    /// <summary>Starts editing item+column now; only a not-yet
+    /// generated (virtualized) container retries, once, at Loaded
+    /// priority and only while it is still the current cell.</summary>
+    private static void BeginEditSync(DataGrid grid, object item, DataGridColumn column)
+    {
+        var state = StateOf(grid);
+        var token = ++state.EditToken;
+        grid.CurrentCell = new DataGridCellInfo(item, column);
+        grid.Focus();
+        if (grid.BeginEdit())
+            return;
         grid.Dispatcher.BeginInvoke(new Action(() =>
         {
             if (!grid.IsLoaded || grid.IsReadOnly || !grid.IsEnabled ||
-                cell.IsReadOnly || cell.Column.IsReadOnly)
-                return;
-
-            // A drag selection supersedes the first-click edit.
-            if (StateOf(grid).EditToken != editToken)
-                return;
-            // Excel-like (Man 2026-12-23): a single click on any
-            // editable cell — text, template, combo, date — enters
-            // edit at once; no double-click activation. Native
-            // button/toggle/combo-dropdown clicks returned earlier.
-            // The container may have been recycled for another row
-            // while this was queued; edit by item+column, never by
-            // a captured container.
-            if (!ReferenceEquals(grid.CurrentCell.Item, item) ||
+                StateOf(grid).EditToken != token ||
+                !ReferenceEquals(grid.CurrentCell.Item, item) ||
                 !ReferenceEquals(grid.CurrentCell.Column, column))
                 return;
-
-            grid.CurrentCell = new DataGridCellInfo(item, column);
             grid.Focus();
-            if (!grid.BeginEdit())
-            {
-                // Arrival must activate (Man 2026-12-23): if the
-                // first attempt raced native selection/focus,
-                // retry once layout settles instead of leaving
-                // the cell needing a second click.
-                grid.Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (grid.IsLoaded && !grid.IsReadOnly &&
-                        ReferenceEquals(grid.CurrentCell.Item, item) &&
-                        ReferenceEquals(grid.CurrentCell.Column, column))
-                    {
-                        grid.Focus();
-                        grid.BeginEdit();
-                    }
-                }), System.Windows.Threading.DispatcherPriority.Loaded);
-            }
-        }), System.Windows.Threading.DispatcherPriority.Background);
+            grid.BeginEdit();
+        }), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
+    /// <summary>The visible column under a point in grid coordinates,
+    /// honoring RTL mirroring and the numbering strip width.</summary>
+    private static DataGridColumn? ColumnAtPoint(DataGrid grid, Point position)
+    {
+        var x = position.X;
+        if (grid.FlowDirection == FlowDirection.RightToLeft)
+            x = grid.ActualWidth - x;
+        x -= grid.RowHeaderWidth;
+        if (x < 0)
+            return null;
+        foreach (var column in VisibleColumns(grid))
+        {
+            var width = column.ActualWidth > 0
+                ? column.ActualWidth
+                : column.Width.IsAbsolute ? column.Width.Value : 100;
+            if (x < width)
+                return column;
+            x -= width;
+        }
+        return null;
+    }
 
     /// <summary>Selects an item without ever violating the grid's
     /// SelectionUnit contract. Under SelectionUnit.Cell, assigning
@@ -1552,8 +1759,16 @@ public static class DataGridTableBehavior
         // menu opens, so Copy Cell / Clear Cell / Paste act on the
         // clicked cell, never a stale one (Man 2026-12-24).
         var cell = FindParent<DataGridCell>(e.OriginalSource as DependencyObject);
-        if (grid.SelectionUnit == DataGridSelectionUnit.Cell ||
-            !grid.SelectedItems.Contains(row.Item))
+        // Inside an existing multi-cell range the range survives and
+        // only the current cell moves; otherwise the clicked cell
+        // becomes the selection, even in an already-selected row
+        // (the old guard left Copy/Clear/Paste on a stale column).
+        if (cell != null && grid.SelectionUnit == DataGridSelectionUnit.Cell &&
+            grid.SelectedCells.Count > 1 &&
+            grid.SelectedCells.Any(c => ReferenceEquals(c.Item, row.Item) &&
+                                        ReferenceEquals(c.Column, cell.Column)))
+            grid.CurrentCell = new DataGridCellInfo(row.Item, cell.Column);
+        else
             SelectItem(grid, row.Item, cell?.Column);
     }
 
@@ -1563,6 +1778,13 @@ public static class DataGridTableBehavior
         public GridCellNavigator.CellPosition? DragAnchor;
         public Point DragStart;
         public int EditToken;
+        public bool ReadOnlyHooked;
+        public bool CaretAtEndOnEdit;
+        public string PendingText = string.Empty;
+        public object? PendingItem;
+        public DataGridColumn? PendingColumn;
+        public bool PendingQueued;
+        public int MoveToken;
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGrid, GridSheetState>
@@ -1690,15 +1912,20 @@ public static class DataGridTableBehavior
         var column = columns[target.Column];
         SelectItem(grid, item, column);
         grid.ScrollIntoView(item, column);
+        // Coalesce rapid arrow/Enter moves: only the latest target
+        // activates its editor; passing cells never BeginEdit.
+        var token = ++StateOf(grid).MoveToken;
         grid.Dispatcher.BeginInvoke(
             new Action(() =>
             {
+                if (StateOf(grid).MoveToken != token)
+                    return;
                 if (edit && IsEditableColumn(grid, column, item))
                     FocusAndBeginEdit(grid, item, column);
                 else
                     FocusCurrentCell(grid, item, column);
             }),
-            System.Windows.Threading.DispatcherPriority.Loaded);
+            System.Windows.Threading.DispatcherPriority.Input);
     }
 
     private static int PageSizeOf(DataGrid grid)
@@ -1834,20 +2061,47 @@ public static class DataGridTableBehavior
         var item = grid.Items[pos.Row];
         var typed = LangDirSv.WesternDigits(e.Text);
         e.Handled = true;
-        grid.Dispatcher.BeginInvoke(new Action(() =>
+        // Buffer first, then activate synchronously: fast typing
+        // appends to the buffer instead of each queued activation
+        // overwriting the previous character (Man 2026-12-30:
+        // grids not smooth). PreparingCellForEdit consumes the
+        // buffer; if the editor already exists the flush inserts
+        // at the caret.
+        var state = StateOf(grid);
+        if (ReferenceEquals(state.PendingItem, item) &&
+            ReferenceEquals(state.PendingColumn, column))
+            state.PendingText += typed;
+        else
         {
-            FocusAndBeginEdit(grid, item, column);
+            state.PendingText = typed;
+            state.PendingItem = item;
+            state.PendingColumn = column;
+        }
+        BeginEditSync(grid, item, column);
+        if (!state.PendingQueued)
+        {
+            state.PendingQueued = true;
             grid.Dispatcher.BeginInvoke(new Action(() =>
             {
+                state.PendingQueued = false;
+                if (state.PendingText.Length == 0)
+                    return;
                 if (Keyboard.FocusedElement is DependencyObject focused &&
                     FindParent<TextBox>(focused) is { } editor &&
-                    ReferenceEquals(FindParent<DataGrid>(editor), grid))
+                    ReferenceEquals(FindParent<DataGrid>(editor), grid) &&
+                    ReferenceEquals(grid.CurrentCell.Item, state.PendingItem) &&
+                    ReferenceEquals(grid.CurrentCell.Column, state.PendingColumn))
                 {
-                    editor.Text = typed;
-                    editor.CaretIndex = editor.Text.Length;
+                    var at = editor.SelectionStart;
+                    editor.Text = editor.Text[..at] + state.PendingText +
+                                  editor.Text[(at + editor.SelectionLength)..];
+                    editor.CaretIndex = at + state.PendingText.Length;
+                    state.PendingText = string.Empty;
+                    state.PendingItem = null;
+                    state.PendingColumn = null;
                 }
             }), System.Windows.Threading.DispatcherPriority.Input);
-        }), System.Windows.Threading.DispatcherPriority.Input);
+        }
     }
 
     private static void Grid_PreviewMouseMove(object sender, MouseEventArgs e)
@@ -2068,12 +2322,6 @@ public static class DataGridTableBehavior
             _ => e.Key
         };
 
-        if (effectiveKey == Key.Enter)
-        {
-            DiagEnter("received", sender as DataGrid, e,
-                $"effectiveKey={effectiveKey}");
-        }
-
         if (sender is not DataGrid grid || !grid.IsEnabled)
             return;
 
@@ -2190,15 +2438,38 @@ public static class DataGridTableBehavior
         {
             if (IsEditing(grid))
             {
+                // Excel: Escape cancels THIS cell only; sibling cells
+                // already committed in the row keep their values.
+                var escItem = grid.CurrentCell.Item;
+                var escColumn = grid.CurrentCell.Column;
                 grid.CancelEdit(DataGridEditingUnit.Cell);
-                grid.CancelEdit(DataGridEditingUnit.Row);
                 e.Handled = true;
+                if (escItem != null && escColumn != null)
+                    grid.Dispatcher.BeginInvoke(new Action(() =>
+                        FocusCurrentCell(grid, escItem, escColumn)),
+                        System.Windows.Threading.DispatcherPriority.Input);
             }
             return;
         }
 
+        // Inside a text editor, Ctrl+C/X/V/A are the editor's own
+        // clipboard, not the grid's range clipboard.
+        if (ctrl && !alt && IsEditing(grid) &&
+            effectiveKey is Key.C or Key.X or Key.V or Key.A &&
+            Keyboard.FocusedElement is DependencyObject clipFocus &&
+            FindParent<TextBox>(clipFocus) != null)
+            return;
+
         if (ctrl && !alt)
         {
+            // Fill-down / delete-rows must not act on a stale model
+            // while an edit is uncommitted.
+            if (effectiveKey is Key.D or Key.OemMinus or Key.Subtract &&
+                IsEditing(grid) && !TryCommitEdit(grid))
+            {
+                e.Handled = true;
+                return;
+            }
             switch (effectiveKey)
             {
                 case Key.C:
@@ -2255,11 +2526,26 @@ public static class DataGridTableBehavior
 
         if (effectiveKey == Key.F2)
         {
-            var columns = VisibleColumns(grid);
-            var current = CurrentPosition(grid, columns, null, null);
-            if (current is { } pos && pos.Column >= 0
-                && IsEditableColumn(grid, columns[pos.Column], grid.Items[pos.Row]))
-                FocusAndBeginEdit(grid, grid.Items[pos.Row], columns[pos.Column]);
+            // Excel F2 edits in place with the caret at the end;
+            // typing (not F2) replaces the content.
+            if (IsEditing(grid) &&
+                Keyboard.FocusedElement is DependencyObject f2Focus &&
+                FindParent<TextBox>(f2Focus) is { } f2Editor)
+            {
+                f2Editor.CaretIndex = f2Editor.Text.Length;
+                f2Editor.SelectionLength = 0;
+            }
+            else
+            {
+                var columns = VisibleColumns(grid);
+                var current = CurrentPosition(grid, columns, null, null);
+                if (current is { } pos && pos.Column >= 0
+                    && IsEditableColumn(grid, columns[pos.Column], grid.Items[pos.Row]))
+                {
+                    StateOf(grid).CaretAtEndOnEdit = true;
+                    FocusAndBeginEdit(grid, grid.Items[pos.Row], columns[pos.Column]);
+                }
+            }
             e.Handled = true;
             return;
         }
@@ -2291,8 +2577,13 @@ public static class DataGridTableBehavior
                 return;
         }
         else if (Keyboard.FocusedElement is not DependencyObject focused ||
-                 FindParent<DataGridCell>(focused) == null)
+                 (FindParent<DataGridCell>(focused) == null &&
+                  !ReferenceEquals(focused, grid) &&
+                  FindParent<DataGrid>(focused) == null))
         {
+            // Focus on the grid itself (empty area, row header,
+            // search close) still navigates; only focus outside
+            // the grid or on a column header yields.
             return;
         }
 
@@ -2313,47 +2604,8 @@ public static class DataGridTableBehavior
                 if (!TryCommitEdit(grid))
                     return;
                 Navigate(grid, effectiveKey, ctrl, shift, originItem, originColumn, edit: editOnMove);
-                if (effectiveKey == Key.Enter)
-                {
-                    DiagEnter("moved", grid, null,
-                        $"direction={(shift ? -1 : 1)}; " +
-                        $"currentColumn={DescribeColumn(grid.CurrentCell.Column)}; " +
-                        $"currentRow={grid.Items.IndexOf(grid.CurrentCell.Item)}");
-                }
             }),
             System.Windows.Threading.DispatcherPriority.Input);
-    }
-
-    // ------------------------------------------------------------------
-    //  Diagnostics: one log line per Enter stage so the real path is visible
-    //  in log/log.log (search for "DGTB-Enter").
-    // ------------------------------------------------------------------
-    private static string DescribeColumn(DataGridColumn? column)
-    {
-        if (column == null) return "null";
-        var header = column.Header?.ToString();
-        if (column.Header is TextBlock tb) header = tb.Text;
-        return $"#{column.DisplayIndex}:{header}";
-    }
-
-    private static void DiagEnter(string stage, DataGrid? grid, KeyEventArgs? e, string extra)
-    {
-        try
-        {
-            var focused = Keyboard.FocusedElement?.GetType().Name ?? "null";
-            var details =
-                $"stage={stage}; grid={grid?.Name}; focused={focused}; " +
-                $"readOnly={grid?.IsReadOnly}; enabled={grid?.IsEnabled}; " +
-                $"rtl={grid?.FlowDirection}; " +
-                $"cell={DescribeColumn(grid?.CurrentCell.Column)}; " +
-                $"rawKey={(e == null ? "-" : e.Key.ToString())}; {extra}";
-
-            AppHost.Logging.LogLifecycle("DGTB-Enter", details);
-        }
-        catch (Exception exL214)
-        {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL214, "DataGridTableBehavior.DiagEnter");
-        }
     }
 
     private static bool IsColumnHeaderFocused() =>
@@ -2498,15 +2750,18 @@ public static class DataGridTableBehavior
         SelectItem(grid, targetItem, targetColumn);
         grid.ScrollIntoView(targetItem, targetColumn);
 
+        var token = ++StateOf(grid).MoveToken;
         grid.Dispatcher.BeginInvoke(
             new Action(() =>
             {
+                if (StateOf(grid).MoveToken != token)
+                    return;
                 if (edit && IsEditableColumn(grid, targetColumn, targetItem))
                     FocusAndBeginEdit(grid, targetItem, targetColumn);
                 else
                     FocusCurrentCell(grid, targetItem, targetColumn);
             }),
-            System.Windows.Threading.DispatcherPriority.Loaded);
+            System.Windows.Threading.DispatcherPriority.Input);
     }
 
     private static void FocusAndBeginEdit(DataGrid grid, object item, DataGridColumn column)
@@ -2530,6 +2785,9 @@ public static class DataGridTableBehavior
                     {
                         try
                         {
+                            if (!ReferenceEquals(grid.CurrentCell.Item, item) ||
+                                !ReferenceEquals(grid.CurrentCell.Column, column))
+                                return;
                             FocusCurrentCell(grid, item, column);
                             grid.CurrentCell = new DataGridCellInfo(item, column);
                             grid.BeginEdit();
@@ -2539,7 +2797,7 @@ public static class DataGridTableBehavior
                             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL369, "DataGridTableBehavior.FocusAndBeginEdit");
                         }
                     }),
-                    System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    System.Windows.Threading.DispatcherPriority.Loaded);
             }
         }
         catch (Exception exL374)
@@ -3225,13 +3483,13 @@ public static class DataGridTableBehavior
         if (canSort)
             AddSeparator(menu);
         Add(menu, "DataGrid.Context.ExpandColumn", "Expand column",
-            (_, _) => ExpandColumn(column), current < 1600);
+            (_, _) => ExpandColumn(grid, column), current < 1600);
         var widerThanDefault = state.Expanded ||
             (state.DefaultWidth.IsAbsolute &&
              current > state.DefaultWidth.Value + 1);
         Add(menu, "DataGrid.Context.ShrinkColumnDefault",
             "Shrink column to default",
-            (_, _) => ShrinkColumnToDefault(column), widerThanDefault);
+            (_, _) => ShrinkColumnToDefault(grid, column), widerThanDefault);
 
         var visible = grid.Columns
             .Where(c => c.Visibility == Visibility.Visible)
@@ -3261,7 +3519,7 @@ public static class DataGridTableBehavior
         AddSeparator(menu);
     }
 
-    private static void ExpandColumn(DataGridColumn column)
+    private static void ExpandColumn(DataGrid grid, DataGridColumn column)
     {
         var state = LayoutStateOf(column);
         if (!state.HasDefault)
@@ -3276,15 +3534,17 @@ public static class DataGridTableBehavior
             40, 1600);
         column.Width = new DataGridLength(expanded);
         state.Expanded = true;
+        GridLayoutBehavior.MarkUserLayoutChanged(grid);
     }
 
-    private static void ShrinkColumnToDefault(DataGridColumn column)
+    private static void ShrinkColumnToDefault(DataGrid grid, DataGridColumn column)
     {
         var state = LayoutStateOf(column);
         if (!state.HasDefault)
             return;
         column.Width = state.DefaultWidth;
         state.Expanded = false;
+        GridLayoutBehavior.MarkUserLayoutChanged(grid);
     }
 
     /// <summary>Swap the column with its visible neighbour in
@@ -3303,6 +3563,7 @@ public static class DataGridTableBehavior
         var neighbour = visible[target];
         (column.DisplayIndex, neighbour.DisplayIndex) =
             (neighbour.DisplayIndex, column.DisplayIndex);
+        GridLayoutBehavior.MarkUserLayoutChanged(grid);
     }
 
     private static void MoveColumnToEdge(DataGrid grid,
@@ -3318,6 +3579,7 @@ public static class DataGridTableBehavior
             ordered.Add(column);
         for (var i = 0; i < ordered.Count; i++)
             ordered[i].DisplayIndex = i;
+        GridLayoutBehavior.MarkUserLayoutChanged(grid);
     }
 
     /// <summary>Reorder + show/hide all choosable columns in the
@@ -3375,6 +3637,7 @@ public static class DataGridTableBehavior
                 ordered[i] = chosen[next++];
         for (var i = 0; i < ordered.Count; i++)
             ordered[i].DisplayIndex = i;
+        GridLayoutBehavior.MarkUserLayoutChanged(grid);
     }
 
     /// <summary>Header checkbox list: every choosable column by
@@ -3425,6 +3688,7 @@ public static class DataGridTableBehavior
                 captured.Visibility = item.IsChecked
                     ? Visibility.Visible
                     : Visibility.Collapsed;
+                GridLayoutBehavior.MarkUserLayoutChanged(grid);
             };
             items.Add(item);
         }
@@ -3441,6 +3705,7 @@ public static class DataGridTableBehavior
             {
                 foreach (var (column, _) in columns)
                     column.Visibility = Visibility.Visible;
+                GridLayoutBehavior.MarkUserLayoutChanged(grid);
                 foreach (var entry in items.OfType<MenuItem>())
                     entry.IsChecked = true;
             };
@@ -3753,6 +4018,7 @@ public static class DataGridTableBehavior
     {
         foreach (var column in grid.Columns.Where(c => c.Visibility == Visibility.Visible))
             column.Width = new DataGridLength(1, DataGridLengthUnitType.SizeToCells);
+        GridLayoutBehavior.MarkUserLayoutChanged(grid);
     }
 
     private static string GetCellText(DataGridColumn column, object row)

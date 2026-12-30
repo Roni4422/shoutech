@@ -2772,14 +2772,10 @@ public abstract class BaseWin : Window, IUnsavedWork
             grid.Columns.CollectionChanged += OnGridColumnsChanged;
             // Selection contract for grids whose window never called
             // GridEngine.ApplyStandard (audit 2026-12-17: 17 grids).
-            if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
-                grid.SelectionUnit = grid.IsReadOnly
-                    ? DataGridSelectionUnit.FullRow
-                    : DataGridSelectionUnit.CellOrRowHeader;
-            if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
-                grid.SelectionMode = grid.IsReadOnly
-                    ? DataGridSelectionMode.Single
-                    : DataGridSelectionMode.Extended;
+            ShouTech.App.Interaction.DataGridTableBehavior
+                .EnsureCentralStyles(grid);
+            ShouTech.App.Interaction.DataGridTableBehavior
+                .NormalizeSelectionContract(grid);
             if (grid.AlternationCount == 0)
                 grid.AlternationCount = 2;
             GridSearchBehavior.Attach(grid,

@@ -2201,6 +2201,9 @@ namespace ShouTech.App.Views
             style.Setters.Add(new Setter(FrameworkElement.HeightProperty,
                 new DynamicResourceExtension("TableRowHeight")));
             style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(1, 0, 1, 0)));
+            style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
+            style.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
+            style.Setters.Add(new Setter(Control.FocusVisualStyleProperty, null));
             return style;
         }
 
@@ -2857,6 +2860,9 @@ namespace ShouTech.App.Views
                             TryFindResource("VisuTextBoxStyle") as Style);
                         style.Setters.Add(new Setter(FrameworkElement.HeightProperty, 24d));
                         style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(1, 0, 1, 0)));
+                        style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
+                        style.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
+                        style.Setters.Add(new Setter(Control.FocusVisualStyleProperty, null));
                         return style;
                     }
 

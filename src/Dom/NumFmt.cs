@@ -232,6 +232,36 @@ public static class SrchTok
         return tokens;
     }
 
+    /// <summary>Canonical search tokens with the small set of
+    /// Arabic transliterations users actually type for Latin-named
+    /// accounts/methods (Man 2026-12-30, Al-Ameen video: typing
+    /// «كي نت» completed the KNET account at once). Both the query
+    /// and the stored text canonicalize, so «كي نت» finds KNET and
+    /// KNET finds «كي نت»; no other guessing.</summary>
+    public static IReadOnlyList<string> CanonicalTokens(string? value)
+    {
+        var tokens = Tokens(value);
+        var result = new List<string>(tokens.Count);
+        for (var i = 0; i < tokens.Count; i++)
+        {
+            if (tokens[i] == "كي" && i + 1 < tokens.Count && tokens[i + 1] == "نت")
+            {
+                result.Add("knet");
+                i++;
+                continue;
+            }
+            result.Add(tokens[i] switch
+            {
+                "كينت" => "knet",
+                "فيزا" => "visa",
+                "كاش" => "cash",
+                "ماستركارد" => "mastercard",
+                var token => token
+            });
+        }
+        return result;
+    }
+
     /// <summary>Relevance score; zero means no match. Exact code
     /// first, then exact/prefix phrase, then all-parts matches
     /// scored per part: exact part above part prefix above
@@ -239,11 +269,11 @@ public static class SrchTok
     /// above one merely containing those digit fragments.</summary>
     public static int MatchScore(string? searchableText, string? query, string? code = null)
     {
-        var queryTokens = Tokens(query);
+        var queryTokens = CanonicalTokens(query);
         if (queryTokens.Count == 0)
             return 1;
         var normalizedQuery = string.Join(" ", queryTokens);
-        var normalizedCode = Normalize(code);
+        var normalizedCode = string.Join(" ", CanonicalTokens(code));
         if (normalizedCode.Length > 0)
         {
             if (normalizedCode == normalizedQuery)
@@ -251,7 +281,7 @@ public static class SrchTok
             if (normalizedCode.StartsWith(normalizedQuery, StringComparison.Ordinal))
                 return 900;
         }
-        var textTokens = Tokens(searchableText);
+        var textTokens = CanonicalTokens(searchableText);
         if (textTokens.Count == 0)
             return 0;
         var normalizedText = string.Join(" ", textTokens);

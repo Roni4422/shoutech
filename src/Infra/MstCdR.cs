@@ -1027,8 +1027,27 @@ public sealed class MasterCardRepository : IMasterCardRepository
             }
             // Multi-part search: every typed part must match some
             // field, in any order, digits folded to Western.
-            for (var i = 0; i < queryTokens.Count; i++)
-                sql += " AND " + partyPredicate.Replace("@q", $"@q{i}");
+            // Transliteration aliases («كي نت» = KNET) search as an
+            // alternative token set so either stored form matches.
+            var canonicalTokens = SrchTok.CanonicalTokens(query);
+            var hasAlias = !canonicalTokens.SequenceEqual(queryTokens);
+            if (!hasAlias)
+            {
+                for (var i = 0; i < queryTokens.Count; i++)
+                    sql += " AND " + partyPredicate.Replace("@q", $"@q{i}");
+            }
+            else
+            {
+                sql += " AND ((";
+                for (var i = 0; i < queryTokens.Count; i++)
+                    sql += (i > 0 ? " AND " : "")
+                        + partyPredicate.Replace("@q", $"@q{i}");
+                sql += ") OR (";
+                for (var i = 0; i < canonicalTokens.Count; i++)
+                    sql += (i > 0 ? " AND " : "")
+                        + partyPredicate.Replace("@q", $"@a{i}");
+                sql += "))";
+            }
         }
         sql += $" ORDER BY kind, code LIMIT {ListLimit}";
         await using var command = CreateCommand(connection, null, sql);
@@ -1039,6 +1058,10 @@ public sealed class MasterCardRepository : IMasterCardRepository
         {
             for (var i = 0; i < queryTokens.Count; i++)
                 Add(command, $"@q{i}", "%" + EscapeLike(queryTokens[i]) + "%");
+            var canonicalTokens = SrchTok.CanonicalTokens(query);
+            if (!canonicalTokens.SequenceEqual(queryTokens))
+                for (var i = 0; i < canonicalTokens.Count; i++)
+                    Add(command, $"@a{i}", "%" + EscapeLike(canonicalTokens[i]) + "%");
             var digits = new string(query.Where(char.IsDigit).ToArray());
             if (digits.Length >= 3 && queryTokens.Count == 1)
                 Add(command, "@digits", "%" + EscapeLike(digits) + "%");

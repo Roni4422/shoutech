@@ -55,14 +55,7 @@ public static class GridEngine
         // row visibly changes color. A window that explicitly
         // chose its contract locally (picker/search: FullRow)
         // always wins over both defaults.
-        if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
-            grid.SelectionUnit = grid.IsReadOnly
-                ? DataGridSelectionUnit.FullRow
-                : DataGridSelectionUnit.CellOrRowHeader;
-        if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
-            grid.SelectionMode = grid.IsReadOnly
-                ? DataGridSelectionMode.Single
-                : DataGridSelectionMode.Extended;
+        DataGridTableBehavior.NormalizeSelectionContract(grid);
         grid.EnableRowVirtualization = true;
         grid.EnableColumnVirtualization = true;
         VirtualizingPanel.SetIsVirtualizing(grid, true);
@@ -88,5 +81,9 @@ public static class GridEngine
             DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
         GridSortBehavior.Attach(grid);
         GridSearchBehavior.Attach(grid);
+        DataGridTableBehavior.EnsureCentralStyles(grid);
+        // Caller may flip IsReadOnly after this call (F2Ui did);
+        // the central behavior re-normalizes on that flip.
+        DataGridTableBehavior.NormalizeSelectionContract(grid);
     }
 }

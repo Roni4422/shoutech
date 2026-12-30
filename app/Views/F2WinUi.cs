@@ -45,10 +45,10 @@ internal static class F2Ui
         // Read-only schedules get the same central Excel contract as
         // entry grids (navigation, range selection, copy) through
         // GridEngine — never a weaker local configuration.
+        grid.IsReadOnly = true;
         GridEngine.ApplyStandard(grid);
         grid.CanUserAddRows = false;
         grid.CanUserDeleteRows = false;
-        grid.IsReadOnly = true;
         grid.CanUserSortColumns = true;
         grid.CanUserReorderColumns = true;
         grid.CanUserResizeColumns = true;

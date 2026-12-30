@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Threading;
 using ShouTech.App.Interaction;
 using ShouTech.Domain;
@@ -23,6 +24,11 @@ public static class GridLayoutBehavior
         public required string Scope { get; init; }
         public bool Restoring { get; set; }
         public bool SaveQueued { get; set; }
+        // Only a real user layout change persists (studied pick from
+        // work/quality-gate-37-42, Man 2026-12-30): opening a window
+        // must not save the central default shape as a "user layout",
+        // which defeated the name-first default on every reopen.
+        public bool UserLayoutChanged { get; set; }
         public HashSet<DataGridColumn> Hooked { get; } = new();
     }
 
@@ -56,7 +62,7 @@ public static class GridLayoutBehavior
         // LayoutUpdated, which fires on every layout pass of every
         // grid in every window and re-walked the column list.)
         grid.Columns.CollectionChanged += (_, _) => HookColumns(grid, state);
-        grid.ColumnReordered += (_, _) => QueueSave(grid, state);
+        grid.ColumnReordered += (_, _) => MarkUserLayoutChanged(grid);
         grid.ColumnDisplayIndexChanged += (_, _) => QueueSave(grid, state);
         grid.Unloaded += (_, _) => Save(grid, state);
         owner.Closed += (_, _) => Save(grid, state);
@@ -74,6 +80,19 @@ public static class GridLayoutBehavior
     /// drag / reorder dialog, Man 2026-12-24) must survive every
     /// reopen and tab switch instead of being forced back and
     /// re-saved over the user's choice.</summary>
+    /// <summary>Records that the USER changed this grid's column
+    /// layout (header drag, right-click expand/shrink/move/hide,
+    /// reorder dialog, fit). Central shape/fill passes never call
+    /// this, so their widths/order are never persisted as user
+    /// choice.</summary>
+    public static void MarkUserLayoutChanged(DataGrid grid)
+    {
+        if (!States.TryGetValue(grid, out var state) || state.Restoring)
+            return;
+        state.UserLayoutChanged = true;
+        QueueSave(grid, state);
+    }
+
     public static bool HasSavedLayout(DataGrid grid)
     {
         if (!States.TryGetValue(grid, out var state))
@@ -146,7 +165,15 @@ public static class GridLayoutBehavior
                 continue;
 
             DependencyPropertyDescriptor.FromProperty(DataGridColumn.WidthProperty, typeof(DataGridColumn))
-                ?.AddValueChanged(column, (_, _) => QueueSave(grid, state));
+                ?.AddValueChanged(column, (_, _) =>
+                {
+                    // A header gripper drag is the user resizing;
+                    // central fill/star passes are not.
+                    if (Mouse.LeftButton == MouseButtonState.Pressed)
+                        MarkUserLayoutChanged(grid);
+                    else
+                        QueueSave(grid, state);
+                });
             DependencyPropertyDescriptor.FromProperty(DataGridColumn.VisibilityProperty, typeof(DataGridColumn))
                 ?.AddValueChanged(column, (_, _) => QueueSave(grid, state));
         }
@@ -164,7 +191,7 @@ public static class GridLayoutBehavior
 
     private static void QueueSave(DataGrid grid, GridState state)
     {
-        if (state.Restoring || state.SaveQueued)
+        if (state.Restoring || state.SaveQueued || !state.UserLayoutChanged)
             return;
         state.SaveQueued = true;
         grid.Dispatcher.BeginInvoke(new Action(() =>
@@ -176,7 +203,7 @@ public static class GridLayoutBehavior
 
     private static void Save(DataGrid grid, GridState state)
     {
-        if (state.Restoring || grid.Columns.Count == 0)
+        if (state.Restoring || !state.UserLayoutChanged || grid.Columns.Count == 0)
             return;
         try
         {

@@ -392,7 +392,10 @@ namespace Kern.Tests
             // editing cell paint, only the whole selected row.
             // Grid rows 22, grid font bold 11.
             Assert.DoesNotContain("<Trigger Property=\"IsSelected\"", cell, StringComparison.Ordinal);
-            Assert.DoesNotContain("<Trigger Property=\"IsEditing\"", cell, StringComparison.Ordinal);
+            // Editing paints the plain surface over the row colour,
+            // never the selection brush (2026-12-30 range fix).
+            Assert.Contains("<Trigger Property=\"IsEditing\" Value=\"True\">", cell, StringComparison.Ordinal);
+            Assert.Contains("TableSurfaceBrush", cell, StringComparison.Ordinal);
             Assert.Contains("Property=\"FontWeight\" Value=\"Bold\"", cell, StringComparison.Ordinal);
             var headerStart = xaml.IndexOf("x:Key=\"VisuDataGridHeaderStyle\"", StringComparison.Ordinal);
             var header = xaml.Substring(headerStart, cellStart - headerStart);
@@ -478,6 +481,143 @@ namespace Kern.Tests
             var xaml = Read("app", "Themes", "VisuId.xaml");
             Assert.Contains("EnableCellInteraction\" Value=\"True\"", xaml, StringComparison.Ordinal);
             Assert.Contains("Enter in a read-only grid belongs to the window", code, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void SelectionContractFollowsReadOnlyNotConstructionOrder()
+        {
+            // Man 2026-12-30: some grids not smooth / row not one
+            // colour. Root cause: F2Ui.ConfigureGrid applied the
+            // editable cell-selection contract BEFORE IsReadOnly, and
+            // attach only filled unset values, so ~98 report grids
+            // selected cells instead of the whole row forever.
+            var code = Read("app", "GrdTbB.cs");
+            Assert.Contains("public static void NormalizeSelectionContract(DataGrid grid)", code, StringComparison.Ordinal);
+            Assert.Contains("DataGridSelectionUnit.FullRow", code, StringComparison.Ordinal);
+            Assert.Contains("DataGridSelectionUnit.CellOrRowHeader", code, StringComparison.Ordinal);
+            Assert.Contains("GetPreserveSelectionContract(grid)", code, StringComparison.Ordinal);
+            Assert.Contains("NormalizeSelectionContract(grid);", code, StringComparison.Ordinal);
+            var f2 = Read("app", "Views", "F2WinUi.cs");
+            Assert.True(f2.IndexOf("grid.IsReadOnly = true;", StringComparison.Ordinal)
+                        < f2.IndexOf("GridEngine.ApplyStandard(grid);", StringComparison.Ordinal),
+                "read-only must be set before the standard contract");
+            // Declared exceptions only: pivot heat-map + commission
+            // multi-settle keep their deliberate selection.
+            Assert.Contains("SetPreserveSelectionContract(_pivotGrid, true)",
+                Read("app", "Views", "RptAnV.cs"), StringComparison.Ordinal);
+            Assert.Contains("SetPreserveSelectionContract(_entryGrid, true)",
+                Read("app", "Views", "CommWin.cs"), StringComparison.Ordinal);
+            // No window may force cell-only selection (row never
+            // paints as one) or framework grid lines locally.
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+                dir = dir.Parent;
+            Assert.NotNull(dir);
+            foreach (var file in Directory.EnumerateFiles(
+                         Path.Combine(dir!.FullName, "app"), "*.cs",
+                         SearchOption.AllDirectories)
+                     .Concat(Directory.EnumerateFiles(
+                         Path.Combine(dir.FullName, "app"), "*.xaml",
+                         SearchOption.AllDirectories)))
+            {
+                var text = File.ReadAllText(file);
+                Assert.DoesNotContain("= DataGridSelectionUnit.Cell;", text, StringComparison.Ordinal);
+                Assert.DoesNotContain("SelectionUnit=\"Cell\"", text, StringComparison.Ordinal);
+                Assert.DoesNotContain("GridLinesVisibility = DataGridGridLinesVisibility.All", text, StringComparison.Ordinal);
+                Assert.DoesNotContain("GridLinesVisibility=\"All\"", text, StringComparison.Ordinal);
+            }
+        }
+
+        [Fact]
+        public void ActivationIsSynchronousAndTypedTextIsBuffered()
+        {
+            // Fast typing raced the Background-queued BeginEdit:
+            // characters were overwritten by SelectAll. Activation
+            // is synchronous now and typed text buffers/appends.
+            var code = Read("app", "GrdTbB.cs");
+            Assert.Contains("private static void BeginEditSync(", code, StringComparison.Ordinal);
+            Assert.Contains("state.PendingText += typed;", code, StringComparison.Ordinal);
+            Assert.Contains("textBox.Text = state.PendingText;", code, StringComparison.Ordinal);
+            Assert.DoesNotContain("DiagEnter", code, StringComparison.Ordinal);
+            Assert.DoesNotContain("DispatcherPriority.ApplicationIdle", code, StringComparison.Ordinal);
+            // Row header selects, empty area lands in clicked column,
+            // already-editing click keeps the caret.
+            Assert.Contains("DataGridRowHeader", code, StringComparison.Ordinal);
+            Assert.Contains("ColumnAtPoint(grid, position)", code, StringComparison.Ordinal);
+            Assert.Contains("if (cell.IsEditing)", code, StringComparison.Ordinal);
+            // Escape cancels the cell only, F2 caret at end, editor
+            // clipboard stays the editor's.
+            Assert.DoesNotContain("CancelEdit(DataGridEditingUnit.Row);\n                e.Handled = true;", code, StringComparison.Ordinal);
+            Assert.Contains("StateOf(grid).CaretAtEndOnEdit = true;", code, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void CentralStyleCarriesRowCellHeaderAndBorderlessEditors()
+        {
+            var xaml = Read("app", "Themes", "VisuId.xaml");
+            var start = xaml.IndexOf("x:Key=\"VisuDataGridStyle\"", StringComparison.Ordinal);
+            var end = xaml.IndexOf("x:Key=\"VisuDataGridHeaderGripperStyle\"", start, StringComparison.Ordinal);
+            var segment = xaml[start..end];
+            Assert.Contains("Property=\"CellStyle\"", segment, StringComparison.Ordinal);
+            Assert.Contains("Property=\"RowStyle\"", segment, StringComparison.Ordinal);
+            Assert.Contains("Property=\"ColumnHeaderStyle\"", segment, StringComparison.Ordinal);
+            Assert.Contains("Property=\"RowHeaderStyle\"", segment, StringComparison.Ordinal);
+            // Range selection visible in the same one colour; the
+            // writing cell itself uncoloured.
+            var cellStart = xaml.IndexOf("x:Key=\"VisuDataGridCellStyle\"", StringComparison.Ordinal);
+            var cellEnd = xaml.IndexOf("VisuDataGridNumericCellStyle", cellStart, StringComparison.Ordinal);
+            var cell = xaml[cellStart..cellEnd];
+            Assert.Contains("<Condition Property=\"IsSelected\" Value=\"True\"/>", cell, StringComparison.Ordinal);
+            Assert.Contains("<Condition Property=\"IsEditing\" Value=\"True\"/>", cell, StringComparison.Ordinal);
+            Assert.Contains("TableSurfaceBrush", cell, StringComparison.Ordinal);
+            // Every editor kind borderless inside the cell.
+            Assert.Contains("TargetType=\"{x:Type DatePicker}\"", segment, StringComparison.Ordinal);
+            Assert.Contains("TargetType=\"{x:Type CheckBox}\"", segment, StringComparison.Ordinal);
+            Assert.Contains("TargetType=\"{x:Type PasswordBox}\"", segment, StringComparison.Ordinal);
+            var code = Read("app", "GrdTbB.cs");
+            Assert.Contains("public static void EnsureCentralStyles(DataGrid grid)", code, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void ActiveCellBorderSlightlyDarkerNoExtraFrameNoFill()
+        {
+            // Man 2026-12-30 (Al-Ameen 7 video): the active cell's
+            // OWN border darkens slightly; no outer frame, no second
+            // inner editor border, no fill, no thick/dashed outline.
+            var xaml = Read("app", "Themes", "VisuId.xaml");
+            var cellStart = xaml.IndexOf("x:Key=\"VisuDataGridCellStyle\"", StringComparison.Ordinal);
+            var cellEnd = xaml.IndexOf("VisuDataGridNumericCellStyle", cellStart, StringComparison.Ordinal);
+            var cell = xaml[cellStart..cellEnd];
+            var active = cell.IndexOf("IsKeyboardFocusWithin", StringComparison.Ordinal);
+            Assert.True(active > 0);
+            var trigger = cell[active..];
+            Assert.Contains("BorderStrongBrush", trigger, StringComparison.Ordinal);
+            Assert.Contains("BorderThickness\" Value=\"1,1,1,1\"", trigger, StringComparison.Ordinal);
+            Assert.DoesNotContain("Background", trigger, StringComparison.Ordinal);
+            Assert.DoesNotContain("BorderThickness\" Value=\"2", cell, StringComparison.Ordinal);
+            Assert.DoesNotContain("StrokeDashArray", cell, StringComparison.Ordinal);
+            // Editors inside the cell stay borderless.
+            Assert.Contains("TargetType=\"{x:Type TextBox}\"", cell, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void LayoutPersistsOnlyOnRealUserChangeAndSuggestNeverStealsFocus()
+        {
+            // Studied picks from work/quality-gate-37-42 (their row
+            // 20 / dashed in-cell frame rejected by Man's rules):
+            // no layout save without a user change, and the
+            // suggestion list is not focusable / stale results drop.
+            var layout = Read("app", "SvcApp", "GridLayoutBehavior.cs");
+            Assert.Contains("public bool UserLayoutChanged { get; set; }", layout, StringComparison.Ordinal);
+            Assert.Contains("!state.UserLayoutChanged", layout, StringComparison.Ordinal);
+            Assert.Contains("public static void MarkUserLayoutChanged(DataGrid grid)", layout, StringComparison.Ordinal);
+            var suggest = Read("app", "Views", "LookupSuggest.cs");
+            Assert.Contains("Focusable = false", suggest, StringComparison.Ordinal);
+            Assert.Contains("!_target.IsKeyboardFocusWithin", suggest, StringComparison.Ordinal);
+            // Generalized empty line + typed qty/price/notes survive.
+            var code = Read("app", "GrdTbB.cs");
+            Assert.Contains("identityEditable", code, StringComparison.Ordinal);
+            Assert.Contains("sourcedOnly", code, StringComparison.Ordinal);
         }
 
         [Fact]

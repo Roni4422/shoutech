@@ -2201,6 +2201,8 @@
             Value="Bold"/>
                 <Setter Property="Padding" Value="1,0"/>
                 <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
             </Style>
             <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource VisuComboBoxStyle}">
@@ -2209,6 +2211,33 @@
                 <Setter Property="FontWeight" Value="Bold"/>
                 <Setter Property="Padding" Value="1,0"/>
                 <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+            </Style>
+            <Style TargetType="{x:Type DatePicker}" BasedOn="{StaticResource Win11DatePickerStyle}">
+                <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
+                <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Padding" Value="1,0"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+            </Style>
+            <Style TargetType="{x:Type PasswordBox}" BasedOn="{StaticResource VisuPasswordBoxStyle}">
+                <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
+                <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Padding" Value="1,0"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+            </Style>
+            <Style TargetType="{x:Type CheckBox}" BasedOn="{StaticResource Win11CheckBoxStyle}">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
             </Style>
         </Style.Resources>
@@ -2283,6 +2312,15 @@
              virtualization on so thousands of banded rows scroll smoothly. -->
         <Setter Property="EnableRowVirtualization" Value="True"/>
         <Setter Property="EnableColumnVirtualization" Value="True"/>
+        <!-- The keyed grid style carries its chrome styles with it:
+             a code-built grid that references only VisuDataGridStyle
+             must not fall back to WPF default cell/row/header paint
+             (focus rectangle, system highlight, bordered editors). -->
+        <Setter Property="ColumnHeaderStyle" Value="{DynamicResource VisuDataGridHeaderStyle}"/>
+        <Setter Property="RowHeaderStyle" Value="{DynamicResource VisuDataGridRowHeaderStyle}"/>
+        <Setter Property="RowStyle" Value="{DynamicResource VisuDataGridRowStyle}"/>
+        <Setter Property="CellStyle" Value="{DynamicResource VisuDataGridCellStyle}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
     </Style>
 
@@ -2510,13 +2548,35 @@
                 <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
             </DataTrigger>
+            <!-- A selected range (drag / Shift+arrows) must be
+                 visible in cell-selection grids, in the same one
+                 uniform brush as the selected row. -->
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsSelected" Value="True"/>
+                    <Condition Property="IsEditing" Value="False"/>
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            </MultiTrigger>
             <!-- The cell being written in is NEVER coloured
-                 (Man 2026-12-26, barcode-print screenshot: the
-                 name cell alone painted peach is a defect). No
-                 IsSelected/IsEditing cell paint: selection shows
-                 only as the whole selected row above (FullRow
-                 reports / row-header click), one uniform colour,
-                 and keyboard focus/editing paints nothing. -->
+                 (Man 2026-12-26): opaque surface over the selected
+                 row paint, no focus rectangle. -->
+            <Trigger Property="IsEditing" Value="True">
+                <Setter Property="Background" Value="{DynamicResource TableSurfaceBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            </Trigger>
+            <!-- Active cell (Man 2026-12-30, Al-Ameen 7 video): the
+                 cell's OWN border becomes slightly darker so the
+                 user feels which cell is active — no outer frame,
+                 no second inner editor border, no fill colour, no
+                 thick/dashed outline. Padding compensates the
+                 left 1px so content does not shift. -->
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}"/>
+                <Setter Property="BorderThickness" Value="1,1,1,1"/>
+                <Setter Property="Padding" Value="1,0"/>
+            </Trigger>
         </Style.Triggers>
     </Style>
 
