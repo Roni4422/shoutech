@@ -53,6 +53,8 @@ namespace ShouTech.App.Services
         public const int RetentionCopies = 2;
         public const string PublicKeyFileEnvironmentVariable =
             "SHOUTECH_VENDOR_BACKUP_PUBLIC_KEY_FILE";
+        private static readonly JsonSerializerOptions ManifestJson =
+            new() { WriteIndented = true };
         public const string ManifestEntry = "manifest.json";
         public const string InnerEntry = "backup.enc";
 
@@ -149,8 +151,7 @@ namespace ShouTech.App.Services
                            ZipArchiveMode.Create, leaveOpen: true))
                 {
                     WriteEntry(zip, ManifestEntry, JsonSerializer
-                        .SerializeToUtf8Bytes(manifest,
-                            new JsonSerializerOptions { WriteIndented = true }));
+                        .SerializeToUtf8Bytes(manifest, ManifestJson));
                     WriteEntry(zip, InnerEntry, inner);
                 }
                 return output.ToArray();
