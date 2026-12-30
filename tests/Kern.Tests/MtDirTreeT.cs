@@ -326,7 +326,7 @@ public sealed class ItemDirectoryTreeTests
         Assert.Contains("MinWidth=\"420\" MinHeight=\"360\"", xaml);
         Assert.Contains("WorkAreaCapExempt => true", code);
         // Exempt windows are still trimmed to the work area itself.
-        Assert.Contains("WorkAreaCapExempt ? 1.0 : WorkAreaSizeCapFraction", baseWin);
+        Assert.Contains("WindowOpenPolicy.SizeFamily.Exempt", baseWin);
 
         // Bottom bar: only Close; no operation buttons in the XAML.
         Assert.Contains("BtnClose", xaml);

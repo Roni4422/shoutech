@@ -2799,6 +2799,12 @@ public abstract class BaseWin : Window, IUnsavedWork
             element.MinWidth = 260;
         if (double.IsFinite(element.MaxWidth) && element.MaxWidth < 120)
             element.MaxWidth = double.PositiveInfinity;
+        // Fields fit their content, never stretch absurdly
+        // across a wide window (Man 2026-12-30).
+        if (element is TextBox or ComboBox or PasswordBox
+            && (!double.IsFinite(element.MaxWidth)
+                || element.MaxWidth > 480))
+            element.MaxWidth = 480;
     }
 
     private void NormalizePlainFormGrid(Grid grid)
@@ -3157,11 +3163,11 @@ public abstract class BaseWin : Window, IUnsavedWork
             // is already the largest section when the window shows.
             ApplyGridDominantLayout();
             HookLanguageChanged();
-            // Owner rule (2026-11-24): a saved user geometry WINS — the
-            // 50% work-area cap is the FIRST-OPEN default only, so the
-            // clamp runs solely when no saved geometry was restored.
-            // Full-bounds windows (2026-12-18) are the one exception:
-            // they open at the main window's full bounds every time.
+            // Family opening-size contract (Man 2026-12-30):
+            // cards about half the work-area width; a saved
+            // oversized geometry is clamped on open, a saved
+            // narrower size kept. Full-bounds windows open at
+            // the main window's full bounds every time.
             if (OpenFullOwnerBounds)
                 FitOwnerBounds();
             else
@@ -5991,19 +5997,15 @@ public abstract class BaseWin : Window, IUnsavedWork
         => panel is WrapPanel
            || (panel is StackPanel stack && stack.Orientation == Orientation.Horizontal);
 
-    /// <summary>
-    /// Fraction of the work area a child window may occupy at load, per
-    /// dimension (owner rule, 2026-11-17): a ribbon/child window opens at
-    /// most 50% of the screen — equivalently 50% of the main window when
-    /// the shell is full-screen, because a maximized shell fills the work
-    /// area, so the work-area halves implement both formulations.
-    /// </summary>
-    private const double WorkAreaSizeCapFraction = 0.5;
+    // Opening proportions live in WindowOpenPolicy.OpeningSize
+    // (Man 2026-12-30 photo acceptance): cards about 50% of the
+    // work-area width, grid windows wider for the table, every
+    // family capped; saved oversized geometry clamped on open.
 
     /// <summary>Opening floor for grid work windows (Man
     /// 2026-12-30): the table is the largest section at open.</summary>
-    internal const double GridWindowWidthFraction = 0.84;
-    internal const double GridWindowHeightFraction = 0.86;
+    internal const double GridWindowWidthFraction = 0.78;
+    internal const double GridWindowHeightFraction = 0.84;
 
     private bool? _gridDominant;
 
@@ -6015,8 +6017,14 @@ public abstract class BaseWin : Window, IUnsavedWork
     {
         if (_gridDominant is { } cached)
             return cached;
+        // A card carrying a small tab grid (item-card units,
+        // Man 2026-12-30 photo) is a card, not a grid work
+        // window: the 84% floor made every card near-fullscreen.
+        // The dominating table must sit outside tab pages.
         var result = PersistGeometry && !IsPosTouchSurface()
-                     && OrderedGrids().Count > 0;
+                     && !IsCardWindow
+                     && Content is DependencyObject content
+                     && ContainsOutsideTabs(content, typeof(DataGrid));
         _gridDominant = result;
         return result;
     }
@@ -6139,79 +6147,52 @@ public abstract class BaseWin : Window, IUnsavedWork
     internal const double ScreenFitMinWidthCap = 684;
     internal const double ScreenFitMinHeightCap = 384;
 
-    /// <summary>
-    /// Window sizing policy (owner rule, 2026-11-17 — supersedes the
-    /// earlier comfort-margin cap): only the main shell window is meant
-    /// to fill the screen; a child window opens at most
-    /// <see cref="WorkAreaSizeCapFraction"/> of the work area in each
-    /// dimension. A window larger than the cap is trimmed to it at load,
-    /// and a window positioned partly off-screen (small displays, high
-    /// scaling, geometry restored from a larger monitor) is pulled back
-    /// inside so its bottom command bar can never sit unreachable
-    /// off-screen. The cap is a load-time trim only: no MaxWidth/MaxHeight
-    /// is set, so the user can resize larger or maximize freely
-    /// afterwards, geometry persistence keeps whatever size they leave
-    /// the window at, and the same trim applies again on the next load
-    /// only if that size still exceeds the cap. Never grows a window and
-    /// never touches a maximized/minimized window. The declared
-    /// minimum itself is first clamped to the screen-fit caps
-    /// (684x384) for non-exempt windows, so a minimum can never
-    /// defeat the cap; exempt/full-owner windows keep theirs.
-    /// </summary>
+    /// <summary>Family opening-size contract enforced at load
+    /// (WindowOpenPolicy.OpeningSize). Load-time only: no
+    /// MaxWidth/MaxHeight is set, so the user can resize larger
+    /// or maximize freely afterwards; the next open clamps an
+    /// oversized saved size back to the family cap.</summary>
     private void ClampToWorkArea()
     {
         try
         {
+            var family = WorkAreaCapExempt || OpenFullOwnerBounds
+                ? WindowOpenPolicy.SizeFamily.Exempt
+                : IsCardWindow
+                    ? WindowOpenPolicy.SizeFamily.Card
+                    : IsGridDominantWindow()
+                        ? WindowOpenPolicy.SizeFamily.Grid
+                        : WindowOpenPolicy.SizeFamily.Entry;
+            // A card/entry window saved maximized (the old
+            // near-fullscreen defect) reopens normal at the
+            // family size; grid/exempt windows keep maximized.
+            if (WindowState == WindowState.Maximized
+                && family is WindowOpenPolicy.SizeFamily.Card
+                    or WindowOpenPolicy.SizeFamily.Entry)
+                WindowState = WindowState.Normal;
             if (WindowState != WindowState.Normal)
                 return;
 
             var area = SystemParameters.WorkArea;
-            // WorkAreaCapExempt windows (owner asked them to open
-            // large/tall, e.g. items directory 2026-12-18) skip
-            // the 50% cap but are still trimmed to the work area
-            // itself and pulled inside it, so a tall opening size
-            // can never push the bottom Close bar off a small screen.
-            // Minimum-vs-cap contract, enforced centrally: a
-            // declared minimum above 684x384 would floor every
-            // clamp below and open the window past the cap
-            // (MsgWin 680x420, CI run 51842305687). Clamp the
-            // minimum itself; taller content scrolls.
-            if (!WorkAreaCapExempt && !OpenFullOwnerBounds)
+            if (family != WindowOpenPolicy.SizeFamily.Exempt)
             {
                 if (MinWidth > ScreenFitMinWidthCap)
                     MinWidth = ScreenFitMinWidthCap;
                 if (MinHeight > ScreenFitMinHeightCap)
                     MinHeight = ScreenFitMinHeightCap;
             }
-            // Man 2026-12-30: in invoices, vouchers and every
-            // grid work window the table is the largest section at
-            // open. The old 50% first-open cap starved it, and the
-            // small size it imposed was then saved as geometry, so
-            // grid windows open at a large floor of the work area
-            // (a larger saved size still wins; free resize after
-            // opening is untouched).
-            if (IsGridDominantWindow())
-            {
-                Width = Math.Min(area.Width,
-                    Math.Max(Width, area.Width * GridWindowWidthFraction));
-                Height = Math.Min(area.Height,
-                    Math.Max(Height, area.Height * GridWindowHeightFraction));
-                return;
-            }
-            var fraction = WorkAreaCapExempt ? 1.0 : WorkAreaSizeCapFraction;
-            var maxWidth = Math.Max(MinWidth, area.Width * fraction);
-            if (Width > maxWidth)
-                Width = maxWidth;
-            // Owner defect 2026-12-23 (DatWin): the 50% height cap
-            // starved star rows on a ~768px screen and hid data
-            // until the window was dragged taller. Height floor:
-            // at least 640 (never past the work area) so sections
-            // and data are visible at opening size; width keeps
-            // the 50% rule.
-            var maxHeight = Math.Max(MinHeight,
-                Math.Min(area.Height, Math.Max(area.Height * fraction, 640)));
-            if (Height > maxHeight)
-                Height = maxHeight;
+            // One opening-size contract per family
+            // (WindowOpenPolicy.OpeningSize): cards about half
+            // the work-area width, height to content near-full;
+            // grid windows wide for the table, capped; saved
+            // oversized geometry clamped to the same caps, a
+            // saved narrower size kept. Free resize/maximize
+            // after opening is untouched.
+            var (width, height) = WindowOpenPolicy.OpeningSize(
+                family, Width, Height, area.Width, area.Height,
+                MinWidth, MinHeight, _geometryRestored);
+            Width = width;
+            Height = height;
             // Position is owned by WindowCentering (screen centre,
             // Man 2026-12-30); no pull toward the old place here.
         }
