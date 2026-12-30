@@ -209,7 +209,7 @@ namespace ShouTech.App.Services
                 var before = CountTables(full, password: null);
                 var stamp = AppClock.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
                 var preBackup = full + ".pre-enc-" + stamp + ".bak";
-                File.Copy(full, preBackup, overwrite: false);
+                CopyDbFile(full, preBackup);
                 var key = EnsureKey(full);
                 var password = Convert.ToHexString(key).ToLowerInvariant();
                 try
@@ -264,7 +264,7 @@ namespace ShouTech.App.Services
                 var before = CountTables(full, oldPassword);
                 var stamp = AppClock.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
                 var preBackup = full + ".pre-restore-key-" + stamp + ".bak";
-                File.Copy(full, preBackup, overwrite: false);
+                CopyDbFile(full, preBackup);
                 var newKey = RandomNumberGenerator.GetBytes(32);
                 var newPassword = Convert.ToHexString(newKey).ToLowerInvariant();
                 try
@@ -292,6 +292,22 @@ namespace ShouTech.App.Services
                     File.Copy(preBackup, full, overwrite: true);
                     throw;
                 }
+            }
+        }
+
+        // A just-created company still has pooled connections
+        // holding the file; copying it then fails with "being
+        // used by another process" although the holder is this
+        // program itself. Release pools and retry briefly so a
+        // closing handle cannot block company creation/login.
+        private static void CopyDbFile(string source, string target)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                SqliteConnection.ClearAllPools();
+                try { File.Copy(source, target, overwrite: false); return; }
+                catch (IOException) when (attempt < 10)
+                { System.Threading.Thread.Sleep(200); }
             }
         }
 
