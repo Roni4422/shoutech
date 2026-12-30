@@ -917,11 +917,11 @@ public sealed class DefinitionRepository : IDefinitionRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        string installmentId;
         try
         {
             decimal scheduledAmount;
             decimal paidAmount;
-            string installmentId;
             string mode;
             await using (var select = CreateCommand(connection, transaction,
                 $@"SELECT s.installment_id, s.amount, s.paid_amount, i.mode
