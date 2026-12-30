@@ -3748,7 +3748,10 @@
     "ManualPaymentReference": "Manual payment reference",
     "ModeLegacy": "Legacy unlinked plan (read-only)",
     "LegacyReadOnly": "This older plan has no verified invoice source. It is read-only until it is reviewed and migrated.",
-    "Overdue": "Overdue"
+    "Overdue": "Overdue",
+    "PaymentHistory": "Payment history",
+    "ViewHistory": "View history",
+    "NoManualPayments": "No manual payments have been recorded for this installment."
   },
   "Loyalty": {
     "Title": "Loyalty Points",
