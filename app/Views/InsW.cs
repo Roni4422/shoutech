@@ -124,11 +124,11 @@ public sealed class InstallmentsWin : BaseWin
         }
         _hasAccess = true;
         _canManage = AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage);
-        _modeToggle.IsChecked = _sourceDocId is > 0;
-        _modeToggle.IsEnabled = _canManage && _selectedPlanId is null;
-        SetPlanEditorEnabled(_canManage);
-        _createButton.IsEnabled = _canManage && (_modeToggle.IsChecked != true || _sourceDocId is > 0);
-        _newButton.IsEnabled = _canManage && _sourceDocId is null;
+        _modeToggle.IsChecked = true;
+        _modeToggle.IsEnabled = false;
+        SetPlanEditorEnabled(_canManage && _sourceDocId is > 0);
+        _createButton.IsEnabled = _canManage && _sourceDocId is > 0;
+        _newButton.IsEnabled = false;
         UpdateModeVisuals();
         _deleteButton.IsEnabled = _canManage;
         _collectButton.IsEnabled = false;
@@ -177,6 +177,7 @@ public sealed class InstallmentsWin : BaseWin
         StyleButton(_deleteButton, "Common.Delete");
         StyleButton(_collectButton, "Installments.Collect");
         StyleButton(_refundButton, "Installments.Refund");
+        StyleButton(_cancelRefundButton, "Installments.CancelRefund");
         StyleButton(_refreshButton, "Common.Refresh");
         StyleButton(_closeButton, "Common.Close");
         _newButton.Click += (_, _) => ClearEditor();
@@ -706,11 +707,6 @@ public sealed class InstallmentsWin : BaseWin
         var plan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
         if (plan is null || _scheduleGrid.SelectedItem is not InstallmentScheduleRow)
             return;
-        if (string.Equals(plan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase))
-        {
-            await RecordManualPaymentAsync();
-            return;
-        }
         if (!string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
             || plan.SourceDocId is not > 0)
@@ -870,15 +866,15 @@ public sealed class InstallmentsWin : BaseWin
         _sourceDocId = null;
         _sourceDocKind = null;
         _sourceDocNo = null;
-        _createButton.IsEnabled = _canManage;
-        _newButton.IsEnabled = _canManage;
-        _modeToggle.IsChecked = false;
-        _modeToggle.IsEnabled = _canManage;
+        _createButton.IsEnabled = false;
+        _newButton.IsEnabled = false;
+        _modeToggle.IsChecked = true;
+        _modeToggle.IsEnabled = false;
         UpdateModeVisuals();
         _collectButton.IsEnabled = false;
         _refundButton.IsEnabled = false;
         _cancelRefundButton.IsEnabled = false;
-        SetPlanEditorEnabled(_canManage);
+        SetPlanEditorEnabled(false);
         _grid.SelectedItem = null;
         _party.Clear();
         _docRef.Clear();
@@ -901,12 +897,11 @@ public sealed class InstallmentsWin : BaseWin
 
     private void SetPlanEditorEnabled(bool enabled)
     {
-        _modeToggle.IsEnabled = enabled && _selectedPlanId is null;
-        var linkedMode = _modeToggle.IsChecked == true;
-        _party.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
-        _docRef.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
-        _currency.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
-        _total.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
+        _modeToggle.IsEnabled = false;
+        _party.IsEnabled = false;
+        _docRef.IsEnabled = false;
+        _currency.IsEnabled = false;
+        _total.IsEnabled = false;
         _count.IsEnabled = enabled;
         _startDate.IsEnabled = enabled;
         _notes.IsEnabled = enabled;
