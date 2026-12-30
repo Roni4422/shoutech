@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e802856e66068d46792796dc8c874e0fa6642389",
+  "generated_from_commit": "c3899f3f9627b3469d92884262534574a0fb5db4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 913577,
       "lines": 21039,
-      "sha256": "768a1e8627d8b839c887fcd0ff9392a9f7a153ac40676a06a230626e1cf614fb",
-      "git_blob": "5ce17db881009c1b957f8232bfc569edf664785a",
+      "sha256": "bdfe13b0f64f3993c34d8855141a75271669ee7cb413d669a3bda129ad4f5efe",
+      "git_blob": "8a2e6588de7e680f01965018b7aa6e8a8b706cac",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4677,8 +4677,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "8a0ba00fc814ba65765900775fdb4041156aa4d4f1d8a0c43dba60d69e4125bf",
-      "git_blob": "6e58ae5d2b6ee3cb1d6f4670eae077ca4f080c0c",
+      "sha256": "9b62d6d5b1fffa5c3b94bb0aecd98f745346d2f7d3853b4167487624bebe5197",
+      "git_blob": "b932e02f709ddc2194c87b7eb5d4aa53be043226",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4687,18 +4687,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 320164,
       "lines": 1197,
-      "sha256": "7b0d205776cecb59792bea71e4fa110e8f85ccf8f6c88746d4db86b6bd328c33",
-      "git_blob": "92ad447c9187eb1a0f735953584a564900fad06c",
+      "sha256": "1668112bb788727c5de48c6f54c24e08336710847b9379888b1b850aeea1593d",
+      "git_blob": "f03c15db1bbef02f46702b5fdfb3fcd0bb9f22bf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 489325,
-      "lines": 15861,
-      "sha256": "615419124c02cf2532333145d4c0db913c1726dc1439d850e846d73645acc0e0",
-      "git_blob": "bfd07d0832edaae955a68d65c490aef788859f6c",
+      "bytes": 489387,
+      "lines": 15863,
+      "sha256": "f576ac8971a091d6824bf5e88c6c16f88cd83c7c9fb436a23caa686b8a15314c",
+      "git_blob": "b40a9522a5a3a3598120a71c1d7716e2e946d6f0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6095,10 +6095,10 @@
     },
     {
       "path": "docs/ULTIMATE_PLAN_2026-12-30.md",
-      "bytes": 198225,
-      "lines": 450,
-      "sha256": "c0c32f03962578071a2fe59fe2e61c36240eeadd5d37374bd300ca27a5a74ebf",
-      "git_blob": "230c2617a82449b97b8f1c1bc106617442f81dc6",
+      "bytes": 199358,
+      "lines": 464,
+      "sha256": "bf713385c300629ccd7c47d4847458845ebfd5e4d36c9bdb4473c96d3976f535",
+      "git_blob": "00f38e690a1a26682999e1a1e466e4d9b557ffcc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: خطة Ultimate الكاملة — ShouTech ERP (2026-12-30)"
@@ -8225,10 +8225,10 @@
     },
     {
       "path": "tests/Kern.Tests/EulaT.cs",
-      "bytes": 17067,
-      "lines": 337,
-      "sha256": "0f1faf697a3d0379203b51dda7585f0e5b9c33985f8aa887c5d82841009bd6b9",
-      "git_blob": "d814a9262dfb826b367cd805774629cef5660785",
+      "bytes": 17483,
+      "lines": 344,
+      "sha256": "847c2c85a2546468ad47f903819a9b94ac0f70dbebee9317568dbc519bd783e1",
+      "git_blob": "929d2fa2ed3ca7822e260260ae2beb68f007972f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "EULA phase (2026-12-10): scroll-to-bottom acceptance gate, bilingual draft parity, installer contract, and the compared-program name audit of shipped/user-visible text."
