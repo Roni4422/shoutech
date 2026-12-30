@@ -214,14 +214,7 @@ namespace ShouTech.App.Services
                 var password = Convert.ToHexString(key).ToLowerInvariant();
                 try
                 {
-                    SqliteConnection.ClearAllPools();
-                    using (var c = new SqliteConnection(
-                        $"Data Source={full};Pooling=False"))
-                    {
-                        c.Open();
-                        Exec(c, $"PRAGMA cipher='{CipherScheme}'");
-                        Exec(c, $"PRAGMA rekey='{password}'");
-                    }
+                    Rekey(full, null, password);
                     SqliteConnection.ClearAllPools();
                     if (IsPlaintextDatabase(full))
                         throw new InvalidOperationException(
@@ -238,7 +231,7 @@ namespace ShouTech.App.Services
                     // Roll back to the verified plaintext copy; the key
                     // stays stored so a retry reuses it.
                     SqliteConnection.ClearAllPools();
-                    File.Copy(preBackup, full, overwrite: true);
+                    RestoreCopy(preBackup, full);
                     throw;
                 }
             }
@@ -269,16 +262,7 @@ namespace ShouTech.App.Services
                 var newPassword = Convert.ToHexString(newKey).ToLowerInvariant();
                 try
                 {
-                    SqliteConnection.ClearAllPools();
-                    var cs = oldPassword is null
-                        ? $"Data Source={full};Pooling=False"
-                        : $"Data Source={full};Pooling=False;Password={oldPassword}";
-                    using (var c = new SqliteConnection(cs))
-                    {
-                        c.Open();
-                        Exec(c, $"PRAGMA cipher='{CipherScheme}'");
-                        Exec(c, $"PRAGMA rekey='{newPassword}'");
-                    }
+                    Rekey(full, oldPassword, newPassword);
                     SqliteConnection.ClearAllPools();
                     if (CountTables(full, newPassword) != before)
                         throw new InvalidOperationException(
@@ -289,10 +273,54 @@ namespace ShouTech.App.Services
                 catch
                 {
                     SqliteConnection.ClearAllPools();
-                    File.Copy(preBackup, full, overwrite: true);
+                    RestoreCopy(preBackup, full);
                     throw;
                 }
             }
+        }
+
+        // Rekey needs the file exclusively. A pooled connection
+        // from company creation (or a closing second copy) can
+        // hold it briefly: release pools and retry, then say
+        // plainly that another copy must be closed.
+        private static void Rekey(string full, string? oldPassword, string newPassword)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                SqliteConnection.ClearAllPools();
+                try
+                {
+                    var cs = oldPassword is null
+                        ? $"Data Source={full};Pooling=False"
+                        : $"Data Source={full};Pooling=False;Password={oldPassword}";
+                    using var c = new SqliteConnection(cs);
+                    c.Open();
+                    Exec(c, $"PRAGMA cipher='{CipherScheme}'");
+                    Exec(c, $"PRAGMA rekey='{newPassword}'");
+                    return;
+                }
+                catch (Exception ex) when (attempt < 15 &&
+                    (ex is IOException || ex.Message.Contains("locked") ||
+                     ex.Message.Contains("being used")))
+                { System.Threading.Thread.Sleep(300); }
+                catch (Exception ex) when (ex is IOException ||
+                    ex.Message.Contains("locked") || ex.Message.Contains("being used"))
+                {
+                    throw new InvalidOperationException(
+                        "This company database is open in another copy of ShouTech. " +
+                        "Close every other copy of the program, then select the company again.", ex);
+                }
+            }
+        }
+
+        private static void RestoreCopy(string source, string target)
+        {
+            SqliteConnection.ClearAllPools();
+            using var input = new FileStream(source, FileMode.Open,
+                FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var output = new FileStream(target, FileMode.Create,
+                FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+            input.CopyTo(output);
         }
 
         // A just-created company still has pooled connections
