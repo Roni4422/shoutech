@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c0f7b0de43294dfd7fd52c26390fdda61d0e09c2",
+  "generated_from_commit": "228891df50fdb46546f638ce0cba1de954ea7d6c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1615,10 +1615,10 @@
     },
     {
       "path": "app/SvcApp/WinAct.cs",
-      "bytes": 26390,
-      "lines": 608,
-      "sha256": "ed00db26f6e9829634f135dc5217ed3000541427fe69dd04bdae44307d828c3e",
-      "git_blob": "a26290f5df1a4a7985b503fdcd1fb04b2c36e2d1",
+      "bytes": 30775,
+      "lines": 701,
+      "sha256": "0f43f91d45ccd73e95700e004f2c9d2d576209f2e697e2b588ec819b803580be",
+      "git_blob": "a972047b7c75036bfeee8bc441f51c376c9adf87",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A window whose identity includes a MODE/KIND chosen at construction (an invoice kind, a voucher kind, a report mode, a definition set…). The mode is fixed for the life of the window — none of these windows can change mode after construction"
@@ -1835,10 +1835,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 284521,
-      "lines": 6452,
-      "sha256": "b6e8e6d99e8c8b67c0115f42354191ca666e34ea6a6dbea03d8b813ccd930a08",
-      "git_blob": "d7525a8caee6ac56f1f4a5db18da625e273899d5",
+      "bytes": 283255,
+      "lines": 6433,
+      "sha256": "fac4e684652ace29974daa7c51e914a6cf31ba2e1aeef586a45e0e414b390530",
+      "git_blob": "85386047b8159bd3914093a239657573a72b1852",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2835,10 +2835,10 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 111196,
-      "lines": 2822,
-      "sha256": "5a4f3f47cc1e965eb37f437278e9750a775c34596b36c62ce850cfb75a40fb7e",
-      "git_blob": "09dd5bf021435e40edbab506f602e35ff6e914f4",
+      "bytes": 112274,
+      "lines": 2840,
+      "sha256": "dbd938621b33624891ffac95f2def39acfc5502c0939c821656dd831c8cc8a05",
+      "git_blob": "d439812f82d0ae2f60da5ca19c801c0215c5498d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -4585,10 +4585,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 916098,
+      "bytes": 916099,
       "lines": 21093,
-      "sha256": "96dd56327b1d03f744638e4f5b099cef968eb50a64a13f4363eef568c9babe01",
-      "git_blob": "dd13a5658e907895a5b3cfb7536a66eeb0e559a8",
+      "sha256": "a8fb411716b1f3cf5cbfd127bb2cadc092ede7763d7d1ac2f51d4c46879891b8",
+      "git_blob": "57887de7dc19c67c4a91228aa121e3d6362edfe7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4597,28 +4597,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "efd913e4f5f655a4d0d52f4c05b0d33b9d126bf240c1d469f64e4d81d993c084",
-      "git_blob": "8f17ed9dbcebf9a84e07c03f0e998ed322064a3a",
+      "sha256": "b1c15b5c2fa4c9dbf6d32136bf799780c617dc2b650ee9b7750a712cddd93a4a",
+      "git_blob": "c5c4a6f913f3aadf2844bdbc19ca84fb22aa4ec0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 321192,
+      "bytes": 321193,
       "lines": 1199,
-      "sha256": "ecdc3d131aa2c8ca5a579edaa700e5bcfe66fe9041799c1928f63bebaa9a153f",
-      "git_blob": "eab20c4ce37424e356cd740e0d3b29ff63b26b86",
+      "sha256": "9c8bc08e7756c7159abc4a4d52613a202a383c0f2ead9582a60bebb9ddbaf52a",
+      "git_blob": "c74cfdb170913fb17336af728beca6a94e909e22",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 491168,
-      "lines": 15921,
-      "sha256": "12a10373b074298f23bf60a66f5d16f6255ca2aaef658b7962e2c550c7987172",
-      "git_blob": "c43dc3962538ee337d4d9f0036415f79ed4f76fe",
+      "bytes": 491419,
+      "lines": 15929,
+      "sha256": "3cdb5ac14e353f2f49e28724b7c012e524cfac7b759c84324e6a27ef53a9a10e",
+      "git_blob": "13654f5ccea9e3fb964a3630514c70b9865bb8d7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6192,6 +6192,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Window Proportions Standard"
+    },
+    {
+      "path": "docs/WINDOW_SIZE_2026-12-30.md",
+      "bytes": 2772,
+      "lines": 52,
+      "sha256": "cfca223144fcb1b1ea754701033d284bc5d15d0ed23342b4dae98cd1ddb2ae76",
+      "git_blob": "14df6d5cab1c375b76dc50086c3843380aaac9ff",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Window opening proportions (2026-12-30)"
     },
     {
       "path": "docs/WINDOW_STATE.md",
@@ -8655,10 +8665,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 23390,
+      "bytes": 23375,
       "lines": 471,
-      "sha256": "9b64cfc7702633e347d3ce802d5dd5bd8368b87cd6dd71bdd2d538953e57fb12",
-      "git_blob": "7a6d374c62bb507ba4c3e3fbbcf137a80b13adae",
+      "sha256": "9eacb4f51c11c9edcd492c77f33d0364d6f0a59ad1707a02372cf1ab3113c939",
+      "git_blob": "58e483075787298c898cfa1da894952962e6fcc9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares ItemDirectoryTreeTests"
@@ -9485,10 +9495,10 @@
     },
     {
       "path": "tests/Kern.Tests/WinLayT.cs",
-      "bytes": 12278,
-      "lines": 278,
-      "sha256": "131578b05b034acaded09dfa7eeccef5db744bc8480b933418ffce4bdf29bd51",
-      "git_blob": "8e765faec99e734a82a60606f1548bfecac017d0",
+      "bytes": 16092,
+      "lines": 360,
+      "sha256": "81a4c930035019113e8bc0e1485c5cb909301d0f57fa3374079855615bb47ef3",
+      "git_blob": "cc79248a89a637b2a6e6bc6912c67ee7e6b86d4e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window layout/opening contract (Man 2026-12-30): * top/bottom sections shrink to their fields; in invoices and vouchers (every grid work window) the table is the largest section at open and takes all remaining height; * every window opens i"
@@ -9595,10 +9605,10 @@
     },
     {
       "path": "tools/audit_new_look.py",
-      "bytes": 13468,
+      "bytes": 13477,
       "lines": 294,
-      "sha256": "51c8c5a712241720f79c6f43d43e7ebc17e7b44753a785c55b972e8193eee2d1",
-      "git_blob": "dcb6e1b03b3b6790c63bb6b66fa34fa7c99282da",
+      "sha256": "f7bda334304d5bcc67ab8255caa52d911cefd096b3b8ed8494110e3683650548",
+      "git_blob": "2e432e3acf7f15acf2e81fb5f11c7c54a9722ae3",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
