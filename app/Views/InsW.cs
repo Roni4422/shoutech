@@ -1020,11 +1020,12 @@ public sealed class InstallmentsWin : BaseWin
 
     private void SetPlanEditorEnabled(bool enabled)
     {
-        _modeToggle.IsEnabled = false;
-        _party.IsEnabled = false;
-        _docRef.IsEnabled = false;
-        _currency.IsEnabled = false;
-        _total.IsEnabled = false;
+        var sourceLocked = _sourceInvoiceLocked && _sourceDocId is > 0;
+        _modeToggle.IsEnabled = enabled && _selectedPlanId is null && !sourceLocked;
+        _party.IsEnabled = enabled && !sourceLocked;
+        _docRef.IsEnabled = enabled && !sourceLocked;
+        _currency.IsEnabled = enabled && !sourceLocked;
+        _total.IsEnabled = enabled && !sourceLocked;
         _count.IsEnabled = enabled;
         _startDate.IsEnabled = enabled;
         _notes.IsEnabled = enabled;
