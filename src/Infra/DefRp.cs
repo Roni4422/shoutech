@@ -1011,18 +1011,20 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 Add(updatePlan, "@actor", actor.Trim());
                 Add(updatePlan, "@company", companyId.Trim());
                 Add(updatePlan, "@plan", installmentId);
-                await updatePlan.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                if (await updatePlan.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("The installment plan changed while recording the payment. Retry the operation.");
             }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            var updatedRows = await ListScheduleAsync(companyId, installmentId, cancellationToken).ConfigureAwait(false);
-            return updatedRows.First(row => string.Equals(row.Id, scheduleId, StringComparison.Ordinal));
         }
         catch
         {
             await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
             throw;
         }
+
+        var updatedRows = await ListScheduleAsync(companyId, installmentId, cancellationToken).ConfigureAwait(false);
+        return updatedRows.First(row => string.Equals(row.Id, scheduleId, StringComparison.Ordinal));
     }
 
     public async Task<IReadOnlyList<InstallmentManualPayment>> ListManualInstallmentPaymentsAsync(
