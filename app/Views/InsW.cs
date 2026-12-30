@@ -1114,7 +1114,7 @@ public sealed class InstallmentsWin : BaseWin
         public InstallmentModeConverter(Func<string, string> translate)
             => _translate = translate;
 
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
             var key = value?.ToString() switch
             {
@@ -1126,7 +1126,7 @@ public sealed class InstallmentsWin : BaseWin
             return key is null ? value?.ToString() ?? string.Empty : _translate(key);
         }
 
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
             => Binding.DoNothing;
     }
 }
