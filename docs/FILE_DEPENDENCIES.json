@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "b2ce1733de02e928d10a48ca07e600d7db384621",
+  "generated_from_commit": "271e6a13beb8060c0c5cb8f324d273ca41bb0746",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 913577,
       "lines": 21039,
-      "sha256": "ca058775b386036c6e73799d263559e2c52e3e0504640fa482b92a065bc9b2c1",
-      "git_blob": "ab4a3d6fa95e22b1e1c04fbeda6a3d31c904445d",
+      "sha256": "1be95ca557d0c52a275a1be70d50b1a0b089934e3370702e999b5ca3dc4f6716",
+      "git_blob": "c062cd2cf776fa3221c2e1eb0526402ee236ee8d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4677,8 +4677,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "79ed2030372a5da22fb103aaaae4be7e53d4a65d5c5e4103f9a70b42360a87f6",
-      "git_blob": "abdd3c125cd1e7a37790614fcbf9e62f0d30393c",
+      "sha256": "8847a6195890003544bd0d08f8c929188836a3358714cc93226ad4953308dc55",
+      "git_blob": "2a658bf6c4ea7690e9b3f9a73dbc2b6a93ff24a5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4687,8 +4687,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 320164,
       "lines": 1197,
-      "sha256": "957148bc182937432f43d96a2a18ba9302161cee625e61a0c41b7eb57e57cc86",
-      "git_blob": "5efaecbce8c0887cda1de03199fd1a6592d55d6e",
+      "sha256": "a3e33072978aef22fb9ab6e2bfce00803442c7991af9e34ba464bbac463e52c7",
+      "git_blob": "3a995e821b52a9482f453f34cd1e3e4b3bc62a9d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 489723,
       "lines": 15873,
-      "sha256": "83c8919277156270b3ae6299e6a1a44c7cde1221a12e004654619179bf9edd17",
-      "git_blob": "1b54b65571299f390f5456ae29058a3e3e9329ba",
+      "sha256": "9c158fadf29e176469e89054a8709c5dfc083bb270ec0491e30030fee03e4734",
+      "git_blob": "49a22cf0994f0f4f30cdab8d953fb6a5319b1fa3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8905,10 +8905,10 @@
     },
     {
       "path": "tests/Kern.Tests/PrnDesT.cs",
-      "bytes": 10090,
+      "bytes": 10122,
       "lines": 212,
-      "sha256": "d668c0a40a227f06bf6e56c1d08709889db4358ba65a4e76295c07b97bf6c2fd",
-      "git_blob": "2bd45f0a746495b29321b455f87e4d6eb3697588",
+      "sha256": "4cbc159d353628862154f1d8c39c97e83ca3da85c14a5bdce2bb556b5ac7670c",
+      "git_blob": "ed40df81a704a56a84ad278f96a53a968f247d20",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Unified print designer: per-window design-file extensions and import refusal. A design exported for one window must import only for that window — by extension and by the target key embedded in the encrypted envelope, so renaming another win"
