@@ -710,7 +710,7 @@ public sealed class InstallmentsWin : BaseWin
             ? T("Installments.ModeLegacy")
             : linked ? T("Installments.ModeInvoiceLinked") : T("Installments.ModeIndependent");
         _modeLabel.ToolTip = T("Installments.ModeHelp");
-        _manualPaymentDate.IsEnabled = linked && false;
+        _manualPaymentDate.IsEnabled = false;
         _manualPaymentReference.IsEnabled = false;
         _manualPaymentNotes.IsEnabled = false;
         _refundAmount.IsEnabled = false;
