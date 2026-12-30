@@ -352,6 +352,19 @@ public sealed class NewCoReq
                 throw new AppError(ErrorCodes.PostgresSettingsRequired,
                     "PostgreSQL settings are incomplete.");
 
+            // Owner 2026-12-30: never create an unencrypted local
+            // PostgreSQL company, never ask the user to upgrade
+            // Windows or accept one. Local bundled server only;
+            // a remote server's disk is its operator's proven duty
+            // and is not claimed encrypted here.
+            var host = builder.Host ?? string.Empty;
+            if (host is "localhost" or "127.0.0.1" or "::1"
+                && PgDiskProtection.Check(PgBundle.DataDirectory)
+                    != PgDiskProtection.Status.Protected)
+                throw new AppError(ErrorCodes.PostgresEncryptionRequired,
+                    "PostgreSQL cannot be created on this device without " +
+                    "proven encryption at rest.");
+
             builder.Database = "postgres";
             try
             {

@@ -159,7 +159,9 @@ public sealed class EulaTests
             StringComparison.Ordinal);
         Assert.Contains("use encrypted SQLite (the default)", iss,
             StringComparison.Ordinal);
-        Assert.Contains("explicitly accept PostgreSQL without", iss,
+        Assert.Contains("never creates an", iss,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("upgrade to ' +", iss,
             StringComparison.Ordinal);
         // Requirements and database guidance pages, SQLite
         // preselected, checked against the selected components,

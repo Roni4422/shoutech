@@ -208,6 +208,12 @@
     "message": "Le PostgreSQL intégré doit d'abord être activé par les employés de ShouTech.",
     "hint": "Demandez aux employés de ShouTech d'activer le PostgreSQL intégré lors de l'installation, puis réessayez."
   },
+  "CO-3013": {
+    "code": "CO-3013",
+    "name": "PostgresEncryptionRequired",
+    "message": "PostgreSQL ne peut pas être créé sur cet appareil sans chiffrement prouvé au repos.",
+    "hint": "Utilisez la base SQLite chiffrée (par défaut). ShouTech protège ses bases sur chaque appareil pris en charge ; une société PostgreSQL non chiffrée n'est jamais créée."
+  },
   "DATA-4001": {
     "code": "DATA-4001",
     "name": "ExportPermissionDenied",

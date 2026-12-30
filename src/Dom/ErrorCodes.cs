@@ -75,6 +75,9 @@ public static class ErrorCodes
     public const string PostgresCredentialFailed = "CO-3010";
     public const string PostgresBundleFailed = "CO-3011";
     public const string PostgresVendorActivationRequired = "CO-3012";
+    // Owner 2026-12-30: an unencrypted local PostgreSQL company is
+    // never created or sold; no upgrade request, no acceptance.
+    public const string PostgresEncryptionRequired = "CO-3013";
 
     // ---- DATA 4000-4999 ------------------------------------------------
     public const string ExportPermissionDenied = "DATA-4001";

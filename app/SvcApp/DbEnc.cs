@@ -371,10 +371,12 @@ namespace ShouTech.App.Services
     /// Windows Pro/Enterprise/Education, while Device Encryption
     /// (same engine, automatic, OS+fixed drives) exists on Home on
     /// qualifying hardware only. The installer/program detect the
-    /// actual state; when neither is on, PostgreSQL must never be
-    /// claimed encrypted — the choices are encrypted SQLite
-    /// (default), upgrading Windows, or explicit acceptance with
-    /// strict permissions and encrypted backups only.</summary>
+    /// actual state. Owner 2026-12-30: the user is never asked to
+    /// upgrade Windows or accept an unencrypted database; the
+    /// developer protects the databases on every supported device.
+    /// Until an in-program PostgreSQL encryption layer is proven,
+    /// a local PostgreSQL company is simply not created without
+    /// detected disk encryption; encrypted SQLite is the default.</summary>
     internal static class PgDiskProtection
     {
         public enum Status { Protected, NotProtected, Unknown }
@@ -418,10 +420,9 @@ namespace ShouTech.App.Services
 
         public const string Guidance =
             "PostgreSQL data is not encrypted inside the database engine, and " +
-            "not every device has BitLocker or Device Encryption. Use encrypted " +
-            "SQLite (the default), enable BitLocker/Device Encryption or upgrade " +
-            "to Windows Pro, or explicitly accept strict folder permissions " +
-            "(ShouTech service account and administrators only) with encrypted " +
-            "backups only.";
+            "not every device has BitLocker or Device Encryption. An " +
+            "unencrypted PostgreSQL company is never created; use encrypted " +
+            "SQLite (the default) until ShouTech's in-program PostgreSQL " +
+            "encryption layer is proven on this device.";
     }
 }
