@@ -1328,7 +1328,7 @@ public static class CoLocalStore
                 if (DatabaseRuntime.IsSqlite(provider))
                 {
                     SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
-                    await using var connection = new SqliteConnection(connectionString);
+                    await using var connection = new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
                     await connection.OpenAsync();
                     await using var cmd = new SqliteCommand(
                         "UPDATE companies SET is_deleted=1, is_active=0 WHERE company_code=@code",
@@ -1377,7 +1377,7 @@ public static class CoLocalStore
                     if (DatabaseRuntime.IsSqlite(provider))
                     {
                         SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
-                        await using var connection = new SqliteConnection(connectionString);
+                        await using var connection = new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
                         await connection.OpenAsync();
                         await using var command = new SqliteCommand("""
                             SELECT company_code, company_name, company_name_en
@@ -1488,7 +1488,7 @@ public static class CoLocalStore
                 if (DatabaseRuntime.IsSqlite(provider))
                 {
                     SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
-                    await using var connection = new SqliteConnection(connectionString);
+                    await using var connection = new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
                     await connection.OpenAsync();
                     await using var cmd = new SqliteCommand(
                         "UPDATE companies SET is_deleted=0, is_active=1 WHERE company_code=@code AND is_deleted=1",
@@ -1653,7 +1653,7 @@ public static class CoLocalStore
                 if (provider == "sqlite")
                 {
                     SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
-                    await using var connection = new SqliteConnection(connectionString);
+                    await using var connection = new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
                     await connection.OpenAsync();
                     await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync();
                     try
@@ -2001,7 +2001,7 @@ private static string? ResolveConnectionString()
                     .FirstOrDefault(kvp => kvp.Key.Equals("Default", StringComparison.OrdinalIgnoreCase)).Value?.ConnectionString;
                 if (string.IsNullOrWhiteSpace(connectionString))
                     connectionString = AppCfgSvc.Current?.ConnectionStrings?.Values?.FirstOrDefault()?.ConnectionString;
-                return connectionString;
+                return DatabaseRuntime.PrepareConnectionString(connectionString, DatabaseRuntime.GetProvider());
             }
         }
 
@@ -2071,7 +2071,7 @@ private static string? ResolveConnectionString()
             try
             {
                 SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
-                await using var connection = new SqliteConnection(connectionString);
+                await using var connection = new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
                 await connection.OpenAsync();
                 await using var command = new SqliteCommand("""
                     SELECT company_code, company_name, company_name_en
@@ -2554,7 +2554,8 @@ public sealed class CoCreateSvc : ICoCreateSvc
 				? "Main"
 				: record.DefaultWarehouseName.Trim();
 
-			var cs = "Data Source=" + dbPath + ";Mode=ReadWriteCreate;Cache=Shared";
+			var cs = DatabaseRuntime.NormalizeSqliteConnectionString(
+				"Data Source=" + dbPath + ";Mode=ReadWriteCreate;Cache=Shared");
 
 			SqliteSchemaBootstrapper.EnsureDatabase(cs);
 
@@ -2901,7 +2902,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
         private static async Task<string?> TryGenerateSqliteCodeAsync(string connectionString)
         {
             SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
-            await using var connection = new SqliteConnection(connectionString);
+            await using var connection = new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
             await connection.OpenAsync();
             await using var command = new SqliteCommand(
                 "SELECT COALESCE(MAX(CAST(company_code AS INTEGER)), 0) FROM companies WHERE is_deleted=0", connection);
