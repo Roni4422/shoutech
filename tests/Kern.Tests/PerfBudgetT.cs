@@ -227,7 +227,7 @@ public sealed class PerfBudgetT
         foreach (var pkg in new[]
                  {
                      "Microsoft.Extensions.DependencyInjection",
-                     "Microsoft.Data.Sqlite", "Npgsql", "Dapper",
+                     "Microsoft.Data.Sqlite.Core", "SQLite3MC.PCLRaw.bundle", "Npgsql", "Dapper",
                      "CommunityToolkit.Mvvm"
                  })
             Assert.Contains($"PackageReference Include=\"{pkg}\"", csproj);
