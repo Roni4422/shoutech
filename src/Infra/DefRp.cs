@@ -438,9 +438,10 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 || schedule.Sum(row => row.Amount) != plan.TotalAmount - plan.DownPayment)
                 throw new InvalidOperationException("The installment schedule must be positive, uniquely sequenced, and equal the financed balance.");
 
-            await using (var customer = CreateCommand(connection, transaction,
-                $"SELECT COUNT(*) FROM parties WHERE company_id = @company AND kind = 'C' AND code = @party AND is_active = {ActiveValue(true)} AND {NotDeleted}"))
+            if (string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase))
             {
+                await using var customer = CreateCommand(connection, transaction,
+                    $"SELECT COUNT(*) FROM parties WHERE company_id = @company AND kind = 'C' AND code = @party AND is_active = {ActiveValue(true)} AND {NotDeleted}");
                 Add(customer, "@company", companyId.Trim());
                 Add(customer, "@party", plan.PartyCode.Trim());
                 var customerCount = Convert.ToInt64(
@@ -704,7 +705,11 @@ public sealed class DefinitionRepository : IDefinitionRepository
                      lr.refunded_amount AS refunded_receipt_amount,
                      rf.source_doc_no AS refundable_receipt_no,
                      rf.amount AS refundable_receipt_amount,
-                     rf.refunded_amount AS refunded_refundable_receipt_amount
+                     rf.refunded_amount AS refunded_refundable_receipt_amount,
+                     (SELECT mp.reference_no FROM installment_manual_payments mp
+                      WHERE mp.company_id = b.company_id AND mp.schedule_id = b.id
+                        AND mp.is_deleted = 0
+                      ORDER BY mp.paid_date DESC, mp.created_at DESC LIMIT 1) AS manual_payment_reference
               FROM schedule_base b
               LEFT JOIN ranked_receipts lr
                   ON lr.schedule_id = b.id AND lr.receipt_rank = 1
@@ -1363,7 +1368,8 @@ public sealed class DefinitionRepository : IDefinitionRepository
         RefundedReceiptAmount = reader.FieldCount >= 11 ? ReadDecimal(reader, 10) : 0m,
         RefundableReceiptNo = reader.FieldCount >= 12 ? ReadString(reader, 11) : null,
         RefundableReceiptVoucherAmount = reader.FieldCount >= 13 ? ReadDecimal(reader, 12) : 0m,
-        RefundedRefundableReceiptAmount = reader.FieldCount >= 14 ? ReadDecimal(reader, 13) : 0m
+        RefundedRefundableReceiptAmount = reader.FieldCount >= 14 ? ReadDecimal(reader, 13) : 0m,
+        ManualPaymentReference = reader.FieldCount >= 15 ? ReadString(reader, 14) : null
     };
 
     private static DeliveryRequest ReadDeliveryRequest(DbDataReader reader) => new()
