@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "0c9e8b2e8259612545af044302e8786810f85c79",
+  "generated_from_commit": "3f00ff97c33938c4f9e4c12ee3b91efb4e8eced9",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 625,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 846696,
+    "resolved_symbol_nodes": 847619,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -97,6 +97,7 @@
     ],
     "app/InvDoc.cs": [
       "app/SvcApp/Accounting.cs",
+      "app/SvcApp/InvRepo.cs",
       "app/SvcApp/TaxEngine.cs",
       "src/Dom/Entty/Pos.cs",
       "src/Dom/ErrorCodes.cs",
@@ -487,6 +488,7 @@
       "app/SvcApp/IServices.cs",
       "app/SvcApp/VndBkp.cs",
       "app/SvcApp/XptCry.cs",
+      "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
       "src/Infra/GuardedDb.cs"
     ],
@@ -4935,7 +4937,9 @@
     ],
     "tests/Kern.Tests/DbEncT.cs": [
       "app/SvcApp/Backup.cs",
+      "app/SvcApp/Data.cs",
       "app/SvcApp/DbEnc.cs",
+      "src/Dom/ErrorCodes.cs",
       "src/Infra/GuardedDb.cs"
     ],
     "tests/Kern.Tests/DefSvT.cs": [
@@ -5060,6 +5064,10 @@
       "src/Infra/GuardedDb.cs",
       "src/Infra/HrRepository.cs",
       "tests/Kern.Tests/TstMig.cs"
+    ],
+    "tests/Kern.Tests/InvHdrT.cs": [
+      "app/InvDoc.cs",
+      "app/SvcApp/InvRepo.cs"
     ],
     "tests/Kern.Tests/InvPcT.cs": [
       "app/AppConfig.cs",
@@ -6999,6 +7007,7 @@
       "tests/Kern.Tests/EinvT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrnAgT.cs",
+      "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/MtPstT.cs",
       "tests/Kern.Tests/OrdChT.cs",
@@ -7746,6 +7755,7 @@
       "app/Views/PosWin.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/ToolsWin.cs",
+      "tests/Kern.Tests/DbEncT.cs",
       "tests/Kern.Tests/LogPerfT.cs",
       "tests/Kern.Tests/LogSvT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
@@ -8224,6 +8234,7 @@
       "tests/Kern.Tests/InvPgT.cs"
     ],
     "app/SvcApp/InvRepo.cs": [
+      "app/InvDoc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/EinvSvc.cs",
       "app/SvcApp/PosPosting.cs",
@@ -8243,6 +8254,7 @@
       "tests/Kern.Tests/CommT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrnAgT.cs",
+      "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/PosBdT.cs",
@@ -11387,6 +11399,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocArcSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
@@ -11617,6 +11630,7 @@
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/CycVerT.cs",
+      "tests/Kern.Tests/DbEncT.cs",
       "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
