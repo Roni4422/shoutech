@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "82769214b4a64d79cbcd3ef3e2e2b7a1fd6dccf3",
+  "generated_from_commit": "aa67946f813139039a78c4d99b0e1d0efe7df8e7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -885,10 +885,10 @@
     },
     {
       "path": "app/SvcApp/DbEnc.cs",
-      "bytes": 19796,
-      "lines": 419,
-      "sha256": "399d3d4bbb026f04e1e4ead75f8f376296175b52fd0a9aa8ca1b29513296baff",
-      "git_blob": "7d07ecbd2d86ec5aea0a76c5495cf9ace460124d",
+      "bytes": 20361,
+      "lines": 427,
+      "sha256": "0621e18a445ad29ea0a8245e438fa2571cc260cd44b6a5ed1ac5efd3e73e2382",
+      "git_blob": "ca5e8c749c359256b33e0a0c898bc3c5c6c1118d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "SQLite database encryption key custody and safe migration of existing plaintext company databases."
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 913577,
       "lines": 21039,
-      "sha256": "7f0465d39606df4b0e32a0d410d8576ee2d25650f05cf94ebc42f242637597bd",
-      "git_blob": "a177d2eff6d16f85a7914d570a1cde11cfed808e",
+      "sha256": "4718f8271025d25071ec5f024339459135a137e822a0c2edff2cee4898fca93f",
+      "git_blob": "8cc12017bb2d0300cf5cf80e9f14d8fa6a63b007",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4677,8 +4677,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "593d5c314d8ae888e7bdcd1ada6fabe7e122e1f54f06105100c228a9bc9f647f",
-      "git_blob": "fe9d8ac84dbb3e848f84b9c2b66a7d74d5614490",
+      "sha256": "41943690aac5f61b010c40a2bbf5e1306ed09e82ce200033d22a1dbe52ead1e3",
+      "git_blob": "4d4ff9d8df2dc46b06545fc257698bba80536af3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4687,8 +4687,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 320164,
       "lines": 1197,
-      "sha256": "7388f96db780c4ca7141d7f73db4d04b890a99f301eb965a0ac39dedda4f7671",
-      "git_blob": "af9970945ff26ed43323abdf824db0e11a1a334d",
+      "sha256": "632d6ace3199b62845a031e43a5d8d9192316ca324f56097a80347ea112e752b",
+      "git_blob": "1c67aca1a144efeec54e31f9cd77707dec697b99",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 489325,
       "lines": 15861,
-      "sha256": "24a7f169d50bb30f97aa74f95da460f3595afa1bd992b90226ca773f7e7b32e2",
-      "git_blob": "e5f934c622cf4e6b4a328c209c892aa64d7e99c6",
+      "sha256": "c5f6dcd57b20fa5192f062f2727d174bf0bc320ab1af4eb63269eb3d3aa53366",
+      "git_blob": "41970a0938904d15dd1fdd62a98ab9c36d00c9d1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5735,10 +5735,10 @@
     },
     {
       "path": "docs/STAGE5_2026-12-30.md",
-      "bytes": 26243,
-      "lines": 367,
-      "sha256": "8cedfe0219a8372cf6c6ca93b06ff3337a7c6292086c09bff5bae6fe2342a2ab",
-      "git_blob": "37771a863687f7a56f7b47b76eb84e38d74e66e4",
+      "bytes": 28505,
+      "lines": 405,
+      "sha256": "ca4784cab97e0a534d290819cd3cc5712401054dabff8dae721e1e4090247582",
+      "git_blob": "f5587d49632d31d9b6362ab5281afb4971d8e1f7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Stage 5 — system / security / database / backup / permissions / licensing / performance / build / CI"
@@ -6347,8 +6347,8 @@
       "path": "pkg/EULA.txt",
       "bytes": 49396,
       "lines": 670,
-      "sha256": "7cbf4aa0dbbfc351e15345ae71a748ae7dd8708796198c25f72bc75bc9c65595",
-      "git_blob": "b2e7d6a6516ccf9ca81ca9c03bfbb34928f1ff9f",
+      "sha256": "649697b0d2f5d35de07401956eba92738ea2efe3607459bd126552dc0b2bf4e4",
+      "git_blob": "13b1aa8a322cf1c505a9710663b1ce52ff19d1fe",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Repository root and build metadata",
       "description": "Repository asset; inspect owning module documentation"
@@ -6365,10 +6365,10 @@
     },
     {
       "path": "pkg/ShouTech.iss",
-      "bytes": 80624,
-      "lines": 1059,
-      "sha256": "1b753f5b64429f7c2d5205c08b8e5694b0cdee8bc911485a2ee5eb51ef13de75",
-      "git_blob": "9aa868752047a21c60ccb1ae528faa20056b8270",
+      "bytes": 81252,
+      "lines": 1069,
+      "sha256": "1857d957a341089491595102618195222d6c3d3101eadb1287db9d677eb1fc40",
+      "git_blob": "3c2cdfbe9cfea9f11550b64fe25d45358e4431b1",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Repository root and build metadata",
       "description": "Repository asset; inspect owning module documentation"
@@ -8225,10 +8225,10 @@
     },
     {
       "path": "tests/Kern.Tests/EulaT.cs",
-      "bytes": 16386,
-      "lines": 325,
-      "sha256": "6fab392824425a3cb4c9c1977d5c256fcc10eea450e9c1f45dcac18d07e921cb",
-      "git_blob": "b92980947387576ce73cdb3a3bc7b2deecae35b5",
+      "bytes": 16993,
+      "lines": 335,
+      "sha256": "a21fc8e40836457a4f93e71eab8fcd96b3710c62cf96e95e57016bf9190f21ef",
+      "git_blob": "63d26ca475ab21c0c99c4767768f41a60a0c3738",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "EULA phase (2026-12-10): scroll-to-bottom acceptance gate, bilingual draft parity, installer contract, and the compared-program name audit of shipped/user-visible text."
