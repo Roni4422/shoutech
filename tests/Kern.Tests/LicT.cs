@@ -459,6 +459,45 @@ public sealed class LicensingTests : IDisposable
     }
 
     [Fact]
+    public void Demo_DeletedLocalFolderWithSurvivingCopiesIsReinstalledNotTampered()
+    {
+        // Man 2026-12-30 live defect: he deleted the whole
+        // %LocalAppData%\ShouTech folder — trial copies, install
+        // marker AND the installation key that sealed the record —
+        // while ProgramData/Roaming copies survived. Under the
+        // newly minted key they cannot verify; that must read as
+        // "installed before, activate", never as tampering, and
+        // must never re-grant a fresh demo.
+        var dir = Path.Combine(_root, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var marker = Path.Combine(dir, "install.id");
+        TrialStore Store(InstallationKeyStore keys) => new(keys, Fp(RawA),
+            Path.Combine(dir, "trs.stc"), Path.Combine(dir, "trl.stc"),
+            () => new DateTime(2026, 12, 30, 6, 0, 0, DateTimeKind.Utc),
+            programDataPath: Path.Combine(dir, "programdata-demo.dat"),
+            useRegistry: false,
+            installMarkerPath: marker,
+            roamingPath: Path.Combine(dir, "roaming-demo.dat"));
+
+        var firstKeys = new InstallationKeyStore(Path.Combine(dir, "iky.stc"));
+        Assert.Equal(TrialState.Active,
+            Store(firstKeys).Evaluate(createIfMissing: true).State);
+
+        // Delete the local folder's contents, key included.
+        File.Delete(Path.Combine(dir, "trs.stc"));
+        File.Delete(Path.Combine(dir, "trl.stc"));
+        File.Delete(marker);
+        File.Delete(Path.Combine(dir, "iky.stc"));
+
+        // A fresh installation key is minted on next run.
+        var freshKeys = new InstallationKeyStore(Path.Combine(dir, "iky.stc"));
+        var after = Store(freshKeys).Evaluate(createIfMissing: true);
+        Assert.Equal(TrialState.Reinstalled, after.State);
+        Assert.NotEqual(TrialState.Tampered, after.State);
+        Assert.NotEqual(TrialState.Active, after.State);
+    }
+
+    [Fact]
     public void Demo_DivergentCopyIsTamper()
     {
         var dir = Path.Combine(_root, Guid.NewGuid().ToString("N"));
