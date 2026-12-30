@@ -272,7 +272,7 @@ public sealed class InstallmentsWin : BaseWin
         modePanel.Children.Add(_modeToggle);
         modePanel.Children.Add(_modeLabel);
         AddFormField(_labels, editor, 0, 0, "Installments.Mode", modePanel);
-        AddFormField(_labels, editor, 1, 0, "Installments.PartyCode", _party);
+        AddFormField(_labels, editor, 1, 0, "Installments.CustomerOrName", _party);
         AddFormField(_labels, editor, 2, 0, "Installments.DocRef", _docRef);
         AddFormField(_labels, editor, 3, 0, "Installments.Currency", _currency);
         AddFormField(_labels, editor, 4, 0, "Installments.Total", _total);
