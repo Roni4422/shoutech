@@ -196,11 +196,13 @@ public sealed class WhWinT
     public void ReadOnlyGridsSelectWholeRowAndCellNeverPaints()
     {
         var engine = Read("app", "SvcApp", "GridEngine.cs");
-        // Merged GridEngine form: read-only grids get FullRow,
-        // editable grids keep cell selection (ternary, not if).
-        Assert.Contains("grid.SelectionUnit = grid.IsReadOnly", engine);
-        Assert.Contains("? DataGridSelectionUnit.FullRow", engine);
-        Assert.Contains(": DataGridSelectionUnit.CellOrRowHeader;", engine);
+        // Selection follows IsReadOnly centrally (2026-12-30):
+        // construction order must not freeze a report grid into
+        // cell selection or an entry grid into FullRow.
+        Assert.Contains("NormalizeSelectionContract(grid)", engine);
+        var behavior = Read("app", "GrdTbB.cs");
+        Assert.Contains("grid.SelectionUnit = DataGridSelectionUnit.FullRow;", behavior);
+        Assert.Contains("grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;", behavior);
         var theme = Read("app", "Themes", "VisuId.xaml");
         var cell = theme.IndexOf("VisuDataGridCellStyle", StringComparison.Ordinal);
         var cellEnd = theme.IndexOf("VisuDataGridNumericCellStyle", cell, StringComparison.Ordinal);
@@ -208,7 +210,11 @@ public sealed class WhWinT
         // Man 2026-12-26: the cell being written in is never
         // coloured; only the whole selected row paints.
         Assert.DoesNotContain("<Trigger Property=\"IsSelected\"", cellStyle);
-        Assert.DoesNotContain("<Trigger Property=\"IsEditing\"", cellStyle);
+        // Editing paints the plain surface, never selection colour;
+        // active cell border darkens slightly (Man 2026-12-30).
+        Assert.Contains("TableSurfaceBrush", cellStyle);
+        Assert.Contains("IsKeyboardFocusWithin", cellStyle);
+        Assert.Contains("BorderStrongBrush", cellStyle);
         Assert.Contains("AncestorType={x:Type DataGridRow}", cellStyle);
     }
 
