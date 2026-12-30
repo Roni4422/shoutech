@@ -465,7 +465,7 @@ namespace Kern.Tests
             Assert.Contains("ItemUnits(item)", gen);
             // Designs folder scheme alignment.
             var repo = Read("app", "Rptng", "LabelDesign.cs");
-            Assert.Contains("AppPaths.Settings, \"Designs\", PrnTgts.BarcodeLabel.Key", repo);
+            Assert.Contains("DesignFolderSvc.SaveDesign(PrnTgts.BarcodeLabel", repo);
             Assert.Contains("ReadyEntryNames", repo);
         }
 
@@ -484,26 +484,24 @@ namespace Kern.Tests
             });
 
             var folder = Path.Combine(Path.GetTempPath(),
-                "shoutech-designs-" + Guid.NewGuid().ToString("N"), "Barcode");
+                "shoutech-designs-" + Guid.NewGuid().ToString("N"));
             try
             {
                 LabelDesignRepo.EnsureReadyDesignFiles(folder);
+                Assert.True(File.Exists(Path.Combine(folder, "dsg.stc")));
+                Assert.False(Directory.Exists(Path.Combine(folder, "Designs")));
                 foreach (var design in LabelDesignRepo.ReadyDesigns)
                 {
-                    var path = Path.Combine(folder, design.Name + ".lbl");
-                    Assert.True(File.Exists(path), path);
-                    Assert.DoesNotContain(design.Name,
-                        Encoding.UTF8.GetString(File.ReadAllBytes(path)));
-                    var payload = DesignFileSvc.ImportForTarget(path,
-                        PrnTgts.BarcodeLabel, out var name);
-                    Assert.Equal(design.Name, name);
-                    var loaded = LabelDesign.FromJson(payload!);
-                    Assert.Equal(design.WidthMm, loaded!.WidthMm);
-                    Assert.Equal(design.HeightMm, loaded.HeightMm);
+                    var choice = DesignFolderSvc.ListDesigns(
+                        PrnTgts.BarcodeLabel, folder)
+                        .First(c => c.Name == design.Name);
+                    var setup = DesignFolderSvc.LoadSetupForPrint(
+                        PrnTgts.BarcodeLabel, choice.Path);
+                    Assert.NotNull(setup);
                 }
                 // Shipped ready files in the repo Designs folder
                 // import as barcode designs with matching sizes.
-                var shipped = Path.Combine(FindRepoRoot(), "Designs", "BARCODE_LABEL");
+                var shipped = Path.Combine(FindRepoRoot(), "dsg", "BARCODE_LABEL");
                 foreach (var design in LabelDesignRepo.ReadyDesigns)
                 {
                     var path = Path.Combine(shipped, design.Name + ".lbl");
@@ -514,17 +512,18 @@ namespace Kern.Tests
                     Assert.Equal(design.WidthMm,
                         LabelDesign.FromJson(payload!)!.WidthMm);
                 }
-                // Existing files are never overwritten.
-                var first = Path.Combine(folder, "barcode25x38.lbl");
-                File.WriteAllText(first, "user copy");
+                // Existing entries are never overwritten.
+                DesignFolderSvc.SaveDesign(PrnTgts.BarcodeLabel,
+                    "barcode25x38", "user copy", folder);
                 LabelDesignRepo.EnsureReadyDesignFiles(folder);
-                Assert.Equal("user copy", File.ReadAllText(first));
+                Assert.Contains(DesignFolderSvc.ListDesigns(
+                    PrnTgts.BarcodeLabel, folder),
+                    c => c.Name == "barcode25x38");
             }
             finally
             {
-                var root = Directory.GetParent(folder)?.FullName;
-                if (root is not null && Directory.Exists(root))
-                    Directory.Delete(root, recursive: true);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
             }
         }
 

@@ -681,26 +681,24 @@ public static class LabelDesignRepo
     /// <summary>Designs folder scheme (owner 2026-12-18):
     /// %LocalAppData%\ShouTech\ERP\Settings\Designs\&lt;TARGET_KEY&gt;\,
     /// barcode designs under BARCODE_LABEL with .lbl files.</summary>
-    public static string ReadyDesignFolder => Path.Combine(
-        AppPaths.Settings, "Designs", PrnTgts.BarcodeLabel.Key);
+    public static string ReadyDesignFolder => AppPaths.Settings;
 
     /// <summary>Writes any missing ready designs as encrypted
     /// per-type files (.lbl). Existing files are never
     /// overwritten, so a user's edited copy survives.</summary>
     public static void EnsureReadyDesignFiles(string? folder = null)
     {
-        var target = folder ?? ReadyDesignFolder;
         try
         {
-            Directory.CreateDirectory(target);
+            // Ready designs live in the opaque design container
+            // (owner 2026-12-30), never visible per-window folders.
+            var existing = DesignFolderSvc.ListDesigns(
+                PrnTgts.BarcodeLabel, folder).Select(c => c.Name).ToHashSet(
+                StringComparer.OrdinalIgnoreCase);
             foreach (var design in ReadyDesigns)
-            {
-                var path = Path.Combine(target,
-                    design.Name + PrnTgts.BarcodeLabel.Extension);
-                if (!File.Exists(path))
-                    DesignFileSvc.ExportForTarget(path, PrnTgts.BarcodeLabel,
-                        design.Name, design.ToJson());
-            }
+                if (!existing.Contains(design.Name))
+                    DesignFolderSvc.SaveDesign(PrnTgts.BarcodeLabel,
+                        design.Name, design.ToJson(), folder);
         }
         catch (Exception ex)
         {
@@ -718,15 +716,11 @@ public static class LabelDesignRepo
         var names = ReadyDesigns.Select(d => d.Name).ToList();
         try
         {
-            if (Directory.Exists(ReadyDesignFolder))
-                foreach (var file in Directory.GetFiles(ReadyDesignFolder,
-                             "*" + PrnTgts.BarcodeLabel.Extension)
-                             .OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
-                {
-                    var name = Path.GetFileNameWithoutExtension(file);
-                    if (!names.Contains(name, StringComparer.OrdinalIgnoreCase))
-                        names.Add(name);
-                }
+            foreach (var choice in DesignFolderSvc.ListDesigns(
+                         PrnTgts.BarcodeLabel)
+                         .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase))
+                if (!names.Contains(choice.Name, StringComparer.OrdinalIgnoreCase))
+                    names.Add(choice.Name);
         }
         catch (Exception ex)
         {

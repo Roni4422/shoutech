@@ -211,7 +211,7 @@ public static class MsgSvc
     // Secret references (DPAPI file or environment; never the DB)
     // ------------------------------------------------------------------
 
-    private static string SecretFolder => Path.Combine(AppPaths.Settings, "msg-secrets");
+    private static string SecretFolder => Path.Combine(AppPaths.Settings, "msc");
 
     private static string SafeRef(string secretRef)
         => new(secretRef.Where(c => char.IsLetterOrDigit(c) || c is '-' or '_').ToArray());

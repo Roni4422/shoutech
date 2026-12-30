@@ -597,10 +597,13 @@ namespace ShouTech.App.Services
         private const string Marker = "STCK1|";
         private readonly string _path;
         private readonly string _backupPath;
+        private readonly string? _legacyPath;
 
         public LastSeenStore(string? path = null)
         {
-            _path = path ?? Path.Combine(AppPaths.Cfg, "lastseen.dat");
+            _path = path ?? Path.Combine(AppPaths.Cfg, "seen.stc");
+            _legacyPath = path is null
+                ? Path.Combine(AppPaths.Cfg, "lastseen.dat") : null;
             _backupPath = _path + ".bak";
         }
 
@@ -612,6 +615,16 @@ namespace ShouTech.App.Services
         {
             var main = ReadOne(_path);
             var backup = ReadOne(_backupPath);
+            if (_legacyPath is not null && !main.Protected && !backup.Protected)
+            {
+                var legacyMain = ReadOne(_legacyPath);
+                var legacyBackup = ReadOne(_legacyPath + ".bak");
+                if (legacyMain.Value is not null || legacyBackup.Value is not null)
+                {
+                    main = legacyMain;
+                    backup = legacyBackup;
+                }
+            }
             // Once either copy carries the protected format, a
             // plain copy is a forgery, not a legacy value: only
             // the protected copies count.
@@ -707,6 +720,8 @@ namespace ShouTech.App.Services
                 var bytes = TryProtect(payload) ?? payload;
                 WriteAtomic(_path, bytes);
                 WriteAtomic(_backupPath, bytes);
+                if (_legacyPath is not null)
+                    SecSt.DeleteLegacy(_legacyPath, _legacyPath + ".bak");
             }
             catch (Exception ex)
             {

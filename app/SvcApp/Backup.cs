@@ -316,10 +316,12 @@ internal static class SteiCrypto
     {
         var dir = AppPaths.Settings;
         Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, "stei-signing.key");
+        var path = Path.Combine(dir, "sgn.stc");
         // Legacy Security folder fallback if the layout migration
         // could not move the protected key yet.
-        var legacyPath = Path.Combine(AppPaths.Root, "Security", "stei-signing.key");
+        var legacyPath = File.Exists(Path.Combine(dir, "stei-signing.key"))
+            ? Path.Combine(dir, "stei-signing.key")
+            : Path.Combine(AppPaths.Root, "Security", "stei-signing.key");
         var readPath = File.Exists(path) ? path
             : File.Exists(legacyPath) ? legacyPath : path;
         var rsa = RSA.Create(3072);
@@ -2119,19 +2121,19 @@ internal static class SteiSvc
                 if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                     Add("preferences", "preferences/" + name, File.ReadAllBytes(path));
             }
-            var designs = Path.Combine(settings, "Designs");
-            if (Directory.Exists(designs))
-                foreach (var path in Directory.EnumerateFiles(
-                             designs, "*", SearchOption.AllDirectories))
-                {
-                    var relative = Path.GetRelativePath(designs, path);
-                    Add("design-files", "designs/" + relative, File.ReadAllBytes(path));
-                }
+            DesignFolderSvc.MigrateLegacy();
+            var designContainer = Path.Combine(settings, "dsg.stc");
+            if (File.Exists(designContainer))
+                Add("design-files", "designs/dsg.stc",
+                    File.ReadAllBytes(designContainer));
             // The barcode designer's working file lives in Settings
             // itself, not under Designs (stage 5 residual): without
             // it a clean-device restore loses the working label
             // design. The legacy roaming copy is the fallback.
-            var barcodeCfg = Path.Combine(settings, "barcode-design.cfg");
+            var barcodeCfg = Path.Combine(settings, "bcd.stc");
+            if (!File.Exists(barcodeCfg)
+                && File.Exists(Path.Combine(settings, "barcode-design.cfg")))
+                barcodeCfg = Path.Combine(settings, "barcode-design.cfg");
             if (!File.Exists(barcodeCfg))
             {
                 var legacy = Path.Combine(
@@ -2249,11 +2251,17 @@ internal static class SteiSvc
                 if (relative.StartsWith("preferences/", StringComparison.Ordinal))
                     target = Path.Combine(AppPaths.Settings,
                         relative["preferences/".Length..]);
+                else if (relative == "designs/dsg.stc")
+                    target = Path.Combine(AppPaths.Settings, "dsg.stc");
                 else if (relative.StartsWith("designs/", StringComparison.Ordinal))
-                    target = Path.Combine(AppPaths.Settings, "Designs",
-                        relative["designs/".Length..].Replace('/', Path.DirectorySeparatorChar));
+                {
+                    // Legacy per-window folder entry: into the
+                    // opaque container, never back to visible folders.
+                    DesignFolderSvc.ImportLegacyEntry(relative, bytes);
+                    continue;
+                }
                 else if (relative == "settings/barcode-design.cfg")
-                    target = Path.Combine(AppPaths.Settings, "barcode-design.cfg");
+                    target = Path.Combine(AppPaths.Settings, "bcd.stc");
                 else if (relative.StartsWith("external/", StringComparison.Ordinal))
                     target = Path.Combine(AppPaths.Settings, "ExternalFiles",
                         Path.GetFileName(relative));
@@ -3643,7 +3651,7 @@ internal static class SteiSvc
             get
             {
                 Directory.CreateDirectory(AppPaths.Settings);
-                return Path.Combine(AppPaths.Settings, "bkpkey.dat");
+                return Path.Combine(AppPaths.Settings, "bky.stc");
             }
         }
 
@@ -3659,7 +3667,7 @@ internal static class SteiSvc
         // exists, backup creation warns that backups depend on this
         // Windows profile alone.
         private static string EscrowMarkerPath =>
-            Path.Combine(AppPaths.Settings, "bkpkey.escrowed");
+            Path.Combine(AppPaths.Settings, "esc.stc");
 
         private static byte[] Protect(byte[] raw) =>
             ProtectedData.Protect(raw, null, DataProtectionScope.CurrentUser);
@@ -3706,8 +3714,9 @@ internal static class SteiSvc
                 var password = GetPackagePassword();
                 BackupKeyStore.ExportRecoveryKey(password, exportPath, recoveryPassword);
                 Directory.CreateDirectory(AppPaths.Settings);
-                File.WriteAllText(EscrowMarkerPath,
-                    AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+                SecSt.Write(EscrowMarkerPath,
+                    AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+                    Path.Combine(AppPaths.Settings, "bkpkey.escrowed"));
             }
         }
 
@@ -3730,8 +3739,9 @@ internal static class SteiSvc
                 // The imported key came from an escrow file, so escrow
                 // exists by construction.
                 Directory.CreateDirectory(AppPaths.Settings);
-                File.WriteAllText(EscrowMarkerPath,
-                    AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+                SecSt.Write(EscrowMarkerPath,
+                    AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+                    Path.Combine(AppPaths.Settings, "bkpkey.escrowed"));
                 return true;
             }
         }

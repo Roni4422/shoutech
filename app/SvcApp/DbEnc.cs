@@ -56,22 +56,22 @@ namespace ShouTech.App.Services
             new() { WriteIndented = true };
 
         /// <summary>Test seam: overrides the key-store folder.
-        /// Null in production (Settings/dbkeys).</summary>
+        /// Null in production (Settings/kys).</summary>
         internal static string? KeyDirOverride { get; set; }
 
         private static string KeyDir => KeyDirOverride
-            ?? Path.Combine(AppPaths.Settings, "dbkeys");
+            ?? Path.Combine(AppPaths.Settings, "kys");
 
         private static string KeyPathFor(string dbPath)
         {
             var id = Convert.ToHexString(SHA256.HashData(
                 Encoding.UTF8.GetBytes(Path.GetFullPath(dbPath).ToLowerInvariant())))
                 .ToLowerInvariant()[..32];
-            return Path.Combine(KeyDir, id + ".key");
+            return Path.Combine(KeyDir, id + ".stc");
         }
 
         private static string WrapPathFor(string dbPath) =>
-            KeyPathFor(dbPath) + ".wrap.json";
+            KeyPathFor(dbPath) + ".wrp";
 
         /// <summary>True when the file starts with the plaintext
         /// SQLite header. An encrypted database does not.</summary>
@@ -102,7 +102,15 @@ namespace ShouTech.App.Services
         {
             var path = KeyPathFor(dbPath);
             if (!File.Exists(path))
-                return null;
+            {
+                // Legacy Settings/dbkeys/<id>.key moves once.
+                var legacy = Path.Combine(AppPaths.Settings, "dbkeys",
+                    Path.GetFileNameWithoutExtension(path) + ".key");
+                if (!File.Exists(legacy))
+                    return null;
+                Directory.CreateDirectory(KeyDir);
+                File.Move(legacy, path);
+            }
             var stored = File.ReadAllBytes(path);
             var plain = Unprotect(stored)
                 ?? throw new InvalidOperationException(
@@ -167,8 +175,9 @@ namespace ShouTech.App.Services
                 ["vendorKeyFingerprint"] = Convert.ToHexString(
                     SHA256.HashData(rsa.ExportSubjectPublicKeyInfo())).ToLowerInvariant(),
             };
-            File.WriteAllText(WrapPathFor(dbPath),
-                JsonSerializer.Serialize(doc, WrapJson));
+            SecSt.Write(WrapPathFor(dbPath),
+                JsonSerializer.Serialize(doc, WrapJson),
+                WrapPathFor(dbPath) + ".json");
         }
 
         public sealed record MigrateResult(

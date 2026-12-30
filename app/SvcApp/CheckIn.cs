@@ -58,7 +58,7 @@ namespace ShouTech.App.Services
         private RSA? _rsa;
 
         public InstallationKeyStore(string? path = null)
-            => _path = path ?? Path.Combine(AppPaths.Security, "installation-key.dat");
+            => _path = path ?? Path.Combine(AppPaths.Security, "iky.stc");
 
         public RSA Key
         {
@@ -69,6 +69,12 @@ namespace ShouTech.App.Services
                     if (_rsa is not null)
                         return _rsa;
 
+                    var legacyKey = Path.Combine(AppPaths.Settings, "installation-key.dat");
+                    if (!File.Exists(_path) && File.Exists(legacyKey))
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+                        File.Move(legacyKey, _path);
+                    }
                     if (File.Exists(_path))
                         return _rsa = LoadExisting();
 
@@ -428,7 +434,7 @@ namespace ShouTech.App.Services
 
         public VerdictStore(string? path = null, ILogServ? log = null)
         {
-            _path = path ?? Path.Combine(AppPaths.Cfg, "verdict-cache.json");
+            _path = path ?? Path.Combine(AppPaths.Cfg, "vrd.stc");
             _log = log;
         }
 
@@ -499,9 +505,10 @@ namespace ShouTech.App.Services
         {
             try
             {
-                if (!File.Exists(_path))
-                    return new CacheFile();
-                return JsonSerializer.Deserialize<CacheFile>(File.ReadAllText(_path), JsonDefs.AppSetngRead) ?? new CacheFile();
+                var json = SecSt.Read(_path,
+                    Path.Combine(AppPaths.Settings, "verdict-cache.json"));
+                return json is null ? new CacheFile()
+                    : JsonSerializer.Deserialize<CacheFile>(json, JsonDefs.AppSetngRead) ?? new CacheFile();
             }
             catch (Exception ex)
             {
@@ -514,10 +521,8 @@ namespace ShouTech.App.Services
         {
             try
             {
-                var dir = Path.GetDirectoryName(_path);
-                if (!string.IsNullOrEmpty(dir))
-                    Directory.CreateDirectory(dir);
-                File.WriteAllText(_path, JsonSerializer.Serialize(cache, JsonDefs.Indented));
+                SecSt.Write(_path, JsonSerializer.Serialize(cache, JsonDefs.Indented),
+                    Path.Combine(AppPaths.Settings, "verdict-cache.json"));
             }
             catch (Exception ex)
             {
@@ -568,7 +573,7 @@ namespace ShouTech.App.Services
         private readonly object _lock = new();
 
         public CheckInStateStore(string? path = null)
-            => _path = path ?? Path.Combine(AppPaths.Cfg, "checkin-state.json");
+            => _path = path ?? Path.Combine(AppPaths.Cfg, "chk.stc");
 
         public State Read()
         {
@@ -576,9 +581,10 @@ namespace ShouTech.App.Services
             {
                 try
                 {
-                    if (!File.Exists(_path))
-                        return new State();
-                    return JsonSerializer.Deserialize<State>(File.ReadAllText(_path), JsonDefs.AppSetngRead) ?? new State();
+                    var json = SecSt.Read(_path,
+                        Path.Combine(AppPaths.Settings, "checkin-state.json"));
+                    return json is null ? new State()
+                        : JsonSerializer.Deserialize<State>(json, JsonDefs.AppSetngRead) ?? new State();
                 }
                 catch (Exception ex)
                 {
@@ -597,10 +603,8 @@ namespace ShouTech.App.Services
                 state.UpdatedUtc = AppClock.UtcNow;
                 try
                 {
-                    var dir = Path.GetDirectoryName(_path);
-                    if (!string.IsNullOrEmpty(dir))
-                        Directory.CreateDirectory(dir);
-                    File.WriteAllText(_path, JsonSerializer.Serialize(state, JsonDefs.Indented));
+                    SecSt.Write(_path, JsonSerializer.Serialize(state, JsonDefs.Indented),
+                        Path.Combine(AppPaths.Settings, "checkin-state.json"));
                 }
                 catch (Exception ex)
                 {

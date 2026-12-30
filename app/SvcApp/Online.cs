@@ -375,11 +375,11 @@ public sealed class DevInfoSv : IDevInfoSv, IDevInfoSvoSv
             {
                 // Legacy cfg folder fallback if the layout
                 // migration could not move the machine info yet.
-                var cachePath = File.Exists(_cachePath) ? _cachePath
-                    : Path.Combine(AppPaths.Root, "cfg", "device.json");
-                if (File.Exists(cachePath))
+                var json = SecSt.Read(_cachePath,
+                    Path.Combine(AppPaths.Settings, "device.json"),
+                    Path.Combine(AppPaths.Root, "cfg", "device.json"));
+                if (json is not null)
                 {
-                    var json = File.ReadAllText(cachePath);
                     var loaded = JsonSerializer.Deserialize<DeviceInfoSnapshot>(json, JsonDefs.AppSetngRead);
                     if (loaded != null && !string.IsNullOrWhiteSpace(loaded.DeviceId))
                         return loaded;
@@ -397,11 +397,9 @@ public sealed class DevInfoSv : IDevInfoSv, IDevInfoSvoSv
         {
             try
             {
-                var dir = Path.GetDirectoryName(_cachePath);
-                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-                    Directory.CreateDirectory(dir);
-
-                File.WriteAllText(_cachePath, JsonSerializer.Serialize(snapshot, JsonDefs.Indented));
+                SecSt.Write(_cachePath,
+                    JsonSerializer.Serialize(snapshot, JsonDefs.Indented),
+                    Path.Combine(AppPaths.Settings, "device.json"));
             }
             catch (Exception ex)
             {
@@ -415,22 +413,15 @@ public sealed class DevInfoSv : IDevInfoSv, IDevInfoSvoSv
 
             try
             {
-                var legacyIdPath = Path.Combine(AppPaths.Root, "cfg", "device.id");
-                var readPath = File.Exists(idPath) ? idPath
-                    : File.Exists(legacyIdPath) ? legacyIdPath : idPath;
-                if (File.Exists(readPath))
-                {
-                    var existing = File.ReadAllText(readPath).Trim();
-                    if (!string.IsNullOrWhiteSpace(existing))
-                        return existing;
-                }
+                var existing = SecSt.Read(idPath,
+                    Path.Combine(AppPaths.Settings, "device.id"),
+                    Path.Combine(AppPaths.Root, "cfg", "device.id"))?.Trim();
+                if (!string.IsNullOrWhiteSpace(existing))
+                    return existing;
 
                 var deviceId = $"ST-{hardwareId[..Math.Min(12, hardwareId.Length)].ToUpperInvariant()}";
-                var dir = Path.GetDirectoryName(idPath);
-                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-                    Directory.CreateDirectory(dir);
-
-                File.WriteAllText(idPath, deviceId);
+                SecSt.Write(idPath, deviceId,
+                    Path.Combine(AppPaths.Settings, "device.id"));
                 return deviceId;
             }
             catch (Exception exL421)
@@ -650,12 +641,11 @@ public sealed class LicenSvc : ILicenSvc
             {
                 // Legacy cfg folder fallback if the layout
                 // migration could not move the license info yet.
-                var licensePath = File.Exists(_licensePath) ? _licensePath
-                    : Path.Combine(AppPaths.Root, "cfg", "license.local.json");
-                if (!File.Exists(licensePath))
+                var json = SecSt.Read(_licensePath,
+                    Path.Combine(AppPaths.Settings, "license.local.json"),
+                    Path.Combine(AppPaths.Root, "cfg", "license.local.json"));
+                if (json is null)
                     return null;
-
-                var json = File.ReadAllText(licensePath);
                 return JsonSerializer.Deserialize<LicenseInfo>(json, JsonDefs.AppSetngRead);
             }
             catch (Exception ex)
@@ -690,11 +680,9 @@ public sealed class LicenSvc : ILicenSvc
         {
             try
             {
-                var dir = Path.GetDirectoryName(_licensePath);
-                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-                    Directory.CreateDirectory(dir);
-
-                File.WriteAllText(_licensePath, JsonSerializer.Serialize(info, JsonDefs.Indented));
+                SecSt.Write(_licensePath,
+                    JsonSerializer.Serialize(info, JsonDefs.Indented),
+                    Path.Combine(AppPaths.Settings, "license.local.json"));
             }
             catch (Exception ex)
             {
@@ -719,7 +707,7 @@ public sealed class SyncServ : ISyncServ, ISyncSvc
 
             var root = AppPaths.Sync;
 
-            _queuePath = Path.Combine(root, "queue.json");
+            _queuePath = Path.Combine(root, "que.stc");
             _snapshotDir = Path.Combine(root, "snapshots");
             LoadQueue();
         }
@@ -783,12 +771,11 @@ public sealed class SyncServ : ISyncServ, ISyncSvc
                 // Legacy sync folder fallback; queued snapshot
                 // paths are remapped to the new snapshots folder
                 // when the layout migration moved the files.
-                var queuePath = File.Exists(_queuePath) ? _queuePath
-                    : Path.Combine(AppPaths.Root, "sync", "queue.json");
-                if (!File.Exists(queuePath))
+                var json = SecSt.Read(_queuePath,
+                    Path.Combine(AppPaths.Sync, "queue.json"),
+                    Path.Combine(AppPaths.Root, "sync", "queue.json"));
+                if (json is null)
                     return;
-
-                var json = File.ReadAllText(queuePath);
                 _queue = JsonSerializer.Deserialize<List<SyncQueueItem>>(json, JsonDefs.AppSetngRead) ?? new();
                 foreach (var item in _queue)
                 {
@@ -811,11 +798,8 @@ public sealed class SyncServ : ISyncServ, ISyncSvc
         {
             try
             {
-                var dir = Path.GetDirectoryName(_queuePath);
-                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-                    Directory.CreateDirectory(dir);
-
-                File.WriteAllText(_queuePath, JsonSerializer.Serialize(_queue, JsonDefs.Indented));
+                SecSt.Write(_queuePath, JsonSerializer.Serialize(_queue, JsonDefs.Indented),
+                    Path.Combine(AppPaths.Sync, "queue.json"));
             }
             catch (Exception ex)
             {

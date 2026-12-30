@@ -76,7 +76,7 @@ public sealed class EinvFileSecretStore : IEinvSecretStore
 
     public EinvFileSecretStore(string? folder = null)
     {
-        _folder = folder ?? Path.Combine(AppPaths.Settings, "einvoice");
+        _folder = folder ?? Path.Combine(AppPaths.Settings, "eiv");
         // Pre-consolidation folder, read as a fallback if the
         // startup layout migration could not move a secret yet.
         _legacyFolder = folder is null

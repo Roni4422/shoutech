@@ -42,7 +42,7 @@ public class CompleteBackupTests : IDisposable
         var prefsPath = Path.Combine(AppPaths.Settings, $"{code}_clerk.prefs.json");
         var designDir = Path.Combine(AppPaths.Settings, "Designs", "BKPTEST");
         var designPath = Path.Combine(designDir, "invoice.inv");
-        var barcodeCfgPath = Path.Combine(AppPaths.Settings, "barcode-design.cfg");
+        var barcodeCfgPath = Path.Combine(AppPaths.Settings, "bcd.stc");
         var externalImagePath = Path.Combine(root, "legacy-item.png");
         var barcodeCfgBefore = File.Exists(barcodeCfgPath)
             ? File.ReadAllBytes(barcodeCfgPath) : null;
@@ -133,7 +133,8 @@ public class CompleteBackupTests : IDisposable
                     $"SELECT company_name_en FROM companies WHERE company_code='{code}'"));
             }
             Assert.Equal("{\"theme\":\"slate\",\"language\":\"ar\"}", File.ReadAllText(prefsPath));
-            Assert.Equal("design-bytes-" + code, File.ReadAllText(designPath));
+            Assert.False(File.Exists(designPath));
+            Assert.True(File.Exists(Path.Combine(AppPaths.Settings, "dsg.stc")));
             Assert.Equal("barcode-cfg-" + code, File.ReadAllText(barcodeCfgPath));
             using (var dst = Open(dstPath))
             {

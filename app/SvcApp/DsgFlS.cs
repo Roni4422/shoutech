@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -92,19 +94,7 @@ public static class DesignFileSvc
                 Name = designName ?? string.Empty,
                 Payload = payloadJson ?? string.Empty
             });
-            var plain = Encoding.UTF8.GetBytes(envelope);
-            var nonce = RandomNumberGenerator.GetBytes(12);
-            var cipher = new byte[plain.Length];
-            var tag = new byte[16];
-            using var aes = new AesGcm(Key, 16);
-            aes.Encrypt(nonce, plain, cipher, tag);
-
-            using var fs = new FileStream(path, FileMode.Create, FileAccess.Write);
-            fs.Write(Magic, 0, Magic.Length);
-            fs.WriteByte((byte)kind);
-            fs.Write(nonce, 0, nonce.Length);
-            fs.Write(cipher, 0, cipher.Length);
-            fs.Write(tag, 0, tag.Length);
+            File.WriteAllBytes(path, Build(kind, envelope));
             return true;
         }
         catch (Exception ex)
@@ -114,8 +104,31 @@ public static class DesignFileSvc
         }
     }
 
-    /// <summary>
-    /// Reads and decrypts a design file of the expected kind. On any
+    internal static byte[] Build(Kind kind, string envelopeJson)
+    {
+        var plain = Encoding.UTF8.GetBytes(envelopeJson);
+        var nonce = RandomNumberGenerator.GetBytes(12);
+        var cipher = new byte[plain.Length];
+        var tag = new byte[16];
+        using var aes = new AesGcm(Key, 16);
+        aes.Encrypt(nonce, plain, cipher, tag);
+        var output = new byte[Magic.Length + 1 + nonce.Length + cipher.Length + tag.Length];
+        Magic.CopyTo(output, 0);
+        output[Magic.Length] = (byte)kind;
+        nonce.CopyTo(output, Magic.Length + 1);
+        cipher.CopyTo(output, Magic.Length + 1 + nonce.Length);
+        tag.CopyTo(output, Magic.Length + 1 + nonce.Length + cipher.Length);
+        return output;
+    }
+
+    internal static byte[] BuildForTarget(PrnTgt target, string name, string payload)
+        => Build(target.Family, JsonSerializer.Serialize(new Envelope
+        {
+            Version = 2, Name = name ?? string.Empty,
+            Payload = payload ?? string.Empty, TargetKey = target.Key
+        }));
+
+    /// <summary>Reads and decrypts a design file of the expected kind. On any
     /// failure the cataloged error is reported and null is returned.
     /// On success, outputs the design's stored name and payload JSON.
     /// </summary>
@@ -123,15 +136,18 @@ public static class DesignFileSvc
     {
         designName = string.Empty;
         byte[] all;
-        try
-        {
-            all = File.ReadAllBytes(path);
-        }
+        try { all = File.ReadAllBytes(path); }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.DesignFileInvalid, ex, "DesignFileSvc.Import.Read");
             return null;
         }
+        return ImportBytes(all, expectedKind, out designName);
+    }
+
+    internal static string? ImportBytes(byte[] all, Kind expectedKind, out string designName)
+    {
+        designName = string.Empty;
 
         try
         {
@@ -219,19 +235,7 @@ public static class DesignFileSvc
                 Payload = payloadJson ?? string.Empty,
                 TargetKey = target.Key
             });
-            var plain = Encoding.UTF8.GetBytes(envelope);
-            var nonce = RandomNumberGenerator.GetBytes(12);
-            var cipher = new byte[plain.Length];
-            var tag = new byte[16];
-            using var aes = new AesGcm(Key, 16);
-            aes.Encrypt(nonce, plain, cipher, tag);
-
-            using var fs = new FileStream(path, FileMode.Create, FileAccess.Write);
-            fs.Write(Magic, 0, Magic.Length);
-            fs.WriteByte((byte)target.Family);
-            fs.Write(nonce, 0, nonce.Length);
-            fs.Write(cipher, 0, cipher.Length);
-            fs.Write(tag, 0, tag.Length);
+            File.WriteAllBytes(path, Build(target.Family, envelope));
             return true;
         }
         catch (Exception ex)
@@ -401,29 +405,29 @@ public static class DesignFileSvc
 }
 
 /// <summary>
-/// The Designs folder (owner 2026-12-18): ready designs for most
-/// printable window types — reports, invoices, vouchers, cards,
-/// tables/schedules — seeded on first use, one encrypted file per
-/// window type with that type's OWN extension, portable between
-/// devices/versions and readable only by ShouTech. User designs
-/// are saved alongside in the same per-type subfolder.
-///
-/// Layout (barcode defaults align into the same scheme):
-///   %LocalAppData%/ShouTech/ERP/Settings/Designs/&lt;TARGET_KEY&gt;/
-///       salesA4&lt;per-type extension&gt;   (shipped ready design, English window+paper name)
-///       &lt;user design name&gt;&lt;per-type extension&gt;
-/// Settings/ keeps the owner's exactly-three-folders app-data
-/// rule. The Print dropdown and the designer combo list these
-/// files plus the company's saved (database) designs.
+/// Ready/user designs (owner 2026-12-18, storage corrected
+/// 2026-12-30): designs live in ONE opaque encrypted container
+/// (Settings/dsg.stc, AES-256-GCM via SecSt) keyed by window
+/// type and design name — no visible per-window folders for the
+/// customer to see. Each entry is the same encrypted,
+/// type-bound design file bytes used by explicit export/import
+/// (three-letter suffix), so export/import by user action is
+/// unchanged. Legacy Settings/Designs/** and Settings/dsg/**
+/// folders migrate into the container once and are deleted.
 /// </summary>
 public static class DesignFolderSvc
 {
-    public static string RootPath => Path.Combine(AppPaths.Root, "Settings", "Designs");
+    public static string RootPath => AppPaths.Settings;
 
+    public static string ContainerPath(string? root = null)
+        => Path.Combine(root ?? RootPath, "dsg.stc");
+
+    /// <summary>Explicit export/import dialogs start in Settings;
+    /// there is no per-window folder any more.</summary>
     public static string FolderFor(PrnTgt target, string? root = null)
     {
         ArgumentNullException.ThrowIfNull(target);
-        return Path.Combine(root ?? RootPath, target.Key.Replace(':', '_'));
+        return root ?? RootPath;
     }
 
     /// <summary>Shipped sample names are exclusively English and
@@ -502,10 +506,6 @@ public static class DesignFolderSvc
         _ => "window"
     };
 
-    public static string DefaultDesignPath(PrnTgt target, string? root = null)
-        => Path.Combine(FolderFor(target, root),
-            SampleNameFor(target) + target.Extension);
-
     /// <summary>Ready page setup shipped for a window type.</summary>
     public static PageSetup DefaultSetupFor(PrnTgt target) => target.Category switch
     {
@@ -539,69 +539,189 @@ public static class DesignFolderSvc
         return setup.ToJson();
     }
 
+    public static string DefaultDesignPath(PrnTgt target, string? root = null)
+        => EntryPath(target, SampleNameFor(target), root);
+
+    private static string EntryPath(PrnTgt target, string name, string? root)
+        => ContainerPath(root) + "#" + target.Key + "/" + name + target.Extension;
+
+    private static Dictionary<string, Dictionary<string, string>> Load(string? root)
+    {
+        MigrateLegacy(root);
+        var json = SecSt.Read(ContainerPath(root));
+        return json is null
+            ? new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+            : JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(json)
+              ?? new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static void Save(string? root,
+        Dictionary<string, Dictionary<string, string>> store)
+        => SecSt.Write(ContainerPath(root), JsonSerializer.Serialize(store));
+
+    private static bool _migrating;
+
+    /// <summary>One-time migration of the visible legacy folders
+    /// into the container, then deletion of those folders.</summary>
+    public static void MigrateLegacy(string? root = null)
+    {
+        if (_migrating) return;
+        var baseDir = root ?? RootPath;
+        var legacyDirs = new[]
+        {
+            Path.Combine(baseDir, "Designs"),
+            Path.Combine(baseDir, "dsg")
+        }.Where(Directory.Exists).ToList();
+        if (legacyDirs.Count == 0) return;
+        _migrating = true;
+        try
+        {
+            var json = SecSt.Read(ContainerPath(root));
+            var store = json is null
+                ? new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+                : JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(json)
+                  ?? new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var dir in legacyDirs)
+            {
+                foreach (var file in Directory.EnumerateFiles(
+                             dir, "*", SearchOption.AllDirectories))
+                {
+                    var targetKey = Path.GetFileName(Path.GetDirectoryName(file)!);
+                    var name = Path.GetFileNameWithoutExtension(file);
+                    if (!store.TryGetValue(targetKey, out var byName))
+                        store[targetKey] = byName =
+                            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    byName.TryAdd(name,
+                        Convert.ToBase64String(File.ReadAllBytes(file)));
+                }
+            }
+            Save(root, store);
+            foreach (var dir in legacyDirs)
+                Directory.Delete(dir, recursive: true);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.DesignFileInvalid, ex,
+                "DesignFolderSvc.MigrateLegacy");
+        }
+        finally { _migrating = false; }
+    }
+
     /// <summary>Seeds the shipped ready design for every window
-    /// type that has none yet. Existing files (user-edited
+    /// type that has none yet. Existing entries (user-edited
     /// defaults included) are never overwritten.</summary>
     public static int EnsureSeeded(string? root = null)
     {
+        var store = Load(root);
         var seeded = 0;
-        foreach (var target in PrnTgts.All)
-        {
-            seeded += SeedOne(target, DefaultSetupFor(target), root);
-            // Sales invoice also ships its thermal-roll sample
-            // (salesRoll80 beside salesA4).
-            if (target.Key == PrnTgts.SalesInvoice.Key)
-                seeded += SeedOne(target,
-                    PageSetup.ForPaper(PageSetup.PaperThermal80), root);
-            if (target.Key == PrnTgts.PosReceipt.Key)
-                seeded += SeedOne(target,
-                    PageSetup.ForPaper(PageSetup.PaperThermal58), root);
-            // POS invoice ships posA4 + posRoll80.
-            if (target.Key == PrnTgts.PosInvoice.Key)
-                seeded += SeedOne(target,
-                    PageSetup.ForPaper(PageSetup.PaperThermal80), root);
-        }
-        return seeded;
-
-        static int SeedOne(PrnTgt target, PageSetup setup, string? root)
+        void SeedOne(PrnTgt target, PageSetup setup)
         {
             var name = SampleNameFor(target, setup);
-            var path = Path.Combine(FolderFor(target, root), name + target.Extension);
-            if (File.Exists(path))
-                return 0;
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            return DesignFileSvc.ExportForTarget(path, target, name,
-                DefaultPayloadFor(target, setup)) ? 1 : 0;
+            if (!store.TryGetValue(target.Key, out var byName))
+                store[target.Key] = byName =
+                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (byName.ContainsKey(name)) return;
+            byName[name] = Convert.ToBase64String(DesignFileSvc.BuildForTarget(
+                target, name, DefaultPayloadFor(target, setup)));
+            seeded++;
         }
+        foreach (var target in PrnTgts.All)
+        {
+            SeedOne(target, DefaultSetupFor(target));
+            if (target.Key == PrnTgts.SalesInvoice.Key)
+                SeedOne(target, PageSetup.ForPaper(PageSetup.PaperThermal80));
+            if (target.Key == PrnTgts.PosReceipt.Key)
+                SeedOne(target, PageSetup.ForPaper(PageSetup.PaperThermal58));
+            if (target.Key == PrnTgts.PosInvoice.Key)
+                SeedOne(target, PageSetup.ForPaper(PageSetup.PaperThermal80));
+        }
+        if (seeded > 0) Save(root, store);
+        return seeded;
+    }
+
+    /// <summary>Saves a user design into the container.</summary>
+    public static bool SaveDesign(PrnTgt target, string name, string payload,
+        string? root = null)
+    {
+        try
+        {
+            var store = Load(root);
+            if (!store.TryGetValue(target.Key, out var byName))
+                store[target.Key] = byName =
+                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            byName[name] = Convert.ToBase64String(
+                DesignFileSvc.BuildForTarget(target, name, payload));
+            Save(root, store);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.DesignFileInvalid, ex,
+                "DesignFolderSvc.SaveDesign");
+            return false;
+        }
+    }
+
+    /// <summary>Imports one legacy backup entry
+    /// (designs/&lt;TARGET&gt;/&lt;name&gt;&lt;ext&gt;) into the container.</summary>
+    public static void ImportLegacyEntry(string relative, byte[] bytes)
+    {
+        var parts = relative.Replace('\\', '/').Split('/');
+        if (parts.Length < 3) return;
+        var store = Load(null);
+        if (!store.TryGetValue(parts[1], out var byName))
+            store[parts[1]] = byName =
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        byName[Path.GetFileNameWithoutExtension(parts[^1])] =
+            Convert.ToBase64String(bytes);
+        Save(null, store);
     }
 
     public sealed record DesignFileChoice(string Name, string Path, bool IsShippedDefault);
 
-    /// <summary>Design files for ONE window type only: its own
-    /// subfolder, its own extension. Another type's files are
-    /// never listed here.</summary>
+    /// <summary>Designs for ONE window type only.</summary>
     public static IReadOnlyList<DesignFileChoice> ListDesigns(
         PrnTgt target, string? root = null)
     {
-        var folder = FolderFor(target, root);
-        if (!Directory.Exists(folder))
+        var store = Load(root);
+        if (!store.TryGetValue(target.Key, out var byName))
             return Array.Empty<DesignFileChoice>();
-        return Directory.GetFiles(folder, "*" + target.Extension)
-            .Select(path => new DesignFileChoice(
-                Path.GetFileNameWithoutExtension(path), path,
-                Path.GetFileNameWithoutExtension(path).StartsWith(
-                    SampleBaseName(target), StringComparison.Ordinal)))
+        return byName.Keys
+            .Select(name => new DesignFileChoice(name,
+                EntryPath(target, name, root),
+                name.StartsWith(SampleBaseName(target), StringComparison.Ordinal)))
             .OrderByDescending(c => c.IsShippedDefault)
             .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 
-    /// <summary>Loads a chosen design file's page setup for
-    /// printing. Import is type-bound: another window type's file
-    /// (or a renamed one) is refused and yields null.</summary>
+    /// <summary>Loads a chosen design's page setup for printing.
+    /// Type-bound: another window type's entry is refused.</summary>
     public static PageSetup? LoadSetupForPrint(PrnTgt target, string path)
     {
-        var json = DesignFileSvc.ImportForTarget(path, target, out _);
+        string? json;
+        var hash = path.IndexOf('#');
+        if (hash >= 0)
+        {
+            var entry = path[(hash + 1)..];
+            var slash = entry.IndexOf('/');
+            if (slash <= 0) return null;
+            var targetKey = entry[..slash];
+            var name = Path.GetFileNameWithoutExtension(entry[(slash + 1)..]);
+            if (!string.Equals(targetKey, target.Key, StringComparison.OrdinalIgnoreCase))
+                return null;
+            var root = Path.GetDirectoryName(path[..hash]);
+            var store = Load(root);
+            if (!store.TryGetValue(target.Key, out var byName)
+                || !byName.TryGetValue(name, out var b64))
+                return null;
+            json = DesignFileSvc.ImportBytes(
+                Convert.FromBase64String(b64), target.Family, out _);
+        }
+        else
+        {
+            json = DesignFileSvc.ImportForTarget(path, target, out _);
+        }
         return json is null ? null : PageSetup.FromJson(json) ?? DefaultSetupFor(target);
     }
 }

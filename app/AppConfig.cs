@@ -43,9 +43,9 @@ namespace ShouTech.App.Configuration
         public static string CompaniesIndex => Path.Combine(Database, "coms.stci");
         public static string UserPrefs => Path.Combine(Settings, "userprefs.json");
         public static string SearchWindowPrefs => Path.Combine(Settings, "serwin.json");
-        public static string DeviceJson => Path.Combine(Settings, "device.json");
-        public static string DeviceId => Path.Combine(Settings, "device.id");
-        public static string LicenseLocal => Path.Combine(Settings, "license.local.json");
+        public static string DeviceJson => Path.Combine(Settings, "dev.stc");
+        public static string DeviceId => Path.Combine(Settings, "did.stc");
+        public static string LicenseLocal => Path.Combine(Settings, "lic.stc");
         public static string CompanyBackup(string? companyCode) =>
             Path.Combine(Backups, string.IsNullOrWhiteSpace(companyCode) ? "default" : companyCode);
     }

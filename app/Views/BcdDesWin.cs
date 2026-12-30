@@ -168,7 +168,7 @@ public sealed class BcdDesWin : BaseWin
     private static string DesignFolder => AppPaths.Settings;
 
     private static string DesignFile =>
-        System.IO.Path.Combine(DesignFolder, "barcode-design.cfg");
+        System.IO.Path.Combine(DesignFolder, "bcd.stc");
 
     // Legacy roaming location, read as a fallback if the layout
     // migration could not move the design yet.
@@ -888,7 +888,9 @@ public sealed class BcdDesWin : BaseWin
     {
         try
         {
-            var designPath = File.Exists(DesignFile) ? DesignFile : LegacyDesignFile;
+            var settingsLegacy = System.IO.Path.Combine(DesignFolder, "barcode-design.cfg");
+            var designPath = File.Exists(DesignFile) ? DesignFile
+                : File.Exists(settingsLegacy) ? settingsLegacy : LegacyDesignFile;
             if (!File.Exists(designPath))
                 return;
 
