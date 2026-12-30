@@ -354,6 +354,8 @@ public sealed class InstallmentsWin : BaseWin
         _scheduleGrid.Columns.Add(TextCol("Installments.ReceiptNo", nameof(InstallmentScheduleRow.ReceiptNo), 125, center: true));
         _scheduleGrid.Columns.Add(TextCol("Installments.ManualPaymentReference", nameof(InstallmentScheduleRow.ManualPaymentReference), 125, center: true));
         _scheduleGrid.Columns.Add(TextCol("Installments.RefundableReceiptNo", nameof(InstallmentScheduleRow.RefundableReceiptNo), 145, center: true));
+        _scheduleGrid.Columns.Add(TextCol("Installments.RefundVoucherNo", nameof(InstallmentScheduleRow.RefundVoucherNo), 145, center: true));
+        _scheduleGrid.Columns.Add(TextCol("Installments.RefundVoucherAmount", nameof(InstallmentScheduleRow.RefundVoucherAmount), 110, center: true));
         GridEngine.ApplyFillColumns(_scheduleGrid, _scheduleGrid.Columns[8], _scheduleGrid.Columns[9], _scheduleGrid.Columns[10]);
         ApplyPaidScheduleHighlight();
         _scheduleGrid.SelectionChanged += (_, _) => OnScheduleSelected();
