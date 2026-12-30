@@ -20,9 +20,11 @@ Implemented on `work/quality-gate-37-42`:
 
 - A dedicated standalone source for separately approved customer receivables is not implemented yet. The standalone form no longer permits free-text plan creation; only posted SAL/POS invoices are currently supported.
 - Existing legacy plans with posted collections are not automatically backfilled to source invoices. They remain viewable but cannot collect/refund until a controlled source-link and allocation reconciliation path is implemented. The application prevents creating a duplicate when the legacy `DocRef` exactly matches the invoice number and customer.
-- The opposite-voucher path to cancel a previously posted installment refund is not yet integrated with source-allocation restoration. Direct reversal remains blocked; the next step is a dedicated opposite customer receipt flow that references the refund voucher and restores both invoice and schedule balances atomically.
+- A posted installment refund can now be cancelled only by a separate opposite customer receipt voucher using the reference `INS-RETURN-CANCEL:<schedule-id>:<refund-voucher-no>`. The full original refund amount is required. Posting restores `payment_allocations.released_amount`, increases invoice `paid_amount`, marks the refund audit row with the opposite voucher journal ID, and recalculates the schedule in the same transaction. Direct reversal remains blocked. A second-order correction of the refund-cancellation voucher itself is not yet supported by a dedicated opposite-payment path.
 - A governed rescheduling/amendment workflow after posted collections is still required. Existing plans remain review-only; no silent rewrite is allowed.
-- Due-today/tomorrow alerts, company timezone/language behavior, and Windows UI acceptance remain to be evidenced.
+- A dedicated standalone source for separately approved customer receivables is not implemented yet. Existing legacy plans with posted collections are not automatically backfilled.
+- Refund cancellation currently requires the full amount of one posted refund voucher; partial cancellation and a second-order correction of the cancellation voucher are not supported yet.
+- A governed rescheduling/amendment workflow after posted collections is still required. Due-today/tomorrow alerts, company timezone/language behavior, and Windows UI acceptance remain to be evidenced.
 
 ## Prior audit findings retained
 
