@@ -116,3 +116,8 @@ UI placement selected: add the button next to the **Total paid** footer field, w
 Benchmark basis: ERPNext and Odoo attach payment schedules to invoices; Microsoft Dynamics 365 applies payment terms to sales documents; Al-Ameen 10 links receipts to the source debt and shows paid/open amounts. ShouTech should combine invoice-context convenience with durable source identity and voucher-first settlement. Phenix-specific feature parity remains unclaimed where source evidence is insufficient.
 
 No code implementation, build, or tests are claimed by this audit note.
+
+
+## Installment source-link enforcement
+
+Migration 176 adds stable invoice source identity and refund-allocation tracking. The application now requires a posted SAL/POS invoice for new plans, validates company/customer/currency/open balance at the repository boundary, and allocates installment receipts to the invoice in the same transaction as schedule updates. Existing free-text plans are not automatically backfilled; a controlled legacy-link workflow is still required.
