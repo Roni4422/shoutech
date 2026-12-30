@@ -46,6 +46,7 @@ public sealed class InstallmentsWin : BaseWin
     private readonly DatePicker _manualPaymentDate = new();
     private readonly TextBox _manualPaymentReference = new();
     private readonly TextBox _manualPaymentNotes = new();
+    private readonly Button _manualPaymentHistoryButton = new();
     private readonly TextBox _collectAmount = new();
     private readonly TextBox _refundAmount = new();
     private readonly TextBlock _plansHeader = new();
@@ -179,6 +180,7 @@ public sealed class InstallmentsWin : BaseWin
         StyleButton(_createButton, "Installments.CreatePlan");
         StyleButton(_deleteButton, "Common.Delete");
         StyleButton(_collectButton, "Installments.Collect");
+        StyleButton(_manualPaymentHistoryButton, "Installments.ViewHistory");
         StyleButton(_refundButton, "Installments.Refund");
         StyleButton(_cancelRefundButton, "Installments.CancelRefund");
         StyleButton(_refreshButton, "Common.Refresh");
@@ -188,12 +190,12 @@ public sealed class InstallmentsWin : BaseWin
         _modeToggle.Checked += (_, _) => UpdateModeVisuals();
         _modeToggle.Unchecked += (_, _) => UpdateModeVisuals();
         _deleteButton.Click += async (_, _) => await DeleteAsync();
+        _manualPaymentHistoryButton.Click += async (_, _) => await ShowManualPaymentHistoryAsync();
         _collectButton.Click += async (_, _) => await CollectSelectedAsync();
         _refundButton.Click += async (_, _) => await OpenRefundAsync();
         _cancelRefundButton.Click += async (_, _) => await OpenRefundCancellationAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        StyleButton(_cancelRefundButton, "Installments.CancelRefund");
         foreach (var b in new[] { _newButton, _createButton, _deleteButton, _collectButton, _refundButton, _cancelRefundButton, _refreshButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
@@ -371,6 +373,7 @@ public sealed class InstallmentsWin : BaseWin
         AddFormField(_labels, collectEditor, 2, 0, "Installments.PaymentReference", _manualPaymentReference);
         AddFormField(_labels, collectEditor, 3, 0, "Installments.PaymentNotes", _manualPaymentNotes);
         AddFormField(_labels, collectEditor, 4, 0, "Installments.RefundAmount", _refundAmount);
+        AddFormField(_labels, collectEditor, 5, 0, "Installments.PaymentHistory", _manualPaymentHistoryButton);
         _manualPaymentDate.SelectedDate = DateTime.Today;
         _manualPaymentReference.MaxLength = 160;
         _manualPaymentNotes.MaxLength = 2000;
