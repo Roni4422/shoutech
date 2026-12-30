@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using Microsoft.Win32;
 using ShouTech.App.Reporting;
 using ShouTech.App.Reporting.Invoices;
@@ -76,7 +77,9 @@ public sealed class PrnDesWin : BaseWin
     private readonly TextBox _terms = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 44 };
     private readonly TextBox _exchangeTerms = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 44 };
     private readonly TextBlock _summary = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly TreeView _varsTree = new();
+    private readonly StackPanel _varsTree = new();
+    private string _selectedVariable = string.Empty;
+    private Point _cubeDragStart;
     private TabControl? _tabs;
     private readonly Border _previewHost = new();
     private readonly DataGrid _elementsGrid = new();
@@ -221,7 +224,19 @@ public sealed class PrnDesWin : BaseWin
         _downElButton.Click += (_, _) => MoveElement(1);
         _browseBgButton.Click += (_, _) => BrowseBackground();
         _clearBgButton.Click += (_, _) => { _backgroundBase64 = string.Empty; _background.Text = string.Empty; };
-        _varsTree.MouseDoubleClick += (_, _) => AddSelectedVariable();
+        _elementsGrid.AllowDrop = true;
+        _elementsGrid.DragOver += (_, e) =>
+        {
+            e.Effects = e.Data.GetDataPresent("ShouTech.DesignField")
+                ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        };
+        _elementsGrid.Drop += (_, e) =>
+        {
+            if (e.Data.GetData("ShouTech.DesignField") is string key)
+                AddVariable(key);
+            e.Handled = true;
+        };
         // Tidy bottom bar (owner 2026-12-23): only the designer's
         // main actions; element tools live in the Elements tab.
         root.Children.Add(F2Ui.BottomBar(
@@ -309,7 +324,16 @@ public sealed class PrnDesWin : BaseWin
         var tabs = new TabControl();
         _tabs = tabs;
         tabs.Items.Add(new TabItem { Header = T("PrnDes.TabSummary"), Content = _summary });
-        tabs.Items.Add(new TabItem { Header = T("PrnDes.TabVariables"), Content = _varsTree });
+        tabs.Items.Add(new TabItem
+        {
+            Header = T("BarcodeDesign.Surface.Fields"),
+            Content = new ScrollViewer
+            {
+                Content = _varsTree,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            }
+        });
         tabs.Items.Add(new TabItem { Header = T("PrnDes.TabTableInfo"), Content = _colsGrid });
         var elementsHost = new DockPanel();
         var elementTools = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
@@ -346,7 +370,7 @@ public sealed class PrnDesWin : BaseWin
         if (_tabs is not null && _tabs.Items.Count == 5)
         {
             ((TabItem)_tabs.Items[0]).Header = T("PrnDes.TabSummary");
-            ((TabItem)_tabs.Items[1]).Header = T("PrnDes.TabVariables");
+            ((TabItem)_tabs.Items[1]).Header = T("BarcodeDesign.Surface.Fields");
             ((TabItem)_tabs.Items[2]).Header = T("PrnDes.TabTableInfo");
             ((TabItem)_tabs.Items[3]).Header = T("PrnDes.TabElements");
             ((TabItem)_tabs.Items[4]).Header = T("InvDesigner.Preview");
@@ -370,26 +394,88 @@ public sealed class PrnDesWin : BaseWin
 
     private void BuildVarsTree()
     {
-        // The variables of the SELECTED window type's dataset
-        // (card fields, voucher fields, report columns, POS
-        // receipt variables...), not one fixed catalog.
-        _varsTree.Items.Clear();
+        // General designer field cubes for the SELECTED window
+        // type's dataset. Drag a cube to Elements, or double-click
+        // it; it becomes a bound AutoText element resolved at print.
+        _varsTree.Children.Clear();
+        var hint = new TextBlock
+        {
+            Text = T("BarcodeDesign.Surface.PaletteHint"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(4, 4, 4, 8)
+        };
+        _varsTree.Children.Add(hint);
         var variables = PrnVars.ForTarget(SelectedTarget);
         foreach (var cls in variables.Select(v => v.Class).Distinct())
         {
-            var node = new TreeViewItem
+            var caption = new TextBlock
             {
-                Header = T("PrnDes.VarClass" + cls),
-                IsExpanded = true
+                Text = T("PrnDes.VarClass" + cls),
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(4, 8, 4, 4)
             };
+            caption.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+            _varsTree.Children.Add(caption);
             foreach (var variable in variables.Where(v => v.Class == cls))
-                node.Items.Add(new TreeViewItem
-                {
-                    Header = T(variable.LangKey),
-                    Tag = variable.Key
-                });
-            _varsTree.Items.Add(node);
+                _varsTree.Children.Add(FieldCube(variable.Key, T(variable.LangKey)));
         }
+    }
+
+    private Border FieldCube(string key, string caption)
+    {
+        var symbol = new Border
+        {
+            Width = 14, Height = 14, CornerRadius = new CornerRadius(3),
+            Margin = new Thickness(0, 0, 7, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        symbol.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+        var text = new StackPanel();
+        text.Children.Add(new TextBlock { Text = caption, FontSize = 11 });
+        var keyText = new TextBlock { Text = key, FontSize = 9 };
+        keyText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+        text.Children.Add(keyText);
+        var row = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(symbol, Dock.Left);
+        row.Children.Add(symbol);
+        row.Children.Add(text);
+        var cube = new Border
+        {
+            Child = row, Tag = key,
+            Padding = new Thickness(7, 5, 7, 5),
+            Margin = new Thickness(4, 0, 4, 5),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(5),
+            Cursor = Cursors.Hand,
+            ToolTip = T("BarcodeDesign.Surface.PaletteHint")
+        };
+        cube.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
+        cube.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        cube.MouseLeftButtonDown += (_, e) =>
+        {
+            _selectedVariable = key;
+            _cubeDragStart = e.GetPosition(cube);
+            if (e.ClickCount == 2) AddVariable(key);
+        };
+        cube.MouseMove += (_, e) =>
+        {
+            if (e.LeftButton != MouseButtonState.Pressed) return;
+            var point = e.GetPosition(cube);
+            if (Math.Abs(point.X - _cubeDragStart.X) < SystemParameters.MinimumHorizontalDragDistance
+                && Math.Abs(point.Y - _cubeDragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+                return;
+            DragDrop.DoDragDrop(cube,
+                new DataObject("ShouTech.DesignField", key),
+                DragDropEffects.Copy);
+        };
+        return cube;
+    }
+
+    private void AddVariable(string key)
+    {
+        _selectedVariable = key;
+        _elements.Add(new RcptEl { Kind = "AutoText", VariableKey = key });
+        RefreshReceiptPreview();
     }
 
     private void BuildElementColumns()
@@ -458,8 +544,8 @@ public sealed class PrnDesWin : BaseWin
 
     private void AddSelectedVariable()
     {
-        if (_varsTree.SelectedItem is TreeViewItem { Tag: string key })
-            _elements.Add(new RcptEl { Kind = "AutoText", VariableKey = key });
+        if (_selectedVariable.Length > 0)
+            AddVariable(_selectedVariable);
     }
 
     private void MoveElement(int delta)
