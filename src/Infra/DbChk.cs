@@ -658,11 +658,11 @@ public static class DbConv
                     await command.ExecuteScalarAsync(ct),
                     System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
                 var deferrable = System.Text.RegularExpressions.Regex.Matches(
-                    sql, @"\\bDEFERRABLE\\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count
+                    sql, @"\bDEFERRABLE\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count
                     - System.Text.RegularExpressions.Regex.Matches(
-                        sql, @"\\bNOT\\s+DEFERRABLE\\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count;
+                        sql, @"\bNOT\s+DEFERRABLE\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count;
                 var deferred = System.Text.RegularExpressions.Regex.Matches(
-                    sql, @"\\bINITIALLY\\s+DEFERRED\\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count;
+                    sql, @"\bINITIALLY\s+DEFERRED\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count;
                 result[table] = new ForeignKeyDeferrability(Math.Max(0, deferrable), deferred);
             }
             return result;
