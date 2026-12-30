@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:interaction="clr-namespace:ShouTech.App.Interaction"
              xmlns:services="clr-namespace:ShouTech.App.Services"
+             xmlns:primitives="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework"
              ShutdownMode="OnMainWindowClose">
 
     <Application.Resources>
@@ -118,6 +119,63 @@
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="Padding" Value="6,0,0,0"/>
+            </Style>
+
+            <Style x:Key="InstallmentModeSwitchStyle" TargetType="{x:Type primitives:ToggleButton}">
+                <Setter Property="Width" Value="52"/>
+                <Setter Property="Height" Value="26"/>
+                <Setter Property="Focusable" Value="True"/>
+                <Setter Property="IsTabStop" Value="True"/>
+                <Setter Property="IsThreeState" Value="False"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type primitives:ToggleButton}">
+                            <Border x:Name="SwitchTrack"
+                                    CornerRadius="13"
+                                    Background="{DynamicResource FieldBackground}"
+                                    BorderBrush="{DynamicResource FieldBorder}"
+                                    BorderThickness="1"
+                                    SnapsToDevicePixels="True">
+                                <Ellipse x:Name="SwitchThumb"
+                                         Width="20"
+                                         Height="20"
+                                         Margin="2"
+                                         HorizontalAlignment="Stretch"
+                                         Fill="{DynamicResource TextBrush}"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="FlowDirection" Value="LeftToRight">
+                                    <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Left"/>
+                                </Trigger>
+                                <Trigger Property="FlowDirection" Value="RightToLeft">
+                                    <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right"/>
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="SwitchTrack" Property="Background" Value="{DynamicResource AccentPrimary}"/>
+                                    <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
+                                    <!-- FlowDirection == LeftToRight uses the right-side active thumb; RTL is overridden below. -->
+                                    <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter TargetName="SwitchThumb" Property="Fill" Value="White"/>
+                                </Trigger>
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="IsChecked" Value="True"/>
+                                        <Condition Property="FlowDirection" Value="RightToLeft"/>
+                                    </MultiTrigger.Conditions>
+                                    <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Left"/>
+                                </MultiTrigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
+                                    <Setter TargetName="SwitchTrack" Property="BorderThickness" Value="2"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="SwitchTrack" Property="Opacity" Value="0.55"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
 
 
