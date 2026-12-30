@@ -445,11 +445,10 @@ public static class ExclusiveWindowGate
                         ? w.GetType().Name : w.Title));
                 var accepted = DlgSvc.ConfirmDestructive(
                     System.Windows.Application.Current?.MainWindow,
-                    string.Format(
-                        ShouTech.App.Localization.Loc.Get(
-                            "Warn.ExclusiveCloseUnsaved",
-                            "These windows have unsaved changes and will close: {0}. Discard them?"),
-                        names),
+                    ShouTech.App.Localization.Loc.Get(
+                        "Warn.ExclusiveCloseUnsaved",
+                        "These windows have unsaved changes and will close: {0}. Discard them?")
+                        .Replace("{0}", names, StringComparison.Ordinal),
                     ShouTech.App.Localization.Loc.Get("Common.Confirm", "Confirm"),
                     "Common.Discard", "Discard");
                 if (!accepted)
