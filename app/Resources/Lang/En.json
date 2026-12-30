@@ -3732,6 +3732,17 @@
     "DueToday": "Due today",
     "DueTomorrow": "Due tomorrow"
   },
+  "Installments": {
+    "Mode": "Plan mode",
+    "ModeIndependent": "Independent schedule",
+    "ModeInvoiceLinked": "Linked to customer invoice",
+    "ModeHelp": "Off: manual schedule only; no voucher or ledger posting. On: requires a verified posted customer invoice.",
+    "InvoiceRequired": "Open a posted customer invoice before creating an invoice-linked installment plan.",
+    "PaymentDate": "Payment date",
+    "PaymentReference": "Receipt reference",
+    "PaymentNotes": "Payment notes",
+    "ManualPaymentSaved": "Manual installment payment saved. No receipt voucher or journal entry was created."
+  },
   "Loyalty": {
     "Title": "Loyalty Points",
     "Entries": "Entries",
