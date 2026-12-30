@@ -265,17 +265,66 @@ public static class DbConv
         {
             var escaped = table.Replace("\"", "\"\"");
             command.CommandText = $"PRAGMA table_info(\"{escaped}\");";
-            await using var reader = await command.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct))
+            var sqliteColumns = new List<(string Name, string Type, bool NotNull, int PrimaryKeyOrder)>();
+            await using (var reader = await command.ExecuteReaderAsync(ct))
             {
-                var name = reader.GetString(1);
-                var declaredType = reader.IsDBNull(2) ? string.Empty : reader.GetString(2);
-                var notNull = Convert.ToInt32(reader.GetValue(3)) != 0;
-                var primaryKeyOrder = Convert.ToInt32(reader.GetValue(5));
-                result[name] = new ColumnShape(
-                    NormalizeSqliteType(declaredType),
-                    !notNull && primaryKeyOrder == 0,
-                    primaryKeyOrder);
+                while (await reader.ReadAsync(ct))
+                {
+                    sqliteColumns.Add((
+                        reader.GetString(1),
+                        reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
+                        Convert.ToInt32(reader.GetValue(3)) != 0,
+                        Convert.ToInt32(reader.GetValue(5))));
+                }
+            }
+
+            var primaryKeyCount = sqliteColumns.Count(x => x.PrimaryKeyOrder > 0);
+            var tableSql = string.Empty;
+            await using (var definition = connection.CreateCommand())
+            {
+                definition.CommandText = "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = @table;";
+                var tableParameter = definition.CreateParameter();
+                tableParameter.ParameterName = "@table";
+                tableParameter.Value = table;
+                definition.Parameters.Add(tableParameter);
+                tableSql = Convert.ToString(
+                    await definition.ExecuteScalarAsync(ct),
+                    System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+            }
+
+            var strictTable = System.Text.RegularExpressions.Regex.IsMatch(
+                tableSql, @"\\bSTRICT\\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            var withoutRowId = System.Text.RegularExpressions.Regex.IsMatch(
+                tableSql, @"\\bWITHOUT\\s+ROWID\\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            var hasPrimaryKeyIndex = false;
+            await using (var indexes = connection.CreateCommand())
+            {
+                indexes.CommandText = $"PRAGMA index_list(\"{escaped}\");";
+                await using var indexReader = await indexes.ExecuteReaderAsync(ct);
+                while (await indexReader.ReadAsync(ct))
+                {
+                    if (!indexReader.IsDBNull(3)
+                        && string.Equals(indexReader.GetString(3), "pk", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasPrimaryKeyIndex = true;
+                        break;
+                    }
+                }
+            }
+
+            foreach (var column in sqliteColumns)
+            {
+                var integerRowIdAlias = primaryKeyCount == 1
+                    && column.PrimaryKeyOrder == 1
+                    && string.Equals(column.Type.Trim(), "INTEGER", StringComparison.OrdinalIgnoreCase)
+                    && !hasPrimaryKeyIndex
+                    && !withoutRowId;
+                var primaryKeyImplicitlyNotNull = column.PrimaryKeyOrder > 0
+                    && (strictTable || withoutRowId || integerRowIdAlias);
+                result[column.Name] = new ColumnShape(
+                    NormalizeSqliteType(column.Type),
+                    !column.NotNull && !primaryKeyImplicitlyNotNull,
+                    column.PrimaryKeyOrder);
             }
             return result;
         }
