@@ -373,6 +373,47 @@ public class HrPayrollTests
     }
 
     [Fact]
+    public async Task Loan_BlankCurrencyUsesConfiguredCompanyBaseCurrency()
+    {
+        using var db = await SeededAsync();
+        await using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var update = connection.CreateCommand();
+            update.CommandText = "UPDATE companies SET currency_code = 'KWD' WHERE company_code = @company";
+            update.Parameters.AddWithValue("@company", Company);
+            await update.ExecuteNonQueryAsync();
+        }
+
+        var repo = new HrRepository("SQLite", db.ConnectionString);
+        var employee = FullEmployee("E-KWD", null, null);
+        await repo.SaveEmployeeAsync(Company, employee, Actor);
+        var loan = new HrEmployeeLoan
+        {
+            LoanNo = "LN-KWD",
+            EmployeeId = employee.Id,
+            Kind = HrLoanKinds.Advance,
+            Principal = 250m,
+            InstallmentAmount = 50m,
+            DisbursementDate = "2026-02-15",
+            FirstRecoveryDate = "2026-03-01",
+            ReceivableAccount = "1206",
+            PaymentAccount = "131"
+        };
+
+        await repo.CreateLoanAsync(Company, loan, Actor);
+
+        Assert.Equal("KWD", loan.CurrencyCode);
+        await using var verify = new SqliteConnection(db.ConnectionString);
+        await verify.OpenAsync();
+        await using var query = verify.CreateCommand();
+        query.CommandText = "SELECT currency_code FROM hr_employee_loans WHERE company_id = @company AND id = @id";
+        query.Parameters.AddWithValue("@company", Company);
+        query.Parameters.AddWithValue("@id", loan.Id.ToString("D"));
+        Assert.Equal("KWD", Convert.ToString(await query.ExecuteScalarAsync(), CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
     public async Task Loan_DisbursesRecoversSettles_AndOverlapLeaveRefused()
     {
         using var db = await SeededAsync();
