@@ -23,6 +23,80 @@ public sealed record SerialSelection(
     string? BatchNo = null,
     string? WarrantyExpiry = null);
 
+/// <summary>
+/// Serial entry helpers (owner serial research 2026-12-26, built
+/// 2026-12-30): a receipt of e.g. 1452 sequential factory serials is
+/// entered by RANGE (first serial + count, trailing number stepped,
+/// zero padding preserved) or by pasting a supplier list (lines,
+/// commas, semicolons or tabs), never one by one. Pure functions:
+/// the picker previews, the engine still validates every serial
+/// against stock and duplicates inside the posting transaction.
+/// </summary>
+public static class SerialRange
+{
+    public const int MaxCount = 100000;
+
+    /// <summary>Expands "LT-0001" x count into LT-0001, LT-0002, ...
+    /// The trailing digit run is stepped; its width is preserved
+    /// (growing only when the number outgrows it). A first serial
+    /// without a trailing number can only expand to itself.</summary>
+    public static IReadOnlyList<string> Expand(string first, int count, int step = 1)
+    {
+        var start = (first ?? string.Empty).Trim();
+        if (start.Length == 0)
+            throw new ArgumentException("A first serial number is required.", nameof(first));
+        if (count < 1 || count > MaxCount)
+            throw new ArgumentOutOfRangeException(nameof(count),
+                $"Serial count must be between 1 and {MaxCount}.");
+        if (step < 1)
+            throw new ArgumentOutOfRangeException(nameof(step), "Serial step must be positive.");
+        var digits = 0;
+        while (digits < start.Length && char.IsAsciiDigit(start[^(digits + 1)]))
+            digits++;
+        if (digits == 0)
+        {
+            if (count == 1) return new[] { start };
+            throw new ArgumentException(
+                "Range entry needs a first serial ending in a number, e.g. LT-0001.", nameof(first));
+        }
+        var prefix = start[..^digits];
+        if (!long.TryParse(start[^digits..], NumberStyles.None,
+                CultureInfo.InvariantCulture, out var baseNo))
+            throw new ArgumentException("The serial number part is too large.", nameof(first));
+        var result = new List<string>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var no = baseNo + (long)i * step;
+            result.Add(prefix + no.ToString(
+                "D" + digits.ToString(CultureInfo.InvariantCulture),
+                CultureInfo.InvariantCulture));
+        }
+        return result;
+    }
+
+    /// <summary>Splits a pasted supplier list into distinct serials
+    /// (first spelling kept, identity case-insensitive) and reports
+    /// the duplicates that were dropped, so the picker can warn
+    /// before posting instead of failing inside it.</summary>
+    public static (IReadOnlyList<string> Serials, IReadOnlyList<string> Duplicates)
+        ParseList(string? text)
+    {
+        var serials = new List<string>();
+        var duplicates = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in (text ?? string.Empty).Split(
+                     new[] { '\r', '\n', ',', ';', '\t' },
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            var serial = part.Trim();
+            if (serial.Length == 0) continue;
+            if (seen.Add(serial)) serials.Add(serial);
+            else duplicates.Add(serial);
+        }
+        return (serials, duplicates);
+    }
+}
+
 /// <summary>One written row of stock_movement_allocations, returned by the
 /// engine so callers (transfers, genealogy) can chain movements.</summary>
 public sealed record StockAllocationRecord(
@@ -195,7 +269,7 @@ internal static class BatchSerialAllocator
         foreach (var alloc in allocations)
         {
             var batch = GetOrCreateBatch(connection, transaction, isPg, request, tracking, alloc);
-            AddBatchBalance(connection, transaction, isPg, request, batch.BatchId, alloc.Qty);
+            AddBatchBalance(connection, transaction, isPg, request, batch.BatchId, alloc.Qty, batch.BatchNo, itemCode);
             var id = InsertAllocation(connection, transaction, isPg, movementId,
                 batch.BatchId, null, alloc.Qty, batch.ExpiryDate);
             results.Add(new StockAllocationRecord(id, movementId, batch.BatchId,
@@ -242,7 +316,7 @@ internal static class BatchSerialAllocator
 
         foreach (var (batchId, batchNo, expiry, take) in plan)
         {
-            AddBatchBalance(connection, transaction, isPg, request, batchId, -take);
+            AddBatchBalance(connection, transaction, isPg, request, batchId, -take, batchNo, itemCode);
             var id = InsertAllocation(connection, transaction, isPg, movementId,
                 batchId, null, -take, expiry);
             results.Add(new StockAllocationRecord(id, movementId, batchId,
@@ -403,8 +477,8 @@ internal static class BatchSerialAllocator
                 throw new AppError(ErrorCodes.SerialUnavailable,
                     $"Serial '{sel.SerialNo}' of item '{itemCode}' is {serial.Status} and cannot be issued from warehouse {request.WarehouseId}.",
                     sel.SerialNo, itemCode);
-            UpdateSerialState(connection, transaction, isPg, serial.SerialId,
-                newStatus, null, request.PartyId);
+            UpdateSerialState(connection, transaction, isPg, serial,
+                newStatus, null, request.PartyId, itemCode, sel.SerialNo);
             string? expiry = null;
             if (serial.BatchId is long bid)
                 expiry = FindBatchById(connection, transaction, isPg, request, bid)?.ExpiryDate;
@@ -747,7 +821,7 @@ internal static class BatchSerialAllocator
                         $"Batch '{batchNo}' holds {onHand} of item '{itemCode}'; the return needs {take}.",
                         batchNo, itemCode);
             }
-            AddBatchBalance(connection, transaction, isPg, request, batchId, signedQty > 0 ? take : -take);
+            AddBatchBalance(connection, transaction, isPg, request, batchId, signedQty > 0 ? take : -take, batchNo, itemCode);
             var id = InsertAllocation(connection, transaction, isPg, movementId,
                 batchId, null, signedQty > 0 ? take : -take, expiry);
             results.Add(new StockAllocationRecord(id, movementId, batchId,
@@ -767,8 +841,8 @@ internal static class BatchSerialAllocator
                     throw new AppError(ErrorCodes.SerialUnavailable,
                         $"Serial '{selected.SerialNo}' of item '{itemCode}' is already in stock and cannot be returned again.",
                         selected.SerialNo, itemCode);
-                UpdateSerialState(connection, transaction, isPg, selected.SerialId,
-                    "InStock", request.WarehouseId, null);
+                UpdateSerialState(connection, transaction, isPg, serial,
+                    "InStock", request.WarehouseId, null, itemCode, selected.SerialNo);
             }
             else
             {
@@ -778,8 +852,8 @@ internal static class BatchSerialAllocator
                     throw new AppError(ErrorCodes.SerialUnavailable,
                         $"Serial '{selected.SerialNo}' of item '{itemCode}' is not in stock for the return.",
                         selected.SerialNo, itemCode);
-                UpdateSerialState(connection, transaction, isPg, selected.SerialId,
-                    "Delivered", null, request.PartyId);
+                UpdateSerialState(connection, transaction, isPg, serial,
+                    "Delivered", null, request.PartyId, itemCode, selected.SerialNo);
             }
             var id = InsertAllocation(connection, transaction, isPg, movementId,
                 selected.BatchId, selected.SerialId, signedQty > 0 ? 1m : -1m, selected.Expiry);
@@ -831,10 +905,23 @@ internal static class BatchSerialAllocator
         {
             var inQty = Math.Abs(s.Qty);
             if (s.BatchId is not null && s.SerialId is null)
-                AddBatchBalance(connection, transaction, isPg, request, s.BatchId.Value, inQty);
+                AddBatchBalance(connection, transaction, isPg, request, s.BatchId.Value, inQty, s.BatchNo ?? "-", itemCode);
             if (s.SerialId is not null)
-                UpdateSerialState(connection, transaction, isPg, s.SerialId.Value,
-                    "InStock", request.WarehouseId, null);
+            {
+                var serial = FindSerialById(connection, transaction, isPg, request, s.SerialId.Value);
+                // The out-leg left the serial Delivered (in transit
+                // inside this transaction). A serial still InStock
+                // here means the copy is being applied twice or the
+                // out-leg never issued it: refuse instead of silently
+                // teleporting stock between warehouses.
+                if (serial is null
+                    || string.Equals(serial.Status, "InStock", StringComparison.OrdinalIgnoreCase))
+                    throw new AppError(ErrorCodes.SerialUnavailable,
+                        $"Serial '{s.SerialNo}' of item '{itemCode}' is already in stock and cannot be received by transfer again.",
+                        s.SerialNo ?? "-", itemCode);
+                UpdateSerialState(connection, transaction, isPg, serial,
+                    "InStock", request.WarehouseId, null, itemCode, s.SerialNo ?? "-");
+            }
             var id = InsertAllocation(connection, transaction, isPg, movementId,
                 s.BatchId, s.SerialId, inQty, s.Expiry);
             results.Add(new StockAllocationRecord(id, movementId, s.BatchId,
@@ -956,20 +1043,43 @@ internal static class BatchSerialAllocator
 
     private static void AddBatchBalance(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        StockMovementRequest request, long batchId, decimal delta)
+        StockMovementRequest request, long batchId, decimal delta,
+        string batchNo, string itemCode)
     {
         var now = isPg ? "now()" : "datetime('now')";
-        using var cmd = CreateCommand(connection, transaction, $"""
+        if (delta < 0)
+        {
+            // Atomic conditional decrement: the balance row itself is
+            // the guard, so two concurrent issues (PostgreSQL) cannot
+            // both pass an earlier on-hand read and drive the batch
+            // negative. Zero rows = the stock is no longer there.
+            using var cmd = CreateCommand(connection, transaction, $"""
+                UPDATE stock_batch_balances
+                SET qty_on_hand = qty_on_hand + @q, last_updated = {now}
+                WHERE company_id = @c AND warehouse_id = @w AND batch_id = @b
+                  AND qty_on_hand >= -@q
+                """);
+            Add(cmd, "@c", request.CompanyId.Trim());
+            Add(cmd, "@w", request.WarehouseId);
+            Add(cmd, "@b", batchId);
+            Add(cmd, "@q", delta);
+            if (cmd.ExecuteNonQuery() != 1)
+                throw new AppError(ErrorCodes.BatchStockInsufficient,
+                    $"Batch '{batchNo}' of item '{itemCode}' no longer holds {-delta} at this warehouse.",
+                    batchNo, itemCode);
+            return;
+        }
+        using var upsert = CreateCommand(connection, transaction, $"""
             INSERT INTO stock_batch_balances (company_id, warehouse_id, batch_id, qty_on_hand, last_updated)
             VALUES (@c, @w, @b, @q, {now})
             ON CONFLICT(company_id, warehouse_id, batch_id)
             DO UPDATE SET qty_on_hand = stock_batch_balances.qty_on_hand + @q, last_updated = {now}
             """);
-        Add(cmd, "@c", request.CompanyId.Trim());
-        Add(cmd, "@w", request.WarehouseId);
-        Add(cmd, "@b", batchId);
-        Add(cmd, "@q", delta);
-        cmd.ExecuteNonQuery();
+        Add(upsert, "@c", request.CompanyId.Trim());
+        Add(upsert, "@w", request.WarehouseId);
+        Add(upsert, "@b", batchId);
+        Add(upsert, "@q", delta);
+        upsert.ExecuteNonQuery();
     }
 
     private sealed record SerialRow(long SerialId, string Status, long? WarehouseId, long? BatchId);
@@ -980,7 +1090,8 @@ internal static class BatchSerialAllocator
     {
         using var cmd = CreateCommand(connection, transaction, $"""
             SELECT serial_id, status, current_warehouse_id, batch_id FROM stock_serials
-            WHERE company_id = @c AND item_id = @m AND serial_no = @no
+            WHERE company_id = @c AND item_id = @m
+              AND UPPER(TRIM(serial_no)) = UPPER(@no)
               AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
             """);
         Add(cmd, "@c", request.CompanyId.Trim());
@@ -1044,21 +1155,38 @@ internal static class BatchSerialAllocator
         return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Atomic conditional state transition (owner serial
+    /// research 2026-12-26): the UPDATE only lands when the row still
+    /// carries the status/warehouse the caller validated, so two
+    /// concurrent sales of the same serial (PostgreSQL, two tills)
+    /// cannot both succeed — the loser updates zero rows and fails
+    /// with INV-6007 inside its own transaction. The earlier
+    /// read-then-unconditional-update let both pass.</summary>
     private static void UpdateSerialState(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        long serialId, string status, long? warehouseId, long? partyId)
+        SerialRow expected, string status, long? warehouseId, long? partyId,
+        string itemCode, string serialNo)
     {
         var now = isPg ? "now()" : "datetime('now')";
+        var warehouseGuard = expected.WarehouseId is null
+            ? "current_warehouse_id IS NULL"
+            : "current_warehouse_id = @ew";
         using var cmd = CreateCommand(connection, transaction, $"""
             UPDATE stock_serials
             SET status = @s, current_warehouse_id = @w, party_id = @p, updated_at = {now}
-            WHERE serial_id = @id
+            WHERE serial_id = @id AND status = @es AND {warehouseGuard}
             """);
         Add(cmd, "@s", status);
         Add(cmd, "@w", (object?)warehouseId ?? DBNull.Value);
         Add(cmd, "@p", (object?)partyId ?? DBNull.Value);
-        Add(cmd, "@id", serialId);
-        cmd.ExecuteNonQuery();
+        Add(cmd, "@id", expected.SerialId);
+        Add(cmd, "@es", expected.Status);
+        if (expected.WarehouseId is long expectedWarehouse)
+            Add(cmd, "@ew", expectedWarehouse);
+        if (cmd.ExecuteNonQuery() != 1)
+            throw new AppError(ErrorCodes.SerialUnavailable,
+                $"Serial '{serialNo}' of item '{itemCode}' changed state concurrently and cannot be moved again.",
+                serialNo, itemCode);
     }
 
     private static long InsertAllocation(
@@ -1317,7 +1445,7 @@ public sealed class BatchSerialService
             duplicate.Transaction = tx;
             duplicate.CommandText = $"""
                 SELECT COUNT(*) FROM stock_serials
-                WHERE company_id = @c AND item_id = @m AND serial_no = @new
+                WHERE company_id = @c AND item_id = @m AND UPPER(TRIM(serial_no)) = UPPER(@new)
                   AND serial_id <> @id
                   AND is_deleted = {(IsPg ? "FALSE" : "0")}
                 """;

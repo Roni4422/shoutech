@@ -4903,7 +4903,12 @@
     "SerialsHint": "Numéros de série - un par ligne ({0} requis)",
     "ExpiredOverride": "Autoriser l'émission d'un lot expiré (dérogation)",
     "InvalidAllocations": "La somme des allocations de lots doit égaler la quantité requise.",
-    "InvalidSerials": "Saisissez exactement {0} numéros de série distincts."
+    "InvalidSerials": "Saisissez exactement {0} numéros de série distincts.",
+    "RangeFirst": "Premier numéro de la plage, ex. LT-0001",
+    "RangeGenerate": "Générer la plage",
+    "RangeInvalid": "La plage exige un premier numéro se terminant par un nombre, ex. LT-0001.",
+    "SerialEntered": "{0} numéros sur {1} saisis",
+    "SerialDuplicate": "Numéro en double : {0}"
   },
   "Calculator": {
     "Title": "Calculatrice",

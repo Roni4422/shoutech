@@ -3449,7 +3449,25 @@ public static class InvRepo
                 var (baseQty, _) = StkPost.ToBaseUnits(connection, tx, itemId, line.Unit, line.Qty, line.UnitPrice);
                 if (baseQty <= 0)
                     throw new StkPost.StockTransferException("INV-TRF-001", $"Enter a valid positive quantity for '{line.ItemCode}'.");
-                lines.Add(new StkPost.StockTransferLine(itemId, line.ItemCode, baseQty));
+                // Captured batches/serials (BatchSerialCaptureSvc at
+                // the source warehouse) travel with the line; batch
+                // slices restate per base unit like the quantity.
+                IReadOnlyList<ShouTech.Infrastructure.BatchAllocationRequest>? transferBatches = null;
+                if (line.BatchAllocations.Count > 0)
+                {
+                    var converted = new List<ShouTech.Infrastructure.BatchAllocationRequest>();
+                    foreach (var b in line.BatchAllocations)
+                    {
+                        var (bBase, _) = StkPost.ToBaseUnits(connection, tx, itemId, line.Unit, b.Qty, 0m);
+                        converted.Add(new ShouTech.Infrastructure.BatchAllocationRequest(
+                            b.BatchNo, bBase, b.ExpiryDate, b.MfgDate, b.SupplierBatchNo));
+                    }
+                    transferBatches = converted;
+                }
+                lines.Add(new StkPost.StockTransferLine(itemId, line.ItemCode, baseQty,
+                    transferBatches,
+                    line.Serials.Count > 0 ? line.Serials : null,
+                    line.AllowExpiredBatchIssue));
             }
         }
         if (lines.Count == 0)

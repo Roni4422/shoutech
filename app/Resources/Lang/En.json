@@ -4912,7 +4912,12 @@
     "SerialsHint": "Serial numbers - one per line ({0} required)",
     "ExpiredOverride": "Allow expired batch issue (override)",
     "InvalidAllocations": "Batch allocations must sum to the required quantity.",
-    "InvalidSerials": "Enter exactly {0} distinct serial numbers."
+    "InvalidSerials": "Enter exactly {0} distinct serial numbers.",
+    "RangeFirst": "First serial of the range, e.g. LT-0001",
+    "RangeGenerate": "Generate range",
+    "RangeInvalid": "Range entry needs a first serial ending in a number, e.g. LT-0001.",
+    "SerialEntered": "{0} of {1} serials entered",
+    "SerialDuplicate": "Duplicate serial: {0}"
   },
   "Calculator": {
     "Title": "Calculator",

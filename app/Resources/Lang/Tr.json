@@ -4903,7 +4903,12 @@
     "SerialsHint": "Seri numaraları - satır başına bir tane ({0} gerekli)",
     "ExpiredOverride": "Süresi dolmuş parti çıkışına izin ver (geçersiz kılma)",
     "InvalidAllocations": "Parti tahsislerinin toplamı gerekli miktara eşit olmalıdır.",
-    "InvalidSerials": "Tam olarak {0} farklı seri numarası girin."
+    "InvalidSerials": "Tam olarak {0} farklı seri numarası girin.",
+    "RangeFirst": "Aralığın ilk seri numarası, örn. LT-0001",
+    "RangeGenerate": "Aralığı oluştur",
+    "RangeInvalid": "Aralık girişi, sayı ile biten ilk seri numarası ister, örn. LT-0001.",
+    "SerialEntered": "{1} seri numarasından {0} tanesi girildi",
+    "SerialDuplicate": "Yinelenen seri numarası: {0}"
   },
   "Calculator": {
     "Title": "Hesap Makinesi",
