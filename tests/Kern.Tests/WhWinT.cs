@@ -942,13 +942,17 @@ public sealed class WhWinT
     public void StockCountHeaderRowsAreParentedExactlyOnce()
     {
         var code = Read("app", "Views", "WhsWin.xaml.cs");
-        var start = code.IndexOf("public static bool OpenStockCount",
+        var start = code.IndexOf("public static void OpenStockCount",
             StringComparison.Ordinal);
         Assert.True(start >= 0);
         var end = code.IndexOf("private sealed class StockCountRow",
             start, StringComparison.Ordinal);
         Assert.True(end > start);
         var segment = code.Substring(start, end - start);
+        // Modeless (Man 2026-12-30): result travels by callback,
+        // never by a modal DialogResult.
+        Assert.Contains("Action<bool>? onClosed", segment);
+        Assert.DoesNotContain("dialog.DialogResult", segment);
         foreach (var row in new[]
                  {
                      "warehouseRow", "itemSearchRow",
@@ -1082,7 +1086,7 @@ public sealed class WhWinT
         Assert.Contains("TimeSpan.FromSeconds(15)", app);
         // Report filters scroll inside a capped host on shrink.
         var rpt = Read("app", "Views", "RptBase.cs");
-        Assert.Contains("MaxHeight = 190", rpt);
+        Assert.Contains("MaxHeight = 150", rpt);
     }
 
 }
