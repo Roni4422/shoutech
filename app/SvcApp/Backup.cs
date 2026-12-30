@@ -2102,25 +2102,12 @@ internal static class SteiSvc
                 "Backup refused: the company registry record could not be read.", ex);
         }
 
-        // Transitional preference files (language/theme/window geometry
-        // still live here until the preferences-in-database work lands;
-        // database preference tables travel as tables above).
+        // Preferences live in the database and travel as tables;
+        // legacy plaintext preference files are never collected
+        // or restored (owner 2026-12-30).
         var settings = AppPaths.Settings;
         if (Directory.Exists(settings))
         {
-            foreach (var name in new[] { "userprefs.json", "serwin.json" })
-            {
-                var path = Path.Combine(settings, name);
-                if (File.Exists(path))
-                    Add("preferences", "preferences/" + name, File.ReadAllBytes(path));
-            }
-            var prefix = (manifest.SourceCompanyCode ?? string.Empty) + "_";
-            foreach (var path in Directory.EnumerateFiles(settings, "*.prefs.json"))
-            {
-                var name = Path.GetFileName(path);
-                if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                    Add("preferences", "preferences/" + name, File.ReadAllBytes(path));
-            }
             DesignFolderSvc.MigrateLegacy();
             var designContainer = Path.Combine(settings, "dsg.stc");
             if (File.Exists(designContainer))
@@ -2249,8 +2236,10 @@ internal static class SteiSvc
                 var relative = file.RelativePath.Replace('\\', '/');
                 string target;
                 if (relative.StartsWith("preferences/", StringComparison.Ordinal))
-                    target = Path.Combine(AppPaths.Settings,
-                        relative["preferences/".Length..]);
+                    // Legacy backup entry: preferences now live in
+                    // the database tables restored above; never
+                    // resurrect a plaintext preference file.
+                    continue;
                 else if (relative == "designs/dsg.stc")
                     target = Path.Combine(AppPaths.Settings, "dsg.stc");
                 else if (relative.StartsWith("designs/", StringComparison.Ordinal))

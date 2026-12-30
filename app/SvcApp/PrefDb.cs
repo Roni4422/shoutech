@@ -211,9 +211,9 @@ public static class PrefDb
     /// One-time migration of a legacy %local% preference file
     /// into the database: when the database has no value for the
     /// key yet and the legacy file exists, its content is stored
-    /// and the file is archived beside itself with a
-    /// ".migrated.bak" suffix (never silently deleted, never
-    /// written again). Returns the migrated content, or null
+    /// and the plaintext file is deleted (owner 2026-12-30: no
+    /// visible settings file, not even a .migrated.bak archive;
+    /// never written again). Returns the migrated content, or null
     /// when there was nothing to migrate.
     /// </summary>
     public static string? MigrateLegacyFile(

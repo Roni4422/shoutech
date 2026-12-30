@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 using Xunit;
 
 namespace Kern.Tests;
@@ -66,6 +67,26 @@ public sealed class SecStT
                  { "lic.stc", "trl.stc", "dev.stc", "ins.stc", "seen.stc",
                    "iky.stc", "sgn.stc", "bky.stc", "coms.stci" })
             Assert.Contains(name, all);
+    }
+
+    [Fact]
+    public void ToolsDecryptCompanyIndexThroughSharedContainer()
+    {
+        // The standalone tools read coms.stci through the same
+        // StCont container the main program writes (XptCry
+        // delegates to it), so the index is never plaintext and
+        // never unreadable by the repair/support tools.
+        var json = "{\"Companies\":[{\"Code\":\"001\"}]}";
+        var container = XptCry.Encrypt(
+            System.Text.Encoding.UTF8.GetBytes(json),
+            XptCry.KindCompanyIndex);
+        Assert.True(StCont.IsContainer(container));
+        Assert.Equal(json, System.Text.Encoding.UTF8.GetString(
+            StCont.Decrypt(container, StCont.KindCompanyIndex)));
+        var paths = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "tools", "StCore", "Paths.cs"));
+        Assert.Contains("StCont.Decrypt(bytes, StCont.KindCompanyIndex)", paths);
+        Assert.DoesNotContain("JsonDocument.Parse(File.ReadAllText(path))", paths);
     }
 
     private static string FindRepoRoot()
