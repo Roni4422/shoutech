@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fbe2d0921a4aa4a5507cbb1efb4ae3c617223808",
+  "generated_from_commit": "fde0b979e34838b1c52f42f9771b3325db56dac4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -107,8 +107,8 @@
       "path": "app/AppConfig.cs",
       "bytes": 28339,
       "lines": 676,
-      "sha256": "b7a0aa80d3fcf43d92ea4df8e3fae4dc0c62845625a800291b49afb83fb53945",
-      "git_blob": "65ca4857182ad6ecd7876cc00d12948c965863a7",
+      "sha256": "e279f2cc702139cea31d2c768b7dfd8de8378502ef8231527f2e6931a4f94703",
+      "git_blob": "4f4cbe2d312549b02e9ca070c3ec3f09d0ba1d0b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Explicit company IANA zone; empty derives from the company country, never a silent default."
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 240240,
-      "lines": 4714,
-      "sha256": "6100ccf080a1e0588f782c29b6704e4ce4a4916b72f82686de035c1655a62c87",
-      "git_blob": "bad4c309189618dd1d813278d0b2441d9b5041e1",
+      "bytes": 240027,
+      "lines": 4711,
+      "sha256": "fa0516ebc11e4f7482fdd8f603ede123a6797e665bfd06e0b8d7d1b80ddc4d70",
+      "git_blob": "e5daa90fe0bcfac4cd330667602a1de5ffbba8eb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -835,10 +835,10 @@
     },
     {
       "path": "app/SvcApp/Company.cs",
-      "bytes": 181874,
-      "lines": 3613,
-      "sha256": "fb9b87c6a2b263693127356746284256c63b805f9b546d186cc620a5a6d42501",
-      "git_blob": "fc7b1cf48e4024c8c0518db7963c800ccefd0a67",
+      "bytes": 182894,
+      "lines": 3644,
+      "sha256": "2ca968918d37b94f64fd92e3733753d0cb2b3933ff0623a799011578e9c8e683",
+      "git_blob": "584634f073a66bc6fe477c9b87927ab9ef86ecf0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Explicit IANA company zone; empty derives from tax country / country at creation."
@@ -1645,10 +1645,10 @@
     },
     {
       "path": "app/SvcApp/XptCry.cs",
-      "bytes": 9084,
-      "lines": 233,
-      "sha256": "ec397ff047e875cfb861e83e8c9e752b53507174076cae940c136dc9e353f868",
-      "git_blob": "a7ba4b9d1449dd09530d999812e1c20a92a86486",
+      "bytes": 9129,
+      "lines": 234,
+      "sha256": "65f3aef911d59fa6f619aaed157d8d30e7a133b6a6e437a8898d527d8cc2a219",
+      "git_blob": "0147059b90a93af78494411b527ef7ac009d6007",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Internal encrypted container used for branch-to-branch data exchange and for invoice design templates. Files produced here can only be opened by another licensed installation of ShouTech ERP on the same trust boundary. Binary layout (little"
@@ -3924,86 +3924,6 @@
       "description": "Repository asset; inspect owning module documentation"
     },
     {
-      "path": "Designs/BARCODE_LABEL/barcode100x150.lbl",
-      "bytes": 2658,
-      "lines": null,
-      "sha256": "27a6a80e3177af7f6dfbcf9935e7f7c345e1f2ae1ff60e370ce760c70d8c36ad",
-      "git_blob": "9828af0a11943ed3aa2f41d2b9d5209bfc4e6186",
-      "role": "Repository asset; inspect owning module documentation",
-      "area": "Repository root and build metadata",
-      "description": "Repository asset; inspect owning module documentation"
-    },
-    {
-      "path": "Designs/BARCODE_LABEL/barcode100x50.lbl",
-      "bytes": 2654,
-      "lines": null,
-      "sha256": "5f74053cf11dd512ef6251fe4d7170f3e98554101ae45b2abd916e3a19551940",
-      "git_blob": "94fd310af3f56abb4ab218a541520e5a5783790a",
-      "role": "Repository asset; inspect owning module documentation",
-      "area": "Repository root and build metadata",
-      "description": "Repository asset; inspect owning module documentation"
-    },
-    {
-      "path": "Designs/BARCODE_LABEL/barcode25x38.lbl",
-      "bytes": 2138,
-      "lines": null,
-      "sha256": "ac339ade7d4183807a38a7f652d4dca33673bc9714f2028dacdeb57fe5775306",
-      "git_blob": "5951bb33ab7ca02d67ae12ed8543a8c7a2ebdc83",
-      "role": "Repository asset; inspect owning module documentation",
-      "area": "Repository root and build metadata",
-      "description": "Repository asset; inspect owning module documentation"
-    },
-    {
-      "path": "Designs/BARCODE_LABEL/barcode38x25.lbl",
-      "bytes": 2108,
-      "lines": null,
-      "sha256": "86fcff5d8b0e33a3d49be9fc1fab239f13ac637bca713859a2a0db21a7b2f964",
-      "git_blob": "8cd616187fe88ae9914acfe28c1a794fc3df7915",
-      "role": "Repository asset; inspect owning module documentation",
-      "area": "Repository root and build metadata",
-      "description": "Repository asset; inspect owning module documentation"
-    },
-    {
-      "path": "Designs/BARCODE_LABEL/barcode38x50.lbl",
-      "bytes": 2650,
-      "lines": null,
-      "sha256": "53182e6299198a0d4293867420e342f31f2c50421a6439f79a3f9c0f3af92656",
-      "git_blob": "77d49341ada54e9883e3af896867d30515dc0e3f",
-      "role": "Repository asset; inspect owning module documentation",
-      "area": "Repository root and build metadata",
-      "description": "Repository asset; inspect owning module documentation"
-    },
-    {
-      "path": "Designs/BARCODE_LABEL/barcode50x30.lbl",
-      "bytes": 2110,
-      "lines": null,
-      "sha256": "45fe779ee1b13b10892d1d7c9e10c30907c5b85802e98517c16a4382b30c50d1",
-      "git_blob": "307660d675becc93ba4c5b7650f13d89714e1731",
-      "role": "Repository asset; inspect owning module documentation",
-      "area": "Repository root and build metadata",
-      "description": "Repository asset; inspect owning module documentation"
-    },
-    {
-      "path": "Designs/BARCODE_LABEL/barcode58x40.lbl",
-      "bytes": 2384,
-      "lines": null,
-      "sha256": "5ed18f2c310c8e77db6432d99894d8ca349521f97c9b69b6ea1b78494246ca73",
-      "git_blob": "f47d07c40de6cf93cf66cd7d38fc1172509ddf2e",
-      "role": "Repository asset; inspect owning module documentation",
-      "area": "Repository root and build metadata",
-      "description": "Repository asset; inspect owning module documentation"
-    },
-    {
-      "path": "Designs/BARCODE_LABEL/barcode80x50.lbl",
-      "bytes": 2650,
-      "lines": null,
-      "sha256": "e675ed21b76315f18d567958898aff2b2d1ecec410b51a1a622af6ae72245f71",
-      "git_blob": "9e962c28d6f1631fa2d3cb7128d5cf809cc3c841",
-      "role": "Repository asset; inspect owning module documentation",
-      "area": "Repository root and build metadata",
-      "description": "Repository asset; inspect owning module documentation"
-    },
-    {
       "path": "DEV.md",
       "bytes": 4175,
       "lines": 53,
@@ -4667,8 +4587,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 913577,
       "lines": 21039,
-      "sha256": "65b9f197be3aed2aa8f39f0e6d63c6cd8361c39cc586f9885cb3d56263fea862",
-      "git_blob": "146a637d942b36f88f6e85db1981d18343ce9af1",
+      "sha256": "7301fbe1bed814388d90838a424f80ccbf2e4956ace79af6a1204c9e6317bc9f",
+      "git_blob": "f79dbb76f8640fea8d2519fdae6288b6615a5f2a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4677,8 +4597,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "78dfa3b53471c866725aae20e7867b376fa9f02162a9f73b8e8f535eb9649c2b",
-      "git_blob": "91cff9b8c364963ff9eeff08f841903a7d48891a",
+      "sha256": "211bf178c9b0c7b251cf979dbae247cb73cab75bdccfd70a8e1861315f9d62eb",
+      "git_blob": "1196aa2ad5fd115d6eadce590f1af4b09117b3f3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4687,8 +4607,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 320164,
       "lines": 1197,
-      "sha256": "746d58df641a23cd45cc63ed4930179aafdaf930e94ed18b103524dd8c4f1801",
-      "git_blob": "eb9cad66e7e21dde5952a880acd7ea75844a84fb",
+      "sha256": "853b1c0441910cdca205fe40b37fbaa815012ddb154eedb3c942efe0b94e0ba6",
+      "git_blob": "178bf8d5066f65e27375d6899fa578aea6e77cf9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4697,8 +4617,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 489723,
       "lines": 15873,
-      "sha256": "05c16654e80f74ef085b5b4032e56cf82f1bf36178163cab71013fb1f52fef57",
-      "git_blob": "5867f69bc1e49b95ac62a005f4c319f512318af2",
+      "sha256": "7fa2050bc60693adb74f0d840641a7026487bdd2ff8adb382547c1834de781d9",
+      "git_blob": "a3739cfe49365dfe409f44176b3cd176683fd63b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6314,6 +6234,86 @@
       "description": "Documentation: Zero-Warning Cleanup — feat/zero-warning-cleanup"
     },
     {
+      "path": "dsg/BARCODE_LABEL/barcode100x150.lbl",
+      "bytes": 2658,
+      "lines": null,
+      "sha256": "27a6a80e3177af7f6dfbcf9935e7f7c345e1f2ae1ff60e370ce760c70d8c36ad",
+      "git_blob": "9828af0a11943ed3aa2f41d2b9d5209bfc4e6186",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "dsg/BARCODE_LABEL/barcode100x50.lbl",
+      "bytes": 2654,
+      "lines": null,
+      "sha256": "5f74053cf11dd512ef6251fe4d7170f3e98554101ae45b2abd916e3a19551940",
+      "git_blob": "94fd310af3f56abb4ab218a541520e5a5783790a",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "dsg/BARCODE_LABEL/barcode25x38.lbl",
+      "bytes": 2138,
+      "lines": null,
+      "sha256": "ac339ade7d4183807a38a7f652d4dca33673bc9714f2028dacdeb57fe5775306",
+      "git_blob": "5951bb33ab7ca02d67ae12ed8543a8c7a2ebdc83",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "dsg/BARCODE_LABEL/barcode38x25.lbl",
+      "bytes": 2108,
+      "lines": null,
+      "sha256": "86fcff5d8b0e33a3d49be9fc1fab239f13ac637bca713859a2a0db21a7b2f964",
+      "git_blob": "8cd616187fe88ae9914acfe28c1a794fc3df7915",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "dsg/BARCODE_LABEL/barcode38x50.lbl",
+      "bytes": 2650,
+      "lines": null,
+      "sha256": "53182e6299198a0d4293867420e342f31f2c50421a6439f79a3f9c0f3af92656",
+      "git_blob": "77d49341ada54e9883e3af896867d30515dc0e3f",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "dsg/BARCODE_LABEL/barcode50x30.lbl",
+      "bytes": 2110,
+      "lines": null,
+      "sha256": "45fe779ee1b13b10892d1d7c9e10c30907c5b85802e98517c16a4382b30c50d1",
+      "git_blob": "307660d675becc93ba4c5b7650f13d89714e1731",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "dsg/BARCODE_LABEL/barcode58x40.lbl",
+      "bytes": 2384,
+      "lines": null,
+      "sha256": "5ed18f2c310c8e77db6432d99894d8ca349521f97c9b69b6ea1b78494246ca73",
+      "git_blob": "f47d07c40de6cf93cf66cd7d38fc1172509ddf2e",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "dsg/BARCODE_LABEL/barcode80x50.lbl",
+      "bytes": 2650,
+      "lines": null,
+      "sha256": "e675ed21b76315f18d567958898aff2b2d1ecec410b51a1a622af6ae72245f71",
+      "git_blob": "9e962c28d6f1631fa2d3cb7128d5cf809cc3c841",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
       "path": "LICENSE.txt",
       "bytes": 11558,
       "lines": 201,
@@ -6354,11 +6354,21 @@
       "description": "Repository asset; inspect owning module documentation"
     },
     {
+      "path": "pkg/pub/WinX64.pubxml",
+      "bytes": 866,
+      "lines": 19,
+      "sha256": "46d5506075629d14432356d4fd45a3b77a351edd0e39625c233c59732471a594",
+      "git_blob": "9efa1b20454741c2beb84dfc401aada8f7aa0bb2",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
       "path": "pkg/README.md",
-      "bytes": 22172,
+      "bytes": 22153,
       "lines": 394,
-      "sha256": "fc0db914ec63f87d69972cbd71e2ae408549c1d11224d9e4986f80da3d05e103",
-      "git_blob": "0c4d61bd2658c55da601693cb802167eb0866bb8",
+      "sha256": "0bac6c02a2911c09065a77495249cf8f006132bb6cca2e39169885011a978138",
+      "git_blob": "c5b335dbf41beaef137c9e7f322514439959ff7d",
       "role": "Engineering or product documentation",
       "area": "Repository root and build metadata",
       "description": "Documentation: ShouTech ERP packaging"
@@ -6379,16 +6389,6 @@
       "lines": 328,
       "sha256": "ec39e5ed852a54c3258e7bef6da4e0c3b6f4641d71772b5fcb29dc40778f5fa3",
       "git_blob": "27771cb76774993ad3763331c7f909cdb8a93fc9",
-      "role": "Repository asset; inspect owning module documentation",
-      "area": "Repository root and build metadata",
-      "description": "Repository asset; inspect owning module documentation"
-    },
-    {
-      "path": "Properties/PublishProfiles/WinX64.pubxml",
-      "bytes": 866,
-      "lines": 19,
-      "sha256": "46d5506075629d14432356d4fd45a3b77a351edd0e39625c233c59732471a594",
-      "git_blob": "9efa1b20454741c2beb84dfc401aada8f7aa0bb2",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Repository root and build metadata",
       "description": "Repository asset; inspect owning module documentation"
@@ -6675,10 +6675,10 @@
     },
     {
       "path": "ShouTech.ERP.csproj",
-      "bytes": 10340,
+      "bytes": 10332,
       "lines": 170,
-      "sha256": "8d9c84d352be68c35696d35bd08b854cf74917115888058578d2ae6e33e3a85e",
-      "git_blob": "508d5697587e7217f681d335852cf1e7dc356616",
+      "sha256": "98eb7885e335c2f42830670473c38f30775303d6b8e93756dcc8ac87a42477b8",
+      "git_blob": "42303a9ec9caf21f2a845e6cbe195654a97302c1",
       "role": ".NET project/build configuration",
       "area": "Repository root and build metadata",
       "description": ".NET build configuration for assembly ShouTech.ERP, target net10.0-windows"
@@ -11727,14 +11727,6 @@
       "dba/mig/sqlite/vch.sql",
       "dba/NAV_README.md",
       "dba/sec.sys",
-      "Designs/BARCODE_LABEL/barcode100x150.lbl",
-      "Designs/BARCODE_LABEL/barcode100x50.lbl",
-      "Designs/BARCODE_LABEL/barcode25x38.lbl",
-      "Designs/BARCODE_LABEL/barcode38x25.lbl",
-      "Designs/BARCODE_LABEL/barcode38x50.lbl",
-      "Designs/BARCODE_LABEL/barcode50x30.lbl",
-      "Designs/BARCODE_LABEL/barcode58x40.lbl",
-      "Designs/BARCODE_LABEL/barcode80x50.lbl",
       "dev/BkpDec/BkpDec.csproj",
       "dev/BkpDec/Program.cs",
       "dev/LicCr/Cli.cs",
@@ -11966,7 +11958,6 @@
       "pkg/README.md",
       "pkg/ShouTech.iss",
       "pkg/THIRD-PARTY-NOTICES.txt",
-      "Properties/PublishProfiles/WinX64.pubxml",
       "sec/CMakeLists.txt",
       "sec/inc/sec.h",
       "sec/internal/backup_internal.h",
@@ -12810,14 +12801,6 @@
       "dba/mig/sqlite/vch.sql",
       "dba/NAV_README.md",
       "dba/sec.sys",
-      "Designs/BARCODE_LABEL/barcode100x150.lbl",
-      "Designs/BARCODE_LABEL/barcode100x50.lbl",
-      "Designs/BARCODE_LABEL/barcode25x38.lbl",
-      "Designs/BARCODE_LABEL/barcode38x25.lbl",
-      "Designs/BARCODE_LABEL/barcode38x50.lbl",
-      "Designs/BARCODE_LABEL/barcode50x30.lbl",
-      "Designs/BARCODE_LABEL/barcode58x40.lbl",
-      "Designs/BARCODE_LABEL/barcode80x50.lbl",
       "dev/BkpDec/BkpDec.csproj",
       "dev/BkpDec/Program.cs",
       "dev/LicCr/Cli.cs",
@@ -13049,7 +13032,6 @@
       "pkg/README.md",
       "pkg/ShouTech.iss",
       "pkg/THIRD-PARTY-NOTICES.txt",
-      "Properties/PublishProfiles/WinX64.pubxml",
       "sec/CMakeLists.txt",
       "sec/inc/sec.h",
       "sec/internal/backup_internal.h",
@@ -14776,8 +14758,8 @@
       "docs/EULA_TEMPLATE.md",
       "docs/ULT_S17_INST.md",
       "pkg/EULA.txt",
+      "pkg/pub/WinX64.pubxml",
       "pkg/THIRD-PARTY-NOTICES.txt",
-      "Properties/PublishProfiles/WinX64.pubxml",
       "tests/Kern.Tests/CfgNotT.cs"
     ],
     "pkg/ShouTech.iss": [
@@ -15106,43 +15088,6 @@
     ]
   },
   "explicit_path_dependents": {
-    "Designs/BARCODE_LABEL/barcode100x150.lbl": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode100x50.lbl": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode25x38.lbl": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode38x25.lbl": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode38x50.lbl": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode50x30.lbl": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode58x40.lbl": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode80x50.lbl": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Properties/PublishProfiles/WinX64.pubxml": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "pkg/README.md"
-    ],
     "README.md": [
       "docs/DEVELOPER_HANDBOOK.md"
     ],
@@ -18670,6 +18615,9 @@
       "pkg/THIRD-PARTY-NOTICES.txt",
       "src/Dom/ProtPack.cs",
       "tests/Kern.Tests/ProtPackT.cs"
+    ],
+    "pkg/pub/WinX64.pubxml": [
+      "pkg/README.md"
     ],
     "sec/CMakeLists.txt": [
       "docs/FILE_DEPENDENCIES.json",
