@@ -382,6 +382,7 @@ public sealed class CshWin : BaseWin, IWindowMode
 
         SetReadOnly(false);
         _txtRefNo.IsReadOnly = true;
+        _txtAmount.IsReadOnly = true;
         _txtCur.IsReadOnly = true;
         _txtRate.IsReadOnly = true;
         RefreshCalculations();
