@@ -1192,7 +1192,7 @@ public sealed class InstallmentsWin : BaseWin
             _dateColumn.Width = new DataGridLength(125);
             _amountColumn.Binding = new Binding(nameof(InstallmentManualPayment.Amount))
             {
-                StringFormat = "N2"
+                Converter = new CompanyMoneyConverter()
             };
             _amountColumn.Width = new DataGridLength(135);
             _referenceColumn.Binding = new Binding(nameof(InstallmentManualPayment.ReferenceNo));
