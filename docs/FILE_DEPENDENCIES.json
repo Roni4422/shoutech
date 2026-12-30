@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6f61410116150efa7e68775c1fae0a621e0f63ff",
+  "generated_from_commit": "234cf6f65faf02bda979142b1514c160eb5c999a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 476966,
-      "lines": 8604,
-      "sha256": "6b830233449b1a6a676f111f3a4204f9ad0f50f301ffb7be097b7829df81b3c7",
-      "git_blob": "4594b0faef658486fafa4c487efba2b6ca44301c",
+      "bytes": 477595,
+      "lines": 8620,
+      "sha256": "fa35ce2c0429726fd6ed6228d2e1d626d23682d08e3e5e039e8562397a9fa1dd",
+      "git_blob": "1c6f38a8e90dcf6fbeb658edbaac9fe0627d11c8",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 359605,
-      "lines": 8460,
-      "sha256": "06412756f8e20803ddac6b5c928c432e1614b190fec2f4d291d19adff51cecf5",
-      "git_blob": "13bdf6391ab0263c4b1c9828ee5a34e14b211273",
+      "bytes": 360142,
+      "lines": 8476,
+      "sha256": "f1c4b56dc4f94a4613deb6ee57411c3504f5002e94ba2544201651d448c144d7",
+      "git_blob": "c303c637641fdb1ef70db8b6407a4f94f311dd63",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 399578,
-      "lines": 8471,
-      "sha256": "0a3bab6ea3a2566ed2687b2a443458a6d1ac5bb7eb3dedbc050ed25426ef4a21",
-      "git_blob": "9e855c496ac94a237050038b36f7f172bcd8cf10",
+      "bytes": 400140,
+      "lines": 8487,
+      "sha256": "203deaf364a56541419a48ac56a84c0e13be15cb7dcb947802d6348e216893cc",
+      "git_blob": "b28d8f18096e4d13adde209d204254b81382fdc9",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 377721,
-      "lines": 8471,
-      "sha256": "199e08e9139834a2fac2a805898f6428e0b16f6150d9bd7e1fc2670a05867f5a",
-      "git_blob": "842bf3debc73c84b1ff5f85145193cc6e3a1ec2b",
+      "bytes": 378286,
+      "lines": 8487,
+      "sha256": "25bc1081a272cd5c0dac6c068823ae152fa24c626a96c1204849ba5dd5582f3d",
+      "git_blob": "c93232e190bc36dabc0ac4e65d0d30fae296179a",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/InvPrn.cs",
-      "bytes": 59038,
-      "lines": 1288,
-      "sha256": "a146bf3215f829f0fd3618ef9b53ebc1bdfda2375ba53d976c21007bc3003f1e",
-      "git_blob": "68386d4c1ae65b2519c4392475fa67d84e564c40",
+      "bytes": 59458,
+      "lines": 1295,
+      "sha256": "ed782b3c8528e439e205605ccd55a51a2606cf4ee0b531aa97e75d3f0dfe70d2",
+      "git_blob": "e8e430fb85fb9adfe6f230ebaf76fe5194fb7f0a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Invoice print / PDF pipeline. Renders a professional bilingual-capable invoice visual then reuses / ."
@@ -1335,10 +1335,10 @@
     },
     {
       "path": "app/SvcApp/PrnPg.cs",
-      "bytes": 47295,
-      "lines": 930,
-      "sha256": "845043b975588491cd789d5ecbd3a3cdc13cba154592c2c57fe56cb903b9e92b",
-      "git_blob": "f006d0de0cd502eca418bb16ae81cc055f3ce8c6",
+      "bytes": 48099,
+      "lines": 942,
+      "sha256": "88c192ec0cbd84b48b22f0e2f80111b8b18788781e74e2a13edb41089c1fde60",
+      "git_blob": "dd17322b7b8f68e3c2132a56fb81cd13463fde09",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Unified print page setup + design targets (unified print designer). One page-setup contract drives invoice, voucher/form, report and label printing: sheet papers (A4/A5/A3/Letter/Legal/ custom), thermal rolls and adhesive label rolls. Each "
@@ -2585,10 +2585,10 @@
     },
     {
       "path": "app/Views/LabelDesignSurface.cs",
-      "bytes": 40709,
-      "lines": 888,
-      "sha256": "9bad0030d448f7bc4770913675ab69357bd60c7fa629a9b30508b37d8bbaf702",
-      "git_blob": "91d184bd6436346f08a2e08fb0bcabc0f682c193",
+      "bytes": 43566,
+      "lines": 977,
+      "sha256": "e6e8d34cf50f7b7e547c557ea81c71289d95de4e2786fbdafbeae70d289979df",
+      "git_blob": "9619b50f15d9a3fe1208510407da3c9df56abb50",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "ShouTech's free-form label workspace. All stored coordinates and dimensions are millimetres; the canvas scale is only a screen presentation factor."
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 913577,
       "lines": 21039,
-      "sha256": "21edc49348a0c4b51b10a50372f334d1c709e4df9cd556e939db3a1a705f2484",
-      "git_blob": "21c88ad169d34c4ff71f947be75410a157c3d415",
+      "sha256": "58f8fd11ef25a81d5630828fdea8756f656fb10bca33929e4352b96ea276f90f",
+      "git_blob": "7b53899fdf74165b9adb772902eea25deb6a2d38",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4677,8 +4677,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "9415ddb9bd134e775ccb340ab430bc99015b1fa4a2ffafb934eeb59ad61b219a",
-      "git_blob": "04e6e2bbb36c93e616dd6db0a3e1067e9546c2d5",
+      "sha256": "5876b8bddea03834a0ab502eb4d43ace4cc34a63ecf735027c7dbfc7c9ca4f0c",
+      "git_blob": "b337896fd3ef0ccacc86b6081256429cf0b0cddd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4687,8 +4687,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 320164,
       "lines": 1197,
-      "sha256": "43676172b8392f4c1596d8d7c6e8f42024ed30c8a9af7f0a9ce784d629e916c5",
-      "git_blob": "e5ce1ae75ab9c7f7e814dcd1bab0fd7ed20a7e2f",
+      "sha256": "c7d204910b588768e11f14471d3f8ae3d3a06a234a4e71f5e41dda47696fa0db",
+      "git_blob": "6038eab407ea545fc8bed40d7f878a68e8038107",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 489658,
       "lines": 15871,
-      "sha256": "51fee682e8f567f648c008adc2dd1bf2386247d56151594afd85924880d6761e",
-      "git_blob": "cb05613aebca4329daba5ea9420077f24d4085b8",
+      "sha256": "f8648c017348f0e4ae4da97790d8cfbfa425f2fdbfe21b86a7874291dd20e54f",
+      "git_blob": "bda9cd23543a23e9fb63422e2a2011a7e311e0c0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5315,10 +5315,10 @@
     },
     {
       "path": "docs/PRINT_DESIGNER_STUDY.md",
-      "bytes": 12179,
-      "lines": 218,
-      "sha256": "61b5eabe2f46edf789505e796e3e228d3679b24501885033eae129041001fae1",
-      "git_blob": "f83df87756cde517c797cbad3635349f8ca2d31c",
+      "bytes": 14301,
+      "lines": 253,
+      "sha256": "3a1d9f9ce9fa400c3a75dac362538b1a5d51b9808a7bd7436616e57081b52257",
+      "git_blob": "57be9cade34eafc522061504b5b630036315d4f5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Unified Print Designer — comparison study and chosen pattern"

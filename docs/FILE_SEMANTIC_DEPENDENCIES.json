@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "6f61410116150efa7e68775c1fae0a621e0f63ff",
+  "generated_from_commit": "234cf6f65faf02bda979142b1514c160eb5c999a",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 623,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 844096,
+    "resolved_symbol_nodes": 844352,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -957,6 +957,7 @@
       "src/Infra/GuardedDb.cs"
     ],
     "app/SvcApp/PrnPg.cs": [
+      "app/Rptng/LabelDesign.cs",
       "app/SvcApp/DsgFlS.cs"
     ],
     "app/SvcApp/PtyLgS.cs": [
@@ -7067,6 +7068,7 @@
       "app/Rptng/LabelDesignRenderer.cs",
       "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/InvPrn.cs",
+      "app/SvcApp/PrnPg.cs",
       "app/Views/BarWin.cs",
       "app/Views/BcdDesWin.cs",
       "app/Views/BcdGenWin.cs",
