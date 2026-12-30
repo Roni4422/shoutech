@@ -3831,7 +3831,16 @@
     "RefundableReceiptNo": "سند القبض المراد إرجاعه",
     "ReceiptNo": "رقم سند القبض",
     "DueToday": "مستحق اليوم",
-    "DueTomorrow": "مستحق غداً"
+    "DueTomorrow": "مستحق غداً",
+    "Mode": "نمط الخطة",
+    "ModeIndependent": "جدول مستقل",
+    "ModeInvoiceLinked": "مرتبط بفاتورة العميل",
+    "ModeHelp": "إيقاف: جدول يدوي فقط بلا سند أو قيد. تشغيل: يتطلب فاتورة عميل مرحلة وموثقة.",
+    "InvoiceRequired": "افتح فاتورة مبيعات مرحلة قبل إنشاء خطة مرتبطة بالفاتورة.",
+    "PaymentDate": "تاريخ الدفعة",
+    "PaymentReference": "مرجع سند القبض",
+    "PaymentNotes": "ملاحظات الدفعة",
+    "ManualPaymentSaved": "تم حفظ الدفعة اليدوية للقسط دون إنشاء سند قبض أو قيد محاسبي."
   },
   "Loyalty": {
     "Title": "نقاط الولاء",
