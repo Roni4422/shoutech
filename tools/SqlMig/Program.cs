@@ -75,6 +75,8 @@ internal static class Program
         {
             await using var connection = CreateConnection(provider, connectionString);
             await connection.OpenAsync();
+            if (provider == "sqlite")
+                await EnsureSqliteForeignKeysEnabledAsync(connection);
             await using var migrationLock = await MigrationLock.AcquireAsync(
                 provider, connectionString, connection);
             await EnsureHistoryTableAsync(connection, migrations);
@@ -249,6 +251,18 @@ internal static class Program
         }
 
         await FlushPendingAsync();
+    }
+
+    private static async Task EnsureSqliteForeignKeysEnabledAsync(DbConnection connection)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA foreign_keys;";
+        var value = Convert.ToInt32(
+            await command.ExecuteScalarAsync(),
+            System.Globalization.CultureInfo.InvariantCulture);
+        if (value != 1)
+            throw new InvalidOperationException(
+                "SQLite foreign-key enforcement is disabled for the migration connection.");
     }
 
     private static DbConnection CreateConnection(string provider, string connectionString)
