@@ -267,23 +267,40 @@ public sealed class InstallmentsWin : BaseWin
         // down the whole editor (Phenix rule).
         var editor = CreateFormGrid(1);
         var modePanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        _modeToggle.Width = 64;
+        _modeToggle.Width = 52;
         _modeToggle.Height = 26;
         _modeToggle.Margin = new Thickness(0, 0, 8, 0);
         _modeToggle.Focusable = true;
-        _modeToggle.Content = "OFF";
+        _modeToggle.Content = null;
         _modeToggle.ToolTip = T("Installments.ModeHelp");
+        var track = new FrameworkElementFactory(typeof(Border), "SwitchTrack");
+        track.SetValue(Border.CornerRadiusProperty, new CornerRadius(13));
+        track.SetValue(Border.BackgroundProperty, new DynamicResourceExtension("FieldBackground"));
+        track.SetValue(Border.BorderBrushProperty, new DynamicResourceExtension("FieldBorder"));
+        track.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+        var thumb = new FrameworkElementFactory(typeof(System.Windows.Shapes.Ellipse), "SwitchThumb");
+        thumb.SetValue(FrameworkElement.WidthProperty, 20d);
+        thumb.SetValue(FrameworkElement.HeightProperty, 20d);
+        thumb.SetValue(FrameworkElement.MarginProperty, new Thickness(2));
+        thumb.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left);
+        thumb.SetValue(System.Windows.Shapes.Shape.FillProperty, new DynamicResourceExtension("TextBrush"));
+        track.AppendChild(thumb);
+        var switchTemplate = new ControlTemplate(typeof(System.Windows.Controls.Primitives.ToggleButton))
+        {
+            VisualTree = track
+        };
         var modeStyle = new Style(typeof(System.Windows.Controls.Primitives.ToggleButton));
-        modeStyle.Setters.Add(new Setter(Control.BackgroundProperty, new DynamicResourceExtension("FieldBackground")));
-        modeStyle.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("TextBrush")));
-        modeStyle.Setters.Add(new Setter(Control.BorderBrushProperty, new DynamicResourceExtension("FieldBorder")));
-        modeStyle.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1)));
-        modeStyle.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.SemiBold));
-        var linkedTrigger = new Trigger { Property = System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, Value = true };
-        linkedTrigger.Setters.Add(new Setter(Control.BackgroundProperty, new DynamicResourceExtension("AccentPrimary")));
-        linkedTrigger.Setters.Add(new Setter(Control.ForegroundProperty, Brushes.White));
-        linkedTrigger.Setters.Add(new Setter(Control.BorderBrushProperty, new DynamicResourceExtension("AccentPrimary")));
-        modeStyle.Triggers.Add(linkedTrigger);
+        modeStyle.Setters.Add(new Setter(Control.TemplateProperty, switchTemplate));
+        var linkedTrigger = new Trigger
+        {
+            Property = System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
+            Value = true
+        };
+        linkedTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("AccentPrimary"), "SwitchTrack"));
+        linkedTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("AccentPrimary"), "SwitchTrack"));
+        linkedTrigger.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right, "SwitchThumb"));
+        linkedTrigger.Setters.Add(new Setter(System.Windows.Shapes.Shape.FillProperty, Brushes.White, "SwitchThumb"));
+        switchTemplate.Triggers.Add(linkedTrigger);
         _modeToggle.Style = modeStyle;
         _modeLabel.VerticalAlignment = VerticalAlignment.Center;
         _modeLabel.TextWrapping = TextWrapping.Wrap;
@@ -738,7 +755,6 @@ public sealed class InstallmentsWin : BaseWin
         var selected = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
         var legacy = selected is not null
             && string.Equals(selected.Mode, InstallmentModes.LegacyUnlinked, StringComparison.OrdinalIgnoreCase);
-        _modeToggle.Content = linked ? "ON" : "OFF";
         _modeLabel.Text = legacy
             ? T("Installments.ModeLegacy")
             : linked ? T("Installments.ModeInvoiceLinked") : T("Installments.ModeIndependent");
