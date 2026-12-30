@@ -349,6 +349,10 @@ public sealed class InstallmentPlan
     public string Id { get; set; } = string.Empty;
     public string PartyCode { get; set; } = string.Empty;
     public string? DocRef { get; set; }
+    public string? SourceDocTable { get; set; }
+    public long? SourceDocId { get; set; }
+    public string? SourceDocKind { get; set; }
+    public string? SourceDocNo { get; set; }
     public string CurrencyCode { get; set; } = string.Empty;
     public decimal TotalAmount { get; set; }
     public decimal DownPayment { get; set; }
