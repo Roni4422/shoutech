@@ -328,8 +328,20 @@ public sealed class DefinitionService
     public Task<InstallmentScheduleRow> RecordManualInstallmentPaymentAsync(
         string companyId, string scheduleId, decimal amount, DateOnly paidDate,
         string? referenceNo, string? notes, string actor, CancellationToken cancellationToken = default)
-        => Task.FromException<InstallmentScheduleRow>(
-            new NotSupportedException("Installment collections must be completed through a posted customer receipt voucher."));
+    {
+        RequireActor(actor);
+        if (string.IsNullOrWhiteSpace(scheduleId))
+            throw new ArgumentException("Installment schedule row is required.", nameof(scheduleId));
+        if (amount <= 0m)
+            throw new InvalidOperationException("A manual installment payment must be greater than zero.");
+        if (referenceNo?.Length > 160)
+            throw new InvalidOperationException("The payment reference cannot exceed 160 characters.");
+        if (notes?.Length > 2000)
+            throw new InvalidOperationException("Payment notes cannot exceed 2000 characters.");
+        return _repository.RecordManualInstallmentPaymentAsync(
+            RequireCompany(companyId), scheduleId.Trim(), amount, paidDate,
+            referenceNo?.Trim(), notes?.Trim(), actor.Trim(), cancellationToken);
+    }
 
     public Task<IReadOnlyList<InstallmentManualPayment>> ListManualInstallmentPaymentsAsync(
         string companyId, string installmentId, CancellationToken cancellationToken = default)
