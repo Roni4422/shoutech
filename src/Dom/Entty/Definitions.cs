@@ -331,6 +331,7 @@ public static class InstallmentModes
 {
     public const string Independent = "Independent";
     public const string InvoiceLinked = "InvoiceLinked";
+    public const string LegacyUnlinked = "LegacyUnlinked";
     public static readonly IReadOnlyList<string> All = new[] { Independent, InvoiceLinked };
 }
 
