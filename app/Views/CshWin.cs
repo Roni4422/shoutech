@@ -332,7 +332,8 @@ public sealed class CshWin : BaseWin, IWindowMode
             throw new ArgumentException("The installment schedule identity is required.", nameof(scheduleId));
         if (string.IsNullOrWhiteSpace(originalRefundVoucherNo))
             throw new ArgumentException("The original refund voucher number is required.", nameof(originalRefundVoucherNo));
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(cancellationAmount, 0m);
+        if (cancellationAmount <= 0m)
+            throw new ArgumentOutOfRangeException(nameof(cancellationAmount));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(installmentNumber);
         var currency = (currencyCode ?? string.Empty).Trim().ToUpperInvariant();
         if (currency.Length != 3 || !currency.All(char.IsAsciiLetter))
