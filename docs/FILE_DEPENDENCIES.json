@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "234cf6f65faf02bda979142b1514c160eb5c999a",
+  "generated_from_commit": "b2ce1733de02e928d10a48ca07e600d7db384621",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1825,10 +1825,10 @@
     },
     {
       "path": "app/Views/BarWin.cs",
-      "bytes": 63254,
-      "lines": 1471,
-      "sha256": "adfc564ad683db3aae4a2e5e87961df7a48ff611c57138ddae944c90dae727b0",
-      "git_blob": "9d55b808317fe7a7ef3c3af10d861eaaa91fb787",
+      "bytes": 63383,
+      "lines": 1473,
+      "sha256": "2fa618b840f7d427932a6bea0da24f97f7367bf52f6eca65e7c17bced3baf5a9",
+      "git_blob": "d8fea868049001188814b55d87aebfe888519968",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Print Barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE item (picked from the items card or entered manually) and prints the requested number of copies. The preview and print output use the real Code-128 enc"
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 913577,
       "lines": 21039,
-      "sha256": "58f8fd11ef25a81d5630828fdea8756f656fb10bca33929e4352b96ea276f90f",
-      "git_blob": "7b53899fdf74165b9adb772902eea25deb6a2d38",
+      "sha256": "ca058775b386036c6e73799d263559e2c52e3e0504640fa482b92a065bc9b2c1",
+      "git_blob": "ab4a3d6fa95e22b1e1c04fbeda6a3d31c904445d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4677,8 +4677,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "5876b8bddea03834a0ab502eb4d43ace4cc34a63ecf735027c7dbfc7c9ca4f0c",
-      "git_blob": "b337896fd3ef0ccacc86b6081256429cf0b0cddd",
+      "sha256": "79ed2030372a5da22fb103aaaae4be7e53d4a65d5c5e4103f9a70b42360a87f6",
+      "git_blob": "abdd3c125cd1e7a37790614fcbf9e62f0d30393c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4687,18 +4687,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 320164,
       "lines": 1197,
-      "sha256": "c7d204910b588768e11f14471d3f8ae3d3a06a234a4e71f5e41dda47696fa0db",
-      "git_blob": "6038eab407ea545fc8bed40d7f878a68e8038107",
+      "sha256": "957148bc182937432f43d96a2a18ba9302161cee625e61a0c41b7eb57e57cc86",
+      "git_blob": "5efaecbce8c0887cda1de03199fd1a6592d55d6e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 489658,
-      "lines": 15871,
-      "sha256": "f8648c017348f0e4ae4da97790d8cfbfa425f2fdbfe21b86a7874291dd20e54f",
-      "git_blob": "bda9cd23543a23e9fb63422e2a2011a7e311e0c0",
+      "bytes": 489723,
+      "lines": 15873,
+      "sha256": "83c8919277156270b3ae6299e6a1a44c7cde1221a12e004654619179bf9edd17",
+      "git_blob": "1b54b65571299f390f5456ae29058a3e3e9329ba",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
