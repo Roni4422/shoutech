@@ -17,7 +17,9 @@ public sealed class DatabaseHealth : IDatabaseHealth
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new ArgumentException("A database connection string is required.", nameof(connectionString));
         _provider = Normalize(provider);
-        _connectionString = connectionString;
+        _connectionString = _provider == "SQLite"
+            ? new SqliteConnectionStringBuilder(connectionString) { ForeignKeys = true }.ToString()
+            : connectionString;
         _timeout = timeout ?? TimeSpan.FromSeconds(5);
     }
 
@@ -32,6 +34,16 @@ public sealed class DatabaseHealth : IDatabaseHealth
             using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeoutSource.CancelAfter(_timeout);
             await connection.OpenAsync(timeoutSource.Token).ConfigureAwait(false);
+            if (_provider == "SQLite")
+            {
+                await using var foreignKeys = connection.CreateCommand();
+                foreignKeys.CommandText = "PRAGMA foreign_keys;";
+                var enabled = Convert.ToInt32(
+                    await foreignKeys.ExecuteScalarAsync(timeoutSource.Token).ConfigureAwait(false),
+                    System.Globalization.CultureInfo.InvariantCulture);
+                if (enabled != 1)
+                    throw new InvalidOperationException("SQLite foreign-key enforcement is disabled on the health-check connection.");
+            }
             await using var command = connection.CreateCommand();
             command.CommandText = "SELECT 1";
             await command.ExecuteScalarAsync(timeoutSource.Token).ConfigureAwait(false);
