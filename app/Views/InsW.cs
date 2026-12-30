@@ -1106,6 +1106,100 @@ public sealed class InstallmentsWin : BaseWin
             return v;
         throw new InvalidOperationException("Installment count must be a whole number.");
     }
+    private sealed class ManualPaymentHistoryWin : BaseWin
+    {
+        private readonly DataGrid _historyGrid = new();
+        private readonly DataGridTextColumn _dateColumn = new();
+        private readonly DataGridTextColumn _amountColumn = new();
+        private readonly DataGridTextColumn _referenceColumn = new();
+        private readonly DataGridTextColumn _notesColumn = new();
+        private readonly Button _closeButton = new();
+
+        protected override bool PersistGeometry => false;
+
+        public ManualPaymentHistoryWin(
+            Window owner,
+            IReadOnlyList<InstallmentManualPayment> payments,
+            string currencyCode)
+        {
+            Owner = owner;
+            Title = T("Installments.PaymentHistory");
+            Width = 820;
+            Height = 420;
+            MinWidth = 620;
+            MinHeight = 320;
+            ResizeMode = ResizeMode.CanResize;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+
+            _historyGrid.AutoGenerateColumns = false;
+            _historyGrid.IsReadOnly = true;
+            _historyGrid.CanUserAddRows = false;
+            _historyGrid.CanUserDeleteRows = false;
+            _historyGrid.SelectionMode = DataGridSelectionMode.Single;
+            _historyGrid.HeadersVisibility = DataGridHeadersVisibility.Column;
+            _historyGrid.GridLinesVisibility = DataGridGridLinesVisibility.Horizontal;
+            _historyGrid.Columns.Add(_dateColumn);
+            _historyGrid.Columns.Add(_amountColumn);
+            _historyGrid.Columns.Add(_referenceColumn);
+            _historyGrid.Columns.Add(_notesColumn);
+            ConfigureColumns();
+            _historyGrid.ItemsSource = payments;
+            GridEngine.ApplyStandard(_historyGrid);
+            GridEngine.ApplyFillColumns(_historyGrid, _notesColumn);
+
+            _closeButton.Content = T("Common.Close");
+            _closeButton.MinWidth = 100;
+            _closeButton.Height = 32;
+            _closeButton.Margin = new Thickness(4, 8, 0, 0);
+            _closeButton.SetResourceReference(FrameworkElement.StyleProperty, "SecondaryButtonStyle");
+            _closeButton.Click += (_, _) => Close();
+
+            var footer = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            footer.Children.Add(_closeButton);
+
+            var root = new DockPanel { Margin = new Thickness(12) };
+            DockPanel.SetDock(footer, Dock.Bottom);
+            root.Children.Add(footer);
+            root.Children.Add(_historyGrid);
+            Content = root;
+
+            ApplyLocalizedText();
+            _amountColumn.Header = $"{T("Installments.Amount")} ({currencyCode})";
+        }
+
+        protected override void ApplyLocalizedText()
+        {
+            Title = T("Installments.PaymentHistory");
+            _dateColumn.Header = T("Installments.PaymentDate");
+            _amountColumn.Header = T("Installments.Amount");
+            _referenceColumn.Header = T("Installments.PaymentReference");
+            _notesColumn.Header = T("Installments.PaymentNotes");
+            _closeButton.Content = T("Common.Close");
+        }
+
+        private void ConfigureColumns()
+        {
+            _dateColumn.Binding = new Binding(nameof(InstallmentManualPayment.PaidDate))
+            {
+                StringFormat = "d"
+            };
+            _dateColumn.Width = new DataGridLength(125);
+            _amountColumn.Binding = new Binding(nameof(InstallmentManualPayment.Amount))
+            {
+                StringFormat = "N2"
+            };
+            _amountColumn.Width = new DataGridLength(135);
+            _referenceColumn.Binding = new Binding(nameof(InstallmentManualPayment.ReferenceNo));
+            _referenceColumn.Width = new DataGridLength(180);
+            _notesColumn.Binding = new Binding(nameof(InstallmentManualPayment.Notes));
+            _notesColumn.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+        }
+    }
+
     private sealed class InstallmentModeConverter : IValueConverter
     {
         private readonly Func<string, string> _translate;
