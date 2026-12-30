@@ -124,10 +124,11 @@ public sealed class InstallmentsWin : BaseWin
         }
         _hasAccess = true;
         _canManage = AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage);
-        SetPlanEditorEnabled(_canManage);
-        _createButton.IsEnabled = _canManage && (_modeToggle.IsChecked != true || _sourceDocId is > 0);
-        _newButton.IsEnabled = _canManage && _sourceDocId is null;
-        _modeToggle.IsEnabled = _canManage && _selectedPlanId is null;
+        SetPlanEditorEnabled(_canManage && _sourceDocId is > 0);
+        _createButton.IsEnabled = _canManage && _sourceDocId is > 0;
+        _newButton.IsEnabled = false;
+        _modeToggle.IsChecked = true;
+        _modeToggle.IsEnabled = false;
         UpdateModeVisuals();
         _deleteButton.IsEnabled = _canManage;
         _collectButton.IsEnabled = false;
@@ -366,11 +367,7 @@ public sealed class InstallmentsWin : BaseWin
         schedulePanel.Children.Add(scheduleHost);
         var collectEditor = CreateFormGrid(1);
         AddFormField(_labels, collectEditor, 0, 0, "Installments.CollectAmount", _collectAmount);
-        AddFormField(_labels, collectEditor, 1, 0, "Installments.PaymentDate", _manualPaymentDate);
-        AddFormField(_labels, collectEditor, 2, 0, "Installments.PaymentReference", _manualPaymentReference);
-        AddFormField(_labels, collectEditor, 3, 0, "Installments.PaymentNotes", _manualPaymentNotes);
-        AddFormField(_labels, collectEditor, 4, 0, "Installments.RefundAmount", _refundAmount);
-        _manualPaymentDate.SelectedDate = DateTime.Today;
+        AddFormField(_labels, collectEditor, 1, 0, "Installments.RefundAmount", _refundAmount);
         Grid.SetColumn(collectEditor, 1);
         schedulePanel.Children.Add(collectEditor);
         Grid.SetRow(schedulePanel, 3);
@@ -905,7 +902,6 @@ public sealed class InstallmentsWin : BaseWin
     private void SetPlanEditorEnabled(bool enabled)
     {
         _modeToggle.IsEnabled = enabled && _selectedPlanId is null;
-        var linkedMode = _modeToggle.IsChecked == true;
         _party.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
         _docRef.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
         _currency.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
