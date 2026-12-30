@@ -1146,8 +1146,8 @@ internal static class SteiSvc
     /// stores) without decrypting company data. Legacy packages that
     /// excluded users report CompleteBackup=false — never "complete".</summary>
     internal static async Task<SteiManifest> ReadManifestAsync(
-        string path, CancellationToken ct = default,
-        bool allowTemporaryExtension = false)
+        string path, bool allowTemporaryExtension = false,
+        CancellationToken ct = default)
     {
         var container = await ReadContainerAsync(path, ct, allowTemporaryExtension);
         ValidateManifest(container.Manifest);
@@ -4220,7 +4220,7 @@ internal static class SteiSvc
                 throw new FileNotFoundException("Backup file not found.", backupFilePath);
 
           
-            var manifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct);
+            var manifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct: ct);
             var password = LocalBackupKey.PasswordFor(manifest);
 
             // Safety copy of the current company before any row is
@@ -4272,7 +4272,7 @@ internal static class SteiSvc
 
             try
             {
-                var manifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct);
+                var manifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct: ct);
                 var password = LocalBackupKey.PasswordFor(manifest);
                 var result = await SteiSvc.ValidateForRestoreAsync(backupFilePath, password, ct);
                 return result.Success;
@@ -4394,7 +4394,7 @@ internal static class SteiSvc
                 }
 
                 var source = await SteiSvc.MeasureSourceAsync(ct);
-                var drillManifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct, allowTemporaryExtension);
+                var drillManifest = await SteiSvc.ReadManifestAsync(backupFilePath, allowTemporaryExtension, ct);
                 var password = LocalBackupKey.PasswordFor(drillManifest);
                 var outcome = await SteiSvc.DrillRestoreAsync(
                     backupFilePath, password, tempDbPath, allowTemporaryExtension, ct);
