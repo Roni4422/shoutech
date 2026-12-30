@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f6326868b206b6c1c80f96738a07ad400b2dea67",
+  "generated_from_commit": "d39e7a22dbed452b7da68e3a693f3d8587ea54c4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4595,10 +4595,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 856521,
-      "lines": 19693,
-      "sha256": "9a7d84e56cc684ff075b386ce8994088f761916bfefa40fd99f616c3fb0e681b",
-      "git_blob": "d2db888b93df20b7990f3c6fd4dcaa1940d09a0d",
+      "bytes": 856609,
+      "lines": 19695,
+      "sha256": "e4118014529701e5d5984885de63ecc21487ded94baaa8abb13ea339be3b0bd9",
+      "git_blob": "5e8e1158aef035464b047e729927f6161fbf1d6e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4607,8 +4607,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "530331ba143ca589e32d84242680604f091af7dc378bc987b7895072c1f77d09",
-      "git_blob": "3defcbdb8e85025c1af2ca7d62de2a0472598ef4",
+      "sha256": "8c55ace98de22c61934204ee9f6842ee407024049f21b7def8a803679a53d7df",
+      "git_blob": "7869aa3e5cf6ef6aa9f6135fd3c46e16eb933fe7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4617,8 +4617,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 300678,
       "lines": 1118,
-      "sha256": "990159b5a3c9d6185af5e0e6aaf10c0cb74fa960fbf11d9b744e9a4b9a3e32ec",
-      "git_blob": "c33963681b522f6f2a103d7371cf20bd7a5a029b",
+      "sha256": "2bd61c54e7dae689170a35e81d2b3ee85578e0203cf7c5ed11768c7964dd6080",
+      "git_blob": "2d7bf1da8628439e6a473f510c2027e94a189d1b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4627,8 +4627,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 474569,
       "lines": 15363,
-      "sha256": "f76e1067f117120589264213b215562709edb6ac846c72879f0ad7d6dea53cd5",
-      "git_blob": "b95bf8c9406c29e6a2cb9ea1d608905059fb5bde",
+      "sha256": "32cb373bbd01552a9412ad7c6a58a9e6fa74f3ab55ffa0735b5d261834720e59",
+      "git_blob": "ad49339c4be5ba5742b687f17c87d848587dc767",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7045,10 +7045,10 @@
     },
     {
       "path": "src/Infra/DefRp.cs",
-      "bytes": 134615,
-      "lines": 2245,
-      "sha256": "d0f6f3b12910b0d626ce79d94057d5e06a83f3feec7bfbee645a5771c07608c0",
-      "git_blob": "7d24c9805d7f9acd9ce25b1ad870f634dbe06ad3",
+      "bytes": 134805,
+      "lines": 2248,
+      "sha256": "494b39f1e6fc4394811875222bc142d32ba2d2abc09347d851420a423ff65715",
+      "git_blob": "64174f9a7efbbabe25bc4252e02e304ca1f860c3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Definition persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Identifier safety (Phase 4 SqlIdentifier pattern): table/column names are interpolated ONL"
@@ -8415,10 +8415,10 @@
     },
     {
       "path": "tests/Kern.Tests/PgSqlT.cs",
-      "bytes": 26747,
-      "lines": 367,
-      "sha256": "00c9168b4118d6d7c74eaf6cca914f740b6280c0e6db03e1f9c7af51701ecf72",
-      "git_blob": "a143ddc4213eca8ee5b13519a6bcb5ff77bd7049",
+      "bytes": 27021,
+      "lines": 370,
+      "sha256": "517c3f32f62d0b2315caa6542abcd18af9458c22ca3bb296eacf812c4bd3e447",
+      "git_blob": "86ec74c93db0691baea5e83f68657dcaec42ff3c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "PostgreSQL flag-type guard (shared-critical audit 2026-12-23): on PostgreSQL most flag columns are BOOLEAN, but a legacy set (sales/purchase documents, warehouses, item classes/groups, customers, suppliers, ...) keeps INTEGER flags, while S"
