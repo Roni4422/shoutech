@@ -7,7 +7,7 @@
 
 The installment source-link audit is recorded in `docs/INSTALLMENT_ACCOUNTING_LINK_AUDIT.md`. On the temporary quality-gate branch, migration 176 and the application workflow now add stable SAL/POS source identity, validate the posted invoice/customer/currency/open balance, prevent duplicate source plans, open the shared installment window from the posted invoice, atomically allocate receipt postings to the invoice, and release net invoice balance on installment refunds. General reconciliation is blocked from bypassing an active installment plan; legacy unlinked plans are view-only for collection/refund, and plan deletion is blocked after voucher history.
 
-Issue #37 remains **OPEN**. The separately approved customer-receivable source path, controlled legacy-plan backfill, opposite-voucher cancellation of a posted refund with allocation restoration, governed rescheduling after collections, and due-alert/Windows acceptance remain outstanding. No build or tests were run; the implementation is statically reviewed only.
+Issue #37 remains **OPEN**. The separately approved customer-receivable source path, controlled legacy-plan backfill, partial refund cancellation and re-correction of a cancellation voucher, governed rescheduling after collections, and due-alert/Windows acceptance remain outstanding. A full posted refund can now be cancelled by a separate opposite customer receipt voucher that restores invoice allocation and schedule balances atomically. No build or tests were run; the implementation is statically reviewed only.
 
 ## Non-negotiable rules
 
