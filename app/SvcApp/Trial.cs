@@ -164,9 +164,15 @@ namespace ShouTech.App.Services
             var now = _clock();
             var device = _fingerprint.Collect();
 
-            var copies = new List<string?>();
-            copies.Add(ReadSecurityCopy());
-            copies.Add(ReadAppDataCopy());
+            // Origin matters: local copies live inside the app-data
+            // folder with the installation key that sealed them;
+            // redundant copies survive outside it. If the whole
+            // local folder (key included) is deleted, surviving
+            // redundant copies can no longer verify under the newly
+            // minted key — that is a reinstall, not tampering.
+            var copies = new List<(string? Text, bool Local)>();
+            copies.Add((ReadSecurityCopy(), true));
+            copies.Add((ReadAppDataCopy(), true));
             // Anti-reset redundancy (Man 2026-12-30): the signed
             // record also lives in ProgramData and the user registry,
             // so deleting the app-data folders and reinstalling does
@@ -178,27 +184,33 @@ namespace ShouTech.App.Services
             // offline device with every trace deleted or a fresh
             // Windows cannot be prevented absolutely without a
             // server or dongle.
-            copies.Add(ReadPlainCopy(_programDataPath ?? ProgramDataPath));
-            copies.Add(ReadPlainCopy(_roamingPath ?? RoamingPath));
+            copies.Add((ReadPlainCopy(_programDataPath ?? ProgramDataPath), false));
+            copies.Add((ReadPlainCopy(_roamingPath ?? RoamingPath), false));
             if (_programDataPath is null)
-                copies.Add(ReadPlainCopy(LegacyProgramDataPath));
+                copies.Add((ReadPlainCopy(LegacyProgramDataPath), false));
             if (_useRegistry)
             {
-                copies.Add(ReadRegistryCopy(localMachine: false));
-                copies.Add(ReadRegistryCopy(localMachine: true));
+                copies.Add((ReadRegistryCopy(localMachine: false), false));
+                copies.Add((ReadRegistryCopy(localMachine: true), false));
             }
             if (!string.IsNullOrWhiteSpace(dbEnvelopeJson))
-                copies.Add(dbEnvelopeJson);
+                copies.Add((dbEnvelopeJson, true));
 
             var valid = new List<TrialPayload>();
             var tamperedPresent = false;
             var anyPresent = false;
+            // A local file that exists but could not even be read
+            // (corrupt container) still counts as a local copy:
+            // its failure is tampering, never a reinstall.
+            var localPresent = LocalCopyFileExists();
+            var redundantPresent = false;
 
-            foreach (var copy in copies)
+            foreach (var (copy, local) in copies)
             {
                 if (string.IsNullOrWhiteSpace(copy))
                     continue;
                 anyPresent = true;
+                if (local) localPresent = true; else redundantPresent = true;
                 var payload = TryVerify(copy);
                 if (payload is null)
                 {
@@ -250,6 +262,21 @@ namespace ShouTech.App.Services
                     // Signed records exist, but for another device:
                     // a copied trial never starts here.
                     return new TrialEvaluation(TrialState.ForeignDevice, null, now, ErrorCodes.LicenseBindingMismatch);
+                }
+
+                if (tamperedPresent && !localPresent && redundantPresent
+                    && string.IsNullOrWhiteSpace(ReadInstallMarker()))
+                {
+                    // Every local trace is gone — app-data copies,
+                    // install marker and the installation key that
+                    // sealed the record — while redundant copies
+                    // survive outside the deleted folder. They fail
+                    // verification only because the key is new.
+                    // That is delete + reinstall on this device:
+                    // stop until activation, never re-grant the
+                    // demo, and never accuse the user of tampering.
+                    return new TrialEvaluation(TrialState.Reinstalled,
+                        null, now, ErrorCodes.TrialExpired);
                 }
 
                 if (tamperedPresent || anyPresent)
@@ -375,6 +402,13 @@ namespace ShouTech.App.Services
 
         private string InstallMarkerPath => _installMarkerPath ??
             Path.Combine(AppPaths.Settings, "ins.stc");
+
+        private bool LocalCopyFileExists()
+            => File.Exists(_securityPath) || File.Exists(_appDataPath)
+               || File.Exists(Path.Combine(
+                   Path.GetDirectoryName(_securityPath) ?? string.Empty, "trial.dat"))
+               || File.Exists(Path.Combine(
+                   Path.GetDirectoryName(_appDataPath) ?? string.Empty, "trial.json"));
 
         private string? ReadInstallMarker()
         {
