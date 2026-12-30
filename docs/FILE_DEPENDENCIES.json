@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d0b342c24221b45eb48afc3e94dab783b46c65bc",
+  "generated_from_commit": "8a3b2d4ec9c67fea55fb9d4dcebb2a8aedbc79a3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1555,10 +1555,10 @@
     },
     {
       "path": "app/SvcApp/WinAct.cs",
-      "bytes": 26397,
-      "lines": 609,
-      "sha256": "cca960857944a4871db212bdad20a6db0ba42a51045ef0019014bcaaf96f1c7d",
-      "git_blob": "949575c321d568f18d4c9f091563b096a60d0e34",
+      "bytes": 26390,
+      "lines": 608,
+      "sha256": "ed00db26f6e9829634f135dc5217ed3000541427fe69dd04bdae44307d828c3e",
+      "git_blob": "a26290f5df1a4a7985b503fdcd1fb04b2c36e2d1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A window whose identity includes a MODE/KIND chosen at construction (an invoice kind, a voucher kind, a report mode, a definition set…). The mode is fixed for the life of the window — none of these windows can change mode after construction"
@@ -4575,40 +4575,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 850829,
-      "lines": 19571,
-      "sha256": "ab62b0f4bce312e0fb77e4bcf6d2a4b5dcb494883fd1d89a71058c6ee53ba399",
-      "git_blob": "9b78706c6b4522c502e2525bb1fa68772a57e884",
+      "bytes": 851500,
+      "lines": 19581,
+      "sha256": "dd2917a60d6d5de39217bd9f275f1b51c38507700f4be3896a0558e1695b9941",
+      "git_blob": "2718b3e0dc252727db32be67fc4d1728b52a77c2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2665,
+      "bytes": 2657,
       "lines": 59,
-      "sha256": "4de5b63b9df7fffaf58a55f61b96b4ab797df95cdc03824988dfb0113cd78da3",
-      "git_blob": "2bfad90f2a2cc68a22b372a9400397f98d009946",
+      "sha256": "64da1e2e0ccc40369c27c5d8509ec39f76e25a56040827840d5440a473347004",
+      "git_blob": "94cf03c46460a41d104d247ae126914ed0e03e30",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 298595,
-      "lines": 1112,
-      "sha256": "2abfc327e122fa8bb7367bdad2b33939e95ba882829f7e8704a14b3769692d9a",
-      "git_blob": "f872f47f4c347c3de62c81c5c9892c8e3ff24778",
+      "bytes": 299010,
+      "lines": 1113,
+      "sha256": "d14d070d730d9e64052afccbab5e622af2236cc4b3895732bde43d05a79428f8",
+      "git_blob": "cc6d707927de1161cc8c32141780be8d8017cc77",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 470199,
-      "lines": 15225,
-      "sha256": "778b8c70125b515eeac247507f0e666bf80d3b252b8d3e3786b845a1494290a4",
-      "git_blob": "e8316929842645de005263d198b947dff3933c2f",
+      "bytes": 471503,
+      "lines": 15267,
+      "sha256": "2557ec87e1f1d77ecea03569d2ca1ce9e5ecef67aa2f8caf73d36d336d513767",
+      "git_blob": "90deaabf8c560bb3972998cda4edc8fe7fbab46a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -11488,6 +11488,7 @@
       "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WhInvT.cs",
       "tests/Kern.Tests/WhWinT.cs",
+      "tests/Kern.Tests/WinLayT.cs",
       "tests/Kern.Tests/WpfTmpT.cs",
       "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
@@ -11598,13 +11599,13 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/VisuId.cs",
+      "app/SvcApp/WinAct.cs",
       "app/UsrPref.cs",
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "src/Dom/Entty/ComDoc.cs",
       "src/Dom/Entty/Fin.cs",
-      "src/Dom/Entty/MasterCards.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/ICommDocRepo.cs",
       "src/Dom/NumFmt.cs",
@@ -12496,6 +12497,7 @@
       "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WhInvT.cs",
       "tests/Kern.Tests/WhWinT.cs",
+      "tests/Kern.Tests/WinLayT.cs",
       "tests/Kern.Tests/WpfTmpT.cs",
       "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
@@ -13172,6 +13174,7 @@
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WhBinT.cs",
+      "tests/Kern.Tests/WinLayT.cs",
       "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tests/Kern.Tests/YrCloseT.cs",
@@ -14856,6 +14859,7 @@
     ],
     "app/SvcApp/WinAct.cs": [
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
@@ -17722,7 +17726,6 @@
     ],
     "src/Dom/Entty/MasterCards.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
@@ -19032,6 +19035,11 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/WAREHOUSE_WINDOWS_AUDIT.md"
+    ],
+    "tests/Kern.Tests/WinLayT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/WpfTmpT.cs": [
       "docs/FILE_DEPENDENCIES.json",
