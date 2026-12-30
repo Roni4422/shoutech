@@ -850,6 +850,148 @@ public sealed class DefinitionRepository : IDefinitionRepository
         => Task.FromException<InstallmentScheduleRow>(
             new NotSupportedException("Installment collections must be completed through a customer receipt voucher."));
 
+    public async Task<InstallmentScheduleRow> RecordManualInstallmentPaymentAsync(
+        string companyId, string scheduleId, decimal amount, DateOnly paidDate,
+        string? referenceNo, string? notes, string actor, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (string.IsNullOrWhiteSpace(scheduleId))
+            throw new ArgumentException("Installment schedule row is required.", nameof(scheduleId));
+        if (amount <= 0m)
+            throw new InvalidOperationException("Manual installment payment must be positive.");
+        if (string.IsNullOrWhiteSpace(actor))
+            throw new ArgumentException("Actor is required.", nameof(actor));
+
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            string planId;
+            decimal rowAmount;
+            decimal paidAmount;
+            string mode;
+            await using (var read = CreateCommand(connection, transaction,
+                $@"SELECT s.installment_id, s.amount, s.paid_amount, i.mode
+                   FROM installment_schedule s
+                   INNER JOIN installments i ON i.id = s.installment_id AND i.company_id = s.company_id
+                   WHERE s.company_id = @company AND s.id = @schedule
+                     AND i.status = @active AND {NotDeleted.Replace("is_deleted", "i.is_deleted")}" +
+                   (_provider == "PostgreSQL" ? " FOR UPDATE OF s, i" : "")))
+            {
+                Add(read, "@company", companyId.Trim());
+                Add(read, "@schedule", scheduleId.Trim());
+                Add(read, "@active", InstallmentStatuses.Active);
+                await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    throw new InvalidOperationException("The active installment schedule row was not found.");
+                planId = ReadString(reader, 0) ?? string.Empty;
+                rowAmount = ReadDecimal(reader, 1);
+                paidAmount = ReadDecimal(reader, 2);
+                mode = ReadString(reader, 3) ?? InstallmentModes.InvoiceLinked;
+            }
+
+            if (!string.Equals(mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Manual tracking payments are available only for independent installment plans.");
+            var remaining = rowAmount - paidAmount;
+            if (amount > remaining + 0.005m)
+                throw new InvalidOperationException("The manual payment cannot exceed this installment's remaining amount.");
+
+            var nextPaid = Math.Min(rowAmount, paidAmount + amount);
+            var nextStatus = nextPaid >= rowAmount - 0.005m ? ScheduleStatuses.Paid : ScheduleStatuses.Partial;
+            await using (var insert = CreateCommand(connection, transaction,
+                @"INSERT INTO installment_manual_payments
+                  (id, company_id, installment_id, schedule_id, amount, paid_date, reference_no, notes, created_by)
+                  VALUES (@id, @company, @plan, @schedule, @amount, @date, @reference, @notes, @actor)"))
+            {
+                Add(insert, "@id", Guid.NewGuid().ToString());
+                Add(insert, "@company", companyId.Trim());
+                Add(insert, "@plan", planId);
+                Add(insert, "@schedule", scheduleId.Trim());
+                Add(insert, "@amount", amount);
+                Add(insert, "@date", FormatDate(paidDate));
+                Add(insert, "@reference", (object?)NullIfBlank(referenceNo) ?? DBNull.Value);
+                Add(insert, "@notes", (object?)NullIfBlank(notes) ?? DBNull.Value);
+                Add(insert, "@actor", actor.Trim());
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await using (var update = CreateCommand(connection, transaction,
+                @"UPDATE installment_schedule
+                  SET paid_amount = @paid, paid_date = @date, status = @status
+                  WHERE company_id = @company AND id = @schedule AND paid_amount = @oldPaid"))
+            {
+                Add(update, "@paid", nextPaid);
+                Add(update, "@date", FormatDate(paidDate));
+                Add(update, "@status", nextStatus);
+                Add(update, "@company", companyId.Trim());
+                Add(update, "@schedule", scheduleId.Trim());
+                Add(update, "@oldPaid", paidAmount);
+                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("The installment schedule changed concurrently. Refresh and retry the payment.");
+            }
+
+            await using (var complete = CreateCommand(connection, transaction,
+                $@"UPDATE installments
+                   SET status = CASE WHEN NOT EXISTS (
+                       SELECT 1 FROM installment_schedule s
+                       WHERE s.company_id = installments.company_id
+                         AND s.installment_id = installments.id
+                         AND (s.amount - s.paid_amount) > 0.005
+                   ) THEN @completed ELSE @active END
+                   WHERE company_id = @company AND id = @plan AND status = @active"))
+            {
+                Add(complete, "@completed", InstallmentStatuses.Completed);
+                Add(complete, "@active", InstallmentStatuses.Active);
+                Add(complete, "@company", companyId.Trim());
+                Add(complete, "@plan", planId);
+                await complete.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            var rows = await ListScheduleAsync(companyId, planId, cancellationToken).ConfigureAwait(false);
+            return rows.First(row => string.Equals(row.Id, scheduleId, StringComparison.Ordinal));
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    public async Task<IReadOnlyList<InstallmentManualPayment>> ListManualInstallmentPaymentsAsync(
+        string companyId, string installmentId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (string.IsNullOrWhiteSpace(installmentId))
+            throw new ArgumentException("Installment plan is required.", nameof(installmentId));
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            $@"SELECT id, installment_id, schedule_id, amount, paid_date, reference_no, notes
+              FROM installment_manual_payments
+              WHERE company_id = @company AND installment_id = @plan AND {NotDeleted}
+              ORDER BY paid_date, created_at, id");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@plan", installmentId.Trim());
+        var result = new List<InstallmentManualPayment>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            result.Add(new InstallmentManualPayment
+            {
+                Id = ReadString(reader, 0) ?? string.Empty,
+                InstallmentId = ReadString(reader, 1) ?? string.Empty,
+                ScheduleId = ReadString(reader, 2) ?? string.Empty,
+                Amount = ReadDecimal(reader, 3),
+                PaidDate = ReadDate(reader, 4) ?? DateOnly.MinValue,
+                ReferenceNo = ReadString(reader, 5),
+                Notes = ReadString(reader, 6)
+            });
+        }
+        return result;
+    }
+
     // ----------------------------------------------------------------- loyalty
 
     public async Task<IReadOnlyList<LoyaltyAccount>> ListLoyaltyAccountsAsync(string companyId, CancellationToken cancellationToken = default)
