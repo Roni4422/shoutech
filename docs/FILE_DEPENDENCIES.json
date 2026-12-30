@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2a74c7d76aeb8ece9b0d6b4cd8d131d7b21e6e5b",
+  "generated_from_commit": "920792422787d8726ec1620fc95faebdbf5e34f4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1435,10 +1435,10 @@
     },
     {
       "path": "app/SvcApp/SchMig.cs",
-      "bytes": 23898,
-      "lines": 527,
-      "sha256": "3f1aa815b53565357d0f907e5bdb245cd404fa8cb7759ea6c4a220e84e10a049",
-      "git_blob": "badf270a0e3623d56fc4953887bfc7f0239d6935",
+      "bytes": 23935,
+      "lines": 529,
+      "sha256": "dedb3404674eefed7ef4233aabf7d8908778666d45b20973adb8960f18f4eafc",
+      "git_blob": "5c8401c8d32bc51b3639badf4bbdcaa6e535a62e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Applies ordered SQL migrations from dba/mig/{sqlite|postgresql} to a company database. Provider-specific: SQLite files are never executed against PostgreSQL and vice versa."
@@ -4665,10 +4665,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 905014,
-      "lines": 20835,
-      "sha256": "ee801e10013102b3e4d1def7051d81e7d15f0abcce71f622a9133ddef08a747e",
-      "git_blob": "e604142acc158e0402eb8a32e3a83b1d05063f95",
+      "bytes": 911644,
+      "lines": 20981,
+      "sha256": "92106bf47631fdb9fbeb9506ad065ab5e53304f94453d0232122cccbed854948",
+      "git_blob": "00a062af8186c3fbfc533fb58fe03649353f127d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4677,28 +4677,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "d5baabbb511fd6c6456243c695aac090b079f202b119eda5adf87589c0dd4fd9",
-      "git_blob": "c9f8ab5aa3cdebf14ff6266829187f607f1d52bc",
+      "sha256": "bdc01db2b05409be75c299f18198fec86abcb1fce377e2d7b0315192d6f254b5",
+      "git_blob": "e3618add0314d2a397e0d6b6b69bde531856075b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 317570,
-      "lines": 1187,
-      "sha256": "be309ad0a9c0b3975a9dfbc856124956f44f94b3d1068790fa6c98117b47e9f6",
-      "git_blob": "d19eeb7c26003acdf7814e91076daf6625dc30c9",
+      "bytes": 320164,
+      "lines": 1197,
+      "sha256": "d631d00e3cdf2bfc71119000c8b492af4969c5849b7e6469f2f7f778da80f118",
+      "git_blob": "f5a44fdabf2f96dead727198ad28f9b11e8f8116",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 485454,
-      "lines": 15735,
-      "sha256": "8e517876be630f452ba92621573d4ceadcea243b3b36a73b762fa86a758a6129",
-      "git_blob": "78ccec3bb45d7257907513f5447a5a7d0c629faf",
+      "bytes": 489325,
+      "lines": 15861,
+      "sha256": "138cac16a3e6018bb5476b979193b3ef556d11c843e05b129c871bbf3cfe6c60",
+      "git_blob": "4307be9fdb6009c1c2caac3306dcaa9e4a7d9b5e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -11423,6 +11423,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/DbGuard.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocArcSvc.cs",
@@ -11492,6 +11493,7 @@
       "app/SvcApp/TxRpS.cs",
       "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
+      "app/SvcApp/VndBkp.cs",
       "app/SvcApp/WarnGate.cs",
       "app/SvcApp/Win11Chrome.cs",
       "app/SvcApp/WinAct.cs",
@@ -11733,6 +11735,8 @@
       "Designs/BARCODE_LABEL/barcode50x30.lbl",
       "Designs/BARCODE_LABEL/barcode58x40.lbl",
       "Designs/BARCODE_LABEL/barcode80x50.lbl",
+      "dev/BkpDec/BkpDec.csproj",
+      "dev/BkpDec/Program.cs",
       "dev/LicCr/Cli.cs",
       "dev/LicCr/CrApp.xaml",
       "dev/LicCr/CrApp.xaml.cs",
@@ -11818,6 +11822,7 @@
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
+      "docs/issue38-workflow-pending.patch",
       "docs/ITEM_MOVEMENT_2026-12-18.md",
       "docs/JOURNAL_RESEARCH_2026-12-25.md",
       "docs/LICENSING_BUILD.md",
@@ -11898,6 +11903,7 @@
       "docs/SERVICES_GAP_INVENTORY.md",
       "docs/SHOUTECH_ERP_EN.md",
       "docs/SOFT_DELETE_STUDY.md",
+      "docs/STAGE5_2026-12-30.md",
       "docs/STARTUP_PERF_STUDY.md",
       "docs/STDEVID.md",
       "docs/STOCK_COUNT_RESEARCH_2026-12-18.md",
@@ -12133,6 +12139,7 @@
       "tests/Kern.Tests/CustPriceT.cs",
       "tests/Kern.Tests/CycMxT.cs",
       "tests/Kern.Tests/CycVerT.cs",
+      "tests/Kern.Tests/DbEncT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DocSrchT.cs",
@@ -12260,6 +12267,7 @@
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/VchFamT.cs",
       "tests/Kern.Tests/VchMonT.cs",
+      "tests/Kern.Tests/VndBkpT.cs",
       "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WhInvT.cs",
       "tests/Kern.Tests/WhWinT.cs",
@@ -12320,6 +12328,7 @@
       "tools/NumT/Program.cs",
       "tools/P2pT/P2pHarness.csproj",
       "tools/P2pT/Program.cs",
+      "tools/paritycheck.py",
       "tools/PerfT/PerfHarness.csproj",
       "tools/PerfT/Program.cs",
       "tools/Period/PeriodHarness.csproj",
@@ -12497,6 +12506,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/DbGuard.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocArcSvc.cs",
@@ -12566,6 +12576,7 @@
       "app/SvcApp/TxRpS.cs",
       "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
+      "app/SvcApp/VndBkp.cs",
       "app/SvcApp/WarnGate.cs",
       "app/SvcApp/Win11Chrome.cs",
       "app/SvcApp/WinAct.cs",
@@ -12807,6 +12818,8 @@
       "Designs/BARCODE_LABEL/barcode50x30.lbl",
       "Designs/BARCODE_LABEL/barcode58x40.lbl",
       "Designs/BARCODE_LABEL/barcode80x50.lbl",
+      "dev/BkpDec/BkpDec.csproj",
+      "dev/BkpDec/Program.cs",
       "dev/LicCr/Cli.cs",
       "dev/LicCr/CrApp.xaml",
       "dev/LicCr/CrApp.xaml.cs",
@@ -12892,6 +12905,7 @@
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
+      "docs/issue38-workflow-pending.patch",
       "docs/ITEM_MOVEMENT_2026-12-18.md",
       "docs/JOURNAL_RESEARCH_2026-12-25.md",
       "docs/LICENSING_BUILD.md",
@@ -12972,6 +12986,7 @@
       "docs/SERVICES_GAP_INVENTORY.md",
       "docs/SHOUTECH_ERP_EN.md",
       "docs/SOFT_DELETE_STUDY.md",
+      "docs/STAGE5_2026-12-30.md",
       "docs/STARTUP_PERF_STUDY.md",
       "docs/STDEVID.md",
       "docs/STOCK_COUNT_RESEARCH_2026-12-18.md",
@@ -13207,6 +13222,7 @@
       "tests/Kern.Tests/CustPriceT.cs",
       "tests/Kern.Tests/CycMxT.cs",
       "tests/Kern.Tests/CycVerT.cs",
+      "tests/Kern.Tests/DbEncT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DocSrchT.cs",
@@ -13334,6 +13350,7 @@
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/VchFamT.cs",
       "tests/Kern.Tests/VchMonT.cs",
+      "tests/Kern.Tests/VndBkpT.cs",
       "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WhInvT.cs",
       "tests/Kern.Tests/WhWinT.cs",
@@ -13394,6 +13411,7 @@
       "tools/NumT/Program.cs",
       "tools/P2pT/P2pHarness.csproj",
       "tools/P2pT/Program.cs",
+      "tools/paritycheck.py",
       "tools/PerfT/PerfHarness.csproj",
       "tools/PerfT/Program.cs",
       "tools/Period/PeriodHarness.csproj",
@@ -13501,6 +13519,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/DbGuard.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocArcSvc.cs",
@@ -13570,6 +13589,7 @@
       "app/SvcApp/TxRpS.cs",
       "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
+      "app/SvcApp/VndBkp.cs",
       "app/SvcApp/WarnGate.cs",
       "app/SvcApp/Win11Chrome.cs",
       "app/SvcApp/WinAct.cs",
@@ -13775,6 +13795,8 @@
       "app/VwMdl/RbnVM.cs",
       "cfg/appset.json",
       "dba/mig/checksums.json",
+      "dev/BkpDec/BkpDec.csproj",
+      "dev/BkpDec/Program.cs",
       "dev/LicCr/Cli.cs",
       "dev/LicCr/CrApp.xaml",
       "dev/LicCr/CrApp.xaml.cs",
@@ -13951,6 +13973,7 @@
       "tests/Kern.Tests/CtxSrchT.cs",
       "tests/Kern.Tests/CustPriceT.cs",
       "tests/Kern.Tests/CycVerT.cs",
+      "tests/Kern.Tests/DbEncT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DocSrchT.cs",
@@ -14053,6 +14076,7 @@
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
+      "tests/Kern.Tests/VndBkpT.cs",
       "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WinLayT.cs",
       "tests/Kern.Tests/WrtGateT.cs",
@@ -15509,6 +15533,9 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/DbEnc.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/STAGE5_2026-12-30.md"
     ],
     "app/SvcApp/DbGuard.cs": [
@@ -15909,6 +15936,9 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/VndBkp.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/STAGE5_2026-12-30.md",
       "docs/TELEMETRY_BACKUP_STUDY.md"
     ],
@@ -17364,6 +17394,16 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dev/BkpDec/BkpDec.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "dev/BkpDec/Program.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "dev/LicCr/Cli.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -18262,6 +18302,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/STAGE5_2026-12-30.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/STARTUP_PERF_STUDY.md": [
       "App.xaml.cs",
       "app/SvcApp/AppHost.cs",
@@ -18557,6 +18601,8 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/issue38-workflow-pending.patch": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/STAGE5_2026-12-30.md"
     ],
     "docs/new_look_coverage.tsv": [
@@ -19593,6 +19639,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/DbEncT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/DefSvT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -20276,6 +20327,11 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "tests/Kern.Tests/VndBkpT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/WhBinT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -20936,6 +20992,8 @@
       "docs/ULT_S3_RESEARCH_ACCEPTANCE_2026-12-30.md"
     ],
     "tools/paritycheck.py": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/issue38-workflow-pending.patch",
       "docs/STAGE5_2026-12-30.md"
     ],
