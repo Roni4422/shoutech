@@ -812,8 +812,40 @@ public static class DbConv
     private static IReadOnlyList<string> ExtractCheckExpressions(string sql)
     {
         var result = new List<string>();
+        var quote = (char)0;
+        var bracketIdentifier = false;
         for (var i = 0; i < sql.Length; i++)
         {
+            var c = sql[i];
+            if (bracketIdentifier)
+            {
+                if (c == ']')
+                    bracketIdentifier = false;
+                continue;
+            }
+            if (quote != (char)0)
+            {
+                if (c == quote)
+                {
+                    if (i + 1 < sql.Length && sql[i + 1] == quote)
+                    {
+                        i++;
+                        continue;
+                    }
+                    quote = (char)0;
+                }
+                continue;
+            }
+            if (c == '[')
+            {
+                bracketIdentifier = true;
+                continue;
+            }
+            if (c == (char)39 || c == (char)34 || c == (char)96)
+            {
+                quote = c;
+                continue;
+            }
             if (!IsSqlWordAt(sql, i, "CHECK"))
                 continue;
             var open = i + "CHECK".Length;
