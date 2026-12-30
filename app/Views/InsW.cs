@@ -278,6 +278,11 @@ public sealed class InstallmentsWin : BaseWin
         track.SetValue(Border.BackgroundProperty, new DynamicResourceExtension("FieldBackground"));
         track.SetValue(Border.BorderBrushProperty, new DynamicResourceExtension("FieldBorder"));
         track.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+        var rtlTrackTrigger = new Trigger
+        {
+            Property = FrameworkElement.FlowDirectionProperty,
+            Value = FlowDirection.RightToLeft
+        };
         var thumb = new FrameworkElementFactory(typeof(System.Windows.Shapes.Ellipse), "SwitchThumb");
         thumb.SetValue(FrameworkElement.WidthProperty, 20d);
         thumb.SetValue(FrameworkElement.HeightProperty, 20d);
@@ -291,6 +296,7 @@ public sealed class InstallmentsWin : BaseWin
         };
         var modeStyle = new Style(typeof(System.Windows.Controls.Primitives.ToggleButton));
         modeStyle.Setters.Add(new Setter(Control.TemplateProperty, switchTemplate));
+        rtlTrackTrigger.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right, "SwitchThumb"));
         var linkedTrigger = new Trigger
         {
             Property = System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
@@ -300,7 +306,15 @@ public sealed class InstallmentsWin : BaseWin
         linkedTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("AccentPrimary"), "SwitchTrack"));
         linkedTrigger.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right, "SwitchThumb"));
         linkedTrigger.Setters.Add(new Setter(System.Windows.Shapes.Shape.FillProperty, Brushes.White, "SwitchThumb"));
+        var linkedRtlTrigger = new MultiTrigger();
+        linkedRtlTrigger.Conditions.Add(new Condition(
+            System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true));
+        linkedRtlTrigger.Conditions.Add(new Condition(
+            FrameworkElement.FlowDirectionProperty, FlowDirection.RightToLeft));
+        linkedRtlTrigger.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left, "SwitchThumb"));
+        switchTemplate.Triggers.Add(rtlTrackTrigger);
         switchTemplate.Triggers.Add(linkedTrigger);
+        switchTemplate.Triggers.Add(linkedRtlTrigger);
         _modeToggle.Style = modeStyle;
         _modeLabel.VerticalAlignment = VerticalAlignment.Center;
         _modeLabel.TextWrapping = TextWrapping.Wrap;
