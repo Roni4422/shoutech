@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -46,6 +47,8 @@ public sealed class LabelDesignSurface : UserControl
     private LabelDesign? _design;
     private IReadOnlyDictionary<string, string> _sampleValues = new Dictionary<string, string>();
     private LabelDesignElement? _selected;
+    private readonly Stack<string> _undo = new();
+    private readonly Stack<string> _redo = new();
     private bool _updatingProperties;
     private Point _dragStart;
     private double _dragX;
@@ -134,6 +137,10 @@ public sealed class LabelDesignSurface : UserControl
             Margin = new Thickness(0, 0, 10, 4),
             TextWrapping = TextWrapping.Wrap
         });
+        AddToolButton(toolbar, L("Common.Undo", "Undo"), Undo);
+        AddToolButton(toolbar, L("Common.Redo", "Redo"), Redo);
+        AddToolButton(toolbar, L("Common.Copy", "Copy"), CopySelected);
+        AddToolButton(toolbar, L("Common.Paste", "Paste"), PasteElement);
         AddToolButton(toolbar, L("BarcodeDesign.Surface.Duplicate", "Duplicate"), DuplicateSelected);
         AddToolButton(toolbar, L("Common.Delete", "Delete"), DeleteSelected);
         AddToolButton(toolbar, L("BarcodeDesign.Surface.BringForward", "Bring forward"), BringForward);
@@ -772,6 +779,21 @@ public sealed class LabelDesignSurface : UserControl
         if (Keyboard.FocusedElement is TextBox or ComboBox
             or DatePicker or Button or CheckBox)
             return;
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            switch (e.Key)
+            {
+                case Key.Z: Undo(); break;
+                case Key.Y: Redo(); break;
+                case Key.C: CopySelected(); break;
+                case Key.X: CutSelected(); break;
+                case Key.V: PasteElement(); break;
+                case Key.D: DuplicateSelected(); break;
+                default: return;
+            }
+            e.Handled = true;
+            return;
+        }
         var step = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 0.1 : 0.5;
         switch (e.Key)
         {
@@ -808,12 +830,77 @@ public sealed class LabelDesignSurface : UserControl
     private void AddElement(LabelDesignElement element)
     {
         if (_design is null) return;
+        PushUndo();
         element.Xmm = Math.Clamp(element.Xmm, 0, Math.Max(0, _design.WidthMm - element.WidthMm));
         element.Ymm = Math.Clamp(element.Ymm, 0, Math.Max(0, _design.HeightMm - element.HeightMm));
         _design.Elements.Add(element);
         _selected = element;
         Render();
         DesignChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private string Snapshot() => JsonSerializer.Serialize(_design?.Elements ?? new List<LabelDesignElement>());
+
+    private void PushUndo()
+    {
+        _undo.Push(Snapshot());
+        _redo.Clear();
+    }
+
+    private void Restore(string snapshot)
+    {
+        if (_design is null) return;
+        _design.Elements = JsonSerializer.Deserialize<List<LabelDesignElement>>(snapshot)
+            ?? new List<LabelDesignElement>();
+        _selected = _design.Elements.FirstOrDefault();
+        Render();
+        DesignChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void Undo()
+    {
+        if (_undo.Count == 0) return;
+        _redo.Push(Snapshot());
+        Restore(_undo.Pop());
+    }
+
+    private void Redo()
+    {
+        if (_redo.Count == 0) return;
+        _undo.Push(Snapshot());
+        Restore(_redo.Pop());
+    }
+
+    private void CopySelected()
+    {
+        if (_selected is not null)
+            Clipboard.SetText("ShouTech.DesignElement:" + JsonSerializer.Serialize(_selected));
+    }
+
+    private void CutSelected()
+    {
+        CopySelected();
+        DeleteSelected();
+    }
+
+    private void PasteElement()
+    {
+        if (_design is null || !Clipboard.ContainsText()) return;
+        var text = Clipboard.GetText();
+        const string prefix = "ShouTech.DesignElement:";
+        if (!text.StartsWith(prefix, StringComparison.Ordinal)) return;
+        try
+        {
+            var element = JsonSerializer.Deserialize<LabelDesignElement>(text[prefix.Length..]);
+            if (element is null) return;
+            element.Xmm += 2;
+            element.Ymm += 2;
+            AddElement(element);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, nameof(PasteElement));
+        }
     }
 
     private void DuplicateSelected()
@@ -834,6 +921,7 @@ public sealed class LabelDesignSurface : UserControl
     private void DeleteSelected()
     {
         if (_selected is null || _design is null) return;
+        PushUndo();
         _design.Elements.Remove(_selected);
         _selected = null;
         Render();
@@ -849,6 +937,7 @@ public sealed class LabelDesignSurface : UserControl
         var index = _design.Elements.IndexOf(_selected);
         var next = Math.Clamp(index + direction, 0, _design.Elements.Count - 1);
         if (index == next) return;
+        PushUndo();
         _design.Elements.RemoveAt(index);
         _design.Elements.Insert(next, _selected);
         Render();

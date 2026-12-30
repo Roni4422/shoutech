@@ -881,6 +881,8 @@ public static class InvPrn
         var now = AppClock.LocalNow;
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["FileUser"] = AppState.CurrentUser?.Username ?? string.Empty,
+            ["ComputerName"] = Environment.MachineName,
             ["PrintDate"] = NumFmt.FormatDate(now),
             ["PrintTime"] = NumFmt.FormatTimeOfDay(now),
             ["PrinterName"] = design.PageSetup.PrinterName,
@@ -895,6 +897,11 @@ public static class InvPrn
             ["CompanyMobile"] = profile?.Mobile ?? string.Empty,
             ["CompanyEmail"] = profile?.Email ?? string.Empty,
             ["CompanyTaxNo"] = profile?.TaxNumber ?? string.Empty,
+            ["CompanyWebsite"] = profile?.Website ?? string.Empty,
+            ["CompanyLicense"] = profile?.License ?? string.Empty,
+            ["CustomerCode"] = doc.PartyCode,
+            ["CustomerName"] = doc.PartyName,
+            ["CustomerAccount"] = doc.PartyAccountName,
             ["ReceiptTitle"] = doc.Kind == InvDocKind.SalesReturn
                 ? L("ReceiptReturnTitle", "POS RETURN") : L("ReceiptTitle", "POS RECEIPT"),
             ["BillNo"] = doc.DocNo,

@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Windows;
+using ShouTech.App.Reporting;
 
 namespace ShouTech.App.Services;
 
@@ -642,11 +643,15 @@ public static class PrnVars
         V("Statement", "Currency")
     };
 
-    public static IReadOnlyList<RcptVar> Label { get; } = new[]
-    {
-        V("Label", "ItemName"), V("Label", "Barcode"),
-        V("Label", "Price"), V("Label", "Unit"), V("Label", "Code")
-    };
+    // Full label dataset (owner Phenix print-editor photos
+    // 2026-12-30): company, item and price cubes, not five fields.
+    public static IReadOnlyList<RcptVar> Label { get; } =
+        LabelDesign.Variables.Select(v => new RcptVar(
+            v.Key.StartsWith("COMPANY_", StringComparison.Ordinal) || v.Key is "CURRENCY" or "BRANCH"
+                ? "Company"
+                : v.Key.Contains("PRICE", StringComparison.Ordinal) || v.Key == "TAX_RATE"
+                    ? "Prices" : "Label",
+            v.Key, v.CaptionKey)).ToArray();
 
     public static IReadOnlyList<RcptVar> Report { get; } = new[]
     {
@@ -852,9 +857,9 @@ public sealed class RcptDes
 }
 
 /// <summary>One variable in the receipt variables tree.</summary>
-public sealed record RcptVar(string Class, string Key)
+public sealed record RcptVar(string Class, string Key, string? CaptionKey = null)
 {
-    public string LangKey => "PrnDes.Var" + Key;
+    public string LangKey => CaptionKey ?? "PrnDes.Var" + Key;
 }
 
 /// <summary>
@@ -866,10 +871,12 @@ public sealed record RcptVar(string Class, string Key)
 public static class RcptVars
 {
     public static IReadOnlyList<string> Classes { get; } =
-        new[] { "System", "User", "Company", "Invoice" };
+        new[] { "File", "Computer", "System", "User", "Company", "Customer", "Invoice" };
 
     public static IReadOnlyList<RcptVar> All { get; } = new[]
     {
+        new RcptVar("File", "FileUser"),
+        new RcptVar("Computer", "ComputerName"),
         new RcptVar("System", "PrintDate"),
         new RcptVar("System", "PrintTime"),
         new RcptVar("System", "PrinterName"),
@@ -886,6 +893,11 @@ public static class RcptVars
         new RcptVar("Company", "CompanyMobile"),
         new RcptVar("Company", "CompanyEmail"),
         new RcptVar("Company", "CompanyTaxNo"),
+        new RcptVar("Company", "CompanyWebsite"),
+        new RcptVar("Company", "CompanyLicense"),
+        new RcptVar("Customer", "CustomerCode"),
+        new RcptVar("Customer", "CustomerName"),
+        new RcptVar("Customer", "CustomerAccount"),
         new RcptVar("Invoice", "ReceiptTitle"),
         new RcptVar("Invoice", "BillNo"),
         new RcptVar("Invoice", "ReferenceNo"),

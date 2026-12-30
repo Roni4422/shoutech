@@ -216,3 +216,38 @@ at the drop point or double-click to add, bound FIELD/BARCODE
 elements in millimetres, properties pane, real print resolution in
 label renderer and invoice `InvPrn`. Checkbox field lists and the
 field-picker combo are removed from the barcode designer.
+
+Owner Phenix print-editor photos 2026-12-30 (functional reference,
+own identity): element tree on canvas; Variables tab grouped
+File/User, Computer, Company information (name, owner, activity,
+phones, mobile, fax, P.O. box, email, website, tax number, address,
+commercial/industrial register, user), Customer information (number,
+barcode, name, nickname, follow-up, company, phones, fax, website,
+email, region, street, city, country, address details, dealing
+system, account code/name, representative), System variables;
+Table Information tab lists every line field with visibility check,
+reorder up/down, apply/cancel, default, always-use-default-fields,
+auto-size to page, report ordering; page setup: printer (Zebra
+ZD220 203dpi shown), copies, collate, separate job per copy,
+conditional printing; label page type, labels across/down or by
+table; page margins; custom size in cm portrait/landscape; margins
+in cm; page name, page direction, roll printing, large design
+height. ShouTech already had page setup/copies/collate/separate/
+conditional/roll/direction/table columns; gaps closed now: label
+dataset expanded from five fields to the full company/item/price
+cube set, and File/Computer/Customer/company website/register
+variables added with real resolvers. Customer/company fields with
+no stored source are not faked as cubes.
+Menus in the photos: File (new report, new page, Save Ctrl+S,
+Save as, export template, import template, repair template,
+Preview Ctrl+P, templates, Exit Alt+X), Edit (Undo Ctrl+Z, Redo,
+Cut Ctrl+X, Copy Ctrl+C, Paste Ctrl+V, Delete, Delete page,
+Select all Ctrl+A, Group, Ungroup, Edit..., Find Ctrl+F,
+Replace Ctrl+R, Find next F3, Bring to front, Send to back,
+Shapes...), View (toolbars, Ruler checked, Marks/guides checked,
+Delete marks). ShouTech surface now has Undo/Redo/Copy/Paste
+toolbar plus Ctrl+Z/Y/C/X/V/D with element snapshots and
+clipboard elements; File save/export/import/preview already live
+in the designer windows. Group/ungroup, find/replace in design,
+rulers/guides toggles and template repair remain named gaps, not
+faked.
