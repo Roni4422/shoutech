@@ -120,8 +120,8 @@ public sealed class InstallmentsWin : BaseWin
         _createButton.IsEnabled = _canManage && _sourceDocId is > 0;
         _newButton.IsEnabled = false;
         _deleteButton.IsEnabled = _canManage;
-        _collectButton.IsEnabled = _canManage && canCreateVoucher;
-        _refundButton.IsEnabled = _canManage && canCreateVoucher;
+        _collectButton.IsEnabled = false;
+        _refundButton.IsEnabled = false;
         await RefreshAsync();
         if (_sourceDocId is long sourceId)
         {
@@ -713,6 +713,8 @@ public sealed class InstallmentsWin : BaseWin
         _sourceDocNo = null;
         _createButton.IsEnabled = false;
         _newButton.IsEnabled = false;
+        _collectButton.IsEnabled = false;
+        _refundButton.IsEnabled = false;
         SetPlanEditorEnabled(false);
         _grid.SelectedItem = null;
         _party.Clear();
