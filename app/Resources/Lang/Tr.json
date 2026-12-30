@@ -3731,7 +3731,10 @@
     "RefundableReceiptNo": "İade edilecek makbuz",
     "ReceiptNo": "Makbuz No.",
     "DueToday": "Bugün vadesi gelen",
-    "DueTomorrow": "Yarın vadesi gelen"
+    "DueTomorrow": "Yarın vadesi gelen",
+    "RefundCancelRefund": "İade işlemini iptal et",
+    "RefundRefundVoucherNo": "İade makbuz no.",
+    "RefundRefundVoucherAmount": "İade makbuz tutarı"
   },
   "Loyalty": {
     "Title": "Sadakat Puanları",
