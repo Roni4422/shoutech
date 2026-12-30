@@ -350,7 +350,7 @@ public sealed class InstallmentsWin : BaseWin
         _scheduleGrid.MouseDoubleClick += async (_, _) =>
         {
             if (_scheduleGrid.SelectedItem is InstallmentScheduleRow selected && selected.Remaining > 0.005m)
-                await OpenReceiptAsync();
+                await CollectSelectedAsync();
         };
         var scheduleHost = new DockPanel { Margin = new Thickness(0, 0, 12, 0) };
         scheduleHost.Children.Add(_scheduleGrid);
@@ -594,7 +594,7 @@ public sealed class InstallmentsWin : BaseWin
         _scheduleGrid.SelectedItem = row;
         _selectedScheduleId = row.Id;
         _collectAmount.Text = row.Remaining.ToString("0.##", CultureInfo.CurrentCulture);
-        _ = OpenReceiptAsync();
+        _ = CollectSelectedAsync();
     }
 
     private async Task CreateAsync()
@@ -814,7 +814,7 @@ public sealed class InstallmentsWin : BaseWin
         UpdateModeVisuals();
         _collectButton.IsEnabled = false;
         _refundButton.IsEnabled = false;
-        SetPlanEditorEnabled(false);
+        SetPlanEditorEnabled(_canManage);
         _grid.SelectedItem = null;
         _party.Clear();
         _docRef.Clear();
