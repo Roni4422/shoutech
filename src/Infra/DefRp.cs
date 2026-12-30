@@ -450,98 +450,101 @@ public sealed class DefinitionRepository : IDefinitionRepository
                     throw new InvalidOperationException("The selected customer does not exist, is inactive, or belongs to another company.");
             }
 
-            if (!string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
-                || plan.SourceDocId is not long sourceDocId || sourceDocId <= 0)
-                throw new InvalidOperationException(
-                    "An installment plan must be linked to a posted sales invoice or POS sale. Free-text document references are not valid receivable sources.");
-
-            string companyGuid;
-            await using (var company = CreateCommand(connection, transaction,
-                "SELECT company_id FROM companies WHERE company_code = @company OR CAST(company_id AS TEXT) = @company LIMIT 1"))
+            if (string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase))
             {
-                Add(company, "@company", companyId.Trim());
-                companyGuid = Convert.ToString(
-                    await company.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
-                    CultureInfo.InvariantCulture) ?? string.Empty;
-            }
-            if (!Guid.TryParse(companyGuid, out _))
-                throw new InvalidOperationException("The installment company could not be resolved to its stable company identity.");
+                if (!string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+                    || plan.SourceDocId is not long sourceDocId || sourceDocId <= 0)
+                    throw new InvalidOperationException(
+                        "An invoice-linked installment plan must reference a posted sales invoice or POS sale.");
 
-            string sourceDocNo;
-            string sourceDocKind;
-            long sourcePartyId;
-            decimal sourceTotal;
-            decimal sourcePaid;
-            string sourceCurrency;
-            await using (var source = CreateCommand(connection, transaction,
-                """
-                SELECT doc_no, doc_kind, party_id, grand_total, paid_amount, currency_code
-                FROM sales_documents
-                WHERE CAST(company_id AS TEXT) IN (@company, @companyGuid)
-                  AND doc_id = @doc
-                  AND doc_kind IN ('SAL', 'POS')
-                  AND status = 'Posted'
-                  AND """ + NotDeleted + (_provider == "PostgreSQL" ? " FOR UPDATE" : "")))
+                string companyGuid;
+                await using (var company = CreateCommand(connection, transaction,
+                    "SELECT company_id FROM companies WHERE company_code = @company OR CAST(company_id AS TEXT) = @company LIMIT 1"))
+                {
+                    Add(company, "@company", companyId.Trim());
+                    companyGuid = Convert.ToString(
+                        await company.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                        CultureInfo.InvariantCulture) ?? string.Empty;
+                }
+                if (!Guid.TryParse(companyGuid, out _))
+                    throw new InvalidOperationException("The installment company could not be resolved to its stable company identity.");
+
+                string sourceDocNo;
+                string sourceDocKind;
+                long sourcePartyId;
+                decimal sourceTotal;
+                decimal sourcePaid;
+                string sourceCurrency;
+                await using (var source = CreateCommand(connection, transaction,
+                    """
+                    SELECT doc_no, doc_kind, party_id, grand_total, paid_amount, currency_code
+                    FROM sales_documents
+                    WHERE CAST(company_id AS TEXT) IN (@company, @companyGuid)
+                      AND doc_id = @doc
+                      AND doc_kind IN ('SAL', 'POS')
+                      AND status = 'Posted'
+                      AND """ + NotDeleted + (_provider == "PostgreSQL" ? " FOR UPDATE" : "")))
+                {
+                    Add(source, "@company", companyId.Trim());
+                    Add(source, "@companyGuid", companyGuid);
+                    Add(source, "@doc", sourceDocId);
+                    await using var reader = await source.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                    if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                        throw new InvalidOperationException("The installment source must be a posted sales invoice or POS sale in the active company.");
+                    sourceDocNo = ReadString(reader, 0) ?? string.Empty;
+                    sourceDocKind = ReadString(reader, 1) ?? string.Empty;
+                    sourcePartyId = reader.IsDBNull(2) ? 0 : Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture);
+                    sourceTotal = ReadDecimal(reader, 3);
+                    sourcePaid = ReadDecimal(reader, 4);
+                    sourceCurrency = ReadString(reader, 5)?.Trim().ToUpperInvariant() ?? string.Empty;
+                }
+
+                var sourceLedgerId = PartyLedger.ResolveLedgerId(
+                    connection, transaction, _provider, companyId.Trim(), "C", plan.PartyCode.Trim());
+                if (sourcePartyId <= 0 || sourceLedgerId is null || sourceLedgerId.Value != sourcePartyId)
+                    throw new InvalidOperationException("The source invoice customer does not match the installment customer.");
+                if (!string.Equals(sourceCurrency, currencyCode, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("The installment currency must match the source invoice currency.");
+
+                var sourceOpenAmount = sourceTotal - sourcePaid;
+                if (sourceOpenAmount <= 0.005m
+                    || Math.Abs(plan.TotalAmount - sourceOpenAmount) > 0.005m)
+                    throw new InvalidOperationException(
+                        $"The installment amount must equal the source invoice's verified open balance ({sourceOpenAmount:0.####}).");
+
+                if (!string.IsNullOrWhiteSpace(plan.SourceDocKind)
+                    && !string.Equals(plan.SourceDocKind, sourceDocKind, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("The selected source document kind changed. Reload the invoice and retry.");
+
+                await using (var duplicate = CreateCommand(connection, transaction,
+                    $"""
+                    SELECT COUNT(*) FROM installments
+                    WHERE company_id = @company
+                      AND status <> 'Cancelled' AND {NotDeleted}
+                      AND source_doc_table = 'SALES' AND source_doc_id = @doc
+                    """))
+                {
+                    Add(duplicate, "@company", companyId.Trim());
+                    Add(duplicate, "@doc", sourceDocId);
+                    if (Convert.ToInt64(await duplicate.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) != 0)
+                        throw new InvalidOperationException("This invoice already has an installment plan. Open the existing plan instead of creating another.");
+                }
+
+                plan.SourceDocTable = "SALES";
+                plan.SourceDocKind = sourceDocKind;
+                plan.SourceDocNo = sourceDocNo;
+                plan.DocRef = sourceDocNo;
+            }
+            else
             {
-                Add(source, "@company", companyId.Trim());
-                Add(source, "@companyGuid", companyGuid);
-                Add(source, "@doc", sourceDocId);
-                await using var reader = await source.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                    throw new InvalidOperationException("The installment source must be a posted sales invoice or POS sale in the active company.");
-                sourceDocNo = ReadString(reader, 0) ?? string.Empty;
-                sourceDocKind = ReadString(reader, 1) ?? string.Empty;
-                sourcePartyId = reader.IsDBNull(2) ? 0 : Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture);
-                sourceTotal = ReadDecimal(reader, 3);
-                sourcePaid = ReadDecimal(reader, 4);
-                sourceCurrency = ReadString(reader, 5)?.Trim().ToUpperInvariant() ?? string.Empty;
+                plan.SourceDocTable = null;
+                plan.SourceDocId = null;
+                plan.SourceDocKind = null;
+                plan.SourceDocNo = null;
             }
-
-            var sourceLedgerId = PartyLedger.ResolveLedgerId(
-                connection, transaction, _provider, companyId.Trim(), "C", plan.PartyCode.Trim());
-            if (sourcePartyId <= 0 || sourceLedgerId is null || sourceLedgerId.Value != sourcePartyId)
-                throw new InvalidOperationException("The source invoice customer does not match the installment customer.");
-            if (!string.Equals(sourceCurrency, currencyCode, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("The installment currency must match the source invoice currency.");
-
-            var sourceOpenAmount = sourceTotal - sourcePaid;
-            if (sourceOpenAmount <= 0.005m
-                || Math.Abs(plan.TotalAmount - sourceOpenAmount) > 0.005m)
-                throw new InvalidOperationException(
-                    $"The installment amount must equal the source invoice's verified open balance ({sourceOpenAmount:0.####}).");
-
-            if (!string.IsNullOrWhiteSpace(plan.SourceDocKind)
-                && !string.Equals(plan.SourceDocKind, sourceDocKind, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("The selected source document kind changed. Reload the invoice and retry.");
-
-            await using (var duplicate = CreateCommand(connection, transaction,
-                $"""
-                SELECT COUNT(*) FROM installments
-                WHERE company_id = @company
-                  AND status <> 'Cancelled' AND {NotDeleted}
-                  AND (
-                      (source_doc_table = 'SALES' AND source_doc_id = @doc)
-                      OR (source_doc_id IS NULL
-                          AND UPPER(TRIM(doc_ref)) = UPPER(TRIM(@docNo))
-                          AND party_code = @party)
-                  )
-                """))
-            {
-                Add(duplicate, "@company", companyId.Trim());
-                Add(duplicate, "@doc", sourceDocId);
-                Add(duplicate, "@docNo", sourceDocNo);
-                Add(duplicate, "@party", plan.PartyCode.Trim());
-                if (Convert.ToInt64(await duplicate.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) != 0)
-                    throw new InvalidOperationException("This invoice already has an installment plan. Open the existing plan instead of creating another.");
-            }
-
-            plan.SourceDocTable = "SALES";
-            plan.SourceDocKind = sourceDocKind;
-            plan.SourceDocNo = sourceDocNo;
-            plan.DocRef = sourceDocNo;
 
             await using (var insert = CreateCommand(connection, transaction,
-                "INSERT INTO installments (id, company_id, party_code, doc_ref, total_amount, down_payment, installment_count, start_date, status, notes, currency_code, source_doc_table, source_doc_id, source_doc_kind, source_doc_no, created_by) VALUES (@id, @company, @party, @ref, @total, @down, @count, @start, @status, @notes, @currency, @sourceTable, @sourceId, @sourceKind, @sourceNo, @actor)"))
+                "INSERT INTO installments (id, company_id, party_code, doc_ref, total_amount, down_payment, installment_count, start_date, status, notes, currency_code, source_doc_table, source_doc_id, source_doc_kind, source_doc_no, mode, created_by) VALUES (@id, @company, @party, @ref, @total, @down, @count, @start, @status, @notes, @currency, @sourceTable, @sourceId, @sourceKind, @sourceNo, @mode, @actor)"))
             {
                 Add(insert, "@id", plan.Id);
                 Add(insert, "@company", companyId.Trim());
@@ -555,9 +558,10 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 Add(insert, "@notes", (object?)NullIfBlank(plan.Notes) ?? DBNull.Value);
                 Add(insert, "@currency", currencyCode);
                 Add(insert, "@sourceTable", plan.SourceDocTable);
-                Add(insert, "@sourceId", plan.SourceDocId!.Value);
-                Add(insert, "@sourceKind", plan.SourceDocKind);
-                Add(insert, "@sourceNo", plan.SourceDocNo);
+                Add(insert, "@sourceId", (object?)plan.SourceDocId ?? DBNull.Value);
+                Add(insert, "@sourceKind", (object?)plan.SourceDocKind ?? DBNull.Value);
+                Add(insert, "@sourceNo", (object?)plan.SourceDocNo ?? DBNull.Value);
+                Add(insert, "@mode", plan.Mode);
                 Add(insert, "@actor", actor);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -601,7 +605,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
         await using var command = CreateCommand(connection, null,
             $@"SELECT i.id, i.party_code, i.doc_ref, i.total_amount, i.down_payment, i.installment_count, i.start_date, i.status, i.notes, i.currency_code,
                       COALESCE((SELECT SUM(paid_amount) FROM installment_schedule s WHERE s.installment_id = i.id), 0) AS paid_total,
-                      i.source_doc_table, i.source_doc_id, i.source_doc_kind, i.source_doc_no
+                      i.source_doc_table, i.source_doc_id, i.source_doc_kind, i.source_doc_no, i.mode
                FROM installments i
                WHERE {string.Join(" AND ", filters)}
                ORDER BY i.start_date, i.party_code LIMIT {ListLimit}");
@@ -630,7 +634,8 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 SourceDocTable = ReadString(reader, 11),
                 SourceDocId = reader.IsDBNull(12) ? null : ReadLong(reader, 12),
                 SourceDocKind = ReadString(reader, 13),
-                SourceDocNo = ReadString(reader, 14)
+                SourceDocNo = ReadString(reader, 14),
+                Mode = ReadString(reader, 15) ?? InstallmentModes.InvoiceLinked
             });
         }
         return result;
