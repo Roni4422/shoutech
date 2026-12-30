@@ -561,10 +561,18 @@ public static class GlPosting
                     AND j.journal_entry_id <> @currentJournal
                     AND v.company_id = @companyCode AND v.party_kind = 'C'
                     AND v.doc_kind = 'PAY' AND v.party_id = @party
-                    AND v.currency_code = @currency"))
+                    AND v.currency_code = @currency
+                    AND EXISTS (
+                        SELECT 1 FROM installment_allocation_refunds ar
+                        WHERE ar.company_id = @companyCode
+                          AND ar.schedule_id = @schedule
+                          AND ar.refund_journal_id = j.journal_entry_id
+                          AND ar.reversal_journal_id IS NULL
+                    )"))
             {
                 Add(refunded, "@company", FormatGuid(prov, companyId));
                 Add(refunded, "@refundReference", "INS-RETURN:" + scheduleId + ":" + originalReceiptNo);
+                Add(refunded, "@schedule", scheduleId);
                 Add(refunded, "@posted", (int)JournalEntryStatus.Posted);
                 Add(refunded, "@currentJournal", FormatGuid(prov, journalEntryId));
                 Add(refunded, "@companyCode", companyCode);
