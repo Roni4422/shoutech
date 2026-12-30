@@ -891,11 +891,130 @@ public sealed class DefinitionRepository : IDefinitionRepository
         => Task.FromException<InstallmentScheduleRow>(
             new NotSupportedException("Installment collections must be completed through a customer receipt voucher."));
 
-    public Task<InstallmentScheduleRow> RecordManualInstallmentPaymentAsync(
+    public async Task<InstallmentScheduleRow> RecordManualInstallmentPaymentAsync(
         string companyId, string scheduleId, decimal amount, DateOnly paidDate,
         string? referenceNo, string? notes, string actor, CancellationToken cancellationToken = default)
-        => Task.FromException<InstallmentScheduleRow>(
-            new NotSupportedException("Installment collections must be completed through a posted customer receipt voucher."));
+    {
+        RequireCompany(companyId);
+        if (string.IsNullOrWhiteSpace(scheduleId))
+            throw new ArgumentException("Installment schedule row is required.", nameof(scheduleId));
+        if (string.IsNullOrWhiteSpace(actor))
+            throw new ArgumentException("An actor is required.", nameof(actor));
+        if (amount <= 0m)
+            throw new InvalidOperationException("A manual installment payment must be greater than zero.");
+        if (referenceNo?.Length > 160)
+            throw new InvalidOperationException("The manual payment reference cannot exceed 160 characters.");
+        if (notes?.Length > 2000)
+            throw new InvalidOperationException("Manual payment notes cannot exceed 2000 characters.");
+
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            decimal scheduledAmount;
+            decimal paidAmount;
+            string installmentId;
+            string mode;
+            await using (var select = CreateCommand(connection, transaction,
+                $@"SELECT s.installment_id, s.amount, s.paid_amount, i.mode
+                   FROM installment_schedule s
+                   INNER JOIN installments i
+                       ON i.id = s.installment_id AND i.company_id = s.company_id
+                   WHERE s.company_id = @company
+                     AND s.id = @schedule
+                     AND i.is_deleted = {ActiveValue(false)}" +
+                   (_provider == "PostgreSQL" ? " FOR UPDATE OF s, i" : "")))
+            {
+                Add(select, "@company", companyId.Trim());
+                Add(select, "@schedule", scheduleId.Trim());
+                await using var reader = await select.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    throw new InvalidOperationException("The installment schedule row was not found in the active company.");
+                installmentId = ReadString(reader, 0) ?? string.Empty;
+                scheduledAmount = ReadDecimal(reader, 1);
+                paidAmount = ReadDecimal(reader, 2);
+                mode = ReadString(reader, 3) ?? InstallmentModes.LegacyUnlinked;
+            }
+
+            if (!string.Equals(mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Manual payments are available only for independent installment plans.");
+            var remaining = scheduledAmount - paidAmount;
+            if (remaining <= 0.005m)
+                throw new InvalidOperationException("This installment is already fully paid.");
+            if (amount > remaining + 0.005m)
+                throw new InvalidOperationException($"The payment exceeds this installment's remaining balance ({remaining:0.####}).");
+
+            var appliedAmount = amount >= remaining - 0.005m ? remaining : amount;
+            var newPaidAmount = paidAmount + appliedAmount;
+            var newStatus = newPaidAmount >= scheduledAmount - 0.005m
+                ? ScheduleStatuses.Paid
+                : ScheduleStatuses.Partial;
+            if (newStatus == ScheduleStatuses.Paid)
+                newPaidAmount = scheduledAmount;
+
+            await using (var insert = CreateCommand(connection, transaction,
+                @"INSERT INTO installment_manual_payments
+                  (id, company_id, installment_id, schedule_id, amount, paid_date, reference_no, notes, created_by)
+                  VALUES (@id, @company, @plan, @schedule, @amount, @paidDate, @reference, @notes, @actor)"))
+            {
+                Add(insert, "@id", Guid.NewGuid().ToString("D"));
+                Add(insert, "@company", companyId.Trim());
+                Add(insert, "@plan", installmentId);
+                Add(insert, "@schedule", scheduleId.Trim());
+                Add(insert, "@amount", appliedAmount);
+                Add(insert, "@paidDate", FormatDate(paidDate));
+                Add(insert, "@reference", (object?)NullIfBlank(referenceNo) ?? DBNull.Value);
+                Add(insert, "@notes", (object?)NullIfBlank(notes) ?? DBNull.Value);
+                Add(insert, "@actor", actor.Trim());
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await using (var updateSchedule = CreateCommand(connection, transaction,
+                @"UPDATE installment_schedule
+                  SET paid_amount = @paidAmount, paid_date = @paidDate, status = @status
+                  WHERE company_id = @company AND installment_id = @plan AND id = @schedule"))
+            {
+                Add(updateSchedule, "@paidAmount", newPaidAmount);
+                Add(updateSchedule, "@paidDate", FormatDate(paidDate));
+                Add(updateSchedule, "@status", newStatus);
+                Add(updateSchedule, "@company", companyId.Trim());
+                Add(updateSchedule, "@plan", installmentId);
+                Add(updateSchedule, "@schedule", scheduleId.Trim());
+                if (await updateSchedule.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("The installment schedule changed while recording the payment. Retry the operation.");
+            }
+
+            await using (var updatePlan = CreateCommand(connection, transaction,
+                $@"UPDATE installments
+                   SET status = CASE
+                       WHEN NOT EXISTS (
+                           SELECT 1 FROM installment_schedule s
+                           WHERE s.company_id = installments.company_id
+                             AND s.installment_id = installments.id
+                             AND s.paid_amount < s.amount - 0.005
+                       ) THEN @completed ELSE @active END,
+                       updated_by = @actor, updated_at = {NowExpr}
+                   WHERE company_id = @company AND id = @plan AND is_deleted = {ActiveValue(false)}"))
+            {
+                Add(updatePlan, "@completed", InstallmentStatuses.Completed);
+                Add(updatePlan, "@active", InstallmentStatuses.Active);
+                Add(updatePlan, "@actor", actor.Trim());
+                Add(updatePlan, "@company", companyId.Trim());
+                Add(updatePlan, "@plan", installmentId);
+                await updatePlan.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            var updatedRows = await ListScheduleAsync(companyId, installmentId, cancellationToken).ConfigureAwait(false);
+            return updatedRows.First(row => string.Equals(row.Id, scheduleId, StringComparison.Ordinal));
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
 
     public async Task<IReadOnlyList<InstallmentManualPayment>> ListManualInstallmentPaymentsAsync(
         string companyId, string installmentId, CancellationToken cancellationToken = default)
