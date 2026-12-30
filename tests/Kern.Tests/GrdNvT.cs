@@ -568,7 +568,7 @@ namespace Kern.Tests
             var cellEnd = xaml.IndexOf("VisuDataGridNumericCellStyle", cellStart, StringComparison.Ordinal);
             var cell = xaml[cellStart..cellEnd];
             Assert.Contains("<Condition Property=\"IsSelected\" Value=\"True\"/>", cell, StringComparison.Ordinal);
-            Assert.Contains("<Condition Property=\"IsEditing\" Value=\"True\"/>", cell, StringComparison.Ordinal);
+            Assert.Contains("<Trigger Property=\"IsEditing\" Value=\"True\">", cell, StringComparison.Ordinal);
             Assert.Contains("TableSurfaceBrush", cell, StringComparison.Ordinal);
             // Every editor kind borderless inside the cell.
             Assert.Contains("TargetType=\"{x:Type DatePicker}\"", segment, StringComparison.Ordinal);

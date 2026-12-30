@@ -36,7 +36,6 @@ public static class PrefDb
     public const string CompanyScope = "company";
 
     private static readonly object Gate = new();
-    private static bool _systemReady;
 
     /// <summary>Test seam: point the system database elsewhere.</summary>
     internal static string? SystemDbPathOverride { get; set; }
@@ -70,12 +69,14 @@ public static class PrefDb
                 Mode = SqliteOpenMode.ReadWriteCreate
             }.ToString());
         connection.Open();
-        if (!_systemReady)
+        // Always ensure the table: the system database path can
+        // change (test seam, relocated Database folder), and a
+        // process-wide ready flag would skip creation in the new
+        // file and lose every preference read/write.
+        using (var cmd = connection.CreateCommand())
         {
-            using var cmd = connection.CreateCommand();
             cmd.CommandText = CreateTableSql;
             cmd.ExecuteNonQuery();
-            _systemReady = true;
         }
         return connection;
     }

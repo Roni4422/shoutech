@@ -661,7 +661,7 @@ public static class PartyLedger
             ReflectInstallmentAllocation(connection, transaction, provider,
                 companyCode.Trim(), allocationId.ToString("D"), docTable, doc.DocId,
                 settle, paymentLedgerId, null, null, null,
-                DateOnly.FromDateTime(DateTime.UtcNow), currencyCode, 1m, userId,
+                DateOnly.FromDateTime(AppClock.UtcNow), currencyCode, 1m, userId,
                 "ExternalVoucher");
             remaining -= settle;
             allocated += settle;

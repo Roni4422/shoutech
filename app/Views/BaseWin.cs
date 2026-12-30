@@ -682,8 +682,7 @@ public abstract class BaseWin : Window, IUnsavedWork
         List<UIElement> stops, DependencyObject? focused)
     {
         for (var node = focused; node != null;
-             node = VisualTreeHelper.GetParent(node) ??
-                    LogicalTreeHelper.GetParent(node))
+             node = WpfTree.ParentOf(node))
             if (node is UIElement element && stops.IndexOf(element) is var at
                 && at >= 0)
                 return at;
@@ -693,8 +692,7 @@ public abstract class BaseWin : Window, IUnsavedWork
     private static DataGrid? AncestorDataGrid(DependencyObject? node)
     {
         for (var current = node; current != null && current is not Window;
-             current = VisualTreeHelper.GetParent(current) ??
-                       LogicalTreeHelper.GetParent(current))
+             current = WpfTree.ParentOf(current))
             if (current is DataGrid grid)
                 return grid;
         return null;
@@ -808,8 +806,7 @@ public abstract class BaseWin : Window, IUnsavedWork
         EnterContextOf(DependencyObject focused)
     {
         for (var node = focused; node != null && node is not Window;
-             node = VisualTreeHelper.GetParent(node) ??
-                    LogicalTreeHelper.GetParent(node))
+             node = WpfTree.ParentOf(node))
         {
             switch (node)
             {
@@ -887,8 +884,7 @@ public abstract class BaseWin : Window, IUnsavedWork
         DependencyObject? field = null;
         DependencyProperty? property = null;
         for (var node = focused; node != null && node is not Window;
-             node = VisualTreeHelper.GetParent(node) ??
-                    LogicalTreeHelper.GetParent(node))
+             node = WpfTree.ParentOf(node))
         {
             switch (node)
             {
