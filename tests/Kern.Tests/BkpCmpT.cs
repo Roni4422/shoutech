@@ -42,6 +42,10 @@ public class CompleteBackupTests : IDisposable
         var prefsPath = Path.Combine(AppPaths.Settings, $"{code}_clerk.prefs.json");
         var designDir = Path.Combine(AppPaths.Settings, "Designs", "BKPTEST");
         var designPath = Path.Combine(designDir, "invoice.inv");
+        var barcodeCfgPath = Path.Combine(AppPaths.Settings, "barcode-design.cfg");
+        var externalImagePath = Path.Combine(root, "legacy-item.png");
+        var barcodeCfgBefore = File.Exists(barcodeCfgPath)
+            ? File.ReadAllBytes(barcodeCfgPath) : null;
         var previousUser = AppState.CurrentUser;
         var previousCompany = AppState.CurrentCompanyCode;
         try
@@ -54,6 +58,13 @@ public class CompleteBackupTests : IDisposable
             Directory.CreateDirectory(designDir);
             File.WriteAllText(prefsPath, "{\"theme\":\"slate\",\"language\":\"ar\"}");
             File.WriteAllText(designPath, "design-bytes-" + code);
+            // Stage 5 residuals: barcode designer working file and a
+            // legacy external item image outside the database.
+            File.WriteAllText(barcodeCfgPath, "barcode-cfg-" + code);
+            File.WriteAllBytes(externalImagePath,
+                Encoding.UTF8.GetBytes("legacy-image-" + code));
+            using (var src = Open(srcPath))
+                Exec(src, $"INSERT INTO items (item_id, company_id, code, name, image_path) VALUES (777,'{code}','EXT-IMG','External image item','{externalImagePath}')");
 
             AppState.CurrentUser = new UserInfo
                 { Id = "admin1", Username = "admin", FullName = "Admin", CompanyId = code };
@@ -75,6 +86,7 @@ public class CompleteBackupTests : IDisposable
             Assert.Contains("users-and-permissions", manifest.IncludedStores);
             Assert.Contains("preferences", manifest.IncludedStores);
             Assert.Contains("design-files", manifest.IncludedStores);
+            Assert.Contains("external-item-files", manifest.IncludedStores);
             Assert.Contains(manifest.ExcludedStores, x => x.StartsWith("license-and-trial"));
             Assert.True(manifest.FileCount >= 2);
 
@@ -96,6 +108,8 @@ public class CompleteBackupTests : IDisposable
             }
             File.Delete(prefsPath);
             File.Delete(designPath);
+            File.Delete(barcodeCfgPath);
+            File.Delete(externalImagePath);
 
             PointAppAt(dstPath);
             await Assert.ThrowsAsync<InvalidDataException>(
@@ -120,6 +134,15 @@ public class CompleteBackupTests : IDisposable
             }
             Assert.Equal("{\"theme\":\"slate\",\"language\":\"ar\"}", File.ReadAllText(prefsPath));
             Assert.Equal("design-bytes-" + code, File.ReadAllText(designPath));
+            Assert.Equal("barcode-cfg-" + code, File.ReadAllText(barcodeCfgPath));
+            using (var dst = Open(dstPath))
+            {
+                var restoredImage = Scalar(dst,
+                    "SELECT image_path FROM items WHERE code='EXT-IMG'");
+                Assert.NotEqual(externalImagePath, restoredImage);
+                Assert.Equal("legacy-image-" + code,
+                    File.ReadAllText(restoredImage));
+            }
 
             // The proof that matters: the non-admin user logs in with
             // the original password and holds exactly the backed-up
@@ -140,6 +163,11 @@ public class CompleteBackupTests : IDisposable
             AppState.CurrentCompanyCode = previousCompany;
             try { if (File.Exists(prefsPath)) File.Delete(prefsPath); } catch (Exception ex) { Console.WriteLine(ex.Message); }
             try { if (Directory.Exists(designDir)) Directory.Delete(designDir, true); } catch (Exception ex) { Console.WriteLine(ex.Message); }
+            try
+            {
+                if (barcodeCfgBefore is null) File.Delete(barcodeCfgPath);
+                else File.WriteAllBytes(barcodeCfgPath, barcodeCfgBefore);
+            } catch (Exception ex) { Console.WriteLine(ex.Message); }
             try { Directory.Delete(root, true); } catch (Exception ex) { Console.WriteLine(ex.Message); }
         }
     }

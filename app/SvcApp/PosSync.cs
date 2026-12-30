@@ -62,9 +62,9 @@ public static class PosSyncEngine
     public const string TimestampHeaderName = "X-ShouTech-Timestamp";
 
     /// <summary>Configured signing secret, or null when none is
-    /// configured. Stage 3 (Man 2026-12-30): a branch sender NEVER
-    /// sends unsigned — without the secret deliveries stay queued
-    /// with a declared error until the operator configures it.</summary>
+    /// configured. Sending is fail-closed (stage 5): without a
+    /// secret nothing is sent unsigned — the message stays queued
+    /// with the reason recorded (see docs/POS_SYNC_RECEIVER.md).</summary>
     public static string? GetConfiguredSecret()
     {
         var secret = Environment.GetEnvironmentVariable(SecretEnvironmentVariable);
@@ -379,6 +379,19 @@ public static class PosSyncEngine
     private static async Task<int> SendHttpAsync(
         string url, string idempotencyKey, string json, CancellationToken ct)
     {
+        // Fail closed (stage 5): a branch sender must never emit an
+        // unsigned or cleartext sync payload. Throwing
+        // HttpRequestException routes through ProcessDue's retry
+        // path, so the message stays queued with this reason as its
+        // last_error instead of being silently delivered or lost.
+        var secret = GetConfiguredSecret()
+            ?? throw new HttpRequestException(
+                "POS sync refused: " + SecretEnvironmentVariable +
+                " is not configured; unsigned deliveries are not sent.");
+        if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps)
+            throw new HttpRequestException(
+                "POS sync refused: endpoint is not an absolute HTTPS URL.");
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
@@ -389,11 +402,6 @@ public static class PosSyncEngine
         request.Headers.TryAddWithoutValidation("User-Agent", "ShouTech-POS-Sync/1");
         AddBranchHeader(request);
         // Sign each attempt fresh (new timestamp; key/body stable).
-        // Fail closed: no secret, no send — an unsigned branch
-        // payload must never leave the device.
-        var secret = GetConfiguredSecret()
-            ?? throw new InvalidOperationException(
-                $"POS sync signing secret is not configured ({SecretEnvironmentVariable}); refusing to send unsigned.");
         var timestamp = AppClock.UtcNowOffset.ToUnixTimeSeconds();
         request.Headers.TryAddWithoutValidation(TimestampHeaderName,
             timestamp.ToString(CultureInfo.InvariantCulture));

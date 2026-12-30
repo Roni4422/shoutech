@@ -1044,7 +1044,7 @@ public static class RecycleBinSvc
                     (event_id, company_code, table_name, record_key, action_type, actor,
                      occurred_at, method, reason, record_snapshot)
                 VALUES
-                    (md5(random()::text || clock_timestamp()::text || txid_current()::text),
+                    (gen_random_uuid()::text,
                      COALESCE(row_data ->> TG_ARGV[1], ''), TG_TABLE_NAME,
                      COALESCE(row_data ->> TG_ARGV[0], ''), action_value, actor_value,
                      clock_timestamp()::text, method_value,
@@ -1057,7 +1057,7 @@ public static class RecycleBinSvc
                     (event_id, company_code, table_name, record_key, action_type, actor,
                      occurred_at, method, reason, record_snapshot)
                 VALUES
-                    (md5(random()::text || clock_timestamp()::text || txid_current()::text),
+                    (gen_random_uuid()::text,
                      COALESCE(row_data ->> TG_ARGV[1], ''), TG_TABLE_NAME,
                      COALESCE(row_data ->> TG_ARGV[0], ''), 'DELETE', 'database-trigger',
                      clock_timestamp()::text, 'HARD_DELETE_TRIGGER',

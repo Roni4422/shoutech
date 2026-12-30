@@ -117,12 +117,12 @@ store it and reconcile, do not reject it as unknown.
   5 minutes from its clock. Each retry is re-signed with a fresh
   timestamp; the idempotency key and body never change.
 - The secret is read from the environment only; it is never stored
-  in the company database or Options. When the variable is absent,
-  deliveries are sent unsigned so existing receivers keep working —
-  in that mode protect the endpoint at the edge (unguessable path
-  token, IP allowlist, or a reverse proxy requiring client
-  certificates / basic auth) and treat signing as not yet enabled
-  for that company, not as a solved control.
+  in the company database or Options. Sending is fail-closed
+  (stage 5, 2026-12-30): when the variable is absent, or the queued
+  endpoint is not an absolute HTTPS URL, nothing is sent — the
+  message stays queued with the refusal as its last error until the
+  operator configures the secret. Unsigned deliveries are never
+  emitted.
 - Payloads contain sales totals and item codes; keep receiver
   logs free of full bodies where policy requires.
 

@@ -238,6 +238,10 @@ internal sealed class SteiFile
     public string Sha256 { get; set; } = "";
     public long ByteLength { get; set; }
     public string ContentBase64 { get; set; } = "";
+    /// <summary>External item files only: the source machine path the
+    /// items row pointed at, so restore can rewrite it to the
+    /// restored copy. Empty for every other store.</summary>
+    public string OriginalPath { get; set; } = "";
 }
 
 /// <summary>One attachment file inside the encrypted payload: bytes travel
@@ -594,14 +598,15 @@ internal static class SteiSvc
                 StringComparer.OrdinalIgnoreCase);
             manifest.SourceSchemaTopMigration =
                 await ReadTopMigrationAsync(db, provider, ct, snapshot);
-            package.Files = CollectExternalFiles(manifest);
+            package.Files = CollectExternalFiles(manifest, package.Tables,
+                out var externalExclusions);
             manifest.FileCount = package.Files.Count;
             manifest.FileBytes = package.Files.Sum(f => f.ByteLength);
             manifest.IncludedStores = new List<string>
             {
                 "company-database", "users-and-permissions", "audit-trail",
                 "attachments", "company-registry-record", "preferences",
-                "design-files"
+                "design-files", "external-item-files"
             };
             manifest.ExcludedStores = new List<string>
             {
@@ -614,6 +619,7 @@ internal static class SteiSvc
                 "clock-guard (target keeps its own high-water mark)",
                 "device-identity-and-logs"
             };
+            manifest.ExcludedStores.AddRange(externalExclusions);
         }
 
         manifest.TableCount = package.Tables.Count;
@@ -1794,6 +1800,13 @@ internal static class SteiSvc
                     {
                         fileStage = StageSteiFiles(packageFiles);
                         fileStage.Apply();
+                        // External item files landed under
+                        // Settings/ExternalFiles; point the restored
+                        // items rows at the copies, inside the same
+                        // transaction, so no row keeps a source-machine
+                        // path. The drill never rewrites live rows.
+                        await RewriteExternalItemPathsAsync(
+                            db, tx, packageFiles, ct);
                     }
                 }
                 await tx.CommitAsync(ct);
@@ -2012,10 +2025,15 @@ internal static class SteiSvc
     /// database preference tables themselves travel as tables), and
     /// design files. License/trial/device state, backup/signing keys
     /// and DPAPI secret files are declared exclusions in the manifest.</summary>
-    private static List<SteiFile> CollectExternalFiles(SteiManifest manifest)
+    private static List<SteiFile> CollectExternalFiles(
+        SteiManifest manifest,
+        Dictionary<string, List<Dictionary<string, JsonElement>>> tables,
+        out List<string> exclusions)
     {
+        exclusions = new List<string>();
         var files = new List<SteiFile>();
-        void Add(string store, string relativePath, byte[] bytes)
+        void Add(string store, string relativePath, byte[] bytes,
+            string originalPath = "")
         {
             files.Add(new SteiFile
             {
@@ -2023,7 +2041,8 @@ internal static class SteiSvc
                 RelativePath = relativePath.Replace('\\', '/'),
                 Sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
                 ByteLength = bytes.LongLength,
-                ContentBase64 = Convert.ToBase64String(bytes)
+                ContentBase64 = Convert.ToBase64String(bytes),
+                OriginalPath = originalPath
             });
         }
 
@@ -2083,6 +2102,81 @@ internal static class SteiSvc
                     var relative = Path.GetRelativePath(designs, path);
                     Add("design-files", "designs/" + relative, File.ReadAllBytes(path));
                 }
+            // The barcode designer's working file lives in Settings
+            // itself, not under Designs (stage 5 residual): without
+            // it a clean-device restore loses the working label
+            // design. The legacy roaming copy is the fallback.
+            var barcodeCfg = Path.Combine(settings, "barcode-design.cfg");
+            if (!File.Exists(barcodeCfg))
+            {
+                var legacy = Path.Combine(
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.ApplicationData),
+                    "ShouTech", "barcode-design.cfg");
+                if (File.Exists(legacy))
+                    barcodeCfg = legacy;
+            }
+            if (File.Exists(barcodeCfg))
+                Add("design-files", "settings/barcode-design.cfg",
+                    File.ReadAllBytes(barcodeCfg));
+        }
+
+        // Legacy external item files (stage 5 residual): items rows
+        // whose image/attachment is a machine path outside the
+        // database (no image_data blob) would restore as dangling
+        // pointers. Embed each distinct existing file once, keyed
+        // by content hash; restore rewrites the row path to the
+        // restored copy. Missing or oversized files are declared
+        // exclusions in the signed manifest, never silent losses.
+        if (tables.TryGetValue("items", out var itemRows))
+        {
+            const long maxExternalBytes = 25L * 1024 * 1024;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var missing = 0;
+            var oversized = 0;
+            foreach (var row in itemRows)
+            {
+                foreach (var column in new[]
+                         { "image_path", "image_path2", "attachment_path" })
+                {
+                    if (!row.TryGetValue(column, out var cell)
+                        || cell.ValueKind != JsonValueKind.String)
+                        continue;
+                    var original = cell.GetString();
+                    if (string.IsNullOrWhiteSpace(original)
+                        || !seen.Add(original))
+                        continue;
+                    if (!File.Exists(original))
+                    {
+                        missing++;
+                        continue;
+                    }
+                    var info = new FileInfo(original);
+                    if (info.Length > maxExternalBytes)
+                    {
+                        oversized++;
+                        continue;
+                    }
+                    var bytes = File.ReadAllBytes(original);
+                    var hash = Convert.ToHexString(SHA256.HashData(bytes))
+                        .ToLowerInvariant();
+                    var ext = Path.GetExtension(original).ToLowerInvariant();
+                    if (ext.Length > 10
+                        || ext.Any(ch => !char.IsAsciiLetterOrDigit(ch)
+                                         && ch != '.'))
+                        ext = ".bin";
+                    Add("external-item-files",
+                        "external/" + hash + ext, bytes, original);
+                }
+            }
+            if (missing > 0)
+                exclusions.Add(
+                    $"external-item-files-missing ({missing} referenced " +
+                    "file(s) not found on the source machine)");
+            if (oversized > 0)
+                exclusions.Add(
+                    $"external-item-files-oversized ({oversized} file(s) " +
+                    "over 25 MB; copy manually)");
         }
         return files;
     }
@@ -2092,6 +2186,8 @@ internal static class SteiSvc
         var relative = (file.RelativePath ?? string.Empty).Replace('\\', '/');
         var allowed = relative.StartsWith("preferences/", StringComparison.Ordinal)
             || relative.StartsWith("designs/", StringComparison.Ordinal)
+            || relative.StartsWith("external/", StringComparison.Ordinal)
+            || string.Equals(relative, "settings/barcode-design.cfg", StringComparison.Ordinal)
             || string.Equals(relative, "registry/company-record.json", StringComparison.Ordinal);
         if (!allowed || relative.Contains("..", StringComparison.Ordinal)
             || Path.IsPathRooted(relative))
@@ -2131,6 +2227,11 @@ internal static class SteiSvc
                 else if (relative.StartsWith("designs/", StringComparison.Ordinal))
                     target = Path.Combine(AppPaths.Settings, "Designs",
                         relative["designs/".Length..].Replace('/', Path.DirectorySeparatorChar));
+                else if (relative == "settings/barcode-design.cfg")
+                    target = Path.Combine(AppPaths.Settings, "barcode-design.cfg");
+                else if (relative.StartsWith("external/", StringComparison.Ordinal))
+                    target = Path.Combine(AppPaths.Settings, "ExternalFiles",
+                        Path.GetFileName(relative));
                 else if (relative == "registry/company-record.json")
                 {
                     target = AppPaths.CompaniesIndex;
@@ -2152,6 +2253,38 @@ internal static class SteiSvc
         {
             stage.Rollback();
             throw;
+        }
+    }
+
+    /// <summary>Rewrites restored items image/attachment paths from
+    /// the source machine path to the embedded copy restored under
+    /// Settings/ExternalFiles. Exact-value match on the three path
+    /// columns; a path shared by several rows/companies points at
+    /// the same content-addressed copy, which is correct.</summary>
+    private static async Task RewriteExternalItemPathsAsync(
+        DbConnection db, DbTransaction tx, List<SteiFile> files,
+        CancellationToken ct)
+    {
+        foreach (var file in files)
+        {
+            var relative = file.RelativePath.Replace('\\', '/');
+            if (!relative.StartsWith("external/", StringComparison.Ordinal)
+                || string.IsNullOrWhiteSpace(file.OriginalPath))
+                continue;
+            var restored = Path.Combine(AppPaths.Settings, "ExternalFiles",
+                Path.GetFileName(relative));
+            foreach (var column in new[]
+                     { "image_path", "image_path2", "attachment_path" })
+            {
+                await using var cmd = db.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText =
+                    $"UPDATE items SET {column} = @restored " +
+                    $"WHERE {column} = @original";
+                AddParameter(cmd, "@restored", restored);
+                AddParameter(cmd, "@original", file.OriginalPath);
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
         }
     }
 

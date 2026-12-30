@@ -168,6 +168,22 @@ public sealed class PosSyncT
         Assert.Contains("PosSyncEngine.ProcessDueAsync()", win);
     }
 
+    [Fact]
+    public void SenderIsFailClosedUnsignedOrCleartext()
+    {
+        // Stage 5: no secret or non-HTTPS endpoint -> nothing is
+        // sent; the refusal routes through the retry path so the
+        // message stays queued with the reason recorded.
+        var root = FindRepoRoot();
+        var engine = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "PosSync.cs"));
+        Assert.Contains("unsigned deliveries are not sent", engine);
+        Assert.Contains("endpoint is not an absolute HTTPS URL", engine);
+        Assert.DoesNotContain("deliveries then go unsigned", engine);
+        var contract = File.ReadAllText(Path.Combine(root, "docs", "POS_SYNC_RECEIVER.md"));
+        Assert.Contains("fail-closed", contract);
+        Assert.DoesNotContain("deliveries are sent unsigned", contract);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
