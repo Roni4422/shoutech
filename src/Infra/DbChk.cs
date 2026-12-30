@@ -750,6 +750,193 @@ public static class DbConv
         return result;
     }
 
+    private static async Task<Dictionary<string, List<string>>> ReadCheckConstraintSignaturesAsync(
+        DbConnection connection, string provider, IReadOnlyList<string> tables,
+        List<string> schemaIssues, CancellationToken ct)
+    {
+        var result = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        if (provider == "sqlite")
+        {
+            foreach (var table in tables)
+            {
+                await using var command = connection.CreateCommand();
+                command.CommandText = "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = @table;";
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = "@table";
+                parameter.Value = table;
+                command.Parameters.Add(parameter);
+                var sql = Convert.ToString(
+                    await command.ExecuteScalarAsync(ct),
+                    System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+                result[table] = ExtractCheckExpressions(sql).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+            }
+            return result;
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT table_row.relname,
+                       pg_get_constraintdef(constraint_row.oid, false),
+                       constraint_row.convalidated
+                FROM pg_constraint AS constraint_row
+                JOIN pg_class AS table_row ON table_row.oid = constraint_row.conrelid
+                JOIN pg_namespace AS table_schema ON table_schema.oid = table_row.relnamespace
+                WHERE table_schema.nspname = 'public'
+                  AND constraint_row.contype = 'c'
+                ORDER BY table_row.relname, constraint_row.conname;
+                """;
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                var table = reader.GetString(0);
+                if (!reader.GetBoolean(2))
+                    schemaIssues.Add($"PostgreSQL CHECK constraint on '{table}' is not validated.");
+                if (!result.TryGetValue(table, out var signatures))
+                    result[table] = signatures = new List<string>();
+                var definition = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                var expressions = ExtractCheckExpressions(definition);
+                if (expressions.Count == 0)
+                    schemaIssues.Add($"PostgreSQL CHECK constraint on '{table}' has an unreadable expression.");
+                signatures.AddRange(expressions);
+            }
+        }
+
+        foreach (var table in tables)
+            result.TryAdd(table, new List<string>());
+        foreach (var signatures in result.Values)
+            signatures.Sort(StringComparer.OrdinalIgnoreCase);
+        return result;
+    }
+
+    private static IReadOnlyList<string> ExtractCheckExpressions(string sql)
+    {
+        var result = new List<string>();
+        for (var i = 0; i < sql.Length; i++)
+        {
+            if (!IsSqlWordAt(sql, i, "CHECK"))
+                continue;
+            var open = i + "CHECK".Length;
+            while (open < sql.Length && char.IsWhiteSpace(sql[open]))
+                open++;
+            if (open >= sql.Length || sql[open] != '(')
+                continue;
+            var close = FindSqlMatchingParenthesis(sql, open);
+            if (close <= open)
+                continue;
+            result.Add(NormalizeCheckExpression(sql[(open + 1)..close]));
+            i = close;
+        }
+        return result;
+    }
+
+    private static bool IsSqlWordAt(string sql, int index, string word)
+    {
+        if (index < 0 || index + word.Length > sql.Length
+            || !sql.AsSpan(index, word.Length).Equals(word.AsSpan(), StringComparison.OrdinalIgnoreCase))
+            return false;
+        var beforeIsWord = index > 0 && (char.IsLetterOrDigit(sql[index - 1]) || sql[index - 1] == '_');
+        var after = index + word.Length;
+        var afterIsWord = after < sql.Length && (char.IsLetterOrDigit(sql[after]) || sql[after] == '_');
+        return !beforeIsWord && !afterIsWord;
+    }
+
+    private static int FindSqlMatchingParenthesis(string sql, int openIndex)
+    {
+        var depth = 0;
+        var quote = (char)0;
+        var bracketIdentifier = false;
+        for (var i = openIndex; i < sql.Length; i++)
+        {
+            var c = sql[i];
+            if (bracketIdentifier)
+            {
+                if (c == ']')
+                    bracketIdentifier = false;
+                continue;
+            }
+            if (quote != (char)0)
+            {
+                if (c == quote)
+                {
+                    if (i + 1 < sql.Length && sql[i + 1] == quote)
+                    {
+                        i++;
+                        continue;
+                    }
+                    quote = (char)0;
+                }
+                continue;
+            }
+            if (c == '[')
+            {
+                bracketIdentifier = true;
+                continue;
+            }
+            if (c == (char)39 || c == (char)34 || c == (char)96)
+            {
+                quote = c;
+                continue;
+            }
+            if (c == '(')
+                depth++;
+            else if (c == ')' && --depth == 0)
+                return i;
+        }
+        return -1;
+    }
+
+    private static string NormalizeCheckExpression(string expression)
+    {
+        var value = expression.Trim();
+        while (value.Length >= 2 && value[0] == '(' && FindSqlMatchingParenthesis(value, 0) == value.Length - 1)
+            value = value[1..^1].Trim();
+
+        var builder = new System.Text.StringBuilder(value.Length);
+        var quote = (char)0;
+        var bracketIdentifier = false;
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            if (bracketIdentifier)
+            {
+                builder.Append(c);
+                if (c == ']')
+                    bracketIdentifier = false;
+                continue;
+            }
+            if (quote != (char)0)
+            {
+                builder.Append(c);
+                if (c == quote)
+                {
+                    if (i + 1 < value.Length && value[i + 1] == quote)
+                    {
+                        builder.Append(value[++i]);
+                        continue;
+                    }
+                    quote = (char)0;
+                }
+                continue;
+            }
+            if (c == '[')
+            {
+                bracketIdentifier = true;
+                builder.Append(c);
+                continue;
+            }
+            if (c == (char)39 || c == (char)34 || c == (char)96)
+            {
+                quote = c;
+                builder.Append(c);
+                continue;
+            }
+            if (!char.IsWhiteSpace(c))
+                builder.Append(char.ToLowerInvariant(c));
+        }
+        return builder.ToString();
+    }
+
     private static async Task<List<string>> ReadTriggerSignaturesAsync(
         DbConnection connection, string provider, IReadOnlyList<string> tables,
         List<string> schemaIssues, CancellationToken ct)
