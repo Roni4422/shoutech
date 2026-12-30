@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ad665eb2ebdbcc82f35ad64bbf4034280396cefc",
+  "generated_from_commit": "dfa3708f42f1db88e064f2345b9acb6c389d325c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -885,10 +885,10 @@
     },
     {
       "path": "app/SvcApp/DbEnc.cs",
-      "bytes": 21698,
-      "lines": 455,
-      "sha256": "a451bed0f5f3151d263583da2dbe5e4233fa86800c8344e9290d054298d75b1f",
-      "git_blob": "ca32caa02e9b4c71212e33ad85b5cebd3615942e",
+      "bytes": 23014,
+      "lines": 483,
+      "sha256": "49ba8baeca7bba20543ad2bbecf0433fe6a9ce6cdc3d1d4c69cd2ff4a0d167e8",
+      "git_blob": "2080900220127fea3f4901cf2061c45c6630164b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "SQLite database encryption key custody and safe migration of existing plaintext company databases."
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 914273,
       "lines": 21059,
-      "sha256": "6c3d2d9d3cbf456df696fcc491597675ef31c88d0fdd7838bf2e8eccaafc513f",
-      "git_blob": "db607c1857c2a70ad60f2e47e63943515810b076",
+      "sha256": "dec880f99948ce5b232bc58877072192ee5338fbf00d68656af62a5de701c0aa",
+      "git_blob": "699c47f3d0e48ef98d86533becbf03c78aeef338",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4607,8 +4607,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "e52d28526fc9bb250662f4a56e074d216a02bc9c05a04e119a9613d79f1f3565",
-      "git_blob": "db3c03668f7199fe3018c18c6bfa40d256366dcd",
+      "sha256": "bd72e26675a2d24578e48eab96b4b39e48de0f3f419e416a32a7e6c80e7591b5",
+      "git_blob": "c50c9972ccf609983efa276ea711fefb442837ae",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4617,8 +4617,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 320372,
       "lines": 1197,
-      "sha256": "65efc9d43aa945d4021fe2b788526c4ad628b751e8e2a874fea8bc3a74f22659",
-      "git_blob": "ec238b9029b2269ef02dd3b34036951b4cb0df5d",
+      "sha256": "2d03095d45ec751edfb0038927b7fb9585ef79ca784a0b9a448c6985c0524c2c",
+      "git_blob": "3f040209eee8bd418dde556c1d70e942a606a2e1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4627,8 +4627,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 490643,
       "lines": 15903,
-      "sha256": "f8d1decd669c2761731bf72d458b9a8d572fe5d3caf0450483549c1be1712982",
-      "git_blob": "0af54888650fd2b62c273b6da2df348a9104fff8",
+      "sha256": "337cb07c4588ec0796122ef970d7a99658659bde08c087eccdde15d34fd426cf",
+      "git_blob": "c6042eb086b71ba7002fc8e68738a5b2118e0525",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7535,10 +7535,10 @@
     },
     {
       "path": "src/Infra/MigBdR.cs",
-      "bytes": 24366,
-      "lines": 532,
-      "sha256": "91ab82042587f3dd9e5a4aca690617897a17c7d39e41532daf85d3e7edc5c42b",
-      "git_blob": "399243dc8b7d80b73a4c6519d924d9b7b9a84d19",
+      "bytes": 24936,
+      "lines": 544,
+      "sha256": "f1fc24be324d816f82240e8fce554c83900f5e149fd489961acb8f84651b0c25",
+      "git_blob": "ebb6ae50761073451a6ff9b698aded50657feff4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Reads provider-specific migration bundles while preserving migration IDs and checksums produced by both LF and CRLF working trees."
