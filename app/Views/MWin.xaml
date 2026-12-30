@@ -799,19 +799,6 @@
                             loc:LocProps.ToolTipKey="RecycleBin.Title"
                             ToolTip="Recycle Bin"
                             Click="OnRecycleBinClick"/>
-                    <Border Width="6" Height="22" Margin="0,4" VerticalAlignment="Center"
-                            Background="Transparent"/>
-                    <Button x:Name="AccentPickerButton"
-                            Style="{StaticResource QuickAccessButtonStyle}"
-                            ToolTip="Accent color"
-                            Click="OnAccentPickerClick">
-                        <Border Width="18" Height="18" CornerRadius="3"
-                                BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1">
-                            <Border.Background>
-                                <SolidColorBrush Color="{DynamicResource ShellAccentColor}"/>
-                            </Border.Background>
-                        </Border>
-                    </Button>
                 </WrapPanel>
             </Border>
 

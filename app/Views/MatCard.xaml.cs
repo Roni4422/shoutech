@@ -857,9 +857,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             new MatComboOption("AED", "AED")
         };
 
-        CmbColor.ItemsSource = BuildColorOptions();
-        CmbColor.SelectedIndex = 0;
-
         InitGroups();
         InitWarehouses();
         RefreshComboDisplays();
@@ -1071,20 +1068,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
         finally { _classPromptSuppress--; }
     }
-
-    // ----------------------------------------------------------------
-    //  Color palette - user-selectable, persisted in items.color
-    // ----------------------------------------------------------------
-    private static readonly string[] ColorKeys =
-    {
-        "None", "White", "Black", "Red", "Green", "Blue",
-        "Yellow", "Orange", "Brown", "Gray", "Silver", "Gold"
-    };
-
-    private static List<MatComboOption> BuildColorOptions() =>
-        ColorKeys
-            .Select(k => new MatComboOption(k, L("MatCard.Color." + k, k)))
-            .ToList();
 
     // ----------------------------------------------------------------
     //  Warehouses - default-warehouse combo
@@ -1378,11 +1361,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             ["Standard"]     = L("MatCard.CostMethod.Standard",     "Standard"),
             ["LastPurchase"] = L("MatCard.CostMethod.LastPurchase", "Last Purchase")
         });
-
-        var colorLabels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in ColorKeys)
-            colorLabels[key] = L("MatCard.Color." + key, key);
-        RefreshStaticCombo(CmbColor, colorLabels);
 
         RefreshDefaultUseOptions();
     }
@@ -1693,7 +1671,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         SetCombo(CmbStatus, "Active");
         SetCombo(CmbItemType, "Stock");
-        SetCombo(CmbColor, "None");
         SetSelectedGroup(null);
         CmbAbcClass.SelectedIndex = -1;
         CmbPriceCurrency.SelectedIndex = -1;
@@ -1742,7 +1719,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         SetClass(m.Class);
         TxtBrand.Text = m.Brand ?? "";
         TxtModel.Text = m.Model ?? "";
-        SetCombo(CmbColor, string.IsNullOrWhiteSpace(m.Color) ? "None" : m.Color);
         TxtSizeSpec.Text = m.SizeSpec ?? "";
         TxtManufacturer.Text = m.Manufacturer ?? "";
         TxtOriginCountry.Text = m.OriginCountry ?? "";
@@ -1996,7 +1972,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.Class = GetComboKey(CmbClass);
         m.Brand = SN(TxtBrand.Text);
         m.Model = SN(TxtModel.Text);
-        m.Color = GetComboKey(CmbColor);
+        // Item color field removed by owner decision 2026-12-30:
+        // themes live in Options/main window; stored items.color
+        // is preserved untouched through the loaded-record clone.
         m.SizeSpec = SN(TxtSizeSpec.Text);
         m.Manufacturer = SN(TxtManufacturer.Text);
         m.OriginCountry = SN(TxtOriginCountry.Text);
@@ -3007,15 +2985,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 			TxtCode.Focus();
 		}
 	}
-
-    // ================================================================
-    //  Color VisuId
-    // ================================================================
-    private void Color_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        // The selected color is persisted with the item record on save
-        // (see Collect); no live UI side effects are required here.
-    }
 
     // ================================================================
     //  Status bar (company + user)

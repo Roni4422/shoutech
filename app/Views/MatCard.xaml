@@ -557,40 +557,6 @@
 
                     </Border>
 
-
-                    <!-- Color -->
-
-                    <Border Grid.Row="9"
-                            Style="{StaticResource SideHeader}">
-
-                        <Grid>
-
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock Grid.Column="0"
-                                       Text="Color"
-                                       loc:LocProps.Key="MatCard.Color"
-                                       FontWeight="SemiBold"
-                                       FontSize="{DynamicResource FontSize12}"
-                                       Foreground="{DynamicResource TextOnDarkBrush}"
-                                       VerticalAlignment="Center"
-                                       TextAlignment="{DynamicResource FieldTextAlignment}"
-                                       Margin="6,0,6,0"/>
-
-                            <ComboBox x:Name="CmbColor"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FieldCombo}"
-                                      Margin="0"
-                                      SelectionChanged="Color_SelectionChanged"
-                                      HorizontalContentAlignment="Stretch"/>
-
-                        </Grid>
-
-                    </Border>
-
                 </Grid>
                 </ScrollViewer>
 

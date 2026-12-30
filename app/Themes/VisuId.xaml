@@ -4333,7 +4333,17 @@
     <Style TargetType="{x:Type StatusBarItem}" BasedOn="{StaticResource VisuStatusBarItemStyle}"/>
 
     <!-- Implicit styles for the families whose App.xaml entries
-         are repointed at the keyed styles above. -->
+         are repointed at the keyed styles above. Context menus,
+         menus and tooltips live in popups outside the window tree;
+         their implicit styles must live in this central dictionary
+         itself, not only as keyed styles, or a popup created in
+         code can fall back to the default WPF light look in Dark
+         (owner 2026-12-30: dark levels, white text, ribbon and
+         every window). -->
+    <Style TargetType="{x:Type ContextMenu}" BasedOn="{StaticResource Win11ContextMenuStyle}"/>
+    <Style TargetType="{x:Type Menu}" BasedOn="{StaticResource Win11MenuStyle}"/>
+    <Style TargetType="{x:Type MenuItem}" BasedOn="{StaticResource Win11MenuItemStyle}"/>
+    <Style TargetType="{x:Type ToolTip}" BasedOn="{StaticResource Win11ToolTipStyle}"/>
     <Style TargetType="{x:Type ToolBar}" BasedOn="{StaticResource Win11ToolBarStyle}"/>
     <Style TargetType="{x:Type ToolBarTray}" BasedOn="{StaticResource Win11ToolBarTrayStyle}"/>
     <Style TargetType="{x:Type Expander}" BasedOn="{StaticResource Win11ExpanderStyle}"/>

@@ -722,8 +722,7 @@ public sealed class UsrPref
  // Accent
  var validAccents = new[]
  {
- "slate", "win11", "gray", "blue", "green", "red", "purple",
- "teal", "amber", "orange", "pink"
+ "slate", "win11", "gray", "blue", "teal", "green", "purple", "amber"
  };
 
  if (string.IsNullOrWhiteSpace(AccentColor))

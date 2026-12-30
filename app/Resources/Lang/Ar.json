@@ -7467,6 +7467,17 @@
       "System": "النظام",
       "HighContrast": "تباين عالٍ"
     },
+    "AppearanceChoice": {
+      "default": "المظهر الافتراضي",
+      "dark": "داكن",
+      "amber": "كهرماني",
+      "win11": "ويندوز 11",
+      "gray": "رمادي",
+      "blue": "أزرق",
+      "teal": "فيروزي",
+      "green": "أخضر",
+      "purple": "بنفسجي"
+    },
     "ScrapPolicy": "سياسة هالك التصنيع",
     "ScrapPolicy.Absorb": "امتصاص في الوحدات السليمة (الافتراضي)",
     "ScrapPolicy.Expense": "مصروف / انحراف",

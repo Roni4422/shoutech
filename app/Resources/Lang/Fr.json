@@ -7322,6 +7322,17 @@
       "System": "Système",
       "HighContrast": "Contraste élevé"
     },
+    "AppearanceChoice": {
+      "default": "Apparence par défaut",
+      "dark": "Sombre",
+      "amber": "Ambre",
+      "win11": "Windows 11",
+      "gray": "Gris",
+      "blue": "Bleu",
+      "teal": "Sarcelle",
+      "green": "Vert",
+      "purple": "Violet"
+    },
     "ScrapPolicy": "Politique de rebut de fabrication",
     "ScrapPolicy.Absorb": "Absorber dans les bonnes unités (défaut)",
     "ScrapPolicy.Expense": "Charge / écart",

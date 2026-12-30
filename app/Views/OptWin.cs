@@ -70,8 +70,7 @@ public sealed class OptWin : BaseWin
 
     private readonly ComboBox _cmbLang = new();
     private readonly TextBox _txtCurrency = new();
-    private readonly ComboBox _cmbAccent = new();
-    private readonly ComboBox _cmbTheme = new();
+    private readonly ComboBox _cmbAppearance = new();
     private readonly TextBox _txtFontSize = new();
     private readonly ComboBox _cmbDateFormat = new();
     private readonly TextBox _txtAutoSave = new();
@@ -90,6 +89,7 @@ public sealed class OptWin : BaseWin
     private readonly TextBlock _fontPreviewMenu = new();
     private UiFontScope _activeFontScope = UiFontScope.Application;
     private bool _loadingFontScope;
+    private bool _loadingAppearance;
     private readonly ComboBoxItem _fontDefaultItem = new();
     private readonly TextBlock _fontPreviewHead = new();
     private readonly TextBlock _fontPreviewBody = new();
@@ -337,12 +337,20 @@ public sealed class OptWin : BaseWin
 
         // ---- Appearance ---------------------------------------------
         var appearance = BeginSection("Options.Appearance", "Options.ScopePersonal");
-        AddField(appearance, "Options.Theme", _cmbTheme);
-        foreach (var theme in VisuId.AvailableThemes)
-            _cmbTheme.Items.Add(new ComboBoxItem { Tag = theme });
-        AddField(appearance, "Options.Accent", _cmbAccent);
+        // One appearance combo (owner 2026-12-30): the default
+        // appearance (the current light blue-gray slate), Dark
+        // (multi-level, VS Code style), and the seven color themes.
+        // Choosing one previews instantly on every open window
+        // through the central VisuId resources and persists as the
+        // user preference in the database. Themes live here in
+        // Options/Appearance only: never on the main window, never
+        // on the item card.
+        AddField(appearance, "Options.Appearance", _cmbAppearance);
+        _cmbAppearance.Items.Add(new ComboBoxItem { Tag = "default" });
+        _cmbAppearance.Items.Add(new ComboBoxItem { Tag = "dark" });
         foreach (var accent in VisuId.AvailableAccents)
-            _cmbAccent.Items.Add(new ComboBoxItem { Content = accent.Display, Tag = accent.Key });
+            _cmbAppearance.Items.Add(new ComboBoxItem { Tag = accent.Key });
+        _cmbAppearance.SelectionChanged += (_, _) => ApplyAppearanceChoice();
         AddCheck(appearance, _chkCompact, "Options.CompactMode");
         AddCheck(appearance, _chkToolBar, "Options.ShowToolBar");
         AddCheck(appearance, _chkStatusBar, "Options.ShowStatusBar");
@@ -356,12 +364,14 @@ public sealed class OptWin : BaseWin
         AddCheck(appearance, _chkCardCodeIncrement, "Options.CardCodeIncrement");
         AddCheck(appearance, _chkCardBarcodeIncrement, "Options.CardBarcodeIncrement");
 
-        // ---- Font (§3.1) ---------------------------------------------
+        // ---- Fonts, inside the same Appearance section (owner
+        // 2026-12-30: dark + colors + themes + fonts under the one
+        // "Appearance" item; no separate Font section) --------------
         // The family/size pair is consumed by the ONE central point
         // (VisuId.ApplyShellVisualProperties) for every window; the
         // preview card renders the sample lines in the edited
         // typography before anything is saved.
-        var font = BeginSection("Options.FontSection", "Options.ScopePersonal");
+        var font = appearance;
         _fontDefaultItem.Tag = string.Empty;
         _cmbFontFamily.Items.Add(_fontDefaultItem);
         foreach (var family in Fonts.SystemFontFamilies
@@ -1728,7 +1738,7 @@ public sealed class OptWin : BaseWin
         return grid;
     }
 
-    private void AddField(Grid grid, string key, Control control)
+    private void AddField(Grid grid, string key, FrameworkElement control)
     {
         var row = grid.RowDefinitions.Count;
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1766,14 +1776,47 @@ public sealed class OptWin : BaseWin
 
     private readonly Dictionary<CheckBox, string> _checkKeys = new();
 
+    private string CurrentAppearanceChoice() =>
+        string.Equals(VisuId.NormalizeTheme(_pref.Theme), VisuId.ThemeDark,
+            StringComparison.OrdinalIgnoreCase)
+            ? "dark"
+            : string.IsNullOrWhiteSpace(_pref.AccentColor) ||
+              string.Equals(_pref.AccentColor, "slate", StringComparison.OrdinalIgnoreCase)
+                ? "default"
+                : _pref.AccentColor.ToLowerInvariant();
+
+    private void ApplyAppearanceChoice()
+    {
+        // Loading the stored choice must not re-apply or persist
+        // it: opening Options changes nothing by itself.
+        if (_loadingAppearance)
+            return;
+        var choice = SelectedTag(_cmbAppearance);
+        if (string.IsNullOrWhiteSpace(choice))
+            return;
+        if (choice == "dark")
+        {
+            AppHost.Visual.SetTheme(VisuId.ThemeDark);
+            _pref.Theme = VisuId.ThemeDark;
+        }
+        else
+        {
+            var accent = choice == "default" ? "slate" : choice;
+            AppHost.Visual.SetTheme(VisuId.ThemeLight);
+            AppHost.Visual.SetAccent(accent);
+            _pref.Theme = VisuId.ThemeLight;
+            _pref.AccentColor = accent;
+        }
+    }
+
     private void LoadFields()
     {
         _pref = UsrPref.Load();
         SelectByTag(_cmbLang, string.IsNullOrWhiteSpace(_pref.Lang) ? "en" : _pref.Lang);
         _txtCurrency.Text = _pref.CurrencyCode;
-        SelectByTag(_cmbTheme, VisuId.NormalizeTheme(_pref.Theme));
-        SelectByTag(_cmbAccent,
-            string.IsNullOrWhiteSpace(_pref.AccentColor) ? "slate" : _pref.AccentColor.ToLowerInvariant());
+        _loadingAppearance = true;
+        SelectByTag(_cmbAppearance, CurrentAppearanceChoice());
+        _loadingAppearance = false;
         SelectByTag(_cmbFontFamily, _pref.FontFamily ?? string.Empty);
         _loadingFontScope = true;
         SelectByTag(_cmbFontScope, UiFontScope.Application.ToString());
@@ -2012,8 +2055,16 @@ public sealed class OptWin : BaseWin
         _pref.LangSet = true;
         _pref.CurrencyCode = string.IsNullOrWhiteSpace(_txtCurrency.Text)
             ? _pref.CurrencyCode : _txtCurrency.Text.Trim().ToUpperInvariant();
-        _pref.AccentColor = SelectedTag(_cmbAccent);
-        _pref.Theme = VisuId.NormalizeTheme(SelectedTag(_cmbTheme));
+        // Appearance was already applied and persisted instantly by
+        // ApplyAppearanceChoice; keep _pref in step with the combo.
+        var appearanceChoice = SelectedTag(_cmbAppearance);
+        if (appearanceChoice == "dark")
+            _pref.Theme = VisuId.ThemeDark;
+        else if (!string.IsNullOrWhiteSpace(appearanceChoice))
+        {
+            _pref.Theme = VisuId.ThemeLight;
+            _pref.AccentColor = appearanceChoice == "default" ? "slate" : appearanceChoice;
+        }
         _pref.FontFamily = SelectedTag(_cmbFontFamily);
         _pref.FontSizes ??= new UiFontSizes();
         if (_activeFontScope == UiFontScope.Application)
@@ -2163,8 +2214,8 @@ public sealed class OptWin : BaseWin
         foreach (var (label, key, scopeKey) in _sectionLabels)
             label.Text = $"{T(key)}  ·  {T(scopeKey)}";
         _fontDefaultItem.Content = T("Options.FontThemeDefault");
-        foreach (var item in _cmbTheme.Items.OfType<ComboBoxItem>())
-            item.Content = T("Options.Theme." + item.Tag);
+        foreach (var item in _cmbAppearance.Items.OfType<ComboBoxItem>())
+            item.Content = T("Options.AppearanceChoice." + item.Tag);
         foreach (var item in _cmbFontScope.Items.OfType<ComboBoxItem>())
             item.Content = T("Options.FontScope." + item.Tag);
         _fontPreviewMenu.Text = T("Options.FontPreviewText");

@@ -648,71 +648,6 @@ namespace ShouTech.App.Views
             }
         }
 
-        private void OnAccentPickerClick(
-            object sender,
-            RoutedEventArgs e)
-        {
-            var menu = new ContextMenu
-            {
-                FlowDirection = FlowDirection,
-                PlacementTarget = AccentPickerButton,
-                Placement =
-                    System.Windows.Controls.Primitives.PlacementMode.Bottom
-            };
-
-            var visual = AppHost.Visual;
-
-            foreach (var accent in VisuId.AvailableAccents)
-            {
-                var colorBrush = new SolidColorBrush(
-                    (Color)ColorConverter.ConvertFromString(
-                        accent.Primary));
-
-                colorBrush.Freeze();
-
-                var iconBorder = new Border
-                {
-                    Width = 18,
-                    Height = 18,
-                    CornerRadius = new CornerRadius(3),
-                    BorderBrush =
-                        new SolidColorBrush(
-                            Color.FromRgb(
-                                0x55,
-                                0x55,
-                                0x55)),
-                    BorderThickness = new Thickness(1),
-                    Background = colorBrush
-                };
-
-                var item = new MenuItem
-                {
-                    Header = accent.Display,
-                    Icon = iconBorder,
-                    Tag = accent.Key
-                };
-
-                // Mark the current accent.
-                if (string.Equals(
-                        accent.Key,
-                        visual.GetCurrentAccent(),
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    item.FontWeight = FontWeights.Bold;
-                }
-
-                item.Click += (s, _) =>
-                {
-                    visual.SetAccent(accent.Key);
-                    menu.IsOpen = false;
-                };
-
-                menu.Items.Add(item);
-            }
-
-            menu.IsOpen = true;
-        }
-
         private void OnMainWindowSizeChanged(
             object sender,
             SizeChangedEventArgs e)
@@ -1093,7 +1028,7 @@ namespace ShouTech.App.Views
             _quickAccessPinned = new List<Button>();
             foreach (var button in QuickAccessPanel.Children.OfType<Button>())
             {
-                if (ReferenceEquals(button, QuickRecycleBinButton) || ReferenceEquals(button, AccentPickerButton))
+                if (ReferenceEquals(button, QuickRecycleBinButton))
                 {
                     _quickAccessPinned.Add(button);
                     continue;

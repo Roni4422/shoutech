@@ -7322,6 +7322,17 @@
       "System": "Sistem",
       "HighContrast": "Yüksek karşıtlık"
     },
+    "AppearanceChoice": {
+      "default": "Varsayılan görünüm",
+      "dark": "Koyu",
+      "amber": "Kehribar",
+      "win11": "Windows 11",
+      "gray": "Gri",
+      "blue": "Mavi",
+      "teal": "Turkuaz",
+      "green": "Yeşil",
+      "purple": "Mor"
+    },
     "ScrapPolicy": "Üretim fire politikası",
     "ScrapPolicy.Absorb": "Sağlam birimlere yedir (varsayılan)",
     "ScrapPolicy.Expense": "Gider / sapma",

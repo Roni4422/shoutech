@@ -194,7 +194,7 @@ namespace ShouTech.App.Services
 
                 ["blue"] =
                     new(
-                        "#3498DB",
+                        "#2E7FB8",
                         "#21618C",
                         "#D6EAF8",
                         "#AED6F1",
@@ -202,23 +202,15 @@ namespace ShouTech.App.Services
 
                 ["green"] =
                     new(
-                        "#27AE60",
+                        "#1E8A4C",
                         "#1E8449",
                         "#D5F5E3",
                         "#A9DFBF",
                         "Green"),
 
-                ["red"] =
-                    new(
-                        "#E74C3C",
-                        "#B03A2E",
-                        "#FADBD8",
-                        "#F5B7B1",
-                        "Red"),
-
                 ["purple"] =
                     new(
-                        "#8E44AD",
+                        "#7D4FA3",
                         "#6C3483",
                         "#E8DAEF",
                         "#D2B4DE",
@@ -226,7 +218,7 @@ namespace ShouTech.App.Services
 
                 ["teal"] =
                     new(
-                        "#16A085",
+                        "#12836F",
                         "#117864",
                         "#D1F2EB",
                         "#A3E4D7",
@@ -234,27 +226,11 @@ namespace ShouTech.App.Services
 
                 ["amber"] =
                     new(
-                        "#F39C12",
-                        "#B9770E",
+                        "#B7791F",
+                        "#8A5A12",
                         "#FCF3CF",
                         "#F9E79F",
-                        "Amber"),
-
-                ["orange"] =
-                    new(
-                        "#E67E22",
-                        "#D35400",
-                        "#F5E6D3",
-                        "#F5D5B8",
-                        "Orange"),
-
-                ["pink"] =
-                    new(
-                        "#E91E63",
-                        "#AD1457",
-                        "#FCE4EC",
-                        "#F8BBD0",
-                        "Pink")
+                        "Amber")
             };
 
         // ============================================================
@@ -404,6 +380,13 @@ namespace ShouTech.App.Services
             }
         }
 
+        // Dark is multi-level, VS Code style (owner 2026-12-30):
+        // never one flat black. Levels, darkest to lightest:
+        // shell/ribbon and sunken wells, window canvas, fields and
+        // table surface, cards/sections, raised/flyout, hover,
+        // pressed, table header and selection. Borders stay visible
+        // at every level, text stays high-contrast, document row
+        // tints and the near-red delete/error colors stay readable.
         private static readonly IReadOnlyDictionary<string, string> DarkBrushes =
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
@@ -413,37 +396,37 @@ namespace ShouTech.App.Services
                 ["Neutral300Color"] = "#3A5066", ["Neutral400Color"] = "#58738C",
                 ["Neutral500Color"] = "#71879A", ["Neutral600Color"] = "#C3D2DE",
                 ["Neutral900Color"] = "#F2F7FA", ["TextTertiaryColor"] = "#9FB3C4",
-                ["SurfaceCanvasBrush"] = "#111A22", ["SurfaceCardBrush"] = "#1B2833",
-                ["SurfaceRaisedBrush"] = "#223241", ["SurfaceSunkenBrush"] = "#0D151D",
-                ["SurfaceFlyoutBrush"] = "#1E2C39", ["SurfaceHoverBrush"] = "#2A3D4F",
-                ["SurfacePressedBrush"] = "#344A5E", ["TextTertiaryBrush"] = "#9FB3C4",
+                ["SurfaceCanvasBrush"] = "#101922", ["SurfaceCardBrush"] = "#1C2A37",
+                ["SurfaceRaisedBrush"] = "#253747", ["SurfaceSunkenBrush"] = "#0C141C",
+                ["SurfaceFlyoutBrush"] = "#223342", ["SurfaceHoverBrush"] = "#2A3D4F",
+                ["SurfacePressedBrush"] = "#354E64", ["TextTertiaryBrush"] = "#9FB3C4",
                 ["TextInverseBrush"] = "#111A22", ["BorderSubtleBrush"] = "#344A5E",
                 ["BorderDefaultBrush"] = "#3A5066", ["FieldBorderBrush"] = "#3A5066",
                 ["FieldBorderHoverBrush"] = "#58738C", ["FieldBackgroundHoverBrush"] = "#1E2C39",
                 ["SuccessBackgroundBrush"] = "#17352A", ["WarningBackgroundBrush"] = "#3A2E12",
                 ["ErrorBackgroundBrush"] = "#3D1E1E", ["InfoBackgroundBrush"] = "#17344A",
                 ["FieldBackground"] = "#16232E", ["SideBackground"] = "#16232E",
-                ["PanelBackground"] = "#1B2833", ["SecondaryBrush"] = "#223241",
-                ["ModuleCardBackgroundBrush"] = "#1B2833", ["ModuleCardBorderBrush"] = "#3A5066",
+                ["PanelBackground"] = "#1C2A37", ["SecondaryBrush"] = "#223241",
+                ["ModuleCardBackgroundBrush"] = "#1C2A37", ["ModuleCardBorderBrush"] = "#3A5066",
                 ["ModuleHeaderBackgroundBrush"] = "#223241", ["HeaderBandBrush"] = "#16232E",
                 ["HeaderBandBorderBrush"] = "#344A5E", ["ActionBarBrush"] = "#16232E",
                 ["ActionBarBorderBrush"] = "#344A5E", ["ScheduleFrameBrush"] = "#3A5066",
-                ["ChromeBackgroundBrush"] = "#111A22", ["ChromeForegroundBrush"] = "#F2F7FA",
+                ["ChromeBackgroundBrush"] = "#0E1821", ["ChromeForegroundBrush"] = "#F2F7FA",
                 ["ChromeBorderBrush"] = "#3A5066", ["ChromeButtonHoverBrush"] = "#2A3D4F",
-                ["ChromeButtonPressedBrush"] = "#344A5E", ["BackgroundBrush"] = "#111A22",
-                ["SurfaceBrush"] = "#1B2833", ["SurfaceSecondaryBrush"] = "#223241",
-                ["SurfaceDarkBrush"] = "#0D151D", ["FieldBackgroundBrush"] = "#16232E",
+                ["ChromeButtonPressedBrush"] = "#344A5E", ["BackgroundBrush"] = "#101922",
+                ["SurfaceBrush"] = "#1C2A37", ["SurfaceSecondaryBrush"] = "#223241",
+                ["SurfaceDarkBrush"] = "#0C141C", ["FieldBackgroundBrush"] = "#16232E",
                 ["FieldReadOnlyBrush"] = "#223241", ["TextPrimary"] = "#F2F7FA",
                 ["TextSecondary"] = "#C3D2DE", ["TextDisabled"] = "#71879A",
                 ["BorderBrush"] = "#3A5066", ["BorderStrongBrush"] = "#58738C",
-                ["DividerBrush"] = "#344A5E", ["AccentLight"] = "#24384A",
+                ["DividerBrush"] = "#344A5E", ["AccentLight"] = "#263D52",
                 ["AccentHover"] = "#2E465C", ["AccentLightBrush"] = "#24384A",
                 ["PrimaryLightBrush"] = "#24384A", ["SuccessBrush"] = "#5BC58A",
                 ["WarningBrush"] = "#F2C14E", ["ErrorBrush"] = "#FF8A80",
                 ["InfoBrush"] = "#6DB3E8", ["SuccessDarkBrush"] = "#5BC58A",
                 ["ErrorDarkBrush"] = "#FF8A80", ["ValidationMessageBrush"] = "#FF8A80",
                 ["ValidationSurfaceBrush"] = "#3D1E1E", ["PosInkBrush"] = "#F2F7FA",
-                ["PosMutedBrush"] = "#9FB3C4", ["PosCanvasBrush"] = "#111A22",
+                ["PosMutedBrush"] = "#9FB3C4", ["PosCanvasBrush"] = "#101922",
                 ["PosBorderBrush"] = "#3A5066", ["PosRemoveBackgroundBrush"] = "#223241",
                 ["PosClearBackgroundBrush"] = "#3D1E1E", ["PosClearForegroundBrush"] = "#FF8A80",
                 ["PosButtonBackgroundBrush"] = "#223241", ["TableAlternateRowBrush"] = "#1D2D3B",
@@ -453,22 +436,22 @@ namespace ShouTech.App.Services
                 ["DocDailyJournalRowBrush"] = "#26382C", ["DocReceiptRowBrush"] = "#243A2E",
                 ["DocPaymentRowBrush"] = "#3D2A30", ["DocChequeRowBrush"] = "#223A3C",
                 ["DocStockRowBrush"] = "#38301F", ["DocOrderRowBrush"] = "#382A36",
-                ["TableSurfaceBrush"] = "#16232E", ["TableHeaderBrush"] = "#2E4A63",
+                ["TableSurfaceBrush"] = "#15222D", ["TableHeaderBrush"] = "#2E4A63",
                 ["TableHeaderBorderBrush"] = "#3A5066", ["TableHoverBrush"] = "#2A3D4F",
                 ["TableSelectedBrush"] = "#7A3E1D", ["TableSelectedBorderBrush"] = "#E07B39",
-                ["ShellBackgroundBrush"] = "#111A22", ["ShellUnifiedLightBrush"] = "#111A22",
-                ["ShellContentBackgroundBrush"] = "#111A22", ["SurfaceLightBrush"] = "#223241",
+                ["ShellBackgroundBrush"] = "#0E1821", ["ShellUnifiedLightBrush"] = "#0E1821",
+                ["ShellContentBackgroundBrush"] = "#101922", ["SurfaceLightBrush"] = "#223241",
                 ["TextBrush"] = "#F2F7FA", ["TextSecondaryBrush"] = "#C3D2DE",
                 ["TextDisabledBrush"] = "#71879A", ["BorderLightBrush"] = "#344A5E",
                 ["BorderDarkBrush"] = "#58738C", ["ShellContentBorderBrush"] = "#3A5066",
                 ["FieldBorder"] = "#3A5066", ["ShellMenuForegroundBrush"] = "#F2F7FA",
-                ["ShellRibbonBackgroundBrush"] = "#111A22", ["ShellRibbonBorderBrush"] = "#3A5066",
+                ["ShellRibbonBackgroundBrush"] = "#0E1821", ["ShellRibbonBorderBrush"] = "#3A5066",
                 ["ShellRibbonForegroundBrush"] = "#F2F7FA", ["ShellRibbonHoverBrush"] = "#2A3D4F",
                 ["ChromeHoverBrush"] = "#2A3D4F", ["ChromePressedBrush"] = "#344A5E",
-                ["ShellStatusBarBackgroundBrush"] = "#16232E",
+                ["ShellStatusBarBackgroundBrush"] = "#1A2836",
                 ["ShellStatusBarForegroundBrush"] = "#F2F7FA",
                 ["EmptyStateBackgroundBrush"] = "#16232E", ["EmptyStateBorderBrush"] = "#344A5E",
-                ["SectionBorderBrush"] = "#344A5E", ["DialogSurfaceBrush"] = "#1B2833",
+                ["SectionBorderBrush"] = "#344A5E", ["DialogSurfaceBrush"] = "#1C2A37",
                 ["ScrollThumbBrush"] = "#58738C", ["ScrollThumbHoverBrush"] = "#71879A",
                 ["ScrollThumbPressedBrush"] = "#9FB3C4"
             };
@@ -601,8 +584,12 @@ namespace ShouTech.App.Services
         // PUBLIC ACCENT INFORMATION
         // ============================================================
 
+        // The seven color themes offered beside Default and Dark
+        // in Options/Appearance (owner 2026-12-30). Slate is the
+        // default appearance itself, so it is not repeated here.
         public static IReadOnlyList<AccentInfo> AvailableAccents =>
             Palettes
+                .Where(x => !string.Equals(x.Key, "slate", StringComparison.OrdinalIgnoreCase))
                 .Select(x => new AccentInfo
                 {
                     Key = x.Key,

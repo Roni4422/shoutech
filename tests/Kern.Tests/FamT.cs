@@ -87,6 +87,44 @@ public sealed class FamT
     }
 
     [Fact]
+    public void AppearanceThemesCentralDarkLevelsAndPopupStyles()
+    {
+        // Man 2026-12-30: themes leave the item card and the main
+        // window; Options/Appearance holds Default, multi-level
+        // Dark with white text (ribbon and every window), and
+        // seven color themes. Context menus and tooltips are
+        // popups outside the window tree, so their implicit styles
+        // must live in the central dictionary itself.
+        var root = FindRepoRoot();
+        var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
+        Assert.Contains(
+            "<Style TargetType=\"{x:Type ContextMenu}\" BasedOn=\"{StaticResource Win11ContextMenuStyle}\"/>",
+            theme);
+        Assert.Contains(
+            "<Style TargetType=\"{x:Type MenuItem}\" BasedOn=\"{StaticResource Win11MenuItemStyle}\"/>",
+            theme);
+        Assert.Contains(
+            "<Style TargetType=\"{x:Type ToolTip}\" BasedOn=\"{StaticResource Win11ToolTipStyle}\"/>",
+            theme);
+        var app = File.ReadAllText(Path.Combine(root, "App.xaml"));
+        Assert.Contains("SurfaceFlyoutBrush", app);
+        var visu = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "VisuId.cs"));
+        Assert.Contains("[\"SurfaceFlyoutBrush\"] = \"#223342\"", visu);
+        Assert.Contains("[\"ShellRibbonBackgroundBrush\"] = \"#0E1821\"", visu);
+        Assert.Contains("[\"ShellRibbonForegroundBrush\"] = \"#F2F7FA\"", visu);
+        Assert.Contains("[\"TextBrush\"] = \"#F2F7FA\"", visu);
+        Assert.Contains("seven color themes", visu);
+        var mat = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml"));
+        Assert.DoesNotContain("CmbColor", mat);
+        var main = File.ReadAllText(Path.Combine(root, "app", "Views", "MWin.xaml"));
+        Assert.DoesNotContain("AccentPickerButton", main);
+        var opt = File.ReadAllText(Path.Combine(root, "app", "Views", "OptWin.cs"));
+        Assert.Contains("_cmbAppearance", opt);
+        Assert.Contains("_loadingAppearance", opt);
+        Assert.DoesNotContain("BeginSection(\"Options.FontSection\"", opt);
+    }
+
+    [Fact]
     public void PrintPathsScaleToPrintableAreaAndBindLabelData()
     {
         // Man 2026-12-24: invoice print failed, barcode label
