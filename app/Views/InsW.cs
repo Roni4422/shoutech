@@ -394,6 +394,7 @@ public sealed class InstallmentsWin : BaseWin
         foreach (var b in new[] { _searchButton, _newButton, _createButton, _deleteButton, _collectButton, _refundButton, _cancelRefundButton, _refreshButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
+        UpdateModeVisuals();
         UpdateStatusBar();
         if (_hasAccess)
             _ = RefreshDueAlertAsync();
@@ -688,9 +689,16 @@ public sealed class InstallmentsWin : BaseWin
     private void UpdateModeVisuals()
     {
         var linked = _modeToggle.IsChecked == true;
+        var selected = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
+        var legacy = selected is not null
+            && string.Equals(selected.Mode, InstallmentModes.LegacyUnlinked, StringComparison.OrdinalIgnoreCase);
         _modeToggle.Content = linked ? "ON" : "OFF";
-        _modeLabel.Text = linked ? T("Installments.ModeInvoiceLinked") : T("Installments.ModeIndependent");
+        _modeLabel.Text = legacy
+            ? T("Installments.ModeLegacy")
+            : linked ? T("Installments.ModeInvoiceLinked") : T("Installments.ModeIndependent");
         _modeLabel.ToolTip = T("Installments.ModeHelp");
+        if (_collectButton.Tag is string collectKey)
+            _collectButton.Content = linked ? T(collectKey) : T("Installments.RecordManualPayment");
         SetPlanEditorEnabled(_canManage && _selectedPlanId is null);
         if (_selectedPlanId is null)
             _createButton.IsEnabled = _canManage && (!linked || _sourceDocId is > 0);
