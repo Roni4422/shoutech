@@ -376,8 +376,8 @@ public static class DbConv
             command.CommandText = """
                 SELECT source_table.relname,
                        target_table.relname,
-                       array_agg(source_column.attname ORDER BY source_key.ordinality),
-                       array_agg(target_column.attname ORDER BY source_key.ordinality),
+                       array_agg(source_column.attname::text ORDER BY source_key.ordinality),
+                       array_agg(target_column.attname::text ORDER BY source_key.ordinality),
                        constraint_row.confupdtype::text,
                        constraint_row.confdeltype::text,
                        constraint_row.confmatchtype::text
