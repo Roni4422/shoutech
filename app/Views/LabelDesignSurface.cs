@@ -332,7 +332,9 @@ public sealed class LabelDesignSurface : UserControl
                     Stretch = Stretch.Uniform,
                     Child = BarcodeLabelPrinter.BuildBarcode(
                         _design?.Symbology ?? LabelDesign.SymbologyCode128,
-                        string.IsNullOrWhiteSpace(code) ? "6281001234567" : code,
+                        string.IsNullOrWhiteSpace(code)
+                            ? (element.FieldKey == "GS1_LINK" ? code : "6281001234562")
+                            : code,
                         PageSetup.MmToDip(_design?.ModuleWidth ?? 0.53),
                         PageSetup.MmToDip(_design?.BarHeight ?? 11.64),
                         PageSetup.MmToDip(_design?.QuietZoneMm ?? 2), color, Brushes.Transparent)
@@ -413,7 +415,8 @@ public sealed class LabelDesignSurface : UserControl
     {
         "ITEM_NAME" => "Sample Product",
         "ITEM_CODE" => "MAT-0001",
-        "BARCODE" => "6281001234567",
+        "BARCODE" => "6281001234562",
+        "GS1_LINK" => Gs1Link.TryBuild("6281001234562") ?? string.Empty,
         "SALE_PRICE" => "25.000",
         "WHOLESALE_PRICE" => "21.000",
         "DESCRIPTION" => "Item description",

@@ -3902,6 +3902,7 @@
       "ItemName": "اسم المادة",
       "ItemCode": "رمز المادة",
       "Barcode": "قيمة الباركود",
+      "Gs1Link": "رابط GS1 الرقمي (QR)",
       "SalePrice": "سعر البيع",
       "WholesalePrice": "سعر الجملة",
       "HalfWholesalePrice": "سعر نصف الجملة",

@@ -38,6 +38,7 @@ public sealed class LabelDesign
     public const string SymbologyCode128 = "CODE128";
     public const string SymbologyCode39 = "CODE39";
     public const string SymbologyEan13 = "EAN13";
+    public const string SymbologyQr = "QR";
 
     public int Version { get; set; } = CurrentVersion;
     public string Name { get; set; } = string.Empty;
@@ -128,6 +129,7 @@ public sealed class LabelDesign
         ("ITEM_NAME", "BarcodeDesign.Var.ItemName"),
         ("ITEM_CODE", "BarcodeDesign.Var.ItemCode"),
         ("BARCODE", "BarcodeDesign.Var.Barcode"),
+        ("GS1_LINK", "BarcodeDesign.Var.Gs1Link"),
         ("SALE_PRICE", "BarcodeDesign.Var.SalePrice"),
         ("WHOLESALE_PRICE", "BarcodeDesign.Var.WholesalePrice"),
         ("HALF_WHOLESALE_PRICE", "BarcodeDesign.Var.HalfWholesalePrice"),
@@ -355,7 +357,9 @@ public sealed class LabelDesign
             ? SymbologyCode39
             : string.Equals(design.Symbology, SymbologyEan13, StringComparison.OrdinalIgnoreCase)
                 ? SymbologyEan13
-                : SymbologyCode128;
+                : string.Equals(design.Symbology, SymbologyQr, StringComparison.OrdinalIgnoreCase)
+                    ? SymbologyQr
+                    : SymbologyCode128;
         design.Normalized();
         design.RollColumns = Math.Clamp(design.RollColumns, 1, 12);
         design.GapMm = double.IsFinite(design.GapMm) ? Math.Clamp(design.GapMm, 0, 50) : 0;

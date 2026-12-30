@@ -3759,6 +3759,7 @@
       "ItemName": "Ürün adı",
       "ItemCode": "Ürün kodu",
       "Barcode": "Barkod değeri",
+      "Gs1Link": "GS1 Dijital Bağlantı (QR)",
       "SalePrice": "Satış fiyatı",
       "WholesalePrice": "Toptan fiyat",
       "HalfWholesalePrice": "Yarı toptan fiyat",

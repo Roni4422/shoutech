@@ -3759,6 +3759,7 @@
       "ItemName": "Item name",
       "ItemCode": "Item code",
       "Barcode": "Barcode value",
+      "Gs1Link": "GS1 Digital Link (QR)",
       "SalePrice": "Sale price",
       "WholesalePrice": "Wholesale price",
       "HalfWholesalePrice": "Half-wholesale price",

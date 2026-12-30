@@ -1293,6 +1293,7 @@ public sealed class BarWin : BaseWin
             ["ITEM_NAME"] = row.Name,
             ["ITEM_CODE"] = row.Code,
             ["BARCODE"] = row.Barcode.Trim(),
+            ["GS1_LINK"] = Gs1Link.TryBuild(row.Barcode) ?? string.Empty,
             ["SALE_PRICE"] = row.Price,
             ["HALF_WHOLESALE_PRICE"] = Money(unit?.PriceHalfWholesale),
             ["WHOLESALE_PRICE"] = Money(unit?.PriceWholesale, item?.PriceWholesale ?? 0m),
@@ -1382,6 +1383,7 @@ public sealed class BarWin : BaseWin
                             ["ITEM_NAME"] = name,
                             ["ITEM_CODE"] = _txtItemCode.Text.Trim(),
                             ["BARCODE"] = code,
+                            ["GS1_LINK"] = Gs1Link.TryBuild(code) ?? string.Empty,
                             ["SALE_PRICE"] = priceText ?? string.Empty,
                             ["COMPANY_NAME"] = AppState.CurrentCompanyDisplayName ?? string.Empty
                         })

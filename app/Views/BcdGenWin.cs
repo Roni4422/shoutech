@@ -747,6 +747,7 @@ public sealed class BcdGenWin : BaseWin
                         ["ITEM_NAME"] = slice[i].Name,
                         ["ITEM_CODE"] = slice[i].Code,
                         ["BARCODE"] = slice[i].Barcode,
+                        ["GS1_LINK"] = Gs1Link.TryBuild(slice[i].Barcode) ?? string.Empty,
                         ["SALE_PRICE"] = slice[i].Price,
                         ["WHOLESALE_PRICE"] = slice[i].WholesalePrice,
                         ["UNIT"] = slice[i].Unit,

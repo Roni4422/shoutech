@@ -160,7 +160,7 @@ public sealed class BcdDesWin : BaseWin
 
     private readonly TextBox _txtName = new() { Width = VisuId.FieldWidthMedium, Text = "Sample Product" };
     private readonly TextBox _txtPrice = new() { Width = VisuId.FieldWidthTiny, Text = "25.00" };
-    private readonly TextBox _txtCode = new() { Width = VisuId.FieldWidthMedium, Text = "6281001234567" };
+    private readonly TextBox _txtCode = new() { Width = VisuId.FieldWidthMedium, Text = "6281001234562" };
 
     private readonly LabelDesignSurface _surface = new();
     private List<LabelDesignElement> _elements = new();
@@ -203,6 +203,7 @@ public sealed class BcdDesWin : BaseWin
     {
         1 => LabelDesign.SymbologyCode39,
         2 => LabelDesign.SymbologyEan13,
+        3 => LabelDesign.SymbologyQr,
         _ => LabelDesign.SymbologyCode128
     };
 
@@ -452,6 +453,7 @@ public sealed class BcdDesWin : BaseWin
         _cbSymbology.Items.Add("Code 128 · ISO/IEC 15417");
         _cbSymbology.Items.Add("Code 39 · ISO/IEC 16388");
         _cbSymbology.Items.Add("EAN-13 · GS1");
+        _cbSymbology.Items.Add("QR Code · ISO/IEC 18004");
         _cbSymbology.SelectedIndex = 0;
         _cbSymbology.SelectionChanged += (_, _) => UpdatePreview();
         symbologyRow.Children.Add(_cbSymbology);
@@ -702,6 +704,7 @@ public sealed class BcdDesWin : BaseWin
         ["ITEM_NAME"] = _txtName.Text,
         ["ITEM_CODE"] = "MAT-0001",
         ["BARCODE"] = _txtCode.Text,
+        ["GS1_LINK"] = Gs1Link.TryBuild(_txtCode.Text) ?? string.Empty,
         ["SALE_PRICE"] = _txtPrice.Text,
         ["COMPANY_NAME"] = _companyName,
         ["COMPANY_ADDRESS"] = _companyAddress,
@@ -963,7 +966,7 @@ public sealed class BcdDesWin : BaseWin
                     case "barHeight" when !sawBarHeightMm:
                         _txtBarHeight.Text = FormatMm(PageSetup.DipToMm(ParseOr(value, 44)));
                         break;
-                    case "symbology": _cbSymbology.SelectedIndex = value == LabelDesign.SymbologyCode39 ? 1 : 0; break;
+                    case "symbology": _cbSymbology.SelectedIndex = value == LabelDesign.SymbologyCode39 ? 1 : value == LabelDesign.SymbologyEan13 ? 2 : value == LabelDesign.SymbologyQr ? 3 : 0; break;
                     case "font": SelectItem(_cbFont, value); break;
                     case "fontSize": SelectItem(_cbFontSize, value); break;
                     case "bold": _chkBold.IsChecked = value == "True"; break;
@@ -1251,7 +1254,7 @@ public sealed class BcdDesWin : BaseWin
         _elements = design.Elements ?? new List<LabelDesignElement>();
         LabelDesignSurface.EnsureStarterElements(design);
         _elements = design.Elements ?? new List<LabelDesignElement>();
-        _cbSymbology.SelectedIndex = design.Symbology == LabelDesign.SymbologyCode39 ? 1 : design.Symbology == LabelDesign.SymbologyEan13 ? 2 : 0;
+        _cbSymbology.SelectedIndex = design.Symbology == LabelDesign.SymbologyCode39 ? 1 : design.Symbology == LabelDesign.SymbologyEan13 ? 2 : design.Symbology == LabelDesign.SymbologyQr ? 3 : 0;
         design.Normalized();
         _loadedStockKind = design.StockKind;
         _loadedSheetRows = design.SheetRows;
@@ -1497,7 +1500,7 @@ public sealed class BcdDesWin : BaseWin
         _chkCutAfterLabel.IsChecked = false;
         _txtName.Text = "Sample Product";
         _txtPrice.Text = "25.00";
-        _txtCode.Text = "6281001234567";
+        _txtCode.Text = "6281001234562";
         var starter = new LabelDesign { WidthMm = 38, HeightMm = 50, ShowName = true, ShowPrice = true, ShowCode = true };
         LabelDesignSurface.EnsureStarterElements(starter);
         _elements = starter.Elements;
