@@ -221,7 +221,10 @@ public sealed class HelpWin : BaseWin
         _searchBox.KeyDown += (_, e) =>
         {
             if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                e.Handled = true;
                 SearchManual();
+            }
         };
         DockPanel.SetDock(_searchButton, Dock.Right);
         searchRow.Children.Add(_searchButton);

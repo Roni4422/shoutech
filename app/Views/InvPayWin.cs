@@ -201,7 +201,8 @@ public sealed class InvPayWin : BaseWin
             // Enter in the amount field applies the first method that
             // still fits — the fast cash path; method buttons and
             // shortcuts stay the explicit choice.
-            if (e.Key != Key.Enter || _readOnly) return;
+            if (e.Key != Key.Enter || _readOnly
+                || Keyboard.Modifiers != ModifierKeys.None) return;
             var amount = TypedAmount();
             var method = _methods.FirstOrDefault(m =>
                 !string.Equals(m.Code, PosPaymentMethodMath.CreditCode, StringComparison.OrdinalIgnoreCase));

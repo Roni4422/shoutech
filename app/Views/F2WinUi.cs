@@ -254,7 +254,9 @@ internal static class F2Ui
     {
         control.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key is not (Key.Enter or Key.Return) || e.IsRepeat)
+            if (e.Key is not (Key.Enter or Key.Return) || e.IsRepeat
+                || Keyboard.Modifiers != ModifierKeys.None
+                || control is ComboBox { IsDropDownOpen: true })
                 return;
             e.Handled = true;
             action();

@@ -2325,6 +2325,13 @@ public static class DataGridTableBehavior
         if (sender is not DataGrid grid || !grid.IsEnabled)
             return;
 
+        // A window-local grid handler that already claimed the
+        // key (unit picker, search-insert) owns it: this handler
+        // is registered handledEventsToo for late grids, but it
+        // must never ALSO commit+advance after the local action.
+        if (e.Handled)
+            return;
+
         if (IsColumnHeaderFocused())
             return;
 

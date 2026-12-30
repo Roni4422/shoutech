@@ -743,8 +743,12 @@ public abstract class BaseWin : Window, IUnsavedWork
         // Phase split (see registration): arrows tunnel, Enter
         // bubbles after local semantic handlers.
         if (e.RoutedEvent == PreviewKeyDownEvent
-            && key is Key.Enter or Key.Return)
+            && key is Key.Enter or Key.Return
+            && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
             return;
+        // Shift+Enter is previous-field in every field context:
+        // it tunnels here first so a local semantic Enter handler
+        // (search/fetch/open) never fires on Shift+Enter.
         if (e.RoutedEvent == KeyDownEvent
             && key is Key.Up or Key.Down)
             return;

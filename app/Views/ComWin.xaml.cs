@@ -233,7 +233,9 @@ namespace ShouTech.App.Views
 
         private void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter)
+            if (e.Key == Key.Enter
+                && (Keyboard.Modifiers & ModifierKeys.Shift) == 0
+                && Keyboard.FocusedElement is not TextBox { AcceptsReturn: true })
             {
                 e.Handled = true;
                 if (_mode == ComWinMode.Management)

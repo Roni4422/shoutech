@@ -665,9 +665,9 @@ public sealed class AssetWin : BaseWin
                 .OrderByDescending(x => x.Score)
                 .Select(x => x.Asset)
                 .FirstOrDefault();
+        e.Handled = true; // no match: stay, never fire a default
         if (match == null)
             return;
-        e.Handled = true;
         _grid.SelectedItem = match;
         _grid.ScrollIntoView(match);
         if (_grid.Columns.Count > 0)

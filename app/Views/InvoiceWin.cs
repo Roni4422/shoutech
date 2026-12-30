@@ -3220,7 +3220,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         table.MouseDoubleClick += (_, _) => Accept();
         picker.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == Key.Enter)
+            // A focused button (Cancel included) keeps its native
+            // Enter; the picker shortcut is for the table only.
+            if (e.Key == Key.Enter
+                && Keyboard.FocusedElement is not Button)
             {
                 Accept();
                 e.Handled = true;

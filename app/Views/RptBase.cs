@@ -429,7 +429,9 @@ public abstract class RptBase : BaseWin
         _columns.Tag = "Common.Columns";
         _export.Tag = "Common.Export";
         _print.Tag = "Common.Print";
-        _refresh.IsDefault = true;
+        // No IsDefault refresh: Enter executes only through the
+        // declared filter/grid handlers, never silently from an
+        // unrelated field (unified Enter contract 2026-12-30).
         foreach (var button in new[] { _refresh, _preview, _columns, _export, _print, _search, _options, _close })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
         foreach (var action in BuildExtraActions())

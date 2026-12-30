@@ -209,7 +209,8 @@ public partial class BinWin : BaseWin
 
     private void FilterField_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter)
+        if (e.Key != Key.Enter
+            || sender is ComboBox { IsDropDownOpen: true })
             return;
         if (sender is DatePicker)
         {

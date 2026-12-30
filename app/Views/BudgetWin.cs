@@ -204,8 +204,9 @@ public sealed class BudgetWin : BaseWin
         AddFormField(_labels, editor, 6, 0, "Budget.Notes", _notes);
         _lineDimension.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key is System.Windows.Input.Key.Enter
+            if ((e.Key is System.Windows.Input.Key.Enter
                 or System.Windows.Input.Key.Return)
+                && !_lineDimension.IsDropDownOpen)
             {
                 ResolveDimensionChoice();
                 e.Handled = true;

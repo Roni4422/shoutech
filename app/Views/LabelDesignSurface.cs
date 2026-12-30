@@ -560,7 +560,10 @@ public sealed class LabelDesignSurface : UserControl
     {
         if (_selected is null || _design is null)
             return;
-        if (Keyboard.FocusedElement is TextBox)
+        // Toolbar controls keep their own keys: arrows choose in
+        // a combo/date, they do not nudge the design element.
+        if (Keyboard.FocusedElement is TextBox or ComboBox
+            or DatePicker or Button or CheckBox)
             return;
         var step = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 0.1 : 0.5;
         switch (e.Key)

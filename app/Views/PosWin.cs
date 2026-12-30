@@ -2692,7 +2692,15 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             buttons.Children.Add(ok); buttons.Children.Add(cancel); DockPanel.SetDock(buttons, Dock.Bottom); layout.Children.Add(buttons);
             dlg.Content = layout;
             grid.SelectedIndex = Math.Max(0, units.FindIndex(u => string.Equals(u.UnitName, line.Unit, StringComparison.OrdinalIgnoreCase)));
-            dlg.PreviewKeyDown += (_, e) => { if (e.Key == Key.Enter && grid.SelectedItem is MatUnitRow chosen) { ApplyChosenUnit(line, chosen); dlg.DialogResult = true; dlg.Close(); e.Handled = true; } };
+            ok.IsDefault = true; cancel.IsCancel = true;
+            dlg.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Escape) { dlg.Close(); e.Handled = true; }
+                else if (e.Key == Key.Enter
+                    && Keyboard.FocusedElement is not Button
+                    && grid.SelectedItem is MatUnitRow chosen)
+                { ApplyChosenUnit(line, chosen); dlg.DialogResult = true; dlg.Close(); e.Handled = true; }
+            };
             dlg.ShowDialog();
         }
         catch (Exception ex)

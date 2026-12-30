@@ -353,7 +353,10 @@ public sealed class ToolsWin : BaseWin
         _searchResults.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
                 OpenSearchSelection();
+            }
         };
         Grid.SetRow(_searchResults, row);
         Grid.SetColumn(_searchResults, 1);
