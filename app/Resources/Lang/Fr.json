@@ -3732,9 +3732,9 @@
     "ReceiptNo": "N° du reçu",
     "DueToday": "Échéance aujourd’hui",
     "DueTomorrow": "Échéance demain",
-    "RefundCancelRefund": "Annuler le remboursement",
-    "RefundRefundVoucherNo": "N° du bon de remboursement",
-    "RefundRefundVoucherAmount": "Montant du bon de remboursement"
+    "CancelRefund": "Annuler le remboursement",
+    "RefundVoucherNo": "N° du bon de remboursement",
+    "RefundVoucherAmount": "Montant du bon de remboursement"
   },
   "Loyalty": {
     "Title": "Points de fidélité",
