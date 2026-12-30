@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "aa67946f813139039a78c4d99b0e1d0efe7df8e7",
+  "generated_from_commit": "fe54255f47aedf5ad12e1ea09c5096328ac34b34",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 623,
+    "csharp_files": 624,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 843114,
+    "resolved_symbol_nodes": 845372,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1129,6 +1129,7 @@
       "app/Views/CstCard.cs",
       "app/Views/CurCard.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/FinIntWin.cs",
       "app/Views/GrniWin.cs",
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
@@ -2305,6 +2306,18 @@
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "src/Dom/NumFmt.cs"
+    ],
+    "app/Views/FinIntWin.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/SvcApp/RibbonNav.cs",
+      "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptNav.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
+      "app/Views/FinAnW.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/GlossWin.cs": [
       "app/SvcApp/AppHost.cs",
@@ -7305,6 +7318,7 @@
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/FinIntWin.cs",
       "app/Views/GlossWin.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
@@ -7990,6 +8004,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/FinIntWin.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
@@ -8518,6 +8533,7 @@
       "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/FinIntWin.cs",
       "app/Views/GlossWin.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
@@ -8727,6 +8743,7 @@
       "tools/Tools/Program.cs"
     ],
     "app/SvcApp/RibbonNav.cs": [
+      "app/Views/FinIntWin.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/ToolsWin.cs",
       "app/VwMdl/MainShVM.cs"
@@ -8739,6 +8756,7 @@
       "app/Views/CloAcW.cs",
       "app/Views/CrmFunnelWin.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/FinIntWin.cs",
       "app/Views/GrniWin.cs",
       "app/Views/MatMoveWin.cs",
       "app/Views/MfgOpsWin.cs",
@@ -8773,6 +8791,7 @@
       "app/SvcApp/RbRpR.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/Views/CoaWin.xaml.cs",
+      "app/Views/FinIntWin.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/ToolsWin.cs"
@@ -9507,6 +9526,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/FinIntWin.cs",
       "app/Views/GlossWin.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
@@ -9841,6 +9861,7 @@
       "app/Views/DelDsW.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/FinIntWin.cs",
       "app/Views/GlossWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/HelpWin.cs",
@@ -9921,6 +9942,10 @@
       "tests/Kern.Tests/MfgHrMenuT.cs"
     ],
     "app/Views/FinAnW.cs": [
+      "app/SvcApp/RptNav.cs",
+      "app/Views/FinIntWin.cs"
+    ],
+    "app/Views/FinIntWin.cs": [
       "app/SvcApp/RptNav.cs"
     ],
     "app/Views/GlossWin.cs": [
@@ -11443,6 +11468,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/FinIntWin.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
