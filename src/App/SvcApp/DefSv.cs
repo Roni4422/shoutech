@@ -325,17 +325,11 @@ public sealed class DefinitionService
         => Task.FromException<InstallmentScheduleRow>(
             new NotSupportedException("Installment collections must be completed through a customer receipt voucher."));
 
-    public async Task<InstallmentScheduleRow> RecordManualInstallmentPaymentAsync(
+    public Task<InstallmentScheduleRow> RecordManualInstallmentPaymentAsync(
         string companyId, string scheduleId, decimal amount, DateOnly paidDate,
         string? referenceNo, string? notes, string actor, CancellationToken cancellationToken = default)
-    {
-        RequireCompany(companyId);
-        RequireActor(actor);
-        if (amount <= 0m)
-            throw new InvalidOperationException("Manual installment payment must be positive.");
-        return await _repository.RecordManualInstallmentPaymentAsync(
-            companyId, scheduleId, amount, paidDate, referenceNo, notes, actor, cancellationToken).ConfigureAwait(false);
-    }
+        => Task.FromException<InstallmentScheduleRow>(
+            new NotSupportedException("Installment collections must be completed through a posted customer receipt voucher."));
 
     public Task<IReadOnlyList<InstallmentManualPayment>> ListManualInstallmentPaymentsAsync(
         string companyId, string installmentId, CancellationToken cancellationToken = default)
