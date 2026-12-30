@@ -490,7 +490,7 @@ public static class GlPosting
             $"""
             SELECT CAST(company_id AS TEXT), doc_no
             FROM sales_documents
-            WHERE CAST(company_id AS TEXT) = @company
+            WHERE CAST(company_id AS TEXT) IN (@company, @companyCode)
               AND doc_id = @doc
               AND doc_kind = @kind
               AND status = 'Posted'
@@ -498,6 +498,7 @@ public static class GlPosting
             """))
         {
             Add(sourceDocument, "@company", FormatGuid(prov, companyId));
+            Add(sourceDocument, "@companyCode", companyCode);
             Add(sourceDocument, "@doc", sourceDocId);
             Add(sourceDocument, "@kind", sourceDocKind);
             using var reader = sourceDocument.ExecuteReader();
