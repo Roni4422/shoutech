@@ -626,6 +626,7 @@ public sealed class InstallmentsWin : BaseWin
         _manualPaymentDate.IsEnabled = _canManage && independent && row.Remaining > 0.005m;
         _manualPaymentReference.IsEnabled = _canManage && independent && row.Remaining > 0.005m;
         _manualPaymentNotes.IsEnabled = _canManage && independent && row.Remaining > 0.005m;
+        _manualPaymentHistoryButton.IsEnabled = _hasAccess && independent;
         _refundAmount.IsEnabled = _canManage && linked && AppHost.Permissions.Has(PermCat.Vouchers.Create);
         _cancelRefundButton.IsEnabled = _canManage
             && AppHost.Permissions.Has(PermCat.Vouchers.Create)
@@ -740,10 +741,12 @@ public sealed class InstallmentsWin : BaseWin
         SetFieldVisibility("Installments.PaymentDate", _manualPaymentDate, independentPlan);
         SetFieldVisibility("Installments.PaymentReference", _manualPaymentReference, independentPlan);
         SetFieldVisibility("Installments.PaymentNotes", _manualPaymentNotes, independentPlan);
+        SetFieldVisibility("Installments.PaymentHistory", _manualPaymentHistoryButton, independentPlan);
         SetFieldVisibility("Installments.RefundAmount", _refundAmount, linkedPlan);
         _manualPaymentDate.IsEnabled = false;
         _manualPaymentReference.IsEnabled = false;
         _manualPaymentNotes.IsEnabled = false;
+        _manualPaymentHistoryButton.IsEnabled = false;
         _refundAmount.IsEnabled = false;
         if (_collectButton.Tag is string collectKey)
             _collectButton.Content = linked ? T(collectKey) : T("Installments.RecordManualPayment");
