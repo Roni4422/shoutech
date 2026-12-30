@@ -283,6 +283,7 @@ public sealed class InstallmentsWin : BaseWin
             Property = FrameworkElement.FlowDirectionProperty,
             Value = FlowDirection.RightToLeft
         };
+        // FlowDirection == RightToLeft places the inactive thumb on the right.
         rtlTrackTrigger.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right, "SwitchThumb"));
         var thumb = new FrameworkElementFactory(typeof(System.Windows.Shapes.Ellipse), "SwitchThumb");
         thumb.SetValue(FrameworkElement.WidthProperty, 20d);
