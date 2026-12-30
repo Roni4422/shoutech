@@ -839,8 +839,6 @@ public sealed class InstallmentsWin : BaseWin
             var allPayments = await _service.ListManualInstallmentPaymentsAsync(CurrentCompanyCode, _selectedPlanId);
             var payments = allPayments
                 .Where(payment => string.Equals(payment.ScheduleId, selectedRow.Id, StringComparison.Ordinal))
-                .OrderBy(payment => payment.PaidDate)
-                .ThenBy(payment => payment.Id, StringComparer.Ordinal)
                 .ToArray();
             if (payments.Length == 0)
             {
