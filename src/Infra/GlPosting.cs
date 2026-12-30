@@ -409,9 +409,14 @@ public static class GlPosting
         string partyCode;
         string planCurrency;
         string planStatus;
+        string sourceDocTable;
+        long sourceDocId;
+        string sourceDocKind;
+        string sourceDocNo;
         var deletedValue = prov == "PostgreSQL" ? "FALSE" : "0";
         using (var schedule = CreateCommand(connection, transaction,
-            $@"SELECT s.amount, s.paid_amount, s.status, i.id, i.party_code, i.currency_code, i.status
+            $@"SELECT s.amount, s.paid_amount, s.status, i.id, i.party_code, i.currency_code, i.status,
+                      i.source_doc_table, i.source_doc_id, i.source_doc_kind, i.source_doc_no
                FROM installment_schedule s
                INNER JOIN installments i ON i.id = s.installment_id AND i.company_id = s.company_id
                WHERE s.company_id = @company AND s.id = @schedule
@@ -429,6 +434,10 @@ public static class GlPosting
             partyCode = Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture) ?? string.Empty;
             planCurrency = Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture)?.Trim().ToUpperInvariant() ?? string.Empty;
             planStatus = Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? string.Empty;
+            sourceDocTable = reader.IsDBNull(7) ? string.Empty : Convert.ToString(reader.GetValue(7), CultureInfo.InvariantCulture) ?? string.Empty;
+            sourceDocId = reader.IsDBNull(8) ? 0L : Convert.ToInt64(reader.GetValue(8), CultureInfo.InvariantCulture);
+            sourceDocKind = reader.IsDBNull(9) ? string.Empty : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture) ?? string.Empty;
+            sourceDocNo = reader.IsDBNull(10) ? string.Empty : Convert.ToString(reader.GetValue(10), CultureInfo.InvariantCulture) ?? string.Empty;
         }
         if (string.Equals(planStatus, InstallmentStatuses.Cancelled, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("A cancelled installment plan cannot receive or retain posted collections.");
@@ -468,8 +477,9 @@ public static class GlPosting
             if (string.IsNullOrWhiteSpace(originalReceiptNo))
                 throw new InvalidOperationException("The installment refund must reference its original receipt voucher number.");
             decimal originalReceiptAmount;
+            Guid originalReceiptJournalId;
             using (var original = CreateCommand(connection, transaction,
-                @"SELECT v.amount
+                @"SELECT j.journal_entry_id, v.amount
                   FROM journal_entries j
                   INNER JOIN voucher_party_links v ON v.journal_entry_id = j.journal_entry_id
                   WHERE j.company_id = @company AND j.source_doc_type = 'RCV'
@@ -487,10 +497,11 @@ public static class GlPosting
                 Add(original, "@companyCode", companyCode);
                 Add(original, "@party", linkParty);
                 Add(original, "@currency", planCurrency);
-                var value = original.ExecuteScalar();
-                if (value is null or DBNull)
+                using var reader = original.ExecuteReader();
+                if (!reader.Read())
                     throw new InvalidOperationException("The referenced original receipt is not a posted receipt for this installment and customer.");
-                originalReceiptAmount = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+                originalReceiptJournalId = Guid.Parse(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)!);
+                originalReceiptAmount = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
             }
             decimal alreadyRefunded;
             using (var refunded = CreateCommand(connection, transaction,
@@ -515,11 +526,104 @@ public static class GlPosting
             }
             if (alreadyRefunded + linkAmount > originalReceiptAmount + 0.005m)
                 throw new InvalidOperationException("The refund amount exceeds the unrefunded amount of the referenced receipt voucher.");
+
+            long originalReceiptLedgerId;
+            using (var paymentLedger = CreateCommand(connection, transaction,
+                """
+                SELECT ledger_id
+                FROM party_ledger
+                WHERE company_id = @companyCode
+                  AND CAST(journal_entry_id AS TEXT) = @journal
+                  AND party_kind = 'C'
+                  AND doc_kind = 'INS'
+                  AND credit > 0
+                ORDER BY ledger_id
+                LIMIT 2
+                """))
+            {
+                Add(paymentLedger, "@companyCode", companyCode);
+                Add(paymentLedger, "@journal", FormatGuid(prov, originalReceiptJournalId));
+                using var reader = paymentLedger.ExecuteReader();
+                if (!reader.Read())
+                    throw new InvalidOperationException("The original installment receipt has no customer ledger payment row.");
+                originalReceiptLedgerId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+                if (reader.Read())
+                    throw new InvalidOperationException("The original installment receipt has multiple customer payment rows.");
+            }
+
+            reconciliation.ReleaseInstallmentAllocationForRefundInTransaction(
+                connection, transaction, companyCode, documentCompanyId,
+                scheduleId, originalReceiptLedgerId, sourceDocId,
+                journalEntryId, originalReceiptJournalId, linkAmount, actor);
+        }
+        else if (isReceipt && !reversing)
+        {
+            long receiptLedgerId;
+            using (var paymentLedger = CreateCommand(connection, transaction,
+                """
+                SELECT ledger_id
+                FROM party_ledger
+                WHERE company_id = @companyCode
+                  AND CAST(journal_entry_id AS TEXT) = @journal
+                  AND party_kind = 'C'
+                  AND doc_kind = 'INS'
+                  AND credit > 0
+                ORDER BY ledger_id
+                LIMIT 2
+                """))
+            {
+                Add(paymentLedger, "@companyCode", companyCode);
+                Add(paymentLedger, "@journal", FormatGuid(prov, journalEntryId));
+                using var reader = paymentLedger.ExecuteReader();
+                if (!reader.Read())
+                    throw new InvalidOperationException("The installment receipt has no customer ledger payment row.");
+                receiptLedgerId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+                if (reader.Read())
+                    throw new InvalidOperationException("The installment receipt has multiple customer payment rows.");
+            }
+
+            reconciliation.AllocateInstallmentReceiptInTransaction(
+                connection, transaction, companyCode, receiptLedgerId,
+                sourceDocId, linkAmount, actor);
         }
 
         var expectedParty = PartyLedger.ResolveLedgerId(connection, transaction, prov, companyCode, "C", partyCode);
         if (expectedParty is null || expectedParty.Value != linkParty)
             throw new InvalidOperationException("The receipt customer does not match the customer assigned to this installment plan.");
+
+        if (!string.Equals(sourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+            || sourceDocId <= 0
+            || sourceDocKind is not ("SAL" or "POS")
+            || string.IsNullOrWhiteSpace(sourceDocNo))
+            throw new InvalidOperationException(
+                "This installment plan has no verified source invoice. Link it to a posted customer invoice before posting collections.");
+
+        string documentCompanyId;
+        using (var sourceDocument = CreateCommand(connection, transaction,
+            $"""
+            SELECT CAST(company_id AS TEXT), doc_no
+            FROM sales_documents
+            WHERE CAST(company_id AS TEXT) = @company
+              AND doc_id = @doc
+              AND doc_kind = @kind
+              AND status = 'Posted'
+              AND is_deleted = {deletedValue}
+            """))
+        {
+            Add(sourceDocument, "@company", FormatGuid(prov, companyId));
+            Add(sourceDocument, "@doc", sourceDocId);
+            Add(sourceDocument, "@kind", sourceDocKind);
+            using var reader = sourceDocument.ExecuteReader();
+            if (!reader.Read())
+                throw new InvalidOperationException("The installment source invoice is no longer posted or is outside the active company.");
+            documentCompanyId = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
+            var currentDocNo = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty;
+            if (!string.Equals(currentDocNo, sourceDocNo, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The installment source invoice reference changed. Reload the plan before collecting.");
+        }
+
+        var reconciliation = new ReconciliationRepository(
+            prov, connection.ConnectionString ?? throw new InvalidOperationException("The posting connection has no connection string."));
 
         decimal paidTotal;
         DateOnly? paidDate = null;
