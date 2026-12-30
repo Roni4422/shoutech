@@ -369,13 +369,11 @@ public sealed class InstallmentsWin : BaseWin
         schedulePanel.Children.Add(scheduleHost);
         var collectEditor = CreateFormGrid(1);
         AddFormField(_labels, collectEditor, 0, 0, "Installments.CollectAmount", _collectAmount);
-        AddFormField(_labels, collectEditor, 1, 0, "Installments.PaymentDate", _manualPaymentDate);
-        AddFormField(_labels, collectEditor, 2, 0, "Installments.PaymentReference", _manualPaymentReference);
-        AddFormField(_labels, collectEditor, 3, 0, "Installments.PaymentNotes", _manualPaymentNotes);
-        AddFormField(_labels, collectEditor, 4, 0, "Installments.RefundAmount", _refundAmount);
+        AddFormField(_labels, collectEditor, 1, 0, "Installments.RefundAmount", _refundAmount);
         _manualPaymentDate.SelectedDate = DateTime.Today;
-        _manualPaymentReference.MaxLength = 160;
-        _manualPaymentNotes.MaxLength = 2000;
+        _manualPaymentDate.IsEnabled = false;
+        _manualPaymentReference.IsEnabled = false;
+        _manualPaymentNotes.IsEnabled = false;
         Grid.SetColumn(collectEditor, 1);
         schedulePanel.Children.Add(collectEditor);
         Grid.SetRow(schedulePanel, 3);
@@ -507,9 +505,9 @@ public sealed class InstallmentsWin : BaseWin
         var hasSource = string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
             && plan.SourceDocId is > 0;
         _collectButton.IsEnabled = _canManage
-            && (string.Equals(plan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase)
-                || (string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
-                    && AppHost.Permissions.Has(PermCat.Vouchers.Create) && hasSource));
+            && AppHost.Permissions.Has(PermCat.Vouchers.Create)
+            && string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
+            && hasSource;
         _refundButton.IsEnabled = _canManage && AppHost.Permissions.Has(PermCat.Vouchers.Create)
             && hasSource && string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase);
         _cancelRefundButton.IsEnabled = false;
@@ -638,10 +636,9 @@ public sealed class InstallmentsWin : BaseWin
                 throw new InvalidOperationException(T("Installments.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage))
                 throw new InvalidOperationException(T("Installments.PermissionDenied"));
-            var mode = _modeToggle.IsChecked == true ? InstallmentModes.InvoiceLinked : InstallmentModes.Independent;
-            if (string.Equals(mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
-                && (_sourceDocId is not long sourceDocId || sourceDocId <= 0
-                    || !string.Equals(_sourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)))
+            const string mode = InstallmentModes.InvoiceLinked;
+            if (_sourceDocId is not long sourceDocId || sourceDocId <= 0
+                || !string.Equals(_sourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException(T("Installments.InvoiceRequired"));
             var plan = new InstallmentPlan
             {
