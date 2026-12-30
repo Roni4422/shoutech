@@ -40,8 +40,12 @@ public static class PrefDb
     /// <summary>Test seam: point the system database elsewhere.</summary>
     internal static string? SystemDbPathOverride { get; set; }
 
+    // Owner 2026-12-30: only the company database and log.log
+    // keep understandable names; the system preference database
+    // is an opaque encrypted file (sys.stc), legacy system.db
+    // moved once and never recreated.
     public static string SystemDbPath => SystemDbPathOverride
-        ?? Path.Combine(AppPaths.Database, "system.db");
+        ?? Path.Combine(AppPaths.Database, "sys.stc");
 
     /// <summary>Owner key for bootstrap/global preferences: the
     /// Windows user, so two Windows users on one machine keep
@@ -62,12 +66,23 @@ public static class PrefDb
     private static SqliteConnection OpenSystem()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(SystemDbPath)!);
-        var connection = new SqliteConnection(
-            new SqliteConnectionStringBuilder
+        if (SystemDbPathOverride is null)
+        {
+            var legacy = Path.Combine(AppPaths.Database, "system.db");
+            if (!File.Exists(SystemDbPath) && File.Exists(legacy))
             {
-                DataSource = SystemDbPath,
-                Mode = SqliteOpenMode.ReadWriteCreate
-            }.ToString());
+                SqliteConnection.ClearAllPools();
+                File.Move(legacy, SystemDbPath);
+            }
+            else if (File.Exists(legacy))
+                SecSt.DeleteLegacy(legacy);
+            // Encrypted like a company database; key first so a
+            // fresh file is created encrypted, plaintext legacy
+            // rekeys with DbEnc's verified migration.
+            DbEnc.EnsureEncrypted(SystemDbPath);
+        }
+        var connection = new SqliteConnection(
+            DatabaseRuntime.NormalizeSqliteConnectionString(SystemDbPath));
         connection.Open();
         // Always ensure the table: the system database path can
         // change (test seam, relocated Database folder), and a

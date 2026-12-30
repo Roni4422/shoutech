@@ -270,7 +270,7 @@ public sealed class PerfBudgetT
         // Fatal reporter: cataloged code, direct app-folder log append,
         // visible message, never throws.
         Assert.Contains("ErrorCodes.StartupFailed", app);
-        Assert.Contains("\"errors.log\"", app);
+        Assert.DoesNotContain("\"errors.log\"", app);
         Assert.Contains("\"log.log\"", app);
         Assert.Contains("MessageBox.Show(body", app);
 

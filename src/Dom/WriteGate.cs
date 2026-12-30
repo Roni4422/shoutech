@@ -149,6 +149,10 @@ public static partial class WriteGate
         "item_group_sequences",
         // Personal print preferences, needed to print existing data.
         "print_settings",
+        // User preferences (language/theme/geometry/report options):
+        // personal state, must save before/without a license and in
+        // view-only; never business data.
+        "user_preferences",
     };
 
     // Login bookkeeping columns on users (counter + lockout).
@@ -165,6 +169,11 @@ public static partial class WriteGate
             return false;
         if (write.Verb is "INSERT" or "UPDATE" or "DELETE" or "REPLACE"
             && AllowlistedTables.Contains(write.Table))
+            return true;
+        // CREATE TABLE IF NOT EXISTS user_preferences (PrefDb
+        // bootstrap before any license snapshot exists).
+        if (write.Verb == "CREATE"
+            && statement.Contains("user_preferences", StringComparison.OrdinalIgnoreCase))
             return true;
         if (write.Verb == "UPDATE"
             && string.Equals(write.Table, "users", StringComparison.OrdinalIgnoreCase))

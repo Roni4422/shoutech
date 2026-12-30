@@ -99,7 +99,12 @@ namespace ShouTech.App.Services
             if (!File.Exists(dbPath) || new FileInfo(dbPath).Length < 16)
                 return false;
             Span<byte> head = stackalloc byte[16];
-            using var fs = File.OpenRead(dbPath);
+            // Shared read: pooled SQLite connections hold the live
+            // file; a default-share open fails "being used by
+            // another process" on the program's own handle
+            // (Man live 2026-12-30, company creation).
+            using var fs = new FileStream(dbPath, FileMode.Open,
+                FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             return fs.Read(head) == 16
                 && Encoding.ASCII.GetString(head).StartsWith("SQLite format 3", StringComparison.Ordinal);
         }

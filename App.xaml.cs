@@ -441,27 +441,31 @@ namespace ShouTech.App
 
             try
             {
-                var appFolder = LogServ.ResolveAppFolder(AppContext.BaseDirectory);
-                var logDir = Path.Combine(appFolder, "log");
+                // Owner 2026-12-30: writes only to ProgramData /
+                // AppData Local, and only log.log keeps a readable
+                // name. Fatal evidence appends there.
+                var logDir = LogServ.ResolveLogDirectory();
                 Directory.CreateDirectory(logDir);
                 var line = StartupGuard.FormatFallbackLogLine(
                     ErrorCodes.StartupFailed, "StartupFailed", context,
                     exception, DateTime.Now);
-                File.AppendAllText(Path.Combine(logDir, "errors.log"), line);
                 File.AppendAllText(Path.Combine(logDir, "log.log"), line);
-                logPath = Path.Combine(logDir, "errors.log");
+                logPath = Path.Combine(logDir, "log.log");
             }
             catch
             {
                 try
                 {
-                    var logDir = Path.Combine(AppContext.BaseDirectory, "log");
+                    var logDir = Path.Combine(
+                        Environment.GetFolderPath(
+                            Environment.SpecialFolder.LocalApplicationData),
+                        "ShouTech", "Data");
                     Directory.CreateDirectory(logDir);
                     var line = StartupGuard.FormatFallbackLogLine(
                         ErrorCodes.StartupFailed, "StartupFailed", context,
                         exception, DateTime.Now);
-                    File.AppendAllText(Path.Combine(logDir, "errors.log"), line);
-                    logPath = Path.Combine(logDir, "errors.log");
+                    File.AppendAllText(Path.Combine(logDir, "log.log"), line);
+                    logPath = Path.Combine(logDir, "log.log");
                 }
                 catch
                 {

@@ -1658,8 +1658,21 @@ namespace ShouTech.App.Views
                         logLine,
                         new InvalidOperationException(detail));
 
+                    var catalog = errorCode.Contains('-')
+                        ? AppHost.Errors.Resolve(errorCode, detail)
+                        : null;
+                    var shown = catalog is not null
+                        && !string.Equals(catalog.Message, errorCode, StringComparison.Ordinal)
+                        ? $"[{catalog.Code}] {catalog.Message}"
+                          + (catalog.Message.Contains(detail, StringComparison.Ordinal)
+                              ? string.Empty
+                              : Environment.NewLine + detail)
+                          + (string.IsNullOrWhiteSpace(catalog.Hint)
+                              ? string.Empty
+                              : Environment.NewLine + catalog.Hint)
+                        : $"[{errorCode}] {detail}";
                     MessageBox.Show(
-                        $"[{errorCode}] {detail}" +
+                        shown +
                         Environment.NewLine + Environment.NewLine +
                         W("Messages.LoggedForReview", "The operation was logged for review.") +
                         Environment.NewLine +
@@ -1671,15 +1684,23 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                const string errorCode = "APP-3003";
+                // Never hide a known cause behind a generic
+                // unexpected-error text: numbered localized
+                // catalog message carrying the real cause.
+                var errorCode = (ex as AppError)?.Code
+                    ?? ErrorCodes.CompanyCreationFailed;
                 const string op = "CreateCompany";
                 var logLine =
                     $"Code={errorCode}; Operation={op}; Window=StpWiz; Detail={ex.Message}";
                 AppHost.Logging.LogError("CompanyCreation", logLine, ex);
                 AppHost.Logging.LogOperation("CompanyCreation", op, logLine);
 
+                var info = AppHost.Errors.Resolve(errorCode, ex.Message);
+                var text = string.IsNullOrWhiteSpace(info.Hint)
+                    ? $"[{info.Code}] {info.Message}"
+                    : $"[{info.Code}] {info.Message}" + Environment.NewLine + info.Hint;
                 MessageBox.Show(
-                    $"[{errorCode}] {W("Messages.UnexpectedCreateError", "Company could not be created due to an unexpected error. Details were logged for review.")}" +
+                    text +
                     Environment.NewLine +
                     $"Window=StpWiz; Operation={op}",
                     W("Messages.CreateFailedTitle", "Company creation failed"),
