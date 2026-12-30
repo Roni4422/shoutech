@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2da3a77caa89cba67bdb536f6fddbe3f0f0ec471",
+  "generated_from_commit": "5854a003c8a77142e7defffef229d6289e65fcf0",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4605,10 +4605,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 857820,
-      "lines": 19715,
-      "sha256": "604a1eab4673d22e1c48a9839846f8ba798918971e56e578e22c1bdd93dc804a",
-      "git_blob": "2d49a342f422694bd0e94ba4472db39bb8feca9e",
+      "bytes": 858976,
+      "lines": 19745,
+      "sha256": "681ca1593fb6700ceadebea6c50e711e2a1cbec89bf6427b69000d79acd8de00",
+      "git_blob": "24303821eefda6809c9429e55dff900978a6a8d6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4617,18 +4617,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "0616831c337584924373091a24ea26fcb505e7a62d487cc3d9fc4add50e73530",
-      "git_blob": "bbe2bfad486009625bd1726c927c0e8e6f7db770",
+      "sha256": "23762ddad6f2afc399119f19262792cb5e09eeafb9bce75e06e7fb31a6680be3",
+      "git_blob": "eb5ca8c27d7c2edfc359ce9a57d92ce375442064",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 301377,
-      "lines": 1120,
-      "sha256": "54614f7215cf29d1ce038b8c7c5a68ad8bd3889a906435aaf3de4d721049149d",
-      "git_blob": "73c597344eeff14466907b3deef2556ffdedee83",
+      "bytes": 301611,
+      "lines": 1121,
+      "sha256": "9935d5435f733c9c858997a2403562df560e69bfde33c5be507e8c3b7bea8a4c",
+      "git_blob": "aab8a6f4c2236f2d270bd1265900bcfc23005e2a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4637,8 +4637,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 475568,
       "lines": 15395,
-      "sha256": "2b71c8eb17c86ff4c56209ac8a12b02d44dd9fe4dd4b51b9a923d74e9443884c",
-      "git_blob": "4c3166ac2dc0a9fbd23a29d0aca9e95cecf4d693",
+      "sha256": "ace422a25e8f7b63beb5704ec8551e7dda4cc57ab3d9ca9707d1df07a83a8814",
+      "git_blob": "becdb90206b676500e1507d38a41993ef3e16366",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5845,10 +5845,10 @@
     },
     {
       "path": "docs/ULTIMATE_PLAN_2026-12-30.md",
-      "bytes": 168286,
-      "lines": 345,
-      "sha256": "2f4a1baf08d078801003e98532570745b4b09971029719e9e63707418a06f77f",
-      "git_blob": "5945096f9defcdd6ef81dd09743b84f46e4eba88",
+      "bytes": 170190,
+      "lines": 356,
+      "sha256": "83b05e76c51c24af5c4826ccf31930b6fe80a942868eb1bbb3cf1810375ad260",
+      "git_blob": "b474c9dbccbfea4b173c43d251acbf3fa12a636a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: خطة Ultimate الكاملة — ShouTech ERP (2026-12-30)"
@@ -11260,6 +11260,7 @@
       "docs/UI_STAGE11_2026-12-08.md",
       "docs/UI_UPGRADE_STUDY.md",
       "docs/UIchart.md",
+      "docs/ULTIMATE_PLAN_2026-12-30.md",
       "docs/USER_GUIDE_EN.md",
       "docs/USER_PREFS_DB_2026-12-30.md",
       "docs/usr.md",
@@ -12276,6 +12277,7 @@
       "docs/UI_STAGE11_2026-12-08.md",
       "docs/UI_UPGRADE_STUDY.md",
       "docs/UIchart.md",
+      "docs/ULTIMATE_PLAN_2026-12-30.md",
       "docs/USER_GUIDE_EN.md",
       "docs/USER_PREFS_DB_2026-12-30.md",
       "docs/usr.md",
@@ -17408,6 +17410,10 @@
       "docs/NEW_LOOK_STUDY.md"
     ],
     "docs/UIchart.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/ULTIMATE_PLAN_2026-12-30.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
