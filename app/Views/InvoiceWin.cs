@@ -163,6 +163,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly Button _btnVoucher = new();
     /// <summary>Phenix "original" - original invoice when opened from a linked document.</summary>
     private readonly Button _btnOriginal = new();
+    private readonly Button _btnInstallments = new();
     private readonly Button _btnAttachments = new();
     /// <summary>Gulf e-invoicing (migration 142): generates and, for
     /// Saudi invoices with onboarding complete, submits the e-invoice
@@ -1046,18 +1047,25 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         FlowAlign.End(cmdRight);
         StyleButton(_btnVoucher, "Invoice.Voucher");
         StyleButton(_btnOriginal, "Invoice.Original");
+        StyleButton(_btnInstallments, "Installments.Title");
         StyleButton(_btnAttachments, "PurchaseAttachments.Open");
         _btnAttachments.Visibility = _doc.Kind is InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn or InvDocKind.SalesInvoice ? Visibility.Visible : Visibility.Collapsed;
         _btnAttachments.Click += async (_, _) => await OpenPurchaseAttachmentsAsync();
         _btnVoucher.Content = Tf("Invoice.Voucher", "Voucher");
         _btnOriginal.Content = Tf("Invoice.Original", "Original");
+        _btnInstallments.Content = Tf("Installments.Title", "Installments");
+        _btnInstallments.Visibility = _doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PosSale
+            ? Visibility.Visible : Visibility.Collapsed;
         _advancedDetails.Header = Tf("Invoice.AdditionalDetails", "Additional details");
         _btnVoucher.IsEnabled = false;
         _btnOriginal.IsEnabled = false;
+        _btnInstallments.IsEnabled = false;
         _btnVoucher.Click += (_, _) => OpenVoucher();
         _btnOriginal.Click += (_, _) => OpenOriginal();
+        _btnInstallments.Click += (_, _) => OpenInstallments();
         cmdRight.Children.Add(_btnVoucher);
         cmdRight.Children.Add(_btnOriginal);
+        cmdRight.Children.Add(_btnInstallments);
         cmdRight.Children.Add(_btnAttachments);
         StyleButton(_btnEinv, "Invoice.EInvoice");
         _btnEinv.Content = Tf("Invoice.EInvoice", "E-Invoice");
@@ -3583,6 +3591,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var posted = _doc.Status == InvDocStatus.Posted;
         _btnVoucher.IsEnabled = posted && _doc.DocId > 0;
         _btnOriginal.IsEnabled = _doc.OriginalDocId is > 0;
+        _btnInstallments.IsEnabled = posted
+            && _doc.DocId > 0
+            && _doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PosSale
+            && _doc.PartyId is > 0
+            && _doc.RemainingAmount > 0.005m;
     }
 
     private async Task OpenPurchaseAttachmentsAsync()
@@ -3612,6 +3625,32 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OpenInstallments()
+    {
+        if (_doc.Status != InvDocStatus.Posted
+            || _doc.DocId <= 0
+            || _doc.Kind is not (InvDocKind.SalesInvoice or InvDocKind.PosSale))
+        {
+            ShowWarn("Invoice.VoucherRequiresPost");
+            return;
+        }
+
+        try
+        {
+            var window = AppHost.ResolveCompanyService<InstallmentsWin>();
+            window.PrepareFromInvoice(_doc);
+            window.Owner = this;
+            window.Show();
+            window.Activate();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.OpenInstallments");
+            MessageBox.Show(this, ex.Message, Tf("Common.Error", "Error"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
