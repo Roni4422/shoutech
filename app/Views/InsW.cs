@@ -902,6 +902,7 @@ public sealed class InstallmentsWin : BaseWin
     private void SetPlanEditorEnabled(bool enabled)
     {
         _modeToggle.IsEnabled = enabled && _selectedPlanId is null;
+        var linkedMode = _modeToggle.IsChecked == true;
         _party.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
         _docRef.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
         _currency.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
