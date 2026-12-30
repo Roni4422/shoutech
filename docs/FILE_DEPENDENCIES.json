@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "866ebd343dc896765098a8b46f9205b2c9e75542",
+  "generated_from_commit": "6b5d56a6f8768a83d6482faa5cf10d681e5946c7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4577,8 +4577,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 851765,
       "lines": 19589,
-      "sha256": "6f15d382182dd74b8162134991a366b40013ff260d40d3ea0265c2db2f1c2e88",
-      "git_blob": "12c03b584d65b370c80dd9c8ee246a71ef711635",
+      "sha256": "133b140f1310b822a2d515d8459ef451dab34e660dac07d22e0d57e8c8943897",
+      "git_blob": "3152773157f4ff66ed118a966759b59a08abb785",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4587,8 +4587,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "4f38c77b3ab26c1ab6da3ec3874551992006bf7a6fd8d75906d93c9a43b59c3f",
-      "git_blob": "50d338ac9e68d6da86391b7894fcbc3b0686abe5",
+      "sha256": "e252b707710826f648d3191f8d5ffe8a7b8e640af30e6fbda1611dfe07d6bc61",
+      "git_blob": "909d0d6fd674989eda6c4f2ce20dd29516b34528",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4597,18 +4597,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 299010,
       "lines": 1113,
-      "sha256": "1e0c9208f775e78ce0ace41be5a050886a38a0ce6342422ca58b2062ac09c8ae",
-      "git_blob": "b58c57b676c6e99f8f82d96da71a05bb83dc5582",
+      "sha256": "1a23207f7656b776ffa3ced61dad34a3c941caed021fb98daba6a343427b35d4",
+      "git_blob": "debd284e4289bec8670c20fdfd44868987a725dd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 471503,
-      "lines": 15267,
-      "sha256": "da1e0a748141cf15cea2025f9e86d6507a53e1c63d44a00d02983c36c16325e4",
-      "git_blob": "370bc4235c56219279083b01a980627580750cd9",
+      "bytes": 471554,
+      "lines": 15269,
+      "sha256": "3d679144d2748df4f2566386c2eda2ffaf42122bdd4e27dc7abedbb14c9307ab",
+      "git_blob": "9a116aaf0bc4cc2c949335f831e77065e066dbcc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8985,10 +8985,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 56146,
-      "lines": 1092,
-      "sha256": "80af793c4877eeab5f4de8954c42a6e37c12b3a5ea01c11a07bd6e07b405e687",
-      "git_blob": "57f56ab9ee4e7c95574b5f103a51babdace57655",
+      "bytes": 56529,
+      "lines": 1098,
+      "sha256": "1f1cf67fd831b84b9b5be0178ecfa15247c96d6a3b1b415a6c9162464bbd8188",
+      "git_blob": "a9ff7f89ee974177268e4da11b9a82f23629f7dc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
