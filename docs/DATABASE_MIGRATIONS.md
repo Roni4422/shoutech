@@ -97,7 +97,7 @@ dotnet run --project tools/StDbConv/StDbConv.csproj -- --check `
   --dst-provider postgresql --dst "Host=dbhost;Database=shoutech;Username=...;Password=..."
 ```
 
-Exit code `0` means the read-only preflight passed; `4` means blockers were found; `2` means invalid arguments or an inspection error. A pass is not a transfer-ready or cutover approval. The read-only stage compares table and column presence, normalized type families, nullability, primary-key membership, and foreign-key column mappings with update/delete/match actions. Index, trigger, check-constraint, default-expression, generated-column, deferrability, and sequence parity remain open. Company-scope checks, data copy, row digests, and accounting/inventory reconciliation are also required later stages.
+Exit code `0` means the read-only preflight passed; `4` means blockers were found; `2` means invalid arguments or an inspection error. A pass is not a transfer-ready or cutover approval. The read-only stage compares table and column presence, normalized type families, nullability, primary-key membership, foreign-key column mappings/actions, and semantic index shape (uniqueness, method, ordered key terms, partial predicates). It blocks PostgreSQL INCLUDE columns and NULLS NOT DISTINCT indexes that have no current SQLite equivalent. Trigger, check-constraint, default-expression, generated-column, deferrability, and sequence parity remain open. Company-scope checks, data copy, row digests, and accounting/inventory reconciliation are also required later stages.
 
 ### Required conversion workflow
 
