@@ -273,7 +273,6 @@ public sealed class InstallmentsWin : BaseWin
         _modeToggle.Content = null;
         _modeToggle.ToolTip = T("Installments.ModeHelp");
         _modeToggle.SetResourceReference(FrameworkElement.StyleProperty, "InstallmentModeSwitchStyle");
-        _modeToggle.Style = modeStyle;
         _modeLabel.VerticalAlignment = VerticalAlignment.Center;
         _modeLabel.TextWrapping = TextWrapping.Wrap;
         modePanel.Children.Add(_modeToggle);
