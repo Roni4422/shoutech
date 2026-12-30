@@ -273,52 +273,44 @@ public sealed class InstallmentsWin : BaseWin
         _modeToggle.Focusable = true;
         _modeToggle.Content = null;
         _modeToggle.ToolTip = T("Installments.ModeHelp");
-        var track = new FrameworkElementFactory(typeof(Border), "SwitchTrack");
-        track.SetValue(Border.CornerRadiusProperty, new CornerRadius(13));
-        track.SetValue(Border.BackgroundProperty, new DynamicResourceExtension("FieldBackground"));
-        track.SetValue(Border.BorderBrushProperty, new DynamicResourceExtension("FieldBorder"));
-        track.SetValue(Border.BorderThicknessProperty, new Thickness(1));
-        var rtlTrackTrigger = new Trigger
-        {
-            Property = FrameworkElement.FlowDirectionProperty,
-            Value = FlowDirection.RightToLeft
-        };
-        // FlowDirection == RightToLeft places the inactive thumb on the right.
-        rtlTrackTrigger.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right, "SwitchThumb"));
-        var thumb = new FrameworkElementFactory(typeof(System.Windows.Shapes.Ellipse), "SwitchThumb");
-        thumb.SetValue(FrameworkElement.WidthProperty, 20d);
-        thumb.SetValue(FrameworkElement.HeightProperty, 20d);
-        thumb.SetValue(FrameworkElement.MarginProperty, new Thickness(2));
-        // FlowDirection == LeftToRight is the default; the trigger above mirrors it for RTL.
-        thumb.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left);
-        thumb.SetValue(System.Windows.Shapes.Shape.FillProperty, new DynamicResourceExtension("TextBrush"));
-        track.AppendChild(thumb);
-        var switchTemplate = new ControlTemplate(typeof(System.Windows.Controls.Primitives.ToggleButton))
-        {
-            VisualTree = track
-        };
+        var switchTemplate = (ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
+            <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                             TargetType="{x:Type ToggleButton}">
+                <Border x:Name="SwitchTrack"
+                        CornerRadius="13"
+                        Background="{DynamicResource FieldBackground}"
+                        BorderBrush="{DynamicResource FieldBorder}"
+                        BorderThickness="1">
+                    <Ellipse x:Name="SwitchThumb"
+                             Width="20"
+                             Height="20"
+                             Margin="2"
+                             HorizontalAlignment="Left"
+                             Fill="{DynamicResource TextBrush}" />
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="FlowDirection" Value="RightToLeft">
+                        <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right" />
+                    </Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="SwitchTrack" Property="Background" Value="{DynamicResource AccentPrimary}" />
+                        <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{DynamicResource AccentPrimary}" />
+                        <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right" />
+                        <Setter TargetName="SwitchThumb" Property="Fill" Value="White" />
+                    </Trigger>
+                    <MultiTrigger>
+                        <MultiTrigger.Conditions>
+                            <Condition Property="IsChecked" Value="True" />
+                            <Condition Property="FlowDirection" Value="RightToLeft" />
+                        </MultiTrigger.Conditions>
+                        <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Left" />
+                    </MultiTrigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+            """);
         var modeStyle = new Style(typeof(System.Windows.Controls.Primitives.ToggleButton));
         modeStyle.Setters.Add(new Setter(Control.TemplateProperty, switchTemplate));
-        var linkedTrigger = new Trigger
-        {
-            Property = System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
-            Value = true
-        };
-        linkedTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("AccentPrimary"), "SwitchTrack"));
-        linkedTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("AccentPrimary"), "SwitchTrack"));
-        // FlowDirection == LeftToRight uses the right-side active thumb; RTL is overridden below.
-        linkedTrigger.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right, "SwitchThumb"));
-        linkedTrigger.Setters.Add(new Setter(System.Windows.Shapes.Shape.FillProperty, Brushes.White, "SwitchThumb"));
-        var linkedRtlTrigger = new MultiTrigger();
-        linkedRtlTrigger.Conditions.Add(new Condition(
-            System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true));
-        linkedRtlTrigger.Conditions.Add(new Condition(
-            FrameworkElement.FlowDirectionProperty, FlowDirection.RightToLeft));
-        // FlowDirection == RightToLeft reverses the active thumb position.
-        linkedRtlTrigger.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left, "SwitchThumb"));
-        switchTemplate.Triggers.Add(rtlTrackTrigger);
-        switchTemplate.Triggers.Add(linkedTrigger);
-        switchTemplate.Triggers.Add(linkedRtlTrigger);
         _modeToggle.Style = modeStyle;
         _modeLabel.VerticalAlignment = VerticalAlignment.Center;
         _modeLabel.TextWrapping = TextWrapping.Wrap;
