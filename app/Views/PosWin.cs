@@ -2,7 +2,9 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Globalization;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Text;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -153,6 +155,12 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     // (+ price, * quantity, / unit); the left-hand program
     // action map does not apply at the till.
     protected override bool WindowActionShortcutsEnabled => false;
+
+    // Declared Enter-contract exception (Man 2026-12-30): at
+    // the till Enter adds the scanned item / confirms a
+    // +price, *quantity, /unit operator command; it never
+    // advances a form field.
+    protected override bool EnterContractEnabled => false;
 
 
     public PosWin(bool standalone = false, string? terminalCode = null)
@@ -2590,9 +2598,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var index = (int)value - 1;
             if (index < 0 || index >= units.Count)
             {
-                SetStatus(string.Format(
-                    Local("StatusUnitNumberInvalid",
-                        "This item has {0} unit(s); choose a number between 1 and {0}."),
+                SetStatus(LocalF("StatusUnitNumberInvalid",
+                    "This item has {0} unit(s); choose a number between 1 and {0}.",
                     units.Count), true);
                 _scan.Focus();
                 return;
@@ -2604,8 +2611,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         ClampDiscountValues();
         UpdateTotals();
         SetStatus(command == '*'
-            ? string.Format(Local("StatusQtySet", "Quantity set to {0} for {1}."), value, line.Name)
-            : string.Format(Local("StatusPriceSet", "Unit price set to {0:N2} for {1}."), value, line.Name));
+            ? LocalF("StatusQtySet", "Quantity set to {0} for {1}.", value, line.Name)
+            : LocalF("StatusPriceSet", "Unit price set to {0:N2} for {1}.", value, line.Name));
         _grid.SelectedItem = line;
         _scan.Focus();
     }
@@ -2614,7 +2621,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     /// (MatRepo.UnitsOf merges the mirror barcode/price columns
     /// into units_json), so the till never misses a unit the
     /// item card shows.</summary>
-    private List<MatUnitRow> UnitsForLine(PosLine line)
+    private static List<MatUnitRow> UnitsForLine(PosLine line)
     {
         if (line.ItemId is not long itemId)
             return new List<MatUnitRow>();
@@ -2710,9 +2717,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.Items.Refresh();
         ClampDiscountValues();
         UpdateTotals();
-        SetStatus(string.Format(
-            Local("StatusUnitSelected", "Unit '{0}' selected for {1}."),
-            unit.UnitName, line.Name));
+        SetStatus(LocalF("StatusUnitSelected",
+            "Unit '{0}' selected for {1}.", unit.UnitName, line.Name));
         _grid.SelectedItem = line;
         _scan.Focus();
     }
@@ -2774,6 +2780,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         var value = T("POS." + key);
         return string.IsNullOrWhiteSpace(value) || value == "POS." + key ? fallback : value;
+    }
+
+    private static readonly ConcurrentDictionary<string, CompositeFormat>
+        LocalFormats = new();
+
+    private static string LocalF(string key, string fallback,
+        params object?[] args)
+    {
+        var format = LocalFormats.GetOrAdd(Local(key, fallback),
+            static value => CompositeFormat.Parse(value));
+        return string.Format(CultureInfo.CurrentCulture, format, args);
     }
 
     private void LocalizeTree(DependencyObject? node, Dictionary<string, string> map)

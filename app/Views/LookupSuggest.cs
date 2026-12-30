@@ -182,6 +182,11 @@ internal sealed class LookupSuggest<T> where T : class
         if (_openSearch is not null)
             ContextualSearchRegistry.Register(_target,
                 () => { OpenContextualSearch(_target.Text.Trim()); return true; });
+        // Every search field/cell owns its Enter (Man
+        // 2026-12-30 unified contract): the central field-Enter
+        // advance yields here, and this control advances focus
+        // itself once a match is placed.
+        ContextualSearchRegistry.MarkEnterOwned(_target);
         _target.PreviewKeyDown += OnPreviewKeyDown;
         _target.SizeChanged += OnTargetSizeChanged;
         _target.Unloaded += OnTargetUnloaded;
@@ -300,6 +305,17 @@ internal sealed class LookupSuggest<T> where T : class
             return;
         }
 
+        // Unified contract: Down in a search field whose
+        // suggestions are closed opens them (arrows choose from
+        // the list); it never just moves the text caret.
+        if (!_popup.IsOpen && e.Key == Key.Down)
+        {
+            e.Handled = true;
+            _navigated = true;
+            _ = OpenSuggestionsAsync();
+            return;
+        }
+
         if (!_popup.IsOpen)
             return;
 
@@ -359,6 +375,7 @@ internal sealed class LookupSuggest<T> where T : class
                 try { _select(matches[0]); }
                 finally { _selecting = false; }
                 _afterSelect?.Invoke();
+                AdvanceAfterResolve();
                 return;
             }
             var suggestions = matches.Take(8)
@@ -375,6 +392,36 @@ internal sealed class LookupSuggest<T> where T : class
                 ShouTech.Domain.ErrorCodes.NonFatalInternalFailure,
                 ex,
                 "LookupSuggest.CommitSearchOnly");
+        }
+    }
+
+    private async Task OpenSuggestionsAsync()
+    {
+        var query = _target.Text.Trim();
+        if (_disposed)
+            return;
+        _debounce.Stop();
+        var version = ++_requestVersion;
+        try
+        {
+            var results = await _search(query);
+            if (_disposed || version != _requestVersion
+                || !string.Equals(query, _target.Text.Trim(), StringComparison.Ordinal))
+                return;
+            var suggestions = results.Where(x => x is not null).Take(8)
+                .Select(x => new Suggestion(x, _display(x))).ToList();
+            _list.ItemsSource = suggestions;
+            _list.SelectedIndex = suggestions.Count > 0 ? 0 : -1;
+            _list.Width = Math.Max(240, _target.ActualWidth);
+            _popup.IsOpen = suggestions.Count > 0;
+        }
+        catch (Exception ex)
+        {
+            _popup.IsOpen = false;
+            ShouTech.App.Services.AppHost.Errors.Report(
+                ShouTech.Domain.ErrorCodes.NonFatalInternalFailure,
+                ex,
+                "LookupSuggest.OpenSuggestions");
         }
     }
 
@@ -399,6 +446,7 @@ internal sealed class LookupSuggest<T> where T : class
                 try { _select(matches[0]); }
                 finally { _selecting = false; }
                 _afterSelect?.Invoke();
+                AdvanceAfterResolve();
                 return;
             }
             OpenContextualSearch(query);
@@ -424,7 +472,10 @@ internal sealed class LookupSuggest<T> where T : class
         try
         {
             if (_openSearch(query))
+            {
                 _afterSelect?.Invoke();
+                AdvanceAfterResolve();
+            }
         }
         catch (Exception ex)
         {
@@ -457,6 +508,31 @@ internal sealed class LookupSuggest<T> where T : class
             _selecting = false;
         }
         _afterSelect?.Invoke();
+        AdvanceAfterResolve();
+    }
+
+    /// <summary>Unified Enter contract (Man 2026-12-30): once a
+    /// search field's match is placed, focus continues to the
+    /// next field in Tab order, exactly as Enter in an ordinary
+    /// field does. Grid cells are excluded — their after-select
+    /// path commits and advances the cell — and a caller that
+    /// already moved focus is never overridden.</summary>
+    private void AdvanceAfterResolve()
+    {
+        for (var node = (DependencyObject)_target; node != null;
+             node = WpfTree.ParentOf(node))
+        {
+            if (node is DataGrid)
+                return;
+            if (node is BaseWin window)
+            {
+                if (ReferenceEquals(
+                        Keyboard.FocusedElement as DependencyObject,
+                        _target))
+                    window.AdvanceFieldFrom(_target, +1);
+                return;
+            }
+        }
     }
 
     private void OnTargetSizeChanged(object sender, SizeChangedEventArgs e)
@@ -481,8 +557,7 @@ internal sealed class LookupSuggest<T> where T : class
         _target.Unloaded -= OnTargetUnloaded;
         if (_openSearch is not null)
             ContextualSearchRegistry.Unregister(_target);
-        if (_afterSelect is not null)
-            ContextualSearchRegistry.ClearEnterOwned(_target);
+        ContextualSearchRegistry.ClearEnterOwned(_target);
     }
 }
 

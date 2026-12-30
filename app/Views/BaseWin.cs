@@ -297,6 +297,17 @@ public abstract class BaseWin : Window, IUnsavedWork
     /// / unit).</summary>
     protected virtual bool WindowActionShortcutsEnabled => true;
 
+    /// <summary>Man 2026-12-30: arrows and Enter behave as ONE
+    /// contract in every window (KeyContract): Enter commits the
+    /// field and advances in Tab order, Shift+Enter/Up retreat,
+    /// Down advances; Enter never saves or closes a document by
+    /// itself. Declared exceptions opt out here and are named in
+    /// the contract: POS (scan box, +/*// operators) and report
+    /// windows (Enter executes the read-only report). Short modal
+    /// dialogs and login/company/language are plain Windows with
+    /// a safe IsDefault button and never reach this handler.</summary>
+    protected virtual bool EnterContractEnabled => true;
+
     protected BaseWin()
     {
         // Direction FIRST, before the derived constructor builds any
@@ -353,6 +364,13 @@ public abstract class BaseWin : Window, IUnsavedWork
         PreviewKeyDown += OnInfoPreviewKeyDown;
         KeyDown += OnInfoKeyDown;
         PreviewKeyDown += OnTabPreviewKeyDown;
+        // Arrows in the tunnel (a text box would otherwise eat
+        // Up/Down as caret moves); Enter on the bubble, so a
+        // field's own semantic Enter handler (load this invoice,
+        // ask, pick) runs first and the contract only advances
+        // when nobody claimed the key.
+        PreviewKeyDown += OnEnterContractPreviewKeyDown;
+        KeyDown += OnEnterContractPreviewKeyDown;
         PreviewKeyDown += OnShortcutPreviewKeyDown;
         ContextMenuOpening += OnCentralContextMenuOpening;
         Loaded += OnBaseLoaded;
@@ -694,6 +712,214 @@ public abstract class BaseWin : Window, IUnsavedWork
         Keyboard.Focus(target);
         if (target is TextBox box)
             box.SelectAll();
+    }
+
+    /// <summary>
+    /// Man 2026-12-30, the unified arrows+Enter contract
+    /// (KeyContract) executed centrally for every window,
+    /// including late-created fields and tab pages: Enter in an
+    /// ordinary field commits its binding and moves to the next
+    /// field in the same logical order Tab uses (a grid is the
+    /// next stop's first cell); Shift+Enter and Up move back,
+    /// Down moves forward. A binding/validation failure keeps
+    /// the user in the field — Enter never advances past an
+    /// invalid value, and never saves or closes the document.
+    /// Search fields, grids, lists, trees, tabs, buttons,
+    /// multi-line text and open popups keep their declared
+    /// context behaviour in their owning handler.
+    /// </summary>
+    private void OnEnterContractPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!EnterContractEnabled || e.IsRepeat)
+            return;
+        var key = e.Key switch
+        {
+            Key.ImeProcessed => e.ImeProcessedKey,
+            Key.System => e.SystemKey,
+            _ => e.Key
+        };
+        if (key is not (Key.Enter or Key.Return or Key.Up or Key.Down))
+            return;
+        // Phase split (see registration): arrows tunnel, Enter
+        // bubbles after local semantic handlers.
+        if (e.RoutedEvent == PreviewKeyDownEvent
+            && key is Key.Enter or Key.Return)
+            return;
+        if (e.RoutedEvent == KeyDownEvent
+            && key is Key.Up or Key.Down)
+            return;
+        if (e.Handled)
+            return;
+        var modifiers = Keyboard.Modifiers;
+        var shift = (modifiers & ModifierKeys.Shift) != 0;
+        var ctrl = (modifiers & ModifierKeys.Control) != 0;
+        var alt = (modifiers & ModifierKeys.Alt) != 0;
+        if (ctrl || alt)
+            return;
+        try
+        {
+            var focused = Keyboard.FocusedElement as DependencyObject;
+            if (focused == null || AncestorDataGrid(focused) != null)
+                return; // grid engine / report drill owns the key
+            var context = EnterContextOf(focused);
+            var action = ShouTech.App.Interaction.KeyContract.Decide(
+                context,
+                key is Key.Enter or Key.Return ? "Enter" : key.ToString(),
+                shift, ctrl, alt);
+            switch (action)
+            {
+                case ShouTech.App.Interaction.KeyContract.Action.Advance:
+                    e.Handled = true;
+                    AdvanceFieldFrom(focused, +1);
+                    break;
+                case ShouTech.App.Interaction.KeyContract.Action.Retreat:
+                    e.Handled = true;
+                    AdvanceFieldFrom(focused, -1);
+                    break;
+                case ShouTech.App.Interaction.KeyContract.Action.AcceptAndAdvance:
+                    // Let the open popup accept its highlighted
+                    // choice natively first; advance only if focus
+                    // stayed on the same control afterwards.
+                    var stay = focused;
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (Keyboard.FocusedElement is DependencyObject now
+                            && (ReferenceEquals(now, stay) ||
+                                IsDescendantOf(now, stay)))
+                            AdvanceFieldFrom(stay, +1);
+                    }), System.Windows.Threading.DispatcherPriority.Input);
+                    break;
+                // OpenSuggestions and Yield belong to the owning
+                // search/native handler further down the tunnel.
+            }
+        }
+        catch (Exception exEnter)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exEnter, "BaseWin.EnterContract");
+        }
+    }
+
+    private static ShouTech.App.Interaction.KeyContract.Context
+        EnterContextOf(DependencyObject focused)
+    {
+        for (var node = focused; node != null && node is not Window;
+             node = VisualTreeHelper.GetParent(node) ??
+                    LogicalTreeHelper.GetParent(node))
+        {
+            switch (node)
+            {
+                case TextBox { AcceptsReturn: true }:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.MultiLine;
+                case DatePicker { IsDropDownOpen: true }:
+                case ComboBox { IsDropDownOpen: true }:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.ComboOpen;
+                case DatePicker:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.DateField;
+                case ComboBox:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.ComboClosed;
+                case TextBox textBox:
+                    return ContextualSearchRegistry.OwnsEnter(textBox) ||
+                           ContextualSearchRegistry.IsRegistered(textBox)
+                        ? ShouTech.App.Interaction.KeyContract
+                            .Context.SearchField
+                        : ShouTech.App.Interaction.KeyContract
+                            .Context.Field;
+                case PasswordBox:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.Field;
+                case CheckBox:
+                case RadioButton:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.CheckOrRadio;
+                case Button:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.Button;
+                case ListBox:
+                case TreeView:
+                case TabControl:
+                    return ShouTech.App.Interaction.KeyContract
+                        .Context.ListOrTree;
+            }
+        }
+        return ShouTech.App.Interaction.KeyContract.Context.ListOrTree;
+    }
+
+    /// <summary>Commits the focused field's binding, then moves
+    /// focus one stop in Tab order (wrapping like Tab; a grid
+    /// stop lands on its first editable cell). A validation
+    /// error keeps the user in the field with the value selected
+    /// for correction. Also called by the search-suggestion
+    /// control after a chosen/unique match is placed, so a
+    /// search field continues the same entry flow.</summary>
+    internal void AdvanceFieldFrom(DependencyObject from, int direction)
+    {
+        if (!CommitFieldBinding(from))
+            return;
+        var stops = WindowTabStops();
+        if (stops.Count == 0)
+            return;
+        var index = TabStopIndexOf(stops, from);
+        if (index < 0)
+            return;
+        var target = stops[
+            (index + direction + stops.Count) % stops.Count];
+        Dispatcher.BeginInvoke(new Action(() =>
+            FocusTabStop(target)),
+            System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>Pushes the field's edited value through its
+    /// binding now (Enter commits, it does not wait for focus
+    /// loss). Returns false when validation rejects the value:
+    /// the user stays in the field, exactly as a failed grid
+    /// commit keeps the user in the cell.</summary>
+    private static bool CommitFieldBinding(DependencyObject focused)
+    {
+        DependencyObject? field = null;
+        DependencyProperty? property = null;
+        for (var node = focused; node != null && node is not Window;
+             node = VisualTreeHelper.GetParent(node) ??
+                    LogicalTreeHelper.GetParent(node))
+        {
+            switch (node)
+            {
+                case TextBox:
+                    field = node;
+                    property = TextBox.TextProperty;
+                    break;
+                case ComboBox combo:
+                    field = node;
+                    property = combo.IsEditable
+                        ? ComboBox.TextProperty
+                        : Selector.SelectedItemProperty;
+                    break;
+                case DatePicker:
+                    field = node;
+                    property = DatePicker.SelectedDateProperty;
+                    break;
+                case CheckBox:
+                case RadioButton:
+                    field = node;
+                    property = ToggleButton.IsCheckedProperty;
+                    break;
+            }
+            if (field != null)
+                break;
+        }
+        if (field == null || property == null)
+            return true;
+        BindingOperations.GetBindingExpression(field, property)
+            ?.UpdateSource();
+        if (!Validation.GetHasError(field))
+            return true;
+        if (field is TextBox box)
+            box.SelectAll();
+        return false;
     }
 
     /// <summary>Alt+Arabic action shortcut (WindowShortcuts map):

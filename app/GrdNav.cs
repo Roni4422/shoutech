@@ -601,3 +601,116 @@ public static class PosOperator
         };
     }
 }
+
+/// <summary>
+/// Man 2026-12-30: arrows and Enter are a sensitive, central
+/// subject in accounting programs and their behaviour must be ONE
+/// in every window. This is that single contract as a pure
+/// decision seam (no WPF types, unit-tested directly); BaseWin
+/// classifies the focused element into a context and executes
+/// the decided action, the grid engine and the search-suggestion
+/// control execute their own contexts, and no window invents a
+/// local variant.
+///
+/// The contract in one line: Enter commits and advances in entry
+/// order and never saves/closes a document by itself; arrows
+/// navigate inside the current control; Tab crosses controls
+/// (grid = one stop, Man 2026-12-30); Esc cancels the innermost
+/// thing first. Declared exceptions only: multi-line text (Enter
+/// is a newline), short modal dialogs and the login/company/
+/// language windows (Enter is the safe default button), report
+/// windows (Enter executes/refreshes the read-only report), and
+/// POS (scan box and +number/*number//number operators).
+/// </summary>
+public static class KeyContract
+{
+    public enum Context
+    {
+        Field,          // single-line text / password / number field
+        SearchField,    // designated lookup field with suggestions
+        ComboClosed,    // combo box, drop-down closed
+        ComboOpen,      // combo / date / search popup open
+        DateField,      // date segments own the arrows
+        CheckOrRadio,   // Space toggles (Windows), Enter advances
+        EntryGrid,      // editable schedule: grid engine executes
+        BrowseGrid,     // read-only report/picker grid
+        ListOrTree,     // list, tree, tab header: native inner keys
+        Button,         // focused button: Enter/Space activate it
+        MultiLine,      // declared exception: Enter is a newline
+        DialogDefault,  // declared exception: Enter = safe default
+        Pos,            // declared exception: till keys
+    }
+
+    public enum Action
+    {
+        Yield,          // native control / owning handler decides
+        Advance,        // commit, move to next field in Tab order
+        Retreat,        // commit, move to previous field
+        AcceptAndAdvance, // popup accepts its choice, then advance
+        OpenSuggestions,  // Down in a closed search field opens them
+    }
+
+    /// <summary>Decides one key press. <paramref name="key"/> is the
+    /// key name ("Enter", "Up", "Down", "Left", "Right", "Escape",
+    /// "Home", "End", "PageUp", "PageDown", "Space", "Tab").</summary>
+    public static Action Decide(
+        Context context, string? key, bool shift, bool ctrl, bool alt)
+    {
+        if (ctrl || alt || string.IsNullOrEmpty(key))
+            return Action.Yield;
+        return context switch
+        {
+            // Ordinary field: Enter/Down advance, Shift+Enter/Up
+            // retreat — the Al-Ameen left-hand entry flow. Left/
+            // Right/Home/End keep caret duty in the text.
+            Context.Field => key switch
+            {
+                "Enter" => shift ? Action.Retreat : Action.Advance,
+                "Down" when !shift => Action.Advance,
+                "Up" when !shift => Action.Retreat,
+                _ => Action.Yield
+            },
+            // Search field: Enter and the arrows belong to the
+            // suggestion/contextual-search handler (unique match in
+            // place, several/none open search, arrows choose);
+            // Down with the list closed opens the suggestions.
+            // Shift+Enter retreats like any field.
+            Context.SearchField => key switch
+            {
+                "Enter" when shift => Action.Retreat,
+                "Down" => Action.OpenSuggestions,
+                _ => Action.Yield
+            },
+            // Closed combo: Enter advances (Alt+Down/F4 open it,
+            // arrows keep changing the selection — Windows).
+            Context.ComboClosed => key switch
+            {
+                "Enter" => shift ? Action.Retreat : Action.Advance,
+                _ => Action.Yield
+            },
+            // Open popup: Enter accepts the highlighted choice and
+            // then advances; arrows/Esc are the popup's own.
+            Context.ComboOpen => key switch
+            {
+                "Enter" when !shift => Action.AcceptAndAdvance,
+                _ => Action.Yield
+            },
+            // Date: arrows step/move the day-month-year segments
+            // (central DateArw); Enter commits and advances.
+            Context.DateField => key switch
+            {
+                "Enter" => shift ? Action.Retreat : Action.Advance,
+                _ => Action.Yield
+            },
+            Context.CheckOrRadio => key switch
+            {
+                "Enter" => shift ? Action.Retreat : Action.Advance,
+                _ => Action.Yield
+            },
+            // Grids, lists, trees, tabs, buttons, multi-line text,
+            // dialogs and POS execute their declared context
+            // contract in their owning central handler / natively.
+            _ => Action.Yield
+        };
+    }
+}

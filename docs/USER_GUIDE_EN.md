@@ -964,6 +964,21 @@ items below; a item may belong to more than one group.
 
 ## 41. Keyboard, schedules, and everyday habits
 
+- Arrows and Enter behave the same in every window. In an
+  ordinary field Enter confirms the value and moves to the next
+  field (Down does the same; Shift+Enter and Up move back); an
+  invalid value keeps you in the field, and Enter by itself
+  never saves or closes a document — Ctrl+S saves. In a search
+  field Enter places a unique match in place (several or no
+  matches open that field's search), Down opens the suggestions
+  and the arrows choose from them, and after choosing, focus
+  continues to the next field. In a date field the arrows step
+  the day, month, or year part you are on and Enter moves on.
+  Space toggles a check box; Enter moves on. The only
+  exceptions: multi-line notes (Enter starts a new line), short
+  confirmation dialogs and the login/company windows (Enter is
+  the safe default button, Esc cancels), reports (Enter runs
+  the report), and the POS till keys below.
 - Enter moves across the editable cells of an entry schedule and
   wraps to the next row; Shift+Enter moves back. In Arabic the
   whole window mirrors right-to-left and movement mirrors with it.

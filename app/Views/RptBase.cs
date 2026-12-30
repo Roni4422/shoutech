@@ -51,6 +51,11 @@ public abstract class RptBase : BaseWin
     // right-click menu, where Columns/Export/Search/Options and
     // any report-specific action also live.
     protected override bool IsReportWindow => true;
+
+    // Declared Enter-contract exception (Man 2026-12-30): a
+    // report is read-only, so Enter in a filter executes/
+    // refreshes the report instead of advancing a field.
+    protected override bool EnterContractEnabled => false;
     protected override bool HasTopRefresh => true;
     protected override string[]? EssentialActionKeys => new[]
         { "Common.Preview", "Common.Print", "Common.Close" };

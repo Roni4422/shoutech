@@ -752,4 +752,142 @@ namespace Kern.Tests
 
     }
 
+    /// <summary>
+    /// Man 2026-12-30: arrows and Enter are ONE contract in
+    /// every window. Pure decision table plus source guards that
+    /// the central handler exists, declared exceptions opt out
+    /// by name, and search fields continue the entry flow.
+    /// </summary>
+    public class KeyContractTests
+    {
+        private static KeyContract.Action Decide(
+            KeyContract.Context context, string key,
+            bool shift = false, bool ctrl = false, bool alt = false)
+            => KeyContract.Decide(context, key, shift, ctrl, alt);
+
+        [Fact]
+        public void Field_EnterAndDownAdvance_ShiftEnterAndUpRetreat()
+        {
+            Assert.Equal(KeyContract.Action.Advance,
+                Decide(KeyContract.Context.Field, "Enter"));
+            Assert.Equal(KeyContract.Action.Retreat,
+                Decide(KeyContract.Context.Field, "Enter", shift: true));
+            Assert.Equal(KeyContract.Action.Advance,
+                Decide(KeyContract.Context.Field, "Down"));
+            Assert.Equal(KeyContract.Action.Retreat,
+                Decide(KeyContract.Context.Field, "Up"));
+            // Caret keys stay in the text; chords are never claimed.
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.Field, "Left"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.Field, "Right"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.Field, "Home"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.Field, "Enter", ctrl: true));
+        }
+
+        [Fact]
+        public void SearchField_EnterAndArrowsBelongToSuggestions()
+        {
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.SearchField, "Enter"));
+            Assert.Equal(KeyContract.Action.OpenSuggestions,
+                Decide(KeyContract.Context.SearchField, "Down"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.SearchField, "Up"));
+            Assert.Equal(KeyContract.Action.Retreat,
+                Decide(KeyContract.Context.SearchField, "Enter", shift: true));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.SearchField, "Escape"));
+        }
+
+        [Fact]
+        public void ComboDateCheck_EnterAdvances_ArrowsKeepOwnDuty()
+        {
+            Assert.Equal(KeyContract.Action.Advance,
+                Decide(KeyContract.Context.ComboClosed, "Enter"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.ComboClosed, "Down"));
+            Assert.Equal(KeyContract.Action.AcceptAndAdvance,
+                Decide(KeyContract.Context.ComboOpen, "Enter"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.ComboOpen, "Down"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.ComboOpen, "Escape"));
+            Assert.Equal(KeyContract.Action.Advance,
+                Decide(KeyContract.Context.DateField, "Enter"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.DateField, "Up"));
+            Assert.Equal(KeyContract.Action.Advance,
+                Decide(KeyContract.Context.CheckOrRadio, "Enter"));
+            Assert.Equal(KeyContract.Action.Yield,
+                Decide(KeyContract.Context.CheckOrRadio, "Space"));
+        }
+
+        [Fact]
+        public void DeclaredContexts_NeverAdvanceFromCentralHandler()
+        {
+            foreach (var context in new[]
+            {
+                KeyContract.Context.EntryGrid,
+                KeyContract.Context.BrowseGrid,
+                KeyContract.Context.ListOrTree,
+                KeyContract.Context.Button,
+                KeyContract.Context.MultiLine,
+                KeyContract.Context.DialogDefault,
+                KeyContract.Context.Pos,
+            })
+            {
+                Assert.Equal(KeyContract.Action.Yield,
+                    Decide(context, "Enter"));
+                Assert.Equal(KeyContract.Action.Yield,
+                    Decide(context, "Down"));
+            }
+        }
+
+        [Fact]
+        public void CentralHandler_AndDeclaredExceptions_AreWired()
+        {
+            var root = FindRepoRoot();
+            string Read(params string[] parts) =>
+                File.ReadAllText(Path.Combine(
+                    new[] { root }.Concat(parts).ToArray()));
+            var baseWin = Read("app", "Views", "BaseWin.cs");
+            Assert.Contains("OnEnterContractPreviewKeyDown", baseWin,
+                StringComparison.Ordinal);
+            Assert.Contains("KeyContract.Decide", baseWin,
+                StringComparison.Ordinal);
+            // Validation failure keeps the user in the field.
+            Assert.Contains("Validation.GetHasError", baseWin,
+                StringComparison.Ordinal);
+            // Declared exceptions opt out by name only.
+            Assert.Contains("EnterContractEnabled => false",
+                Read("app", "Views", "PosWin.cs"),
+                StringComparison.Ordinal);
+            Assert.Contains("EnterContractEnabled => false",
+                Read("app", "Views", "RptBase.cs"),
+                StringComparison.Ordinal);
+            // Search fields own Enter and continue the flow.
+            var lookup = Read("app", "Views", "LookupSuggest.cs");
+            Assert.Contains("MarkEnterOwned(_target)", lookup,
+                StringComparison.Ordinal);
+            Assert.Contains("AdvanceAfterResolve", lookup,
+                StringComparison.Ordinal);
+            Assert.Contains("OpenSuggestionsAsync", lookup,
+                StringComparison.Ordinal);
+        }
+
+        private static string FindRepoRoot()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null &&
+                   !File.Exists(Path.Combine(dir.FullName,
+                       "ShouTech.ERP.csproj")))
+                dir = dir.Parent;
+            Assert.NotNull(dir);
+            return dir!.FullName;
+        }
+    }
+
 }

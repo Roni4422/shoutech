@@ -45,7 +45,11 @@ public sealed class AiWin : BaseWin
         row.Children.Add(ask);
         _question.KeyDown += async (_, e) =>
         {
-            if (e.Key == System.Windows.Input.Key.Enter) await AskAsync();
+            if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                e.Handled = true; // semantic Enter: ask, don't advance
+                await AskAsync();
+            }
         };
         row.Children.Add(_question);
         top.Children.Add(row);
