@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "99bc1c01ab8378facaa1a6f0167439385a4612b2",
+  "generated_from_commit": "4046b3bffd9167d42d39f8a70bbba916a7aeda43",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 469227,
-      "lines": 8507,
-      "sha256": "4596f577749ca60ef4fc8e3c09cd8f48af197b2b9a2222d9c5b1f8f4d110f818",
-      "git_blob": "e344700c9889ac74e710c172118dd66b6c2c802d",
+      "bytes": 469745,
+      "lines": 8511,
+      "sha256": "a0fd4454c82cc5ee4dcb6a0ae3304a0a614d6971f8a8b79acaf5305a90077032",
+      "git_blob": "a74d6a75bb0d0cc94f349ac808088cfc67373ca2",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 353659,
-      "lines": 8366,
-      "sha256": "b018d062491cb78837a8004134c9082b4fde42248c0f1ec9d47084d715110381",
-      "git_blob": "0b6ea5b46dc13a66e0b8636290fbcab3d23084cb",
+      "bytes": 354056,
+      "lines": 8370,
+      "sha256": "798ae5b7479af129a6651d00af3f7eb40e5433c0fdd6c44d431eee5952c570d8",
+      "git_blob": "91ee34cc753968428473b7f51182c33910814496",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 393075,
-      "lines": 8377,
-      "sha256": "5148dca95312b5fd7234c1193c9c636db787af5024922e420df15ce30b386420",
-      "git_blob": "53fd230c81046131ddc105586c1b40088fdabc0e",
+      "bytes": 393528,
+      "lines": 8381,
+      "sha256": "5728a0bc111af8f91226df8d829d21420c730b430a085e84abf761f504f22851",
+      "git_blob": "7df82274521f5168eb628bbafacd38732d4385d9",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 371476,
-      "lines": 8377,
-      "sha256": "78671fffad962fa7662966723f014b7223e95980d932eab299fee01abe782459",
-      "git_blob": "4c3886e811a57a55462d8bffbc368774ae744474",
+      "bytes": 371881,
+      "lines": 8381,
+      "sha256": "91b9a3c6fe444eaf091df5eddc24da0942c8353103cd4c460cfc25d468d4b52a",
+      "git_blob": "ea3b816dea642ec27f94e7c6eca1bb8799522aba",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 194026,
-      "lines": 3807,
-      "sha256": "84807803ce9d9fe90689c04a25e932c5249cbf29bccfc66968a34106949a4d3d",
-      "git_blob": "893b8ae4cdc9e012c73828c60ddd8b0d2da1c250",
+      "bytes": 226967,
+      "lines": 4459,
+      "sha256": "e218a1b29044612a4e5b2ca531c46b9c6afce3768729f4d5fd3ce9ca2160a29a",
+      "git_blob": "d2481e90f4617a113d7756e014a6d40a15ef19c3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -1845,20 +1845,20 @@
     },
     {
       "path": "app/Views/BkpWin.xaml",
-      "bytes": 7786,
-      "lines": 133,
-      "sha256": "2049e164b4a9f79cfb3fcf8ebdedd3d0770a5aca51df00c14d5a789021af1404",
-      "git_blob": "37dc5a16458a361e07a4d7fe20f8449db7958820",
+      "bytes": 8100,
+      "lines": 138,
+      "sha256": "5f730e526bdf1bc14f9a7087d94a6505ae1add055686261a98192008e2734438",
+      "git_blob": "1258895c3e80a5c707205338fa883c8b56cc86f9",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.BkpWin"
     },
     {
       "path": "app/Views/BkpWin.xaml.cs",
-      "bytes": 44318,
-      "lines": 1099,
-      "sha256": "4c13f8b88a1507d812534e7459df214beb89ae8df56e214168b080371716865c",
-      "git_blob": "ae675059033ff6dbbc2c72483bf5663adc8774ba",
+      "bytes": 45823,
+      "lines": 1129,
+      "sha256": "64f6680913318d691074577827b3d948a6c6598abafa4e3b09c969b9b181ca25",
+      "git_blob": "a366589ee0939de82857b5091835f2d12316d566",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Backup window: freezes the main shell, closes secondary windows, creates STB mirror, then restores UI life and rebuilds the dynamic backup index."
@@ -3645,10 +3645,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 153632,
-      "lines": 3424,
-      "sha256": "d624c9889909bc0fa38bd096aaf9e65c657ed9b2396e769a357253a9446d6eff",
-      "git_blob": "b6ab7334c84ad1ed846e7af956cc69d81d734857",
+      "bytes": 154338,
+      "lines": 3440,
+      "sha256": "cad03891d093bb9780ea0bfbe46bf8aa65e7a3dc5d28688b31b413747098cad0",
+      "git_blob": "949b5db75eca5b2ff8baa207c34390bcf4ba32e6",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -4184,6 +4184,16 @@
       "description": "Documentation: Tamper-evident audit hash chain (migration 175)"
     },
     {
+      "path": "docs/BACKUP_COMPLETENESS_2026-12-30.md",
+      "bytes": 6129,
+      "lines": 116,
+      "sha256": "c4a0602f6d471c42bb3a4306e96a99fd358a3f87fba6f4a4639b2079e656c0b6",
+      "git_blob": "3ffaec0d74e5c21c99b665041b245a67ea324656",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Backup completeness — 2026-12-30"
+    },
+    {
       "path": "docs/BANK_IMPORT_STUDY.md",
       "bytes": 9534,
       "lines": 163,
@@ -4585,10 +4595,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 851765,
-      "lines": 19589,
-      "sha256": "77241d45743dec6425678e3b2874464ae6252385b9f66d764d80de65e1c66155",
-      "git_blob": "a3d6aaf8b0729b77d10f5374ac6648b9a18d64ea",
+      "bytes": 854063,
+      "lines": 19635,
+      "sha256": "9c179cb8642b4563792644c66e4874532f47f26463ad2c225da86d00ecb7b739",
+      "git_blob": "140320785b02f1cb2e959cad27057aa7a130294c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4597,28 +4607,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "8ddeb64b5bcfe9e62b55e65c385af3f408daf80f9b1316f34ad3750ac570aef0",
-      "git_blob": "79f0c6a6e9f6bc58971157197aa7669655951f42",
+      "sha256": "e75c5ded3879843dbbde8e0a477896b20e3a25cc712a8761d70b33fec2939a7b",
+      "git_blob": "1178c2e7c56f1f1ce963b0e5d3040638f8fb3a12",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 299010,
-      "lines": 1113,
-      "sha256": "a8143fbee569f0ddc9a24a85950417842575780a7fbbdbca1d8d179035bf198f",
-      "git_blob": "b9ff6e13facfcb72f051949d1040dcf3f8416eb6",
+      "bytes": 300044,
+      "lines": 1116,
+      "sha256": "1eb023677cd7763e7d0356ca8856cb3cd0d1cd9fa0f7823804a780b4b173fc42",
+      "git_blob": "903fb8cc01f42bc666533e6222064fcd2e67a930",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 471554,
-      "lines": 15269,
-      "sha256": "797c029fb70ca77c66125ba4b5c218ec3243b720b2f15ef9c61c7441183f93ac",
-      "git_blob": "d68c523880ab7a87b225ed5fba72a23f8decc9cb",
+      "bytes": 472555,
+      "lines": 15303,
+      "sha256": "898d0852023d9ae7c24a2f699538490245d3566a95c1a1af928fa72e615d58f5",
+      "git_blob": "c658884613959e1efc7979183f449399190866b5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7584,6 +7594,16 @@
       "description": "Phase B 055 — Budgets (migration 055, BudgetGuard). Pins, against real migrated SQLite databases: * an Active Account budget blocks an over-budget journal posting with ACC-5018 and writes nothing (entry stays Draft, a Blocked event is recor"
     },
     {
+      "path": "tests/Kern.Tests/BkpCmpT.cs",
+      "bytes": 11779,
+      "lines": 233,
+      "sha256": "243c0fa13fb26e5dc65d6cdd1d91ec478fa5c9abf11873b2c6eeb00f1027b438",
+      "git_blob": "9b4634c596fbafd9ffb9da22cfb6528c8598be06",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Complete-backup contract (owner concern 2026-12-30: the backup skipped users). A complete backup must carry identity (users with password hashes, roles, permission grants), audit, settings, preference/design files and empty tables, and a cl"
+    },
+    {
       "path": "tests/Kern.Tests/BsCcyT.cs",
       "bytes": 17108,
       "lines": 339,
@@ -10348,6 +10368,9 @@
       "src/Infra/Infra.csproj",
       "tools/gen_index.py"
     ],
+    "docs/BACKUP_COMPLETENESS_2026-12-30.md": [
+      "tests/Kern.Tests/BkpCmpT.cs"
+    ],
     "docs/BRANCH_COST_NET.md": [
       "app/AppConfig.cs",
       "app/Views/CcCard.cs",
@@ -10755,6 +10778,7 @@
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosSync.cs",
       "app/SvcApp/PosTermRepo.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PrnPg.cs",
@@ -11205,6 +11229,7 @@
       "docs/UI_UPGRADE_STUDY.md",
       "docs/UIchart.md",
       "docs/USER_GUIDE_EN.md",
+      "docs/USER_PREFS_DB_2026-12-30.md",
       "docs/usr.md",
       "docs/VISUAL_PASS.md",
       "docs/VOUCHER_MONITOR_RESEARCH_2026-12-25.md",
@@ -11465,6 +11490,7 @@
       "tests/Kern.Tests/PosLayoutT.cs",
       "tests/Kern.Tests/PosPermT.cs",
       "tests/Kern.Tests/PosSyncT.cs",
+      "tests/Kern.Tests/PrefDbT.cs",
       "tests/Kern.Tests/PrMtT.cs",
       "tests/Kern.Tests/PrnDesT.cs",
       "tests/Kern.Tests/ProtPackT.cs",
@@ -11764,6 +11790,7 @@
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosSync.cs",
       "app/SvcApp/PosTermRepo.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PrnPg.cs",
@@ -12214,6 +12241,7 @@
       "docs/UI_UPGRADE_STUDY.md",
       "docs/UIchart.md",
       "docs/USER_GUIDE_EN.md",
+      "docs/USER_PREFS_DB_2026-12-30.md",
       "docs/usr.md",
       "docs/VISUAL_PASS.md",
       "docs/VOUCHER_MONITOR_RESEARCH_2026-12-25.md",
@@ -12474,6 +12502,7 @@
       "tests/Kern.Tests/PosLayoutT.cs",
       "tests/Kern.Tests/PosPermT.cs",
       "tests/Kern.Tests/PosSyncT.cs",
+      "tests/Kern.Tests/PrefDbT.cs",
       "tests/Kern.Tests/PrMtT.cs",
       "tests/Kern.Tests/PrnDesT.cs",
       "tests/Kern.Tests/ProtPackT.cs",
@@ -12703,6 +12732,7 @@
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosSync.cs",
       "app/SvcApp/PosTermRepo.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PrnPg.cs",
@@ -13163,6 +13193,7 @@
       "tests/Kern.Tests/PosInfoT.cs",
       "tests/Kern.Tests/PosPermT.cs",
       "tests/Kern.Tests/PosSyncT.cs",
+      "tests/Kern.Tests/PrefDbT.cs",
       "tests/Kern.Tests/PrMtT.cs",
       "tests/Kern.Tests/PrnDesT.cs",
       "tests/Kern.Tests/ProtPackT.cs",
@@ -14735,6 +14766,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tests/Kern.Tests/PgSqlT.cs"
+    ],
+    "app/SvcApp/PrefDb.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/PrefReset.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17332,6 +17368,10 @@
       "tests/Kern.Tests/ProtPackT.cs",
       "tools/ProtPack/Program.cs"
     ],
+    "docs/USER_PREFS_DB_2026-12-30.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/VISUAL_PASS.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -18314,6 +18354,9 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/BkpCmpT.cs": [
+      "docs/BACKUP_COMPLETENESS_2026-12-30.md"
+    ],
     "tests/Kern.Tests/BsCcyT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -18806,6 +18849,9 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/PrefDbT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/USER_PREFS_DB_2026-12-30.md"
     ],
     "tests/Kern.Tests/PrnDesT.cs": [
