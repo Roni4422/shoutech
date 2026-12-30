@@ -724,8 +724,11 @@ public static class DbConv
 
     private static string NormalizeIndexTerm(string value)
     {
-        var normalized = NormalizeIndexSqlTokens(value);
-        return System.Text.RegularExpressions.Regex.Replace(normalized, @"\s+", string.Empty);
+        var parts = System.Text.RegularExpressions.Regex.Split(
+            NormalizeIndexSqlTokens(value), "('(?:''|[^'])*')");
+        for (var i = 0; i < parts.Length; i += 2)
+            parts[i] = System.Text.RegularExpressions.Regex.Replace(parts[i], @"\s+", string.Empty);
+        return string.Concat(parts);
     }
 
     private static string NormalizeIndexPredicate(string value)
@@ -747,8 +750,9 @@ public static class DbConv
                 @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\b(?!\s*(?:=|<>|!=|<|>|is\b))",
                 "$1=true");
         }
-        return System.Text.RegularExpressions.Regex.Replace(
-            string.Concat(parts), @"\s+", string.Empty);
+        for (var i = 0; i < parts.Length; i += 2)
+            parts[i] = System.Text.RegularExpressions.Regex.Replace(parts[i], @"\s+", string.Empty);
+        return string.Concat(parts);
     }
 
     private static string NormalizeIndexSqlTokens(string value)
