@@ -248,12 +248,12 @@ public abstract class BaseWin : Window
     }
 
     /// <summary>
-    /// Program shortcuts (Options -> Shortcuts map): Shift+F3
-    /// Options, F11 journal voucher, Ctrl+F11 account chart, F5
-    /// customer card, F7 material card, Shift+F7 warehouse card,
-    /// Shift+F5 material group card, Alt+X exit (honors
-    /// ConfirmOnExit at the shell). F1 field search, Shift+F1 help, F3 quick search and
-    /// F9 information follow the context-sensitive keyboard contract.
+    /// Program shortcuts: Ctrl+J journal voucher, Ctrl+F11 account
+    /// chart, F5 customer card, F7 material card, Shift+F7 warehouse
+    /// card, Shift+F5 material group card, Alt+X exit (honors
+    /// ConfirmOnExit at the shell). F11 remains the shared maximize /
+    /// restore command from VisuId. F1 field search, Shift+F1 help,
+    /// F3 quick search and F9 information follow the contextual contract.
     /// </summary>
     private void OnShortcutPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -319,7 +319,7 @@ public abstract class BaseWin : Window
                 e.Handled = true;
                 new CoaWin { Owner = this }.Show();
             }
-            else if (key == Key.F11 && !shift && !ctrl && this is not JrnWin)
+            else if (ctrl && key == Key.J && !shift && !alt && this is not JrnWin)
             {
                 e.Handled = true;
                 AppHost.ResolveCompanyService<JrnWin>().Show();
