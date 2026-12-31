@@ -542,3 +542,23 @@ control-level pin, and 0 language-switch direction problems.
 Runtime Arabic/English visual proof remains Windows-owed.
 
 Legacy preference migration note: older ribbon language switches saved a non-default Lang value without setting LangSet. UsrPref.Normalize now promotes such a value to an explicit choice, and RibbonNav sets LangSet for all new switches.
+
+Language-switch freeze fix (live report 2026-12-31): switching to
+any non-English language froze the whole program. Comparison:
+Microsoft's WPF guidance sets FlowDirection once on the window
+root and lets children inherit; changing application resources
+invalidates layout for every consumer, so a switch must do one
+pass per concern, not repeat full-tree walks. ShouTech's switch
+ran the same work repeatedly — LanguageChanged subscribers
+(UiLoczr schedule, ShellContext sync, main-window handler,
+BaseWin passes) plus App.SetApplicationLanguage's own
+SenseAndFlipAllOpenWindows walk, second UiLoczr schedule,
+second sync, and an AlignmentCommanded third sync; re-selecting
+the active language also raised LanguageChanged. Fix: same-
+language re-select is a no-op, UiLoczr scheduling coalesces,
+ShellContext sync deduplicates identical context repeats,
+SetApplicationLanguage drops the duplicate sense-flip and
+alignment re-sync, parsed catalogs cache, ribbon preference
+persistence moves off the UI thread, and each switch logs
+LANG-SWITCH with elapsed milliseconds. Windows timing proof
+(en→ar→fr→tr→en) remains owed.

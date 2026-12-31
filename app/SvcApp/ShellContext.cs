@@ -390,11 +390,32 @@ public static class ShellContext
     /// (company, user, theme, accent, language, flow direction, currency,
     /// date/decimal formats, and database identity).
     /// </summary>
+    private static string? _lastSyncKey;
+    private static DateTime _lastSyncUtc;
+
     public static void SyncAllInternalWindowsWithMainWindow(Window? mainWindow = null)
     {
         var app = System.Windows.Application.Current;
         if (app is null)
             return;
+
+        // One language switch reached this sync four times
+        // (LanguageChanged, the main window's own handler,
+        // App.SetApplicationLanguage, AlignmentCommanded), each
+        // re-running sense-and-flip + text-alignment + field
+        // re-measure over every open window — the live freeze
+        // report of 2026-12-31. The first sync already applied
+        // the live context; identical repeats inside the same
+        // switch are skipped. A real context change (language,
+        // theme, accent, company, user) changes the key.
+        var syncKey = string.Join("|",
+            LanguageCode, ThemeName, AccentKey, CompanyCode, CurrentUserId);
+        var nowUtc = DateTime.UtcNow;
+        if (syncKey == _lastSyncKey &&
+            nowUtc - _lastSyncUtc < TimeSpan.FromSeconds(2))
+            return;
+        _lastSyncKey = syncKey;
+        _lastSyncUtc = nowUtc;
 
         var primary = mainWindow ?? app.MainWindow;
         if (primary is not null)

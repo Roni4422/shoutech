@@ -152,6 +152,7 @@ namespace ShouTech.App.Localization
     {
         private static bool _initialized;
         private static bool _isApplying;
+        private static bool _applyScheduled;
 
         private static readonly Dictionary<string, (string Key, string Icon)> RibbonTabKeys =
             new(StringComparer.OrdinalIgnoreCase)
@@ -197,9 +198,23 @@ namespace ShouTech.App.Localization
                 return;
             }
 
+            // Coalesce: one language switch reached here from the
+            // LanguageChanged subscription AND from
+            // App.SetApplicationLanguage, queueing two full-tree
+            // relocalize passes back to back (live freeze report
+            // 2026-12-31). One queued pass reads the live catalog
+            // when it runs, so it covers every request before it.
+            if (_applyScheduled)
+                return;
+            _applyScheduled = true;
+
             WpfApp.Current.Dispatcher.BeginInvoke(
                 System.Windows.Threading.DispatcherPriority.Loaded,
-                new Action(ApplyToAllWindows));
+                new Action(() =>
+                {
+                    _applyScheduled = false;
+                    ApplyToAllWindows();
+                }));
         }
 
         public static void ApplyToAllWindows()
