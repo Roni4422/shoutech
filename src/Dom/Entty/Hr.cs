@@ -343,6 +343,26 @@ public sealed class HrLeaveApplication
         if (days == 1 && halfDay) return 0.5m;
         return days;
     }
+
+    /// <summary>Leave days split by calendar year, so a leave crossing
+    /// 31 Dec deducts each year's balance only for that year's days
+    /// (Dynamics/Frappe HR leave periods). A single-day half-day
+    /// application is 0.5 in its year.</summary>
+    public IReadOnlyList<(int Year, decimal Days)> DaysByYear()
+    {
+        var from = DateOnly.Parse(FromDate, System.Globalization.CultureInfo.InvariantCulture);
+        var to = DateOnly.Parse(ToDate, System.Globalization.CultureInfo.InvariantCulture);
+        if (from == to && HalfDay) return new[] { (from.Year, 0.5m) };
+        var result = new List<(int, decimal)>();
+        for (var day = from; day <= to;)
+        {
+            var yearEnd = new DateOnly(day.Year, 12, 31);
+            var segmentEnd = yearEnd < to ? yearEnd : to;
+            result.Add((day.Year, segmentEnd.DayNumber - day.DayNumber + 1));
+            day = segmentEnd.AddDays(1);
+        }
+        return result;
+    }
 }
 
 /// <summary>A salary component in the company catalog (design 3.5).</summary>

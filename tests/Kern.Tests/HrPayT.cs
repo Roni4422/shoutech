@@ -309,6 +309,52 @@ public class HrPayrollTests
     }
 
     [Fact]
+    public async Task Leave_CarryForwardCapped_CrossYearSplit_CancelRestores()
+    {
+        using var db = await SeededAsync();
+        var repo = new HrRepository("SQLite", db.ConnectionString);
+        var employee = FullEmployee("E-001", null, null);
+        await repo.SaveEmployeeAsync(Company, employee, Actor);
+        var annual = (await repo.GetLeaveTypesAsync(Company)).Single(t => t.Code == "ANNUAL");
+        annual.IsCarryForward = true;
+        annual.MaxCarryForward = 10m;
+        await repo.SaveLeaveTypeAsync(Company, annual, Actor);
+
+        // 2026: allocate 30, use 5 -> 25 unused; carry capped at 10,
+        // so 2027 allocation 30 becomes 40. Re-allocating is idempotent.
+        await repo.AllocateLeaveAsync(Company, employee.Id, annual.Id, 2026, 30m, Actor);
+        var five = new HrLeaveApplication
+        {
+            EmployeeId = employee.Id, LeaveTypeId = annual.Id,
+            FromDate = "2026-03-02", ToDate = "2026-03-06"
+        };
+        await repo.SaveLeaveApplicationAsync(Company, five, Actor);
+        await repo.ApproveLeaveAsync(Company, five.Id, allowOverride: false, Actor);
+        await repo.AllocateLeaveAsync(Company, employee.Id, annual.Id, 2027, 30m, Actor);
+        await repo.AllocateLeaveAsync(Company, employee.Id, annual.Id, 2027, 30m, Actor);
+        var b2027 = Assert.Single(await repo.GetLeaveBalancesAsync(Company, 2027));
+        Assert.Equal(40m, b2027.AllocatedDays);
+        Assert.Equal(40m, b2027.Balance);
+
+        // Cross-year leave 2026-12-30..2027-01-02 = 2 days in 2026,
+        // 2 in 2027; each year deducts only its own segment.
+        var cross = new HrLeaveApplication
+        {
+            EmployeeId = employee.Id, LeaveTypeId = annual.Id,
+            FromDate = "2026-12-30", ToDate = "2027-01-02"
+        };
+        await repo.SaveLeaveApplicationAsync(Company, cross, Actor);
+        Assert.Equal(new[] { (2026, 2m), (2027, 2m) }, cross.DaysByYear().ToArray());
+        await repo.ApproveLeaveAsync(Company, cross.Id, allowOverride: false, Actor);
+        Assert.Equal(23m, Assert.Single(await repo.GetLeaveBalancesAsync(Company, 2026)).Balance);
+        Assert.Equal(38m, Assert.Single(await repo.GetLeaveBalancesAsync(Company, 2027)).Balance);
+
+        await repo.CancelLeaveAsync(Company, cross.Id, Actor);
+        Assert.Equal(25m, Assert.Single(await repo.GetLeaveBalancesAsync(Company, 2026)).Balance);
+        Assert.Equal(40m, Assert.Single(await repo.GetLeaveBalancesAsync(Company, 2027)).Balance);
+    }
+
+    [Fact]
     public async Task Payroll_Posting_GlSplitExact_ReversalNetsZero_PaymentReducesPayable()
     {
         using var db = await SeededAsync();
