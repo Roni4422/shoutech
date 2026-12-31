@@ -320,7 +320,7 @@ public sealed class ProjWin : BaseWin
             var rows = await _service.GetTasksAsync(CurrentCompanyCode, _selectedId.Value);
             _tasks.AddRange(rows);
             _taskGrid.ItemsSource = _tasks;
-            // Project financials from the GL dimension (migration 223).
+            // Project financials from the GL dimension (migration 226).
             var selected = _projects.FirstOrDefault(p => p.Id == _selectedId.Value);
             _financials = selected is null
                 ? null

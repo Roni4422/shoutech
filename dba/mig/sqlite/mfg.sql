@@ -754,14 +754,12 @@ ALTER TABLE company_options ADD COLUMN scrap_expense_account_code TEXT;
 ALTER TABLE company_options ADD COLUMN scrap_warehouse_code TEXT;
 ALTER TABLE mfg_orders ADD COLUMN scrap_accounted_qty REAL NOT NULL DEFAULT 0;
 ALTER TABLE mfg_orders ADD COLUMN scrap_accounted_value REAL NOT NULL DEFAULT 0;
--- @shoutech-migration 223_project_dimension.sql 391742DE97657C5BA310AFFAB8008DE78A7F551ACA4E1B12A9DE7A29937E8B30 718AAB97DEAE5994D34D379FF64281770531E7F0C56E72563F5ED7E97B2C1807 718AAB97DEAE5994D34D379FF64281770531E7F0C56E72563F5ED7E97B2C1807 718AAB97DEAE5994D34D379FF64281770531E7F0C56E72563F5ED7E97B2C1807
--- 223 - Project dimension (2026-12-31, plan 4.11/2.4, design
+-- @shoutech-migration 225_mfg_order_project.sql 3D6F6D3478F819FC760BF66AC30C134F54AC604AECD18A967875AB559D1E50DA 27FCDE5428C8685E42944CC347FF5438D7BA26CF87F8BE8A45EED4225B10F410 27FCDE5428C8685E42944CC347FF5438D7BA26CF87F8BE8A45EED4225B10F410 27FCDE5428C8685E42944CC347FF5438D7BA26CF87F8BE8A45EED4225B10F410
+-- 225 - Manufacturing order project (2026-12-31, plan 4.11/2.4, design
 -- docs/PROJECTS_DIMENSION_GAP.md): journal lines and manufacturing
--- orders carry the project code so project cost / WIP / margin tie
--- to the GL by construction instead of the cost_center convention.
-ALTER TABLE journal_entry_lines ADD COLUMN project_code TEXT;
+-- orders carry the typed project code; GL legs resolve it to the
+-- canonical projects.project_id journal dimension (migration 226),
+-- so project cost / WIP / margin tie to the GL by construction.
 ALTER TABLE mfg_orders ADD COLUMN project_code TEXT;
-CREATE INDEX IF NOT EXISTS ix_journal_entry_lines_project
-    ON journal_entry_lines (project_code);
 CREATE INDEX IF NOT EXISTS ix_mfg_orders_company_project
     ON mfg_orders (company_id, project_code);

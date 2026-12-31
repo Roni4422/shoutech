@@ -1955,3 +1955,11 @@ WHERE (system_role IS NULL OR system_role = '')
   AND EXISTS (SELECT 1 FROM chart_of_accounts p
               WHERE p.account_id = chart_of_accounts.parent_account_id
                 AND p.system_role IS NOT NULL AND p.system_role <> '');
+-- @shoutech-migration 226_journal_line_project.sql DD4A3441D981A5DFE3FF8AEB89AC7F4B62DF3C4124F4DF636BA290337CB78E2B 30FC9F3F8CEA37312867F13892C25894D646878C224E4858E61D2FD57B0411AE 30FC9F3F8CEA37312867F13892C25894D646878C224E4858E61D2FD57B0411AE 30FC9F3F8CEA37312867F13892C25894D646878C224E4858E61D2FD57B0411AE
+-- 226 - Project dimension on journal lines (2026-12-31, issue 42 /
+-- Phenix P1 projects): a posted line can carry its project so project
+-- budgets enforce and project profitability reads the GL. Nullable:
+-- lines without a project post exactly as before.
+ALTER TABLE journal_entry_lines ADD COLUMN project_id TEXT;
+CREATE INDEX IF NOT EXISTS ix_journal_entry_lines_project
+    ON journal_entry_lines(project_id);

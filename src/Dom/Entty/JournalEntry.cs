@@ -31,9 +31,9 @@ public sealed class JournalEntry
         ExchangeRate = exchangeRate;
     }
 
-    public void AddLine(Guid accountId, decimal debit, decimal credit, string? note = null, string? costCenter = null, string? invoiceRef = null, string? markColor = null)
+    public void AddLine(Guid accountId, decimal debit, decimal credit, string? note = null, string? costCenter = null, string? invoiceRef = null, string? markColor = null, string? projectId = null)
     {
-        var line = new JournalLine(accountId, debit, credit, note, costCenter, invoiceRef, markColor);
+        var line = new JournalLine(accountId, debit, credit, note, costCenter, invoiceRef, markColor, projectId);
         _lines.Add(line);
     }
 
@@ -65,8 +65,12 @@ public sealed class JournalLine
     /// <summary>Audit line mark colour key (migration 201):
     /// yellow/green/red/blue/orange/purple or null.</summary>
     public string? MarkColor { get; }
+    /// <summary>Project dimension (migration 226): projects.project_id
+    /// in text form, or null when the line carries no project. Project
+    /// budgets and project profitability read this attribution.</summary>
+    public string? ProjectId { get; }
 
-    public JournalLine(Guid accountId, decimal debit, decimal credit, string? note = null, string? costCenter = null, string? invoiceRef = null, string? markColor = null)
+    public JournalLine(Guid accountId, decimal debit, decimal credit, string? note = null, string? costCenter = null, string? invoiceRef = null, string? markColor = null, string? projectId = null)
     {
         if (accountId == Guid.Empty)
             throw new ArgumentException("Account is required.", nameof(accountId));
@@ -86,6 +90,10 @@ public sealed class JournalLine
         var mark = markColor?.Trim().ToLowerInvariant();
         MarkColor = mark is "yellow" or "green" or "red" or "blue"
             or "orange" or "purple" ? mark : null;
+        ProjectId = string.IsNullOrWhiteSpace(projectId) ? null
+            : Guid.TryParse(projectId.Trim(), out var pid) && pid != Guid.Empty
+                ? pid.ToString("D")
+                : throw new ArgumentException("Project id must be a project identifier.", nameof(projectId));
     }
 }
 
@@ -174,6 +182,8 @@ public sealed record JournalEntryLineSnapshot(
     decimal BaseCredit = 0m,
     decimal ExchangeRate = 1m,
     string? InvoiceRef = null,
-    string? MarkColor = null);
+    string? MarkColor = null,
+    string? ProjectId = null,
+    string? ProjectCode = null);
 
 public sealed record CreditOverrideContext(string Actor, string? DocKind, string? DocNo);

@@ -40,10 +40,11 @@ namespace ShouTech.Infrastructure;
 ///     negative or offsetting by construction — and this guard is only
 ///     called on the forward posting paths, never from
 ///     ReverseInTransaction).
-///   * Project budgets (decision BG3, closed by migration 223):
-///     journal lines carry project_code, so project budget lines are
-///     enforced and their actuals read the dimension, exactly like
-///     cost-center lines read splits.
+///   * Project budgets enforce since migration 226: journal lines
+///     carry project_id, consumption reads the lines attributed to
+///     that project (a project-less line is invisible to Project
+///     budgets, the same documented rule as cost-center-less lines),
+///     and variance actuals are the same numbers the guard enforces.
 ///   * Per horizon (annual / accumulated monthly through the entry's
 ///     period), the budget's action decides: Stop → the guard throws a
 ///     cataloged AppError (ACC-5018 annual / ACC-5019 monthly — the
@@ -134,23 +135,7 @@ public static class BudgetGuard
                 decimal delta;
                 decimal annualBefore;
                 decimal monthlyBefore;
-                if (budget.BudgetAgainst == BudgetAgainstKinds.Project)
-                {
-                    var projectCode = ResolveProjectCode(connection, transaction, prov, line.ProjectId);
-                    if (projectCode is null)
-                        continue;
-                    delta = entryLines
-                        .Where(l => l.AccountId == line.AccountId
-                            && string.Equals(l.ProjectCode, projectCode, StringComparison.OrdinalIgnoreCase))
-                        .Sum(l => l.Debit - l.Credit);
-                    if (delta <= 0m)
-                        continue;
-                    annualBefore = ActualByProject(connection, transaction, prov, companyId,
-                        fiscalYearId, null, line.AccountId, projectCode, journalEntryId);
-                    monthlyBefore = ActualByProject(connection, transaction, prov, companyId,
-                        fiscalYearId, periodNumber, line.AccountId, projectCode, journalEntryId);
-                }
-                else if (budget.BudgetAgainst == BudgetAgainstKinds.CostCenter)
+                if (budget.BudgetAgainst == BudgetAgainstKinds.CostCenter)
                 {
                     if (string.IsNullOrWhiteSpace(line.CostCenterId))
                         continue;
@@ -164,6 +149,21 @@ public static class BudgetGuard
                         fiscalYearId, null, line.AccountId, centerSet, journalEntryId);
                     monthlyBefore = ActualBySplits(connection, transaction, prov, companyId,
                         fiscalYearId, periodNumber, line.AccountId, centerSet, journalEntryId);
+                }
+                else if (budget.BudgetAgainst == BudgetAgainstKinds.Project)
+                {
+                    if (string.IsNullOrWhiteSpace(line.ProjectId))
+                        continue;
+                    delta = entryLines
+                        .Where(l => l.AccountId == line.AccountId
+                            && string.Equals(l.ProjectId, line.ProjectId, StringComparison.OrdinalIgnoreCase))
+                        .Sum(l => l.Debit - l.Credit);
+                    if (delta <= 0m)
+                        continue;
+                    annualBefore = ActualByProject(connection, transaction, prov, companyId,
+                        fiscalYearId, null, line.AccountId, line.ProjectId!, journalEntryId);
+                    monthlyBefore = ActualByProject(connection, transaction, prov, companyId,
+                        fiscalYearId, periodNumber, line.AccountId, line.ProjectId!, journalEntryId);
                 }
                 else // Account
                 {
@@ -385,12 +385,11 @@ public static class BudgetGuard
         var prov = GlPosting.NormalizeProvider(provider);
         if (budgetAgainst == BudgetAgainstKinds.Project)
         {
-            var projectCode = ResolveProjectCode(connection, transaction, prov, line.ProjectId);
-            if (projectCode is null)
+            if (string.IsNullOrWhiteSpace(line.ProjectId))
                 return (0m, 0m);
             return (
-                ActualByProject(connection, transaction, prov, companyId, fiscalYearId, null, line.AccountId, projectCode, excludeEntryId: null),
-                ActualByProject(connection, transaction, prov, companyId, fiscalYearId, throughPeriod, line.AccountId, projectCode, excludeEntryId: null));
+                ActualByProject(connection, transaction, prov, companyId, fiscalYearId, null, line.AccountId, line.ProjectId!, excludeEntryId: null),
+                ActualByProject(connection, transaction, prov, companyId, fiscalYearId, throughPeriod, line.AccountId, line.ProjectId!, excludeEntryId: null));
         }
         if (budgetAgainst == BudgetAgainstKinds.CostCenter)
         {
@@ -474,14 +473,12 @@ public static class BudgetGuard
         return Convert.ToDecimal(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Project actuals (migration 223): posted lines carrying
-    /// the project_code dimension, net of reversals.</summary>
     private static decimal ActualByProject(
         DbConnection connection, DbTransaction? transaction, string prov,
         Guid companyId, long fiscalYearId, int? maxPeriod, Guid accountId,
-        string projectCode, Guid? excludeEntryId)
+        string projectId, Guid? excludeEntryId)
     {
-        if (!PartyLedger.ColumnExists(connection, transaction, prov, "journal_entry_lines", "project_code"))
+        if (!PartyLedger.ColumnExists(connection, transaction, prov, "journal_entry_lines", "project_id"))
             return 0m;
         var sql = """
             SELECT COALESCE(SUM(l.debit - l.credit), 0)
@@ -490,33 +487,19 @@ public static class BudgetGuard
             JOIN fiscal_periods fp ON fp.fiscal_period_id = e.fiscal_period_id
             WHERE e.company_id = @company AND e.status IN (1, 2)
               AND fp.fiscal_year_id = @fy AND l.account_id = @account
-              AND l.project_code = @project
-            """ + (maxPeriod.HasValue ? " AND fp.period_number <= @maxPeriod" : "")
+            """ + (prov == "PostgreSQL"
+                ? " AND l.project_id = @project"
+                : " AND LOWER(l.project_id) = LOWER(@project)")
+                + (maxPeriod.HasValue ? " AND fp.period_number <= @maxPeriod" : "")
                 + (excludeEntryId.HasValue ? " AND e.journal_entry_id <> @exclude" : "");
         using var command = GlPosting.CreateCommand(connection, transaction, sql);
         GlPosting.Add(command, "@company", GlPosting.FormatGuid(prov, companyId));
         GlPosting.Add(command, "@fy", fiscalYearId);
         GlPosting.Add(command, "@account", GlPosting.FormatGuid(prov, accountId));
-        GlPosting.Add(command, "@project", projectCode);
+        GlPosting.Add(command, "@project", GlPosting.ProjectValue(prov, projectId));
         if (maxPeriod.HasValue) GlPosting.Add(command, "@maxPeriod", maxPeriod.Value);
         if (excludeEntryId.HasValue) GlPosting.Add(command, "@exclude", GlPosting.FormatGuid(prov, excludeEntryId.Value));
         return Convert.ToDecimal(command.ExecuteScalar(), CultureInfo.InvariantCulture);
-    }
-
-    /// <summary>Budget lines store projects.project_id; journal lines
-    /// carry project_code (migration 223). Resolve id -> code; a line
-    /// whose project was deleted attributes nothing.</summary>
-    private static string? ResolveProjectCode(
-        DbConnection connection, DbTransaction? transaction, string prov, string? projectId)
-    {
-        if (string.IsNullOrWhiteSpace(projectId) || !Guid.TryParse(projectId, out var id))
-            return null;
-        var notDeleted = prov == "PostgreSQL" ? "is_deleted = false" : "is_deleted = 0";
-        using var command = GlPosting.CreateCommand(connection, transaction,
-            $"SELECT project_code FROM projects WHERE project_id = @id AND {notDeleted}");
-        GlPosting.Add(command, "@id", GlPosting.FormatGuid(prov, id));
-        var value = command.ExecuteScalar();
-        return value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
     }
 
     private static decimal ActualBySplits(
@@ -565,7 +548,7 @@ public static class BudgetGuard
     private sealed record BudgetLineRow(
         Guid Id, Guid AccountId, string AccountCode, string? CostCenterId, string? ProjectId,
         decimal AnnualAmount);
-    private sealed record EntryLineRow(int LineNumber, Guid AccountId, decimal Debit, decimal Credit, bool BudgetFlagged, string? ProjectCode = null);
+    private sealed record EntryLineRow(int LineNumber, Guid AccountId, decimal Debit, decimal Credit, bool BudgetFlagged, string? ProjectId = null);
     private sealed record EntrySplitRow(Guid AccountId, string CostCenterId, decimal Debit, decimal Credit);
 
     private static List<BudgetHeader> LoadActiveBudgets(
@@ -633,11 +616,12 @@ public static class BudgetGuard
         // account is flagged — the guard enforces nothing there.
         var hasBudgetFlag = PartyLedger.ColumnExists(connection, transaction, prov, "chart_of_accounts", "budget");
         var flagExpr = hasBudgetFlag ? "COALESCE(a.budget, FALSE)" : "0";
-        var hasProject = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entry_lines", "project_code");
+        var projectExpr = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entry_lines", "project_id")
+            ? "l.project_id" : "NULL";
         var lines = new List<EntryLineRow>();
         using var command = GlPosting.CreateCommand(connection, transaction,
             $"""
-            SELECT l.line_number, l.account_id, l.debit, l.credit, {flagExpr}{(hasProject ? ", l.project_code" : "")}
+            SELECT l.line_number, l.account_id, l.debit, l.credit, {flagExpr}, {projectExpr}
             FROM journal_entry_lines l
             LEFT JOIN chart_of_accounts a ON a.account_id = l.account_id
             WHERE l.journal_entry_id = @entry ORDER BY l.line_number
@@ -652,7 +636,7 @@ public static class BudgetGuard
                 Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture),
                 Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture),
                 Convert.ToBoolean(reader.GetValue(4), CultureInfo.InvariantCulture),
-                hasProject && !reader.IsDBNull(5) ? reader.GetString(5) : null));
+                reader.IsDBNull(5) ? null : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture)));
         }
         return lines;
     }

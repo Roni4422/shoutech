@@ -23,6 +23,36 @@ public sealed record SerialSelection(
     string? BatchNo = null,
     string? WarrantyExpiry = null);
 
+/// <summary>Serial lifecycle statuses (issue 42 / Phenix P1): a serial
+/// is InStock (issuable), Reserved or Quarantine (held in its warehouse,
+/// never issuable), Delivered/Consumed (left through a movement), or
+/// Scrapped (terminal). Only InStock issues; held and terminal serials
+/// refuse issue, return and transfer-copy resurrection.</summary>
+public static class SerialStatuses
+{
+    public const string InStock = "InStock";
+    public const string Reserved = "Reserved";
+    public const string Quarantine = "Quarantine";
+    public const string Delivered = "Delivered";
+    public const string Consumed = "Consumed";
+    public const string Scrapped = "Scrapped";
+
+    public static readonly IReadOnlyList<string> All = new[]
+        { InStock, Reserved, Quarantine, Delivered, Consumed, Scrapped };
+
+    /// <summary>Manual lifecycle transitions (no stock movement):
+    /// hold/release/scrap only. Delivered and Consumed are reached
+    /// solely through movements, never by hand.</summary>
+    public static bool CanTransition(string from, string to) =>
+        (from, to) switch
+        {
+            (InStock, Reserved) or (InStock, Quarantine) or (InStock, Scrapped) => true,
+            (Reserved, InStock) or (Reserved, Quarantine) => true,
+            (Quarantine, InStock) or (Quarantine, Scrapped) => true,
+            _ => false
+        };
+}
+
 /// <summary>
 /// Serial entry helpers (owner serial research 2026-12-26, built
 /// 2026-12-30): a receipt of e.g. 1452 sequential factory serials is
@@ -837,7 +867,10 @@ internal static class BatchSerialAllocator
                 // its identity while another serial stays Delivered.
                 var serial = FindSerialById(connection, transaction, isPg, request, selected.SerialId);
                 if (serial is null
-                    || string.Equals(serial.Status, "InStock", StringComparison.OrdinalIgnoreCase))
+                    || string.Equals(serial.Status, "InStock", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(serial.Status, SerialStatuses.Reserved, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(serial.Status, SerialStatuses.Quarantine, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(serial.Status, SerialStatuses.Scrapped, StringComparison.OrdinalIgnoreCase))
                     throw new AppError(ErrorCodes.SerialUnavailable,
                         $"Serial '{selected.SerialNo}' of item '{itemCode}' is already in stock and cannot be returned again.",
                         selected.SerialNo, itemCode);
@@ -915,7 +948,10 @@ internal static class BatchSerialAllocator
                 // out-leg never issued it: refuse instead of silently
                 // teleporting stock between warehouses.
                 if (serial is null
-                    || string.Equals(serial.Status, "InStock", StringComparison.OrdinalIgnoreCase))
+                    || string.Equals(serial.Status, "InStock", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(serial.Status, SerialStatuses.Reserved, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(serial.Status, SerialStatuses.Quarantine, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(serial.Status, SerialStatuses.Scrapped, StringComparison.OrdinalIgnoreCase))
                     throw new AppError(ErrorCodes.SerialUnavailable,
                         $"Serial '{s.SerialNo}' of item '{itemCode}' is already in stock and cannot be received by transfer again.",
                         s.SerialNo ?? "-", itemCode);
@@ -1479,6 +1515,75 @@ public sealed class BatchSerialService
 
         tx.Commit();
         return current;
+    }
+
+    /// <summary>Manual serial lifecycle transition (hold, release,
+    /// quarantine, scrap) with no stock movement and no quantity
+    /// change: the unit stays in its warehouse, only its issuability
+    /// changes. Illegal transitions (including any hand-made
+    /// Delivered/Consumed, and anything out of Scrapped) refuse with
+    /// INV-6007. The caller enforces the serial-update permission and
+    /// records the reason in the audit log, as with RenameSerial.</summary>
+    public string TransitionSerial(
+        string companyId, long serialId, string targetStatus, string actor)
+    {
+        if (string.IsNullOrWhiteSpace(companyId))
+            throw new ArgumentException("A company code is required.", nameof(companyId));
+        if (serialId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(serialId));
+        var target = SerialStatuses.All.FirstOrDefault(s =>
+            string.Equals(s, (targetStatus ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase))
+            ?? throw new AppError(ErrorCodes.SerialUnavailable,
+                $"Serial status '{targetStatus}' is not a known lifecycle status.", targetStatus ?? string.Empty);
+
+        using var connection = OpenConnection();
+        using DbTransaction tx = IsPg
+            ? connection.BeginTransaction()
+            : ((SqliteConnection)connection).BeginTransaction(deferred: false);
+        string current;
+        string serialNo;
+        using (var read = connection.CreateCommand())
+        {
+            read.Transaction = tx;
+            read.CommandText = $"""
+                SELECT status, serial_no FROM stock_serials
+                WHERE company_id = @c AND serial_id = @id
+                  AND is_deleted = {(IsPg ? "FALSE" : "0")}
+                LIMIT 1 {(IsPg ? "FOR UPDATE" : string.Empty)}
+                """;
+            Add(read, "@c", companyId.Trim());
+            Add(read, "@id", serialId);
+            using var reader = read.ExecuteReader();
+            if (!reader.Read())
+                throw new InvalidOperationException("The selected serial number no longer exists.");
+            current = ValuationText.ToText(reader.GetValue(0)) ?? string.Empty;
+            serialNo = ValuationText.ToText(reader.GetValue(1)) ?? string.Empty;
+        }
+        var from = SerialStatuses.All.FirstOrDefault(s =>
+            string.Equals(s, current, StringComparison.OrdinalIgnoreCase)) ?? current;
+        if (!SerialStatuses.CanTransition(from, target))
+            throw new AppError(ErrorCodes.SerialUnavailable,
+                $"Serial '{serialNo}' is {from} and cannot move to {target}.", serialNo, from);
+        using (var update = connection.CreateCommand())
+        {
+            update.Transaction = tx;
+            update.CommandText = $"""
+                UPDATE stock_serials
+                SET status = @target, updated_at = @now, updated_by = @actor
+                WHERE company_id = @c AND serial_id = @id AND status = @from
+                  AND is_deleted = {(IsPg ? "FALSE" : "0")}
+                """;
+            Add(update, "@target", target);
+            Add(update, "@now", AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+            Add(update, "@actor", (actor ?? string.Empty).Trim());
+            Add(update, "@c", companyId.Trim());
+            Add(update, "@id", serialId);
+            Add(update, "@from", current);
+            if (update.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException("The serial number changed concurrently. Refresh and retry.");
+        }
+        tx.Commit();
+        return from;
     }
 
     public ItemTracking GetTracking(string companyId, long itemId)

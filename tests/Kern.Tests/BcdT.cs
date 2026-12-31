@@ -848,6 +848,31 @@ namespace Kern.Tests
                          "CanvasMouseDown", "Key.F3", "Key.G"
                      })
                 Assert.Contains(marker, surface);
+        public void DesignerFindReplace_TextOnly_FieldCubesNeverRewritten()
+        {
+            var elements = new List<LabelDesignElement>
+            {
+                new() { Kind = "TEXT", Text = "Price includes VAT" },
+                new() { Kind = "FIELD", FieldKey = "PRICE", Text = "" },
+                new() { Kind = "TEXT", Text = "vat number" },
+                new() { Kind = "IMAGE", Text = "data:image/png;base64,VAT" }
+            };
+            // Find wraps and matches text or field key, any case.
+            Assert.Equal(0, LabelDesign.FindNextElementIndex(elements, -1, "vat"));
+            Assert.Equal(2, LabelDesign.FindNextElementIndex(elements, 0, "VAT"));
+            Assert.Equal(0, LabelDesign.FindNextElementIndex(elements, 2, "vat"));
+            Assert.Equal(1, LabelDesign.FindNextElementIndex(elements, -1, "price"));
+            Assert.Equal(-1, LabelDesign.FindNextElementIndex(elements, -1, "missing"));
+            Assert.Equal(-1, LabelDesign.FindNextElementIndex(elements, -1, "  "));
+
+            // Replace-all rewrites TEXT elements only: the PRICE cube
+            // and the image payload stay byte-identical.
+            Assert.Equal(2, LabelDesign.ReplaceAllText(elements, "vat", "tax"));
+            Assert.Equal("Price includes tax", elements[0].Text);
+            Assert.Equal("PRICE", elements[1].FieldKey);
+            Assert.Equal("tax number", elements[2].Text);
+            Assert.Equal("data:image/png;base64,VAT", elements[3].Text);
+            Assert.Equal(0, LabelDesign.ReplaceAllText(elements, "", "x"));
         }
 
     }

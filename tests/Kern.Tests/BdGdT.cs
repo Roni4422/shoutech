@@ -34,7 +34,12 @@ namespace Kern.Tests;
 ///     (a center-less line posts freely against a CC budget), and a
 ///     budget on a parent center covers its children;
 ///   * the chart budget flag is the opt-in: saving a budget sets it,
-///     clearing it opts the account out.
+///     clearing it opts the account out;
+///   * project budgets enforce since migration 226 (project dimension
+///     on journal lines): attributed amounts consume, project-less
+///     lines are invisible, unknown projects refuse with ACC-5038,
+///     reversal restores exactly, and GL project profitability reads
+///     revenue/cost/profit with exact numbers.
 /// Execution requires Windows (net8.0-windows testhost); the same
 /// scenarios are verified headlessly by
 /// ~/workspace/research/fix-step55/budget55_harness.py
@@ -196,6 +201,118 @@ public class BudgetGuardTests
 
         Exec(db, "UPDATE chart_of_accounts SET budget = 0 WHERE account_code = '510';");
         await PostJournalAsync(db, 5000m, "510", null, new DateOnly(2026, 2, 10), "JV-B-1");
+    }
+
+
+    [Fact]
+    public async Task ProjectBudget_EnforcesAttributedAmounts_UnknownProjectRefused()
+    {
+        using var db = await SeededAsync();
+        var projectId = SeedProject(db, "PRJ-1");
+        // Project budgets were definable but NOT enforced before
+        // migration 226 put the project dimension on journal lines.
+        await CreateBudgetAsync(db, "Project Ops", BudgetAgainstKinds.Project, "510",
+            projectId.ToString("D"), 1000m, BudgetActions.Stop, BudgetActions.Ignore, activate: true);
+
+        var firstId = await CreateProjectDraftAsync(db, 400m, "510", projectId,
+            new DateOnly(2026, 2, 10), "JV-P-1");
+        await db.Journal.PostAsync(firstId, Actor);
+        Assert.Equal(400m, await AnnualActualAsync(db, "510"));
+
+        // A project-less line is invisible to the project budget
+        // (same documented rule as cost-center budgets).
+        await PostJournalAsync(db, 700m, "510", null, new DateOnly(2026, 2, 12), "JV-P-2");
+        Assert.Equal(400m, await AnnualActualAsync(db, "510"));
+
+        var blockedId = await CreateProjectDraftAsync(db, 700m, "510", projectId,
+            new DateOnly(2026, 3, 10), "JV-P-3");
+        var blocked = await Assert.ThrowsAsync<AppError>(() => db.Journal.PostAsync(blockedId, Actor));
+        Assert.Equal(ErrorCodes.BudgetExceededAnnual, blocked.Code);
+        Assert.Equal(0, EntryStatus(db, blockedId));
+        Assert.Equal(400m, await AnnualActualAsync(db, "510"));
+        Assert.Equal(1, EventCount(db, "Blocked"));
+
+        // A line naming a project that is not a live project of this
+        // company can never post (ACC-5038), budget or no budget.
+        var unknownId = await CreateProjectDraftAsync(db, 100m, "510", Guid.NewGuid(),
+            new DateOnly(2026, 3, 11), "JV-P-4");
+        var unknown = await Assert.ThrowsAsync<AppError>(() => db.Journal.PostAsync(unknownId, Actor));
+        Assert.Equal(ErrorCodes.ProjectUnknown, unknown.Code);
+        Assert.Equal(0, EntryStatus(db, unknownId));
+
+        // Reversal mirrors the project dimension and restores the
+        // project actual to exactly zero.
+        await db.Journal.ReverseAsync(firstId, Actor);
+        Assert.Equal(0m, await AnnualActualAsync(db, "510"));
+    }
+
+    [Fact]
+    public async Task ProjectProfitability_FromPostedGl_ExactNumbers()
+    {
+        using var db = await SeededAsync();
+        var projectId = SeedProject(db, "PRJ-9");
+        // Pin canonical types for the profitability split.
+        Exec(db, "UPDATE chart_of_accounts SET account_type = 'EXPENSE' WHERE account_code = '510';");
+        Exec(db, "UPDATE chart_of_accounts SET account_type = 'REVENUE' WHERE account_code = '520';");
+
+        var cash = await db.Store.ResolveAccountIdAsync(db.CompanyId, "131");
+        var revenue = await db.Store.ResolveAccountIdAsync(db.CompanyId, "520");
+        var saleId = await db.Journal.CreateDraftAsync(db.CompanyId, new DateOnly(2026, 2, 10),
+            "Project sale", Actor,
+            new[]
+            {
+                new JournalLineRequest(cash, 900m, 0m),
+                new JournalLineRequest(revenue, 0m, 900m, ProjectId: projectId.ToString("D"))
+            }, documentNumber: "JV-P-9A");
+        await db.Journal.PostAsync(saleId, Actor);
+
+        var costId = await CreateProjectDraftAsync(db, 400m, "510", projectId,
+            new DateOnly(2026, 2, 11), "JV-P-9B");
+        await db.Journal.PostAsync(costId, Actor);
+
+        var projects = new ProjectRepository("SQLite", db.ConnectionString);
+        var profit = await projects.GetProfitabilityAsync(db.CompanyId, CompanyCode, projectId);
+        Assert.NotNull(profit);
+        Assert.Equal("PRJ-9", profit!.ProjectCode);
+        Assert.Equal(900m, profit.Revenue);
+        Assert.Equal(400m, profit.Cost);
+        Assert.Equal(500m, profit.Profit);
+        Assert.Equal(0m, profit.OtherNet);
+
+        // Unknown project: no profitability row, never fabricated zeros
+        // for a project that does not exist.
+        Assert.Null(await projects.GetProfitabilityAsync(db.CompanyId, CompanyCode, Guid.NewGuid()));
+    }
+
+    private static Guid SeedProject(TestDb db, string code)
+    {
+        var projectId = Guid.NewGuid();
+        using var connection = new SqliteConnection(db.ConnectionString);
+        connection.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO projects (project_id, company_id, project_code, project_name, status, is_deleted)
+            VALUES ($id, $company, $code, $name, 'Active', 0);
+            """;
+        cmd.Parameters.AddWithValue("$id", projectId.ToString("D"));
+        cmd.Parameters.AddWithValue("$company", CompanyCode);
+        cmd.Parameters.AddWithValue("$code", code);
+        cmd.Parameters.AddWithValue("$name", "Project " + code);
+        cmd.ExecuteNonQuery();
+        return projectId;
+    }
+
+    private static async Task<Guid> CreateProjectDraftAsync(TestDb db, decimal amount,
+        string accountCode, Guid projectId, DateOnly date, string documentNumber)
+    {
+        var expense = await db.Store.ResolveAccountIdAsync(db.CompanyId, accountCode);
+        var cash = await db.Store.ResolveAccountIdAsync(db.CompanyId, "131");
+        return await db.Journal.CreateDraftAsync(db.CompanyId, date, "Project test entry", Actor,
+            new[]
+            {
+                new JournalLineRequest(expense, amount, 0m, ProjectId: projectId.ToString("D")),
+                new JournalLineRequest(cash, 0m, amount)
+            }, documentNumber: documentNumber);
     }
 
     // ------------------------------------------------------------ helpers

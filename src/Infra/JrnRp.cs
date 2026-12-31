@@ -225,18 +225,21 @@ public sealed partial class JournalRepository : IJournalRepository
         var hasLineBase = PartyLedger.ColumnExists(connection, null, _provider, "journal_entry_lines", "base_debit");
         var hasInvoiceRef = PartyLedger.ColumnExists(connection, null, _provider, "journal_entry_lines", "invoice_ref");
         var hasMarkColor = PartyLedger.ColumnExists(connection, null, _provider, "journal_entry_lines", "mark_color");
+        var hasProject = PartyLedger.ColumnExists(connection, null, _provider, "journal_entry_lines", "project_id");
         await using (var lines = connection.CreateCommand())
         {
             var baseAmountColumns = (hasLineBase
                 ? ", l.base_debit, l.base_credit, l.exchange_rate"
                 : string.Empty) + (hasInvoiceRef ? ", l.invoice_ref" : string.Empty)
-                + (hasMarkColor ? ", l.mark_color" : string.Empty);
+                + (hasMarkColor ? ", l.mark_color" : string.Empty)
+                + (hasProject ? ", l.project_id, p.project_code" : string.Empty);
             lines.CommandText = $"""
                 SELECT l.line_number, l.account_id, a.account_code, a.account_name,
                        l.debit, l.credit, l.cost_center, l.note{baseAmountColumns}
                 FROM journal_entry_lines l
                 LEFT JOIN chart_of_accounts a
                   ON a.account_id = l.account_id AND a.company_id = @company
+                {(hasProject ? "LEFT JOIN projects p ON p.project_id = l.project_id" : string.Empty)}
                 WHERE l.journal_entry_id = @journalId
                 ORDER BY l.line_number
                 """;
@@ -275,7 +278,11 @@ public sealed partial class JournalRepository : IJournalRepository
                     hasLineBase && !reader.IsDBNull(10) ? Convert.ToDecimal(reader.GetValue(10), CultureInfo.InvariantCulture) : exchangeRate,
                     hasInvoiceRef && !reader.IsDBNull(hasLineBase ? 11 : 8) ? reader.GetString(hasLineBase ? 11 : 8) : null,
                     hasMarkColor && !reader.IsDBNull((hasLineBase ? 11 : 8) + (hasInvoiceRef ? 1 : 0))
-                        ? reader.GetString((hasLineBase ? 11 : 8) + (hasInvoiceRef ? 1 : 0)) : null));
+                        ? reader.GetString((hasLineBase ? 11 : 8) + (hasInvoiceRef ? 1 : 0)) : null,
+                    hasProject && !reader.IsDBNull((hasLineBase ? 11 : 8) + (hasInvoiceRef ? 1 : 0) + (hasMarkColor ? 1 : 0))
+                        ? Convert.ToString(reader.GetValue((hasLineBase ? 11 : 8) + (hasInvoiceRef ? 1 : 0) + (hasMarkColor ? 1 : 0)), CultureInfo.InvariantCulture) : null,
+                    hasProject && !reader.IsDBNull((hasLineBase ? 11 : 8) + (hasInvoiceRef ? 1 : 0) + (hasMarkColor ? 1 : 0) + 1)
+                        ? reader.GetString((hasLineBase ? 11 : 8) + (hasInvoiceRef ? 1 : 0) + (hasMarkColor ? 1 : 0) + 1) : null));
             }
         }
 
@@ -460,6 +467,7 @@ public sealed partial class JournalRepository : IJournalRepository
             var hasLineBase = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "base_debit");
             var hasInvoiceRef = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "invoice_ref");
             var hasMarkColor = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "mark_color");
+            var hasProject = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "project_id");
             var hasHeaderBase = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "base_currency_code");
 
             await using (var command = CreateCommand(connection, transaction,
@@ -494,9 +502,11 @@ public sealed partial class JournalRepository : IJournalRepository
                         : "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center, note")
                     + (hasInvoiceRef ? ", invoice_ref" : string.Empty)
                     + (hasMarkColor ? ", mark_color" : string.Empty)
+                    + (hasProject ? ", project_id" : string.Empty)
                     + (hasLineBase ? ") VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note, @baseDebit, @baseCredit, @rate" : ") VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note")
                     + (hasInvoiceRef ? ", @invoiceRef" : string.Empty)
-                    + (hasMarkColor ? ", @markColor" : string.Empty) + ")");
+                    + (hasMarkColor ? ", @markColor" : string.Empty)
+                    + (hasProject ? ", @project" : string.Empty) + ")");
                 Add(command, "@id", FormatGuid(entry.Id));
                 Add(command, "@line", ++lineNumber);
                 Add(command, "@account", FormatGuid(line.AccountId));
@@ -508,6 +518,8 @@ public sealed partial class JournalRepository : IJournalRepository
                     Add(command, "@invoiceRef", (object?)line.InvoiceRef ?? DBNull.Value);
                 if (hasMarkColor)
                     Add(command, "@markColor", (object?)line.MarkColor ?? DBNull.Value);
+                if (hasProject)
+                    Add(command, "@project", GlPosting.ProjectValue(_provider, line.ProjectId));
                 if (hasLineBase)
                 {
                     Add(command, "@baseDebit", baseAmounts[lineNumber - 1].BaseDebit);
@@ -676,6 +688,7 @@ public sealed partial class JournalRepository : IJournalRepository
             var hasLineBase = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "base_debit");
             var hasInvoiceRef = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "invoice_ref");
             var hasMarkColor = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "mark_color");
+            var hasProject = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "project_id");
             var hasHeaderBase = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "base_currency_code");
 
             // The document number is the entry's identity (windows load by
@@ -718,9 +731,11 @@ public sealed partial class JournalRepository : IJournalRepository
                         : "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center, note")
                     + (hasInvoiceRef ? ", invoice_ref" : string.Empty)
                     + (hasMarkColor ? ", mark_color" : string.Empty)
+                    + (hasProject ? ", project_id" : string.Empty)
                     + (hasLineBase ? ") VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note, @baseDebit, @baseCredit, @rate" : ") VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note")
                     + (hasInvoiceRef ? ", @invoiceRef" : string.Empty)
-                    + (hasMarkColor ? ", @markColor" : string.Empty) + ")");
+                    + (hasMarkColor ? ", @markColor" : string.Empty)
+                    + (hasProject ? ", @project" : string.Empty) + ")");
                 Add(command, "@id", FormatGuid(journalEntryId));
                 Add(command, "@line", ++lineNumber);
                 Add(command, "@account", FormatGuid(line.AccountId));
@@ -732,6 +747,8 @@ public sealed partial class JournalRepository : IJournalRepository
                     Add(command, "@invoiceRef", (object?)line.InvoiceRef ?? DBNull.Value);
                 if (hasMarkColor)
                     Add(command, "@markColor", (object?)line.MarkColor ?? DBNull.Value);
+                if (hasProject)
+                    Add(command, "@project", GlPosting.ProjectValue(_provider, line.ProjectId));
                 if (hasLineBase)
                 {
                     Add(command, "@baseDebit", baseAmounts[lineNumber - 1].BaseDebit);
@@ -879,6 +896,10 @@ public sealed partial class JournalRepository : IJournalRepository
             // center fail with ACC-5010, inside the posting transaction.
             var postLines = await LoadCostLinesAsync(connection, transaction, companyId, journalEntryId, cancellationToken).ConfigureAwait(false);
             GlPosting.ApplyCostCenters(connection, transaction, _provider, companyId, journalEntryId, entryDate, postLines, enforceValidation: true);
+            // Project dimension (migration 226): unknown/deleted project
+            // refuses the manual posting with ACC-5038, same transaction.
+            GlPosting.ValidateProjects(connection, transaction, _provider, companyId,
+                postLines.Select(l => l.ProjectId));
 
             // Phase B 055: BudgetGuard, beside the cost splits it reads —
             // a Stop (ACC-5018/5019) throws here and the whole posting
@@ -1514,7 +1535,9 @@ public sealed partial class JournalRepository : IJournalRepository
     {
         var lines = new List<GlPosting.CostLine>();
         await using var load = CreateCommand(connection, transaction,
-            "SELECT l.line_number, l.account_id, a.account_code, l.debit, l.credit, l.cost_center, COALESCE(a.cost_required, FALSE) FROM journal_entry_lines l LEFT JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = @company WHERE l.journal_entry_id = @id ORDER BY l.line_number");
+            "SELECT l.line_number, l.account_id, a.account_code, l.debit, l.credit, l.cost_center, COALESCE(a.cost_required, FALSE)"
+            + (PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "project_id") ? ", l.project_id" : ", NULL")
+            + " FROM journal_entry_lines l LEFT JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = @company WHERE l.journal_entry_id = @id ORDER BY l.line_number");
         Add(load, "@company", FormatGuid(companyId));
         Add(load, "@id", FormatGuid(journalEntryId));
         await using var reader = await load.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1527,7 +1550,11 @@ public sealed partial class JournalRepository : IJournalRepository
                 Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture),
                 Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture),
                 reader.IsDBNull(5) ? null : reader.GetString(5),
-                Convert.ToBoolean(reader.GetValue(6), CultureInfo.InvariantCulture)));
+                Convert.ToBoolean(reader.GetValue(6), CultureInfo.InvariantCulture))
+            {
+                ProjectId = reader.IsDBNull(7) ? null
+                    : Convert.ToString(reader.GetValue(7), CultureInfo.InvariantCulture)
+            });
         }
         return lines;
     }

@@ -8,7 +8,7 @@ using ShouTech.Domain.Interfaces;
 // ========== JrnSv.cs ==========
 namespace ShouTech.Application.Services
 {
-public sealed record JournalLineRequest(Guid AccountId, decimal Debit, decimal Credit, string? Note = null, string? CostCenter = null, string? InvoiceRef = null, string? MarkColor = null);
+public sealed record JournalLineRequest(Guid AccountId, decimal Debit, decimal Credit, string? Note = null, string? CostCenter = null, string? InvoiceRef = null, string? MarkColor = null, string? ProjectId = null);
 
 public sealed class JournalService
 {
@@ -101,7 +101,7 @@ public sealed class JournalService
 
         var entry = new JournalEntry(entryDate, description, referenceNumber, currencyCode, exchangeRate, documentNumber);
         foreach (var line in lines)
-            entry.AddLine(line.AccountId, line.Debit, line.Credit, line.Note, line.CostCenter, line.InvoiceRef, line.MarkColor);
+            entry.AddLine(line.AccountId, line.Debit, line.Credit, line.Note, line.CostCenter, line.InvoiceRef, line.MarkColor, line.ProjectId);
 
         entry.EnsureBalanced();
         await _repository.SaveDraftAsync(companyId, entry, userId, cancellationToken, partyLink, sourceSeries).ConfigureAwait(false);
@@ -127,7 +127,7 @@ public sealed class JournalService
 
         var entry = new JournalEntry(entryDate, description, referenceNumber, currencyCode, exchangeRate);
         foreach (var line in lines)
-            entry.AddLine(line.AccountId, line.Debit, line.Credit, line.Note, line.CostCenter, line.InvoiceRef, line.MarkColor);
+            entry.AddLine(line.AccountId, line.Debit, line.Credit, line.Note, line.CostCenter, line.InvoiceRef, line.MarkColor, line.ProjectId);
 
         entry.EnsureBalanced();
         await _repository.UpdateDraftAsync(companyId, journalEntryId, entry, userId, cancellationToken).ConfigureAwait(false);

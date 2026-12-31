@@ -205,7 +205,7 @@ public class ManufacturingBuildTests
         // Unknown project is refused at save with ACC-5038, nothing saved.
         var bad = await Assert.ThrowsAsync<AppError>(() =>
             SaveStagedOrderAsync(repo, qty: 10m, rawQty: 10m, overhead: 5m, stdUnitCost: 2.5m, withByProduct: false, projectCode: "NOPE"));
-        Assert.Equal(ErrorCodes.ProjectUnknownOrInactive, bad.Code);
+        Assert.Equal(ErrorCodes.ProjectUnknown, bad.Code);
 
         // Raw 10 KG @2 = 20 + overhead 5 => WIP 25, finish 10 @2.5 = 25, WIP zero.
         var order = await SaveStagedOrderAsync(repo, qty: 10m, rawQty: 10m, overhead: 5m, stdUnitCost: 2.5m, withByProduct: false, projectCode: "PRJ-1");
@@ -234,9 +234,9 @@ public class ManufacturingBuildTests
         Assert.Equal(0m, Scalar(db, """
             SELECT COUNT(*) FROM journal_entry_lines l
             JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
-            WHERE e.source_doc_type LIKE 'MFG%' AND l.project_code IS NULL
+            WHERE e.source_doc_type LIKE 'MFG%' AND l.project_id IS NULL
             """));
-        Assert.True(Scalar(db, "SELECT COUNT(*) FROM journal_entry_lines WHERE project_code = 'PRJ-1'") >= 6);
+        Assert.True(Scalar(db, "SELECT COUNT(*) FROM journal_entry_lines l JOIN projects p ON p.project_id = l.project_id WHERE p.project_code = 'PRJ-1'") >= 6);
     }
 
     [Fact]
