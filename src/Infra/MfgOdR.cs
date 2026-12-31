@@ -24,7 +24,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     /// (034 base + 058 staged-workflow columns).</summary>
     private const string OrderColumns =
         "id, doc_no, doc_date, item_code, item_name, qty, unit_code, warehouse_code, overhead_amount, standard_unit_cost, total_cost, unit_cost, status, notes, " +
-        "bom_id, bom_version, planned_start_date, planned_end_date, sales_order_doc_id, sales_order_no, cost_center, source_warehouse_code, wip_warehouse_code, target_warehouse_code, scrap_warehouse_code, produced_qty, accumulated_cost, wip_balance, variance_amount, standard_variance";
+        "bom_id, bom_version, planned_start_date, planned_end_date, sales_order_doc_id, sales_order_no, cost_center, source_warehouse_code, wip_warehouse_code, target_warehouse_code, scrap_warehouse_code, produced_qty, accumulated_cost, wip_balance, variance_amount, standard_variance, project_code";
 
     private readonly string _provider;
     private readonly string _connectionString;
@@ -145,18 +145,23 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                     throw new InvalidOperationException($"Manufacturing order number {order.DocNo} already exists for this company.");
             }
 
+            // Project dimension (migration 223): refuse an unknown /
+            // completed project at save, not first at Issue posting.
+            if (!string.IsNullOrWhiteSpace(order.ProjectCode))
+                GlPosting.ValidateProject(connection, transaction, _provider,
+                    ResolveCompanyGuid(connection, transaction, companyId), order.ProjectCode.Trim());
             ComputeTotals(order);
             if (existingStatus is null)
             {
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO mfg_orders (id, company_id, doc_no, doc_date, item_code, item_name, qty, unit_code, warehouse_code, overhead_amount, standard_unit_cost, total_cost, unit_cost, status, notes, bom_id, bom_version, planned_start_date, planned_end_date, sales_order_doc_id, sales_order_no, cost_center, source_warehouse_code, wip_warehouse_code, target_warehouse_code, scrap_warehouse_code, produced_qty, accumulated_cost, wip_balance, variance_amount, standard_variance, created_by) VALUES (@id, @company, @doc, @date, @item, @itemName, @qty, @unit, @warehouse, @overhead, @std, @total, @unitCost, @status, @notes, @bomId, @bomVersion, @plannedStart, @plannedEnd, @soDocId, @soNo, @costCenter, @srcWhs, @wipWhs, @tgtWhs, @scrWhs, @producedQty, @accumulated, @wipBalance, @variance, @stdVariance, @user)");
+                    "INSERT INTO mfg_orders (id, company_id, doc_no, doc_date, item_code, item_name, qty, unit_code, warehouse_code, overhead_amount, standard_unit_cost, total_cost, unit_cost, status, notes, bom_id, bom_version, planned_start_date, planned_end_date, sales_order_doc_id, sales_order_no, cost_center, project_code, source_warehouse_code, wip_warehouse_code, target_warehouse_code, scrap_warehouse_code, produced_qty, accumulated_cost, wip_balance, variance_amount, standard_variance, created_by) VALUES (@id, @company, @doc, @date, @item, @itemName, @qty, @unit, @warehouse, @overhead, @std, @total, @unitCost, @status, @notes, @bomId, @bomVersion, @plannedStart, @plannedEnd, @soDocId, @soNo, @costCenter, @project, @srcWhs, @wipWhs, @tgtWhs, @scrWhs, @producedQty, @accumulated, @wipBalance, @variance, @stdVariance, @user)");
                 BindOrder(insert, companyId, order, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE mfg_orders SET doc_no = @doc, doc_date = @date, item_code = @item, item_name = @itemName, qty = @qty, unit_code = @unit, warehouse_code = @warehouse, overhead_amount = @overhead, standard_unit_cost = @std, total_cost = @total, unit_cost = @unitCost, notes = @notes, bom_id = @bomId, bom_version = @bomVersion, planned_start_date = @plannedStart, planned_end_date = @plannedEnd, sales_order_doc_id = @soDocId, sales_order_no = @soNo, cost_center = @costCenter, source_warehouse_code = @srcWhs, wip_warehouse_code = @wipWhs, target_warehouse_code = @tgtWhs, scrap_warehouse_code = @scrWhs, produced_qty = @producedQty, accumulated_cost = @accumulated, wip_balance = @wipBalance, variance_amount = @variance, standard_variance = @stdVariance, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND status = 'Draft' AND {NotDeleted}");
+                    $"UPDATE mfg_orders SET doc_no = @doc, doc_date = @date, item_code = @item, item_name = @itemName, qty = @qty, unit_code = @unit, warehouse_code = @warehouse, overhead_amount = @overhead, standard_unit_cost = @std, total_cost = @total, unit_cost = @unitCost, notes = @notes, bom_id = @bomId, bom_version = @bomVersion, planned_start_date = @plannedStart, planned_end_date = @plannedEnd, sales_order_doc_id = @soDocId, sales_order_no = @soNo, cost_center = @costCenter, project_code = @project, source_warehouse_code = @srcWhs, wip_warehouse_code = @wipWhs, target_warehouse_code = @tgtWhs, scrap_warehouse_code = @scrWhs, produced_qty = @producedQty, accumulated_cost = @accumulated, wip_balance = @wipBalance, variance_amount = @variance, standard_variance = @stdVariance, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND status = 'Draft' AND {NotDeleted}");
                 BindOrder(update, companyId, order, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Manufacturing order could not be updated (missing, deleted, or no longer draft).");
@@ -413,7 +418,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG {documentNo}", "MFG", order.Id.ToString("D"), documentNo,
-                        string.Empty, 1m, glLines),
+                        string.Empty, 1m, WithProject(order, glLines)),
                     userId);
             }
 
@@ -787,7 +792,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG issue {issueDocNo}", "MFG-ISSUE", order.Id.ToString("D") + "#" + seq, issueDocNo,
-                        string.Empty, 1m, lines),
+                        string.Empty, 1m, WithProject(order, lines)),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }
@@ -913,7 +918,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG return {returnDocNo}", "MFG-RETURN", order.Id.ToString("D") + "#" + seq, returnDocNo,
-                        string.Empty, 1m, lines),
+                        string.Empty, 1m, WithProject(order, lines)),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }
@@ -1039,11 +1044,11 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG overhead {finishDocNo}", "MFG-OVHD", order.Id.ToString("D") + "#" + seq, finishDocNo,
-                        string.Empty, 1m, new GlLineRequest[]
+                        string.Empty, 1m, WithProject(order, new GlLineRequest[]
                         {
                             new(wipAccount, overheadShare, 0m, NullIfBlank(order.CostCenter)),
                             new(overheadAccount, 0m, overheadShare)
-                        }),
+                        })),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }
@@ -1270,7 +1275,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG finish {finishDocNo}", "MFG-FINISH", order.Id.ToString("D") + "#" + seq, finishDocNo,
-                        string.Empty, 1m, glLines),
+                        string.Empty, 1m, WithProject(order, glLines)),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }
@@ -1343,7 +1348,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG close {closeDocNo}", "MFG-CLOSE", order.Id.ToString("D") + "#" + seq, closeDocNo,
-                        string.Empty, 1m, lines),
+                        string.Empty, 1m, WithProject(order, lines)),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }
@@ -2021,6 +2026,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         Add(command, "@soDocId", (object?)order.SalesOrderDocId ?? DBNull.Value);
         Add(command, "@soNo", (object?)NullIfBlank(order.SalesOrderNo) ?? DBNull.Value);
         Add(command, "@costCenter", (object?)NullIfBlank(order.CostCenter) ?? DBNull.Value);
+        Add(command, "@project", (object?)NullIfBlank(order.ProjectCode) ?? DBNull.Value);
         Add(command, "@srcWhs", (object?)NullIfBlank(order.SourceWarehouseCode) ?? DBNull.Value);
         Add(command, "@wipWhs", (object?)NullIfBlank(order.WipWarehouseCode) ?? DBNull.Value);
         Add(command, "@tgtWhs", (object?)NullIfBlank(order.TargetWarehouseCode) ?? DBNull.Value);
@@ -2064,7 +2070,8 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         AccumulatedCost = ReadDecimal(reader, 26),
         WipBalance = ReadDecimal(reader, 27),
         VarianceAmount = ReadDecimal(reader, 28),
-        StandardVariance = ReadDecimal(reader, 29)
+        StandardVariance = ReadDecimal(reader, 29),
+        ProjectCode = ReadString(reader, 30)
     };
 
     private static void RequireCompany(string companyId)
@@ -2072,6 +2079,13 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         if (string.IsNullOrWhiteSpace(companyId))
             throw new ArgumentException("Company is required.", nameof(companyId));
     }
+
+    /// <summary>Project dimension (migration 223): every GL leg of a
+    /// manufacturing entry carries the order's project code, so the
+    /// project's WIP in, finished/scrap out and close variance all
+    /// land in the project financials and net to the order WIP.</summary>
+    private static List<GlLineRequest> WithProject(MfgOrder order, IEnumerable<GlLineRequest> lines)
+        => lines.Select(l => l with { ProjectCode = NullIfBlank(order.ProjectCode) }).ToList();
 
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

@@ -61,6 +61,7 @@ public sealed class ProjWin : BaseWin
     private Guid? _selectedId;
     private CardSerialNavigator<Project>? _nav;
     private Guid? _selectedTaskId;
+    private ProjectFinancials? _financials;
 
     public ProjWin()
     {
@@ -319,6 +320,11 @@ public sealed class ProjWin : BaseWin
             var rows = await _service.GetTasksAsync(CurrentCompanyCode, _selectedId.Value);
             _tasks.AddRange(rows);
             _taskGrid.ItemsSource = _tasks;
+            // Project financials from the GL dimension (migration 223).
+            var selected = _projects.FirstOrDefault(p => p.Id == _selectedId.Value);
+            _financials = selected is null
+                ? null
+                : await _service.GetFinancialsAsync(CurrentCompanyCode, selected.Code);
         }
         catch (Exception ex)
         {
@@ -482,6 +488,10 @@ public sealed class ProjWin : BaseWin
     {
         var totalBudget = _projects.Sum(p => p.Budget);
         _statusBar.Text = $"{_projects.Count} · {T("Projects.Budget")}: {totalBudget:N2} · {_tasks.Count} {T("Projects.Tasks")}";
+        if (_financials is { } fin)
+            _statusBar.Text += $" · {T("Projects.Revenue")} {fin.Revenue:N2} · {T("Projects.Cost")} {fin.Cost:N2}"
+                + $" · {T("Projects.Wip")} {fin.WipBalance:N2} · {T("Projects.Margin")} {fin.Margin:N2}"
+                + $" · {T("Projects.BudgetVariance")} {fin.BudgetVariance:N2}";
     }
 
     private static void ConfigureGrid(DataGrid grid) => F2Ui.ConfigureGrid(grid);

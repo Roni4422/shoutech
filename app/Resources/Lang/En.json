@@ -3589,6 +3589,7 @@
     "PlannedEnd": "Planned End",
     "SalesOrder": "Sales Order",
     "CostCenter": "Cost Center",
+    "Project": "Project",
     "SourceWarehouse": "Source Warehouse",
     "WipWarehouse": "WIP Warehouse",
     "TargetWarehouse": "Target Warehouse",
@@ -4425,7 +4426,12 @@
     "Saved": "Project saved.",
     "Deleted": "Project deleted.",
     "PermissionDenied": "You do not have permission to perform this project action.",
-    "ServiceUnavailable": "Projects service is unavailable (no database connection)."
+    "ServiceUnavailable": "Projects service is unavailable (no database connection).",
+    "Revenue": "Revenue",
+    "Cost": "Cost",
+    "Wip": "WIP",
+    "Margin": "Margin",
+    "BudgetVariance": "Budget variance"
   },
   "Assets": {
     "Title": "Fixed Assets",

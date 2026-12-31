@@ -1498,6 +1498,12 @@
     "message": "{0} fişi bir taksit tahsilatı veya çek fişidir ve doğrudan ters çevrilemez.",
     "hint": "Tahsilatı Taksitler penceresinden ters çevirin veya çeki Çekler penceresinden iade/iptal edin."
   },
+  "ACC-5038": {
+    "code": "ACC-5038",
+    "name": "Proje bilinmiyor veya etkin değil",
+    "message": "'{0}' projesi bu şirket için bilinmiyor, silinmiş, tamamlanmış veya iptal edilmiş; maliyet alamaz.",
+    "hint": "Etkin bir proje kodu seçin veya proje alanını temizleyin."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateItemName",

@@ -268,6 +268,7 @@ public interface IProjectRepository
     Task<IReadOnlyList<ProjectTask>> GetTasksAsync(string companyId, Guid projectId, CancellationToken cancellationToken = default);
     Task SaveTaskAsync(string companyId, ProjectTask task, string userId, CancellationToken cancellationToken = default);
     Task SoftDeleteTaskAsync(string companyId, Guid taskId, string userId, CancellationToken cancellationToken = default);
+    Task<ProjectFinancials> GetFinancialsAsync(string companyId, string projectCode, CancellationToken cancellationToken = default);
 }
 
 // ---- merged from src/Domain/Interfaces/IFYearRepo.cs ----

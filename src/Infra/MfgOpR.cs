@@ -295,8 +295,8 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
                         $"MFG operation {documentNo}", "MFG-OPER", order.Id.ToString("D") + "#" + seq, documentNo,
                         string.Empty, 1m, new List<GlLineRequest>
                         {
-                            new(wipAccount, cost, 0m, NullIfBlank(order.CostCenter)),
-                            new(overheadAccount, 0m, cost)
+                            new(wipAccount, cost, 0m, NullIfBlank(order.CostCenter), ProjectCode: NullIfBlank(order.ProjectCode)),
+                            new(overheadAccount, 0m, cost, ProjectCode: NullIfBlank(order.ProjectCode))
                         }),
                     userId);
                 journalDocNo = posted.DocumentNumber;
@@ -559,7 +559,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
     private async Task<MfgOrder?> LoadOrderHeaderAsync(DbConnection connection, DbTransaction transaction, string companyId, Guid orderId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT id, doc_no, doc_date, item_code, qty, status, bom_id, cost_center, accumulated_cost, wip_balance FROM mfg_orders WHERE company_id = @company AND id = @id AND {NotDeleted}");
+            $"SELECT id, doc_no, doc_date, item_code, qty, status, bom_id, cost_center, accumulated_cost, wip_balance, project_code FROM mfg_orders WHERE company_id = @company AND id = @id AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@id", FormatGuid(orderId));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -575,7 +575,8 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
             BomId = reader.IsDBNull(6) ? null : ReadGuid(reader, 6),
             CostCenter = ReadString(reader, 7),
             AccumulatedCost = ReadDecimal(reader, 8),
-            WipBalance = ReadDecimal(reader, 9)
+            WipBalance = ReadDecimal(reader, 9),
+            ProjectCode = ReadString(reader, 10)
         };
     }
 

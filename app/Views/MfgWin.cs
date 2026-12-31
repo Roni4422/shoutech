@@ -56,6 +56,7 @@ public sealed class MfgWin : BaseWin
     private readonly DatePicker _dtPlannedEnd = new();
     private readonly TextBox _txtSalesOrder = new();
     private readonly TextBox _txtCostCenter = new();
+    private readonly TextBox _txtProject = new();
     private readonly TextBox _txtSourceWhs = new();
     private readonly TextBox _txtWipWhs = new();
     private readonly TextBox _txtTargetWhs = new();
@@ -153,7 +154,7 @@ public sealed class MfgWin : BaseWin
         => string.Join("\u001f",
             _txtItem.Text, _txtItemName.Text, _txtQty.Text, _txtUnit.Text,
             _txtWhs.Text, _txtOverheads.Text, _txtStdCost.Text, _txtNotes.Text,
-            _cmbBom.Text, _txtSalesOrder.Text, _txtCostCenter.Text,
+            _cmbBom.Text, _txtSalesOrder.Text, _txtCostCenter.Text, _txtProject.Text,
             _txtSourceWhs.Text, _txtWipWhs.Text, _txtTargetWhs.Text,
             _txtScrapWhs.Text,
             string.Join("\u001e", _items.Select(item =>
@@ -267,6 +268,7 @@ public sealed class MfgWin : BaseWin
             _dtPlannedEnd.SelectedDate = order.PlannedEndDate?.ToDateTime(TimeOnly.MinValue);
             _txtSalesOrder.Text = order.SalesOrderNo ?? string.Empty;
             _txtCostCenter.Text = order.CostCenter ?? string.Empty;
+            _txtProject.Text = order.ProjectCode ?? string.Empty;
             _txtSourceWhs.Text = order.SourceWarehouseCode ?? string.Empty;
             _txtWipWhs.Text = order.WipWarehouseCode ?? string.Empty;
             _txtTargetWhs.Text = order.TargetWarehouseCode ?? string.Empty;
@@ -436,6 +438,7 @@ public sealed class MfgWin : BaseWin
         AddFormField(headerForm, 4, 3, "MfgOrder.TargetWarehouse", _txtTargetWhs);
         AddFormField(headerForm, 5, 0, "MfgOrder.ScrapWarehouse", _txtScrapWhs);
         AddFormField(headerForm, 5, 1, "MfgOrder.FinishQty", _txtFinishQty);
+        AddFormField(headerForm, 5, 2, "MfgOrder.Project", _txtProject);
         _cmbBom.SelectionChanged += (_, _) => OnBomSelectionChanged();
         _txtItem.SelectionChanged += (_, _) => SyncFinishedItemName();
         Grid.SetRow(headerForm, 0);
@@ -510,6 +513,7 @@ public sealed class MfgWin : BaseWin
         _dtPlannedEnd.SelectedDate = null;
         _txtSalesOrder.Text = string.Empty;
         _txtCostCenter.Text = string.Empty;
+        _txtProject.Text = string.Empty;
         _txtSourceWhs.Text = string.Empty;
         _txtWipWhs.Text = string.Empty;
         _txtTargetWhs.Text = string.Empty;
@@ -597,6 +601,7 @@ public sealed class MfgWin : BaseWin
             PlannedEndDate = _dtPlannedEnd.SelectedDate is DateTime pe ? DateOnly.FromDateTime(pe) : null,
             SalesOrderNo = string.IsNullOrWhiteSpace(_txtSalesOrder.Text) ? null : _txtSalesOrder.Text.Trim(),
             CostCenter = string.IsNullOrWhiteSpace(_txtCostCenter.Text) ? null : _txtCostCenter.Text.Trim(),
+            ProjectCode = string.IsNullOrWhiteSpace(_txtProject.Text) ? null : _txtProject.Text.Trim(),
             SourceWarehouseCode = string.IsNullOrWhiteSpace(_txtSourceWhs.Text) ? null : _txtSourceWhs.Text.Trim(),
             WipWarehouseCode = string.IsNullOrWhiteSpace(_txtWipWhs.Text) ? null : _txtWipWhs.Text.Trim(),
             TargetWarehouseCode = string.IsNullOrWhiteSpace(_txtTargetWhs.Text) ? null : _txtTargetWhs.Text.Trim(),

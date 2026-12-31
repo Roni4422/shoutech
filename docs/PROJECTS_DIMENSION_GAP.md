@@ -41,3 +41,35 @@
 
 Until that slice lands, projects remain master data + tasks +
 budget reference only. Do not market project costing/WIP.
+
+## Update 2026-12-31 — dimension landed for manufacturing producer
+
+Research first (functional reference only): ERPNext moves material
+Store -> WIP warehouse/account on Material Transfer and WIP ->
+Finished Goods on Manufacture, job-card time priced into the
+manufacture entry; Odoo posts components Dr Cost of Production /
+Cr Stock Valuation and finished receipt back, the production
+account ending at zero, with analytic accounts carrying project
+cost. ShouTech already had the staged WIP account (1211) ending at
+zero at Close; the missing piece was the analytic/project
+dimension. Sources: agritheory.com/accounting/add-value/manufacturing,
+odoo.com forum "Set up Accounting for manufacturing".
+
+Landed (migration 223, both engines): `journal_entry_lines.project_code`
++ index, `mfg_orders.project_code` + index; `GlLineRequest.ProjectCode`
+validated in GlPosting against live Planned/Active/OnHold projects
+(ACC-5038, 4-language catalog), persisted, mirrored on reversal,
+aggregation key includes project; manufacturing order carries the
+project (window field, 4 languages) and every staged leg
+(issue/return/overhead/finish/close/job-time/one-step) is stamped;
+project budget lines now enforce and read actuals from the
+dimension (BudgetGuard); `ProjectRepository.GetFinancialsAsync`
+reports revenue/cost/WIP/margin/budget-variance from posted
+dimension lines, shown in ProjWin status bar. Expected-number test
+in MfgBdT: raw 20 + overhead 5 = WIP 25 -> finish 25 -> WIP zero,
+unknown project refused ACC-5038.
+
+Still open: invoice/journal-window producers (sales/purchase header
+project field, manual journal picker), payroll legs, dedicated
+financials report window with tie-out row, Windows/PostgreSQL live
+proof. Do not market full project costing until those land.

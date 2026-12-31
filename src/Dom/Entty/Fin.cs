@@ -394,7 +394,11 @@ namespace ShouTech.Domain.Entities
 /// transaction; an unresolvable code fails the whole posting (ACC-5011).</summary>
 public sealed record GlLineRequest(
     string AccountCode, decimal Debit, decimal Credit,
-    string? CostCenter = null, string? Note = null);
+    string? CostCenter = null, string? Note = null,
+    // Project dimension (migration 223): projects.project_code for
+    // the company; GlPosting validates it (ACC-5038) and persists it
+    // on journal_entry_lines so project cost/WIP/margin tie to GL.
+    string? ProjectCode = null);
 
 /// <summary>A document posting request: header data plus balanced lines.
 /// SourceDocType / SourceDocId / SourceDocNo link the created journal
