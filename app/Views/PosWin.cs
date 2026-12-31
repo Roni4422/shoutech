@@ -146,6 +146,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private List<string> _assignedItems = new();
     private long? _lastPostedDocId;
     private PosCdW? _customerDisplay;
+    private Dictionary<string, string>? _taxNames;
 
     // F6 is the till Total key (owner screenshot), not region
     // cycling; BaseWin leaves the key to this window.
@@ -900,6 +901,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var ok = CashDrawerService.TryOpenDrawer(
             termDef?.DrawerName ?? termDef?.PrinterName, out var message);
         LogPosEvent($"Drawer opened from command panel by '{CurrentUserDisplay}' on terminal '{_terminal}': {(ok ? "ok" : message)}.");
+        RecordActivity(ShouTech.Domain.Entities.PosActivityTypes.DrawerOpened,
+            null, "NoSale", ok ? "Opened" : message, CartTotal());
         SetStatus(message, !ok);
         _scan.Focus();
     }
@@ -1827,7 +1830,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             if (_cart[i].LineNo != i + 1) { _cart[i].LineNo = i + 1; renumbered = true; }
         if (renumbered) _grid.Items.Refresh();
         _subtotal.Text = $"{subtotal:N2} {currency}";
-        _tax.Text = $"{tax:N2} {currency}";
+        var taxBreakdown = TaxBreakdownText(currency);
+        _tax.Text = taxBreakdown.Length == 0
+            ? $"{tax:N2} {currency}"
+            : $"{tax:N2} {currency}\n{taxBreakdown}";
         _total.Text = $"{total:N2} {currency}";
         _totalQty.Text = $"{_cart.Sum(x => x.Qty):N3}";
         _lineDiscountTotal.Text =
@@ -1853,6 +1859,34 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         SaveCartDraft();
     }
 
+    /// <summary>Named per-tax breakdown of the live cart
+    /// (plan 11.23): each tax with its name, code, rate, taxable
+    /// base and amount, grouped by PosTaxBreakdown so cashier
+    /// screen and customer display render identical figures.
+    /// Names resolve once from the tax code catalog; an unknown
+    /// code shows as itself, never as an unnamed lump.</summary>
+    private IReadOnlyList<ShouTech.Domain.Entities.PosTaxLine> CartTaxBreakdown()
+        => ShouTech.Domain.Entities.PosTaxBreakdown.Group(_cart.Select(x =>
+            (x.TaxCode, x.TaxRate, x.TaxCalculationMode,
+             x.Subtotal, x.TaxAmount)));
+
+    private string TaxDisplayName(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return Local("Tax", "Tax");
+        _taxNames ??= TaxSvc.LoadCodes()
+            .GroupBy(c => c.Code, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().Name,
+                StringComparer.OrdinalIgnoreCase);
+        return _taxNames.TryGetValue(code, out var name)
+            && !string.IsNullOrWhiteSpace(name) ? name : code;
+    }
+
+    private string TaxBreakdownText(string currency) =>
+        string.Join("\n", CartTaxBreakdown().Select(t =>
+            $"{TaxDisplayName(t.Code)} ({t.Code} {t.Rate:N2}%): " +
+            $"{t.Base:N2} -> {t.Amount:N2} {currency}"));
+
     /// <summary>Customer display consumer: opened once when the
     /// terminal definition enables it, then mirrors the live cart
     /// (lines + total, welcome text when empty).</summary>
@@ -1871,10 +1905,26 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             {
                 _customerDisplay = new PosCdW(Local("CustomerDisplay", "Customer display"));
                 _customerDisplay.Closed += (_, _) => _customerDisplay = null;
+                _customerDisplay.PlaceOnCustomerScreen();
                 _customerDisplay.Show();
             }
             var lines = string.Join("\n", _cart.Select(x =>
                 $"{x.Name}  x{x.Qty:N3}  {x.Total:N2}"));
+            if (_cart.Count > 0)
+            {
+                // The customer sees the same named taxes and
+                // discount the cashier sees, not only a total.
+                var summary = new List<string>
+                {
+                    $"{Local("Subtotal", "Subtotal")}: {_cart.Sum(x => x.Subtotal):N2} {currency}"
+                };
+                var billDiscount = BillDiscountValue();
+                if (billDiscount > 0)
+                    summary.Add($"{Local("BillDiscount", "Bill discount")}: -{billDiscount:N2} {currency}");
+                var breakdown = TaxBreakdownText(currency);
+                if (breakdown.Length > 0) summary.Add(breakdown);
+                lines += "\n" + string.Join("\n", summary);
+            }
             _customerDisplay.ShowCart(
                 _cart.Count == 0
                     ? termDef.CustomerDisplayText ?? CurrentCompanyDisplay
@@ -3068,18 +3118,43 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         if (checkout.ShowDialog() == true)
         {
             var termDef = PosTermRepo.FindByCode(_terminal);
+            string? drawerFailure = null;
             if (_selectedPaymentMethod.Equals("Cash", StringComparison.OrdinalIgnoreCase)
                 && (termDef?.OpenDrawerOnCash ?? true))
-                CashDrawerService.TryOpenDrawer(
-                    termDef?.DrawerName ?? termDef?.PrinterName, out _);
+            {
+                var kicked = CashDrawerService.TryOpenDrawer(
+                    termDef?.DrawerName ?? termDef?.PrinterName,
+                    out var kickMessage);
+                RecordActivity(
+                    ShouTech.Domain.Entities.PosActivityTypes.DrawerOpened,
+                    null, "CashSale",
+                    kicked ? "Opened" : kickMessage, CartTotal(),
+                    checkout.PostedDoc?.DocNo);
+                if (!kicked) drawerFailure = kickMessage;
+            }
             _lastPostedDocId = checkout.PostedDoc?.DocId;
             var postedTotal = CartTotal();
             var postedDocNo = checkout.PostedDoc?.DocNo;
+            var changeDue = checkout.ChangeDue;
             ResetSaleState();
+            // Customer display keeps the posted total and change
+            // until the next sale's first line replaces it.
+            if (_customerDisplay is not null)
+                _customerDisplay.ShowCart(
+                    CurrentCompanyDisplay,
+                    changeDue > 0
+                        ? $"{Local("Change", "Change")}: {changeDue:N2}"
+                        : string.Empty,
+                    $"{postedTotal:N2} {CoCcy.Pick(_session?.CurrencyCode)}");
             RecordActivity(ShouTech.Domain.Entities.PosActivityTypes.SalePosted,
                 null, null, postedDocNo, postedTotal, postedDocNo);
             RefreshInvoiceNo();
-            SetStatus(Local("StatusSalePosted", "POS sale posted."));
+            // A failed drawer kick stays visible; it is never
+            // overwritten by the posted-sale message.
+            if (drawerFailure is not null)
+                SetStatus(drawerFailure, true);
+            else
+                SetStatus(Local("StatusSalePosted", "POS sale posted."));
             if (_productCard.Visibility == Visibility.Visible)
                 await ShowProductsAsync(_productSearchTerm);
             _scan.Focus();
