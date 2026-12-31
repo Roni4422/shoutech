@@ -90,7 +90,12 @@ def main() -> int:
                 failures.append(f"{provider}/{current_entries[key]['id']}: not in manifest")
             elif key not in current_entries:
                 failures.append(f"{provider}/{recorded_entries[key]['id']}: missing from bundles")
-            elif current_entries[key] != recorded_entries[key]:
+            elif current_entries[key] != {
+                **recorded_entries[key],
+                # Accepted checksums are a set: ordering in the manifest
+                # file must never fail the gate (222 shipped unsorted).
+                "accepted": sorted(set(recorded_entries[key].get("accepted", []))),
+            }:
                 failures.append(
                     f"{provider}/{current_entries[key]['id']}: segment or accepted "
                     "checksums changed; applied migrations are immutable — add a "

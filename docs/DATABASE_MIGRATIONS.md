@@ -140,3 +140,44 @@ company database, full SQLite-to-PostgreSQL data conversion cutover (only
 read-only preflight plus earlier single-transaction proof), index/trigger/
 check/default/sequence parity in preflight, and clean-Windows install,
 upgrade and restore on Man's machine (ground truth).
+
+## Issue 38 closure pass (2026-12-31, migration 222)
+
+Research/comparison before this pass: PostgreSQL system catalogs
+(`pg_index`/`pg_trigger`/`pg_constraint`/`pg_attrdef`, postgresql.org
+catalogs overview) and SQLite introspection (`sqlite_master`,
+`PRAGMA index_list/index_info/table_info`, sqlite.org pragma docs) are
+the authoritative schema sources on each engine; mature migration
+tools (Flyway/EF Core pattern already followed here) treat applied
+migrations as immutable and refuse checksum drift. ShouTech keeps its
+own bundle/checksum design; no benchmark schema or text is copied.
+
+Found and fixed internally:
+
+- `tools/migcheck.py` failed on the development head: migration 222's
+  accepted-checksum arrays in `dba/mig/checksums.json` were unsorted,
+  so the pinned-manifest gate false-failed both providers. The
+  manifest entries are now sorted (ordering only, no checksum value
+  changed) and the gate compares accepted checksums as a set so
+  ordering can never false-fail again. Gate now: 439 migrations OK.
+- `tools/paritycheck.py` now gates index and trigger parity, not only
+  tables/FK-index/top-number: live SQLite indexes (477 named) versus
+  PostgreSQL-declared indexes surviving later `DROP INDEX`/`DROP
+  TABLE` (customers/suppliers/accounts party unification, journal
+  number scope, PRQ multi-link), and triggers with the three
+  documented PG-one-trigger/SQLite-pair groupings. Gate passes.
+- `DbConv.InspectAsync` preflight now compares structural
+  index/trigger/check/default parity on live connections (warnings
+  with counts and examples), closing the named "not compared" gap;
+  guard test `PgSqlT.ConversionPreflight_ComparesStructuralParity`.
+
+Still owed, not proven here: live PostgreSQL run of the new preflight
+queries (CI Database Parity leg / Man's bundled 17.12), PostgreSQL
+backup/restore drill on a real company database, STEI package restore
+into PostgreSQL, reverse PostgreSQL-to-SQLite conversion, row digests
+and full trial-balance/stock/open-balance reconciliation, the
+workflow-file update (`.github/workflows/db-parity.yml` still triggers
+on deleted `main` and runs postgres:15, not bundled 17.12; push token
+lacks workflow scope), legacy PostgreSQL-only tables keep/drop owner
+decision (19 tables listed by paritycheck), and clean-Windows
+install/upgrade/restore on Man's machine.
