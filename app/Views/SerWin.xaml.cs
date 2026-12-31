@@ -1017,7 +1017,7 @@ public partial class SerWin : BaseWin
     /// its transaction, so a stale menu can never force a move.</summary>
     private void InstallSerialLifecycleMenu()
     {
-        var menu = new ContextMenu();
+        var menu = new ContextMenu { FlowDirection = FlowDirection };
         foreach (var (target, key, fallback) in new[]
         {
             ("Reserved", "Inventory.SerialReserve", "Reserve serial"),
