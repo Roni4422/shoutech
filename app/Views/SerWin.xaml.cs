@@ -1050,17 +1050,17 @@ public partial class SerWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Inventory.StockAdjust))
             {
-                MessageBox.Show(this,
+                DlgSvc.Warning(this,
                     Loc.Get("Inventory.SerialTransitionDenied",
                         "You do not have permission to change serial status."),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Title);
                 return;
             }
             if (targetStatus == "Scrapped"
-                && MessageBox.Show(this,
+                && !DlgSvc.ConfirmDestructive(this,
                     Loc.Get("Inventory.SerialScrapConfirm",
                         "Scrap this serial? A scrapped serial can never be issued or returned."),
-                    Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                    Title))
                 return;
             MatRepo.TransitionSerial(serial.SerialId, targetStatus);
             LoadSerialEditor();

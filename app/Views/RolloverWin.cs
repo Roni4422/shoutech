@@ -266,17 +266,17 @@ public sealed class RolloverWin : BaseWin
                 return;
             var result = await _service.GenerateClosingEntryAsync(
                 CurrentCompanyCode, row.Id, CurrentUserId);
-            MessageBox.Show(this, FormatLocalized(
+            DlgSvc.Info(this, FormatLocalized(
                 T("Rollover.ClosingEntryDone"), result.DocumentNumber,
                 result.Lines,
                 result.NetProfit.ToString("N2", CultureInfo.InvariantCulture),
                 result.RetainedEarningsCode),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

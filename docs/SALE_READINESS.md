@@ -223,8 +223,9 @@ stays FAIL until every line and the external rows are proven.
 - 2026-12-31: Windows CI, Database Parity and Engineering Index
   all pass on development and `reduce` at `6d9feecae` (runs
   52913641940/52913660375, 52913641909/52913660372,
-  52913641929/52913660438). Tracked files are exactly at the
-  1070 budget, not under it. Earlier red/cancelled runs are
+  52913641929/52913660438). Tracked files were exactly at the
+  1070 budget then; the 2026-12-31 integration deleted 25 proven
+  stale docs and stands at 1047 tracked files. Earlier red/cancelled runs are
   history, not passes; green CI still does not prove WPF
   behaviour, printing, or live PostgreSQL on the owner's machine.
 

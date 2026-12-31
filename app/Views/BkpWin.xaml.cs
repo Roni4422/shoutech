@@ -1275,8 +1275,7 @@ public sealed class BkpOpenWin : Window
             Restored = true;
             _status.Text = L("OpenRestoreDone",
                 "Restore completed. The company is now in the Companies list; open it with its username and password.");
-            MessageBox.Show(this, _status.Text, Title,
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, _status.Text, Title);
             Close();
         }
         catch (AppError ex)

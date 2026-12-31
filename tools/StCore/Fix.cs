@@ -239,8 +239,8 @@ public sealed class DbFixer
             // Encrypted company databases (default since 2026-12-30)
             // open only with their DPAPI key container; without this
             // the repair tool could not open any new company.
-            if (DbKeyPassword(company.DbPath) is { Length: > 0 } password)
-                builder.Password = password;
+            if (DbKeyPassword(company.DbPath) is { Length: > 0 } dbPassword)
+                builder.Password = dbPassword;
             return builder.ConnectionString;
         }
         var password = ReadPgPassword(company.Code);

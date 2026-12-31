@@ -848,6 +848,9 @@ namespace Kern.Tests
                          "CanvasMouseDown", "Key.F3", "Key.G"
                      })
                 Assert.Contains(marker, surface);
+        }
+
+        [Fact]
         public void DesignerFindReplace_TextOnly_FieldCubesNeverRewritten()
         {
             var elements = new List<LabelDesignElement>

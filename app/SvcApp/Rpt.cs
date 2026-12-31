@@ -8732,7 +8732,7 @@ public static class RptQuery
                    COALESCE(country,'') AS Country
             FROM companies WHERE company_code = $company;
             """, ct, ("$company", Company));
-        var row = rows.FirstOrDefault();
+        var row = rows.Count > 0 ? rows[0] : null;
         string Get(string k) => row is not null && row.TryGetValue(k, out var v)
             ? Convert.ToString(v, CultureInfo.InvariantCulture) ?? "" : "";
         var issues = new List<string>();

@@ -37,7 +37,7 @@ namespace ShouTech.App.Views;
 ///   paginated printing, live re-localization, and full shell context
 ///   (language, flow direction, theme, company, user).
 /// </summary>
-public abstract class RptBase : BaseWin
+public abstract class RptBase : BaseWin, IDisposable
 {
     // The whole report family shares one tint: reports are read/print
     // surfaces, and a single recognizable report color keeps them distinct
@@ -326,6 +326,7 @@ public abstract class RptBase : BaseWin
 
     protected RptBase()
     {
+        Closed += (_, _) => Dispose();
         Width = 1040;
         Height = 620;
         MinWidth = 660;
@@ -2157,6 +2158,12 @@ foreach (var (key, label) in SourceFilters)
     // cooperative, so a superseded loader may still be running;
     // the next load waits (async, UI free) instead of racing it.
     private readonly SemaphoreSlim _loadGate = new(1, 1);
+
+    public void Dispose()
+    {
+        _loadGate.Dispose();
+        GC.SuppressFinalize(this);
+    }
     private bool _analysisDirty;
     private bool _totalsQueued;
 
