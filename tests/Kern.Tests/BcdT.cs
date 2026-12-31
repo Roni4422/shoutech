@@ -766,5 +766,89 @@ namespace Kern.Tests
             Assert.Null(Gs1Link.TryBuild(null));
         }
 
+        [Fact]
+        public void Designer_GroupUngroupAndGuidesRoundTrip()
+        {
+            var design = new LabelDesign { WidthMm = 50, HeightMm = 30 };
+            var a = new LabelDesignElement { Kind = "TEXT", Text = "A", Xmm = 1, Ymm = 1 };
+            var b = new LabelDesignElement { Kind = "FIELD", FieldKey = "ITEM_NAME", Xmm = 1, Ymm = 8 };
+            design.Elements.AddRange(new[] { a, b });
+            var groupId = design.GroupElements(new[] { a.Id, b.Id });
+            Assert.NotEqual(string.Empty, groupId);
+            Assert.Equal(groupId, a.GroupId);
+            Assert.Equal(groupId, b.GroupId);
+            design.GuidesXmm.Add(10);
+            design.GuidesYmm.Add(5);
+            var back = LabelDesign.FromJson(design.ToJson())!;
+            Assert.Equal(2, back.Elements.Count(e => e.GroupId == groupId));
+            Assert.Equal(new[] { 10d }, back.GuidesXmm);
+            Assert.Equal(new[] { 5d }, back.GuidesYmm);
+            Assert.Equal(2, back.UngroupElements(back.Elements.Select(e => e.Id)));
+            Assert.All(back.Elements, e => Assert.Equal(string.Empty, e.GroupId));
+            Assert.Equal(string.Empty, back.GroupElements(new[] { back.Elements[0].Id }));
+        }
+
+        [Fact]
+        public void Designer_ReplaceInElementsTextAndFieldKey()
+        {
+            var design = new LabelDesign { WidthMm = 50, HeightMm = 30 };
+            design.Elements.Add(new LabelDesignElement { Kind = "TEXT", Text = "Price: total price" });
+            design.Elements.Add(new LabelDesignElement { Kind = "FIELD", FieldKey = "SALE_PRICE" });
+            design.Elements.Add(new LabelDesignElement { Kind = "FIELD", FieldKey = "ITEM_NAME" });
+            Assert.Equal(2, design.ReplaceInElements("price", "amount"));
+            Assert.Equal("amount: total amount", design.Elements[0].Text);
+            Assert.Equal("SALE_AMOUNT", design.Elements[1].FieldKey);
+            Assert.Equal("ITEM_NAME", design.Elements[2].FieldKey);
+            Assert.Equal(0, design.ReplaceInElements("", "x"));
+        }
+
+        [Fact]
+        public void Designer_RepairClampsDedupesAndClearsOrphans()
+        {
+            var design = new LabelDesign { WidthMm = 50, HeightMm = 30 };
+            var dupId = Guid.NewGuid().ToString("N");
+            design.Elements.Add(new LabelDesignElement
+                { Id = dupId, Kind = "TEXT", Text = "A", Xmm = 48, Ymm = 28, WidthMm = 20, HeightMm = 6, GroupId = "orphan" });
+            design.Elements.Add(new LabelDesignElement
+                { Id = dupId, Kind = "TEXT", Text = "B", Xmm = 1, Ymm = 1 });
+            design.Elements.Add(new LabelDesignElement { Kind = "FIELD", FieldKey = "" });
+            design.Elements.Add(new LabelDesignElement { Kind = "IMAGE", Text = "C:\\logo.png" });
+            design.Elements.Add(new LabelDesignElement { Kind = "BARCODE", FieldKey = "" });
+            design.GuidesXmm.AddRange(new[] { 10d, 999d });
+            var fixes = design.Repair();
+            Assert.Contains("unbound-field", fixes);
+            Assert.Contains("broken-image", fixes);
+            Assert.Contains("barcode-key", fixes);
+            Assert.Contains("duplicate-id", fixes);
+            Assert.Contains("orphan-group", fixes);
+            Assert.Contains("guide-out-of-range", fixes);
+            Assert.Equal(3, design.Elements.Count);
+            Assert.All(design.Elements, e =>
+            {
+                Assert.InRange(e.Xmm + e.WidthMm, 0, 50.001);
+                Assert.InRange(e.Ymm + e.HeightMm, 0, 30.001);
+                Assert.Equal(string.Empty, e.GroupId);
+            });
+            Assert.Equal(new[] { 10d }, design.GuidesXmm);
+            Assert.Equal(design.Elements.Count,
+                design.Elements.Select(e => e.Id).Distinct().Count());
+        }
+
+        [Fact]
+        public void Designer_SurfaceHasMultiSelectGroupFindGuidesRepair()
+        {
+            var root = FindRepoRoot();
+            var surface = File.ReadAllText(Path.Combine(
+                root, "app", "Views", "LabelDesignSurface.cs"));
+            foreach (var marker in new[]
+                     {
+                         "_selection", "GroupSelected", "UngroupSelected",
+                         "SelectAll", "FindNext", "ReplaceAll",
+                         "RepairTemplate", "AddGuide", "ClearGuides",
+                         "CanvasMouseDown", "Key.F3", "Key.G"
+                     })
+                Assert.Contains(marker, surface);
+        }
+
     }
 }

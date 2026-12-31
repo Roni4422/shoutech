@@ -47,6 +47,18 @@ public sealed class LabelDesignSurface : UserControl
     private LabelDesign? _design;
     private IReadOnlyDictionary<string, string> _sampleValues = new Dictionary<string, string>();
     private LabelDesignElement? _selected;
+    private readonly HashSet<LabelDesignElement> _selection = new();
+    private readonly Dictionary<LabelDesignElement, (double X, double Y)> _dragOrigins = new();
+    private readonly TextBox _findBox = FieldBox();
+    private readonly TextBox _replaceBox = FieldBox();
+    private readonly TextBlock _findStatus = new() { VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _showRulers = new() { IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _showGuides = new() { IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
+    private Canvas? _topRuler;
+    private Canvas? _leftRuler;
+    private Border? _rulerCorner;
+    private Point? _frameStart;
+    private Rectangle? _frameRect;
     private readonly Stack<string> _undo = new();
     private readonly Stack<string> _redo = new();
     private bool _updatingProperties;
@@ -105,6 +117,8 @@ public sealed class LabelDesignSurface : UserControl
         _design = design;
         _sampleValues = sampleValues ?? new Dictionary<string, string>();
         _design.Elements ??= new List<LabelDesignElement>();
+        _selection.Clear();
+        _selected = null;
         Render();
     }
 
@@ -145,6 +159,31 @@ public sealed class LabelDesignSurface : UserControl
         AddToolButton(toolbar, L("Common.Delete", "Delete"), DeleteSelected);
         AddToolButton(toolbar, L("BarcodeDesign.Surface.BringForward", "Bring forward"), BringForward);
         AddToolButton(toolbar, L("BarcodeDesign.Surface.SendBackward", "Send backward"), SendBackward);
+        AddToolButton(toolbar, L("BarcodeDesign.Surface.SelectAll", "Select all"), SelectAll);
+        AddToolButton(toolbar, L("BarcodeDesign.Surface.Group", "Group"), GroupSelected);
+        AddToolButton(toolbar, L("BarcodeDesign.Surface.Ungroup", "Ungroup"), UngroupSelected);
+        AddToolButton(toolbar, L("BarcodeDesign.Surface.Repair", "Repair template"), RepairTemplate);
+        _showRulers.Content = L("BarcodeDesign.Surface.Ruler", "Ruler");
+        _showRulers.Margin = new Thickness(4, 0, 8, 4);
+        _showRulers.Checked += (_, _) => ApplyRulerVisibility();
+        _showRulers.Unchecked += (_, _) => ApplyRulerVisibility();
+        toolbar.Children.Add(_showRulers);
+        _showGuides.Content = L("BarcodeDesign.Surface.Guides", "Guides");
+        _showGuides.Margin = new Thickness(0, 0, 8, 4);
+        _showGuides.Checked += (_, _) => Render();
+        _showGuides.Unchecked += (_, _) => Render();
+        toolbar.Children.Add(_showGuides);
+        AddToolButton(toolbar, L("BarcodeDesign.Surface.ClearGuides", "Clear guides"), ClearGuides);
+        _findBox.Width = 110;
+        _findBox.ToolTip = L("BarcodeDesign.Surface.Find", "Find");
+        toolbar.Children.Add(_findBox);
+        AddToolButton(toolbar, L("BarcodeDesign.Surface.FindNext", "Find next"), FindNext);
+        _replaceBox.Width = 110;
+        _replaceBox.ToolTip = L("BarcodeDesign.Surface.Replace", "Replace");
+        toolbar.Children.Add(_replaceBox);
+        AddToolButton(toolbar, L("BarcodeDesign.Surface.Replace", "Replace"), ReplaceCurrent);
+        AddToolButton(toolbar, L("BarcodeDesign.Surface.ReplaceAll", "Replace all"), ReplaceAll);
+        toolbar.Children.Add(_findStatus);
         DockPanel.SetDock(toolbar, Dock.Top);
         root.Children.Add(toolbar);
 
@@ -202,13 +241,18 @@ public sealed class LabelDesignSurface : UserControl
         canvasHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
         canvasHost.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         canvasHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        canvasHost.Children.Add(BuildCorner());
+        _rulerCorner = BuildCorner();
+        canvasHost.Children.Add(_rulerCorner);
         var topRuler = new Canvas { Height = 22 };
+        _topRuler = topRuler;
+        topRuler.MouseLeftButtonDown += (_, e) => AddGuide(horizontal: false, e.GetPosition(topRuler).X / ScreenScale);
         topRuler.SetResourceReference(Panel.BackgroundProperty, "SurfaceBrush");
         Grid.SetRow(topRuler, 0);
         Grid.SetColumn(topRuler, 1);
         canvasHost.Children.Add(topRuler);
         var leftRuler = new Canvas { Width = 22 };
+        _leftRuler = leftRuler;
+        leftRuler.MouseLeftButtonDown += (_, e) => AddGuide(horizontal: true, e.GetPosition(leftRuler).Y / ScreenScale);
         leftRuler.SetResourceReference(Panel.BackgroundProperty, "SurfaceBrush");
         Grid.SetRow(leftRuler, 1);
         Grid.SetColumn(leftRuler, 0);
@@ -223,6 +267,9 @@ public sealed class LabelDesignSurface : UserControl
         Grid.SetRow(paperBorder, 1);
         Grid.SetColumn(paperBorder, 1);
         canvasHost.Children.Add(paperBorder);
+        _canvas.MouseLeftButtonDown += CanvasMouseDown;
+        _canvas.MouseMove += CanvasMouseMove;
+        _canvas.MouseLeftButtonUp += CanvasMouseUp;
         _canvas.AllowDrop = true;
         _canvas.DragOver += CanvasDragOver;
         _canvas.Drop += CanvasDrop;
@@ -494,6 +541,13 @@ public sealed class LabelDesignSurface : UserControl
                 "Label: {0:0.##} x {1:0.##} mm | Coordinates and object sizes are stored in millimetres")
             .Replace("{0:0.##}", _design.WidthMm.ToString("0.##", CultureInfo.InvariantCulture))
             .Replace("{1:0.##}", _design.HeightMm.ToString("0.##", CultureInfo.InvariantCulture));
+        if (_showGuides.IsChecked == true)
+        {
+            foreach (var gx in _design.GuidesXmm)
+                _canvas.Children.Add(new Line { X1 = gx * ScreenScale, X2 = gx * ScreenScale, Y1 = 0, Y2 = _canvas.Height, Stroke = Brushes.DodgerBlue, StrokeThickness = 0.8, StrokeDashArray = new DoubleCollection { 4, 3 } });
+            foreach (var gy in _design.GuidesYmm)
+                _canvas.Children.Add(new Line { X1 = 0, X2 = _canvas.Width, Y1 = gy * ScreenScale, Y2 = gy * ScreenScale, Stroke = Brushes.DodgerBlue, StrokeThickness = 0.8, StrokeDashArray = new DoubleCollection { 4, 3 } });
+        }
         foreach (var element in _design.Elements.Where(e => e.Visible))
         {
             element.Normalize();
@@ -502,15 +556,15 @@ public sealed class LabelDesignSurface : UserControl
             visual.Height = element.HeightMm * ScreenScale;
             visual.Tag = element;
             visual.Cursor = Cursors.SizeAll;
-            visual.BorderThickness = new Thickness(ReferenceEquals(element, _selected) ? 1.5 : 0.5);
-            visual.BorderBrush = ReferenceEquals(element, _selected) ? AccentBrush() : new SolidColorBrush(Color.FromArgb(80, 70, 80, 90));
+            visual.BorderThickness = new Thickness(_selection.Contains(element) ? 1.5 : 0.5);
+            visual.BorderBrush = _selection.Contains(element) ? AccentBrush() : new SolidColorBrush(Color.FromArgb(80, 70, 80, 90));
             visual.MouseLeftButtonDown += ElementMouseDown;
             visual.MouseMove += ElementMouseMove;
             visual.MouseLeftButtonUp += ElementMouseUp;
             Canvas.SetLeft(visual, element.Xmm * ScreenScale);
             Canvas.SetTop(visual, element.Ymm * ScreenScale);
             _canvas.Children.Add(visual);
-            if (ReferenceEquals(element, _selected))
+            if (ReferenceEquals(element, _selected) && _selection.Count == 1)
                 AddResizeGrip(visual, element);
         }
         DrawRulersFromRender();
@@ -657,26 +711,255 @@ public sealed class LabelDesignSurface : UserControl
     private void ElementMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is not Border border || border.Tag is not LabelDesignElement element) return;
-        _selected = element;
         Focus();
+        var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        if (shift)
+        {
+            // Shift+click toggles one object in the selection
+            // (FastReport/AccuZIP multi-select semantics).
+            if (!_selection.Remove(element)) _selection.Add(element);
+            _selected = _selection.Contains(element) ? element : _selection.FirstOrDefault();
+        }
+        else if (!_selection.Contains(element))
+        {
+            // Clicking a grouped object selects its whole group.
+            _selection.Clear();
+            foreach (var member in GroupMembers(element)) _selection.Add(member);
+            _selected = element;
+        }
+        else
+        {
+            _selected = element;
+        }
         _dragStart = e.GetPosition(_canvas);
         _dragX = element.Xmm;
         _dragY = element.Ymm;
-        border.BorderThickness = new Thickness(1.5);
-        border.BorderBrush = AccentBrush();
+        _dragOrigins.Clear();
+        foreach (var member in _selection) _dragOrigins[member] = (member.Xmm, member.Ymm);
         border.CaptureMouse();
-        LoadProperties();
+        Render();
         e.Handled = true;
+    }
+
+    private LabelDesignElement[] GroupMembers(LabelDesignElement element)
+        => element.GroupId.Length == 0 || _design is null
+            ? new[] { element }
+            : _design.Elements.Where(e => e.GroupId == element.GroupId).ToArray();
+
+    private void SetSelection(IEnumerable<LabelDesignElement> elements, LabelDesignElement? primary = null)
+    {
+        _selection.Clear();
+        foreach (var element in elements) _selection.Add(element);
+        _selected = primary ?? _selection.FirstOrDefault();
+        Render();
+    }
+
+    private void SelectAll()
+    {
+        if (_design is null) return;
+        SetSelection(_design.Elements.Where(e => e.Visible));
+    }
+
+    private void GroupSelected()
+    {
+        if (_design is null || _selection.Count < 2) return;
+        PushUndo();
+        _design.GroupElements(_selection.Select(e => e.Id));
+        Render();
+        DesignChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void UngroupSelected()
+    {
+        if (_design is null || _selection.Count == 0) return;
+        PushUndo();
+        _design.UngroupElements(_selection.Select(e => e.Id));
+        Render();
+        DesignChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void RepairTemplate()
+    {
+        if (_design is null) return;
+        PushUndo();
+        var fixes = _design.Repair();
+        _selection.RemoveWhere(e => !_design.Elements.Contains(e));
+        if (_selected is not null && !_design.Elements.Contains(_selected))
+            _selected = _selection.FirstOrDefault();
+        _findStatus.Text = L("BarcodeDesign.Surface.Repaired", "Template repair: {0} fix(es)")
+            .Replace("{0}", fixes.Count.ToString(CultureInfo.InvariantCulture));
+        Render();
+        DesignChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ApplyRulerVisibility()
+    {
+        var visible = _showRulers.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (_topRuler is not null) _topRuler.Visibility = visible;
+        if (_leftRuler is not null) _leftRuler.Visibility = visible;
+        if (_rulerCorner is not null) _rulerCorner.Visibility = visible;
+    }
+
+    private void AddGuide(bool horizontal, double mm)
+    {
+        if (_design is null) return;
+        PushUndo();
+        var guides = horizontal ? _design.GuidesYmm : _design.GuidesXmm;
+        guides.Add(Math.Round(mm, 2));
+        _design.Normalized();
+        Render();
+        DesignChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ClearGuides()
+    {
+        if (_design is null || (_design.GuidesXmm.Count == 0 && _design.GuidesYmm.Count == 0)) return;
+        PushUndo();
+        _design.GuidesXmm.Clear();
+        _design.GuidesYmm.Clear();
+        Render();
+        DesignChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static bool MatchesFind(LabelDesignElement element, string find)
+        => element.Text.Contains(find, StringComparison.OrdinalIgnoreCase)
+           || element.FieldKey.Contains(find, StringComparison.OrdinalIgnoreCase);
+
+    private void FindNext()
+    {
+        if (_design is null || _findBox.Text.Length == 0) return;
+        var matches = _design.Elements.Where(e => MatchesFind(e, _findBox.Text)).ToList();
+        if (matches.Count == 0)
+        {
+            _findStatus.Text = L("BarcodeDesign.Surface.NotFound", "Not found in this design");
+            return;
+        }
+        var current = _selected is null ? -1 : matches.IndexOf(_selected);
+        var next = matches[(current + 1) % matches.Count];
+        _findStatus.Text = string.Empty;
+        SetSelection(GroupMembers(next), next);
+        Focus();
+    }
+
+    private void ReplaceCurrent()
+    {
+        if (_design is null || _findBox.Text.Length == 0) return;
+        if (_selected is null || !MatchesFind(_selected, _findBox.Text))
+        {
+            FindNext();
+            return;
+        }
+        PushUndo();
+        var single = new LabelDesign { Elements = new List<LabelDesignElement> { _selected } };
+        single.ReplaceInElements(_findBox.Text, _replaceBox.Text);
+        _findStatus.Text = L("BarcodeDesign.Surface.Replaced", "Replaced in {0} object(s)").Replace("{0}", "1");
+        Render();
+        DesignChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ReplaceAll()
+    {
+        if (_design is null || _findBox.Text.Length == 0) return;
+        PushUndo();
+        var changed = _design.ReplaceInElements(_findBox.Text, _replaceBox.Text);
+        _findStatus.Text = changed == 0
+            ? L("BarcodeDesign.Surface.NotFound", "Not found in this design")
+            : L("BarcodeDesign.Surface.Replaced", "Replaced in {0} object(s)")
+                .Replace("{0}", changed.ToString(CultureInfo.InvariantCulture));
+        Render();
+        DesignChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    // Empty-canvas drag frames a selection (Ctrl+drag in
+    // FastReport; plain drag here, elements handle their own).
+    private void CanvasMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_design is null || e.OriginalSource is not (Canvas or Line)) return;
+        Focus();
+        _frameStart = e.GetPosition(_canvas);
+        _canvas.CaptureMouse();
+    }
+
+    private void CanvasMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_frameStart is null || e.LeftButton != MouseButtonState.Pressed) return;
+        var point = e.GetPosition(_canvas);
+        _frameRect ??= new Rectangle
+        {
+            Stroke = AccentBrush(), StrokeThickness = 1,
+            StrokeDashArray = new DoubleCollection { 4, 3 },
+            Fill = new SolidColorBrush(Color.FromArgb(30, 30, 144, 255))
+        };
+        if (!_canvas.Children.Contains(_frameRect)) _canvas.Children.Add(_frameRect);
+        Canvas.SetLeft(_frameRect, Math.Min(_frameStart.Value.X, point.X));
+        Canvas.SetTop(_frameRect, Math.Min(_frameStart.Value.Y, point.Y));
+        _frameRect.Width = Math.Abs(point.X - _frameStart.Value.X);
+        _frameRect.Height = Math.Abs(point.Y - _frameStart.Value.Y);
+    }
+
+    private void CanvasMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_frameStart is null || _design is null) return;
+        var start = _frameStart.Value;
+        var point = e.GetPosition(_canvas);
+        _frameStart = null;
+        if (_canvas.IsMouseCaptured) _canvas.ReleaseMouseCapture();
+        var x1 = Math.Min(start.X, point.X) / ScreenScale;
+        var x2 = Math.Max(start.X, point.X) / ScreenScale;
+        var y1 = Math.Min(start.Y, point.Y) / ScreenScale;
+        var y2 = Math.Max(start.Y, point.Y) / ScreenScale;
+        if (x2 - x1 < 0.5 && y2 - y1 < 0.5)
+        {
+            if ((Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+                SetSelection(Array.Empty<LabelDesignElement>());
+            else
+                Render();
+            return;
+        }
+        var framed = _design.Elements.Where(el => el.Visible
+            && el.Xmm < x2 && el.Xmm + el.WidthMm > x1
+            && el.Ymm < y2 && el.Ymm + el.HeightMm > y1).ToList();
+        if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0)
+            framed = _selection.Concat(framed).Distinct().ToList();
+        SetSelection(framed);
     }
 
     private void ElementMouseMove(object sender, MouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed || sender is not Border border || border.Tag is not LabelDesignElement element) return;
+        if (_design is null || _dragOrigins.Count == 0) return;
         var point = e.GetPosition(_canvas);
-        element.Xmm = Math.Clamp(_dragX + (point.X - _dragStart.X) / ScreenScale, 0, Math.Max(0, (_design?.WidthMm ?? 10) - element.WidthMm));
-        element.Ymm = Math.Clamp(_dragY + (point.Y - _dragStart.Y) / ScreenScale, 0, Math.Max(0, (_design?.HeightMm ?? 10) - element.HeightMm));
-        Canvas.SetLeft(border, element.Xmm * ScreenScale);
-        Canvas.SetTop(border, element.Ymm * ScreenScale);
+        var dx = (point.X - _dragStart.X) / ScreenScale;
+        var dy = (point.Y - _dragStart.Y) / ScreenScale;
+        // Snap the dragged object's origin to a nearby guide.
+        if (_showGuides.IsChecked == true)
+        {
+            foreach (var gx in _design.GuidesXmm)
+                if (Math.Abs(_dragX + dx - gx) <= 1) dx = gx - _dragX;
+            foreach (var gy in _design.GuidesYmm)
+                if (Math.Abs(_dragY + dy - gy) <= 1) dy = gy - _dragY;
+        }
+        // Clamp the whole selection inside the label as one body.
+        dx = Math.Clamp(dx,
+            -_dragOrigins.Min(o => o.Value.X),
+            _design.WidthMm - _dragOrigins.Max(o => o.Value.X + o.Key.WidthMm));
+        dy = Math.Clamp(dy,
+            -_dragOrigins.Min(o => o.Value.Y),
+            _design.HeightMm - _dragOrigins.Max(o => o.Value.Y + o.Key.HeightMm));
+        foreach (var (member, origin) in _dragOrigins)
+        {
+            member.Xmm = origin.X + dx;
+            member.Ymm = origin.Y + dy;
+        }
+        // Move live visuals in place: re-rendering would drop the
+        // mouse capture mid-drag.
+        foreach (var visual in _canvas.Children.OfType<Border>()
+                     .Where(v => v.Tag is LabelDesignElement))
+        {
+            var member = (LabelDesignElement)visual.Tag;
+            Canvas.SetLeft(visual, member.Xmm * ScreenScale);
+            Canvas.SetTop(visual, member.Ymm * ScreenScale);
+        }
         LoadProperties();
         DesignChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -722,10 +1005,7 @@ public sealed class LabelDesignSurface : UserControl
     }
 
     private void Select(LabelDesignElement element)
-    {
-        _selected = element;
-        Render();
-    }
+        => SetSelection(GroupMembers(element), element);
 
     private void LoadProperties()
     {
@@ -735,7 +1015,12 @@ public sealed class LabelDesignSurface : UserControl
             var has = _selected is not null;
             foreach (var control in new Control[] { _x, _y, _width, _height, _content, _font, _fontSize, _color, _alignment, _bold, _visible })
                 control.IsEnabled = has;
-            _selectionTitle.Text = _selected is null ? L("BarcodeDesign.Surface.NoSelection", "No object selected") : $"{_selected.Kind} · {_selected.FieldKey}";
+            _selectionTitle.Text = _selected is null
+                ? L("BarcodeDesign.Surface.NoSelection", "No object selected")
+                : _selection.Count > 1
+                    ? L("BarcodeDesign.Surface.SelectedCount", "{0} objects selected")
+                        .Replace("{0}", _selection.Count.ToString(CultureInfo.InvariantCulture))
+                    : $"{_selected.Kind} · {_selected.FieldKey}";
             if (_selected is null) return;
             _x.Text = F(_selected.Xmm);
             _y.Text = F(_selected.Ymm);
@@ -774,8 +1059,14 @@ public sealed class LabelDesignSurface : UserControl
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (_selected is null || _design is null)
+        if (_design is null)
             return;
+        if (e.Key == Key.F3)
+        {
+            FindNext();
+            e.Handled = true;
+            return;
+        }
         // Toolbar controls keep their own keys: arrows choose in
         // a combo/date, they do not nudge the design element.
         if (Keyboard.FocusedElement is TextBox or ComboBox
@@ -791,20 +1082,39 @@ public sealed class LabelDesignSurface : UserControl
                 case Key.X: CutSelected(); break;
                 case Key.V: PasteElement(); break;
                 case Key.D: DuplicateSelected(); break;
+                case Key.A: SelectAll(); break;
+                case Key.G when (Keyboard.Modifiers & ModifierKeys.Shift) != 0: UngroupSelected(); break;
+                case Key.G: GroupSelected(); break;
+                case Key.F: _findBox.Focus(); _findBox.SelectAll(); break;
+                case Key.R: _replaceBox.Focus(); _replaceBox.SelectAll(); break;
                 default: return;
             }
             e.Handled = true;
             return;
         }
+        if (_selected is null) return;
         var step = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 0.1 : 0.5;
-        switch (e.Key)
+        var (dx, dy) = e.Key switch
         {
-            case Key.Delete: DeleteSelected(); break;
-            case Key.Left: _selected.Xmm = Math.Max(0, _selected.Xmm - step); break;
-            case Key.Right: _selected.Xmm = Math.Min(Math.Max(0, _design.WidthMm - _selected.WidthMm), _selected.Xmm + step); break;
-            case Key.Up: _selected.Ymm = Math.Max(0, _selected.Ymm - step); break;
-            case Key.Down: _selected.Ymm = Math.Min(Math.Max(0, _design.HeightMm - _selected.HeightMm), _selected.Ymm + step); break;
-            default: return;
+            Key.Left => (-step, 0d),
+            Key.Right => (step, 0d),
+            Key.Up => (0d, -step),
+            Key.Down => (0d, step),
+            _ => (0d, 0d)
+        };
+        if (e.Key == Key.Delete) DeleteSelected();
+        else if (dx == 0 && dy == 0) return;
+        else
+        {
+            dx = Math.Clamp(dx, -_selection.Min(m => m.Xmm),
+                _design.WidthMm - _selection.Max(m => m.Xmm + m.WidthMm));
+            dy = Math.Clamp(dy, -_selection.Min(m => m.Ymm),
+                _design.HeightMm - _selection.Max(m => m.Ymm + m.HeightMm));
+            foreach (var member in _selection)
+            {
+                member.Xmm += dx;
+                member.Ymm += dy;
+            }
         }
         e.Handled = true;
         Render();
@@ -836,6 +1146,8 @@ public sealed class LabelDesignSurface : UserControl
         element.Xmm = Math.Clamp(element.Xmm, 0, Math.Max(0, _design.WidthMm - element.WidthMm));
         element.Ymm = Math.Clamp(element.Ymm, 0, Math.Max(0, _design.HeightMm - element.HeightMm));
         _design.Elements.Add(element);
+        _selection.Clear();
+        _selection.Add(element);
         _selected = element;
         Render();
         DesignChanged?.Invoke(this, EventArgs.Empty);
@@ -854,7 +1166,9 @@ public sealed class LabelDesignSurface : UserControl
         if (_design is null) return;
         _design.Elements = JsonSerializer.Deserialize<List<LabelDesignElement>>(snapshot)
             ?? new List<LabelDesignElement>();
+        _selection.Clear();
         _selected = _design.Elements.FirstOrDefault();
+        if (_selected is not null) _selection.Add(_selected);
         Render();
         DesignChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -875,8 +1189,8 @@ public sealed class LabelDesignSurface : UserControl
 
     private void CopySelected()
     {
-        if (_selected is not null)
-            Clipboard.SetText("ShouTech.DesignElement:" + JsonSerializer.Serialize(_selected));
+        if (_selection.Count > 0)
+            Clipboard.SetText("ShouTech.DesignElements:" + JsonSerializer.Serialize(_selection.ToList()));
     }
 
     private void CutSelected()
@@ -889,15 +1203,36 @@ public sealed class LabelDesignSurface : UserControl
     {
         if (_design is null || !Clipboard.ContainsText()) return;
         var text = Clipboard.GetText();
-        const string prefix = "ShouTech.DesignElement:";
-        if (!text.StartsWith(prefix, StringComparison.Ordinal)) return;
         try
         {
-            var element = JsonSerializer.Deserialize<LabelDesignElement>(text[prefix.Length..]);
-            if (element is null) return;
-            element.Xmm += 2;
-            element.Ymm += 2;
-            AddElement(element);
+            List<LabelDesignElement>? elements = null;
+            if (text.StartsWith("ShouTech.DesignElements:", StringComparison.Ordinal))
+                elements = JsonSerializer.Deserialize<List<LabelDesignElement>>(
+                    text["ShouTech.DesignElements:".Length..]);
+            else if (text.StartsWith("ShouTech.DesignElement:", StringComparison.Ordinal))
+            {
+                var single = JsonSerializer.Deserialize<LabelDesignElement>(
+                    text["ShouTech.DesignElement:".Length..]);
+                if (single is not null) elements = new List<LabelDesignElement> { single };
+            }
+            if (elements is null || elements.Count == 0) return;
+            PushUndo();
+            var groupMap = new Dictionary<string, string>();
+            foreach (var element in elements)
+            {
+                element.Id = Guid.NewGuid().ToString("N");
+                if (element.GroupId.Length > 0)
+                {
+                    if (!groupMap.TryGetValue(element.GroupId, out var mapped))
+                        groupMap[element.GroupId] = mapped = Guid.NewGuid().ToString("N");
+                    element.GroupId = mapped;
+                }
+                element.Xmm = Math.Clamp(element.Xmm + 2, 0, Math.Max(0, _design.WidthMm - element.WidthMm));
+                element.Ymm = Math.Clamp(element.Ymm + 2, 0, Math.Max(0, _design.HeightMm - element.HeightMm));
+                _design.Elements.Add(element);
+            }
+            SetSelection(elements);
+            DesignChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception ex)
         {
@@ -907,24 +1242,42 @@ public sealed class LabelDesignSurface : UserControl
 
     private void DuplicateSelected()
     {
-        if (_selected is null || _design is null) return;
-        var copy = new LabelDesignElement
+        if (_selection.Count == 0 || _design is null) return;
+        PushUndo();
+        var groupMap = new Dictionary<string, string>();
+        var copies = new List<LabelDesignElement>();
+        foreach (var source in _selection)
         {
-            Kind = _selected.Kind, FieldKey = _selected.FieldKey, Text = _selected.Text,
-            Xmm = Math.Min(_design.WidthMm - 1, _selected.Xmm + 2),
-            Ymm = Math.Min(_design.HeightMm - 1, _selected.Ymm + 2),
-            WidthMm = _selected.WidthMm, HeightMm = _selected.HeightMm,
-            Font = _selected.Font, FontSize = _selected.FontSize, Bold = _selected.Bold,
-            Color = _selected.Color, Alignment = _selected.Alignment, Visible = _selected.Visible
-        };
-        AddElement(copy);
+            var groupId = string.Empty;
+            if (source.GroupId.Length > 0)
+            {
+                if (!groupMap.TryGetValue(source.GroupId, out var mapped))
+                    groupMap[source.GroupId] = mapped = Guid.NewGuid().ToString("N");
+                groupId = mapped;
+            }
+            var copy = new LabelDesignElement
+            {
+                Kind = source.Kind, FieldKey = source.FieldKey, Text = source.Text,
+                Xmm = Math.Clamp(source.Xmm + 2, 0, Math.Max(0, _design.WidthMm - source.WidthMm)),
+                Ymm = Math.Clamp(source.Ymm + 2, 0, Math.Max(0, _design.HeightMm - source.HeightMm)),
+                WidthMm = source.WidthMm, HeightMm = source.HeightMm,
+                Font = source.Font, FontSize = source.FontSize, Bold = source.Bold,
+                Color = source.Color, Alignment = source.Alignment, Visible = source.Visible,
+                GroupId = groupId
+            };
+            _design.Elements.Add(copy);
+            copies.Add(copy);
+        }
+        SetSelection(copies);
+        DesignChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void DeleteSelected()
     {
-        if (_selected is null || _design is null) return;
+        if (_selection.Count == 0 || _design is null) return;
         PushUndo();
-        _design.Elements.Remove(_selected);
+        foreach (var member in _selection) _design.Elements.Remove(member);
+        _selection.Clear();
         _selected = null;
         Render();
         DesignChanged?.Invoke(this, EventArgs.Empty);
