@@ -34,6 +34,21 @@ public sealed class DbIndexPredicateNormalizationT
         Assert.NotEqual(grouped, ungrouped);
     }
 
+    [Theory]
+    [InlineData("coalesce(cost_center_id, '00000000-0000-0000-0000-000000000000')", "coalesce(cost_center_id, '00000000-0000-0000-0000-000000000000'::uuid)")]
+    [InlineData("lower(trim(reference_no))", "lower(trim(both from reference_no))")]
+    [InlineData("period_end DESC", "period_end DESC")]
+    public void Equivalent_index_terms_normalize_to_the_same_signature(string left, string right)
+    {
+        Assert.Equal(NormalizeTerm(left), NormalizeTerm(right));
+    }
+
+    [Fact]
+    public void Descending_index_order_is_not_normalized_to_ascending()
+    {
+        Assert.NotEqual(NormalizeTerm("period_end DESC"), NormalizeTerm("period_end"));
+    }
+
     [Fact]
     public void Function_call_parentheses_are_not_removed()
     {
@@ -41,6 +56,16 @@ public sealed class DbIndexPredicateNormalizationT
             Normalize("lower(trim(reference_no)) <> ''"),
             Normalize("lower(trim(reference_no)) <> ''"));
         Assert.Contains("lower(trim(reference_no))", Normalize("lower(trim(reference_no)) <> ''"));
+    }
+
+    private static string NormalizeTerm(string value)
+    {
+        var method = typeof(DbConv).GetMethod(
+            "NormalizeIndexTerm",
+            BindingFlags.NonPublic | BindingFlags.Static);
+
+        Assert.NotNull(method);
+        return Assert.IsType<string>(method!.Invoke(null, new object[] { value }));
     }
 
     private static string Normalize(string value)
