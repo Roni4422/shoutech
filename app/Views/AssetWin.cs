@@ -686,14 +686,14 @@ public sealed class AssetWin : BaseWin
                 ExpenseAccountCode = NullIfBlank(_expenseAccount.Text)
             };
             await _service.SaveAssetClassAsync(CurrentCompanyCode, cls, CurrentUserId);
-            MessageBox.Show(this, T("Assets.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Assets.Saved"), Title);
             await RefreshAsync();
             _assetClass.SelectedItem = _classes.FirstOrDefault(c => c.Id == cls.Id);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.SaveClassAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -712,13 +712,13 @@ public sealed class AssetWin : BaseWin
                 NullIfBlank(_costCenter.Text), NullIfBlank(_custodian.Text),
                 DateOnly.FromDateTime(AppClock.Today),
                 NullIfBlank(_notes.Text), CurrentUserId);
-            MessageBox.Show(this, T("Assets.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Assets.Saved"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.TransferAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

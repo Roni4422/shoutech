@@ -282,9 +282,8 @@ public sealed class FinancialAnalysisWin : BaseWin
             var result = await RptQuery.QaydExportAsync(from, to, cts.Token);
             if (result.Issues.Count > 0)
             {
-                MessageBox.Show(this, string.Join("\n", result.Issues),
-                    T("FinAnalysis.QaydExport"), MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                DlgSvc.Warning(this, string.Join("\n", result.Issues),
+                    T("FinAnalysis.QaydExport"));
                 return;
             }
             var dialog = new Microsoft.Win32.SaveFileDialog

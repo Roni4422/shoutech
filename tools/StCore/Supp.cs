@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ShouTech.Domain;
 
 namespace ShouTech.Tools;
 
@@ -90,8 +91,9 @@ public sealed class SupportStore
             if (!ok)
                 throw new InvalidOperationException(reason);
             var hash = Convert.ToHexString(SHA256.HashData(data));
-            var file = $"sup-{id}-{hash[..12]}.img";
-            File.WriteAllBytes(Path.Combine(_dir, file), data);
+            var file = $"sup-{id}-{hash[..12]}.stc";
+            File.WriteAllBytes(Path.Combine(_dir, file),
+                StCont.Encrypt(data, StCont.KindLocalState));
             stored.Add(new SupportImage(file, ImageRules.SniffMime(data)!, hash, data.Length));
             _ = name;
         }
@@ -104,8 +106,13 @@ public sealed class SupportStore
         return message;
     }
 
-    public byte[] ReadImage(SupportImage image) =>
-        File.ReadAllBytes(Path.Combine(_dir, image.FileName));
+    public byte[] ReadImage(SupportImage image)
+    {
+        var bytes = File.ReadAllBytes(Path.Combine(_dir, image.FileName));
+        // Legacy plaintext .img reads once; new writes are encrypted.
+        return StCont.IsContainer(bytes)
+            ? StCont.Decrypt(bytes, StCont.KindLocalState) : bytes;
+    }
 
     public void MarkSent(string messageId, string ticketId)
     {
@@ -139,7 +146,7 @@ public sealed class SupportStore
             if (loaded is not null)
                 _messages.AddRange(loaded);
         }
-        catch (Exception ex) when (ex is JsonException or IOException)
+        catch (Exception ex) when (ex is JsonException or IOException or StCont.StContException)
         {
             // A damaged local index must not lose the image files or
             // block the tool; history starts empty and files remain.
@@ -163,6 +170,31 @@ public interface ISupportTransport
 /// HTTPS transport used only when the company endpoint is configured.
 /// With no server yet this is never constructed with a fake address.
 /// </summary>
+/// <summary>Last bytes of the readable log.log, attached
+/// automatically with every support message (Man: images and log).
+/// Bounded so a huge log never blocks sending; missing log is empty.</summary>
+public static class SupportLog
+{
+    public const int MaxBytes = 64 * 1024;
+    public static string Tail(string? dataDir = null)
+    {
+        var path = Path.Combine(dataDir ?? ToolPaths.Data, "log.log");
+        try
+        {
+            if (!File.Exists(path)) return "";
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            var start = Math.Max(0, fs.Length - MaxBytes);
+            fs.Seek(start, SeekOrigin.Begin);
+            var buf = new byte[fs.Length - start];
+            _ = fs.Read(buf, 0, buf.Length);
+            return Encoding.UTF8.GetString(buf);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { return ""; }
+    }
+}
+
 public sealed class HttpSupportTransport : ISupportTransport
 {
     private readonly string _endpoint;
@@ -193,6 +225,7 @@ public sealed class HttpSupportTransport : ISupportTransport
             identity.DeviceName,
             identity.Language,
             message.Text,
+            LogTail = SupportLog.Tail(),
             Images = images.Select(i => new
             {
                 i.Image.Mime,
@@ -234,6 +267,7 @@ public sealed class MockSupportServer : ISupportTransport
 
     public int TicketCount => _tickets;
     public List<Identity> ReceivedIdentities { get; } = new();
+    public List<string> ReceivedLogTails { get; } = new();
 
     public Task<(string TicketId, string MessageId)> SendAsync(
         Identity identity, SupportMessage message,
@@ -244,6 +278,7 @@ public sealed class MockSupportServer : ISupportTransport
         if (_seen.TryGetValue(message.IdempotencyKey, out var prior))
             return Task.FromResult(prior);
         ReceivedIdentities.Add(identity);
+        ReceivedLogTails.Add(SupportLog.Tail());
         var ticket = message.TicketId.Length > 0
             ? message.TicketId
             : $"T-{++_tickets}";

@@ -808,8 +808,8 @@ internal static class SteiSvc
         string inputPath,
         string password,
         IProgress<(long done, long total)>? progress = null,
-        CancellationToken ct = default,
-        bool seedCompany = false)
+        bool seedCompany = false,
+        CancellationToken ct = default)
         => ImportCoreAsync(inputPath, password, simulation: false, null, null, enforceImportGate: false, progress, replaceExisting: true, seedDrillCompany: seedCompany, ct: ct);
 
     /// <summary>Measured outcome of <see cref="DrillRestoreAsync"/>.</summary>
@@ -4246,7 +4246,7 @@ internal static class SteiSvc
 
             // Step 10: restore is governed by BACKUP.RESTORE (checked
             // above), not DATA.IMPORT — use the engine's restore entry.
-            var result = await SteiSvc.ImportForRestoreAsync(backupFilePath, password, progress: null, ct);
+            var result = await SteiSvc.ImportForRestoreAsync(backupFilePath, password, progress: null, ct: ct);
             if (!result.Success)
             {
                 _log.LogError("Backup",
@@ -4369,8 +4369,8 @@ internal static class SteiSvc
                     $"Pre-restore safety backup (external open): {safetyPath}");
             }
             var result = await SteiSvc.ImportForRestoreAsync(
-                backupFilePath, password, progress: null, ct,
-                seedCompany: isNewCompanyShell);
+                backupFilePath, password, progress: null,
+                seedCompany: isNewCompanyShell, ct: ct);
             if (!result.Success)
             {
                 await AuditBackupAsync(string.Empty,

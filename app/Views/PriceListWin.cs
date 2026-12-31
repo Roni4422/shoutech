@@ -636,14 +636,18 @@ public sealed class BulkRepriceWin : BaseWin
         {
             if (!AppHost.Permissions.Has(PermCat.Inventory.PriceListUpdate))
             {
-                System.Windows.MessageBox.Show(this, T("MasterCards.PermissionDenied"),
-                    Title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("MasterCards.PermissionDenied"), Title);
                 Close();
             }
         };
     }
 
-    private ShouTech.Infrastructure.BulkRepriceRepository Repo()
+    protected override void ApplyLocalizedText()
+    {
+        Title = T("BulkReprice.Title");
+    }
+
+    private static ShouTech.Infrastructure.BulkRepriceRepository Repo()
     {
         var connection = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException(T("Reports.ServiceUnavailable"));
@@ -750,8 +754,7 @@ public sealed class BulkRepriceWin : BaseWin
     {
         var batch = await Repo().ApplyAsync(CurrentCompanyCode, _scope.Text,
             FieldTag, ModeTag, Parse(_value.Text), Parse(_step.Text), CurrentUserId);
-        System.Windows.MessageBox.Show(this, $"{T("BulkReprice.Applied")}: {batch}",
-            Title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+        DlgSvc.Info(this, $"{T("BulkReprice.Applied")}: {batch}", Title);
         await PreviewAsync();
     }
 
@@ -759,8 +762,7 @@ public sealed class BulkRepriceWin : BaseWin
     {
         var batch = await Repo().RollbackLastAsync(CurrentCompanyCode, CurrentUserId);
         if (batch is not null)
-            System.Windows.MessageBox.Show(this, $"{T("BulkReprice.RolledBack")}: {batch}",
-                Title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            DlgSvc.Info(this, $"{T("BulkReprice.RolledBack")}: {batch}", Title);
         await PreviewAsync();
     }
 }

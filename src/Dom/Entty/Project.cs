@@ -39,7 +39,7 @@ public sealed class Project
 
 /// <summary>Project financials tied to the GL by construction
 /// (migration 226): sums over posted journal lines carrying the
-/// project_code dimension, classified by chart account_type.
+/// project_id dimension, classified by chart account_type.
 /// Revenue = credit-debit on REVENUE, Cost = debit-credit on
 /// EXPENSE, WipBalance = debit-credit on the WIP account (1211),
 /// Margin = Revenue - Cost. Reversals net inside the sums.</summary>
@@ -49,6 +49,8 @@ public sealed record ProjectFinancials(
 {
     public decimal Margin => decimal.Round(Revenue - Cost, 2);
     public decimal BudgetVariance => decimal.Round(Budget - Cost, 2);
+}
+
 /// <summary>Project profitability read from the GL (migration 226):
 /// revenue = credit-debit on REVENUE accounts attributed to the
 /// project, cost = debit-credit on EXPENSE accounts, both from posted
