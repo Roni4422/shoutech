@@ -391,7 +391,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     exchange_rate = @rate, subtotal = @subtotal, discount_amount = @discount,
                     extra_amount = @extra, tax_amount = @tax, grand_total = @total, {deliveryCostSet}
                     notes = @notes, delivery_date = @deliveryDate, valid_till = @validTill,
-                    cost_center = @costCenter, branch_name = @branchName, sales_rep_name = @salesRepName,
+                    cost_center = @costCenter, branch_name = @branchName, sales_rep_name = @salesRepName, sales_rep_id = {SalesRepIdSql},
                     required_by_date = @requiredBy, request_type = @requestType, department = @department,
                     payment_terms = @paymentTerms, incoterm = @incoterm, reference_no = @referenceNo,
                     bill_date = @billDate, delivery_note_no = @deliveryNoteNo,
@@ -424,6 +424,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 Add(update, "@costCenter", (object?)draft.CostCenter ?? DBNull.Value);
                 Add(update, "@branchName", (object?)draft.BranchName ?? DBNull.Value);
                 Add(update, "@salesRepName", (object?)draft.SalesRepName ?? DBNull.Value);
+                Add(update, "@company", draft.CompanyId.ToString("D"));
                 Add(update, "@requiredBy", (object?)draft.RequiredByDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? DBNull.Value);
                 Add(update, "@requestType", (object?)draft.RequestType ?? DBNull.Value);
                 Add(update, "@department", (object?)draft.Department ?? DBNull.Value);
@@ -4867,8 +4868,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         var deliveryCostColumn = side == CommercialDocSide.Sales ? ", delivery_cost, contract_id" : string.Empty;
         var deliveryCostValue = side == CommercialDocSide.Sales ? ", @deliveryCost, @contractId" : string.Empty;
         await using (var insertHeader = CreateCommand(connection, transaction,
-            $"INSERT INTO {docs} (company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, currency_code, exchange_rate, subtotal, discount_amount, tax_amount, grand_total, status, notes, created_by, party_code, delivery_date, valid_till, cost_center, branch_name, sales_rep_name, warehouse_name, posted_by, posted_at, extra_amount{deliveryCostColumn}, required_by_date, request_type, department, payment_terms, incoterm, reference_no, bill_date, delivery_note_no, supplier_credit_note_ref, amended_from_doc_id, tax_program_code) " +
-            $"VALUES (@company, @kind, @no, @date, @party, @partyName, @warehouse, @currency, @rate, @subtotal, @discount, @tax, @total, @status, @notes, @actor, @partyCode, @deliveryDate, @validTill, @costCenter, @branchName, @salesRepName, @warehouseName, @postedBy, @postedAt, @extra{deliveryCostValue}, @requiredBy, @requestType, @department, @paymentTerms, @incoterm, @referenceNo, @billDate, @deliveryNoteNo, @creditNoteRef, @amendedFrom, @taxProgram)" +
+            $"INSERT INTO {docs} (company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, currency_code, exchange_rate, subtotal, discount_amount, tax_amount, grand_total, status, notes, created_by, party_code, delivery_date, valid_till, cost_center, branch_name, sales_rep_name, sales_rep_id, warehouse_name, posted_by, posted_at, extra_amount{deliveryCostColumn}, required_by_date, request_type, department, payment_terms, incoterm, reference_no, bill_date, delivery_note_no, supplier_credit_note_ref, amended_from_doc_id, tax_program_code) " +
+            $"VALUES (@company, @kind, @no, @date, @party, @partyName, @warehouse, @currency, @rate, @subtotal, @discount, @tax, @total, @status, @notes, @actor, @partyCode, @deliveryDate, @validTill, @costCenter, @branchName, @salesRepName, " + SalesRepIdSql + $", @warehouseName, @postedBy, @postedAt, @extra{deliveryCostValue}, @requiredBy, @requestType, @department, @paymentTerms, @incoterm, @referenceNo, @billDate, @deliveryNoteNo, @creditNoteRef, @amendedFrom, @taxProgram)" +
             (_provider == "PostgreSQL" ? " RETURNING doc_id" : "; SELECT last_insert_rowid();")))
         {
             if (side == CommercialDocSide.Sales)
@@ -5288,6 +5289,14 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
     private DbConnection CreateConnection() => _provider == "SQLite"
         ? new SqliteConnection(_connectionString)
         : new GuardedPgConnection(_connectionString);
+
+
+    // Phenix P1 (migration 224): resolve the free-text rep snapshot to
+    // the sales_reps FK at save; unmatched text stays snapshot-only.
+    private string SalesRepIdSql =>
+        "(SELECT r.id FROM sales_reps r WHERE r.company_id = @company AND r.is_deleted = "
+        + (_provider == "PostgreSQL" ? "false" : "0")
+        + " AND (r.code = @salesRepName OR r.name_en = @salesRepName OR r.name_ar = @salesRepName) LIMIT 1)";
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction? transaction, string sql)
     {

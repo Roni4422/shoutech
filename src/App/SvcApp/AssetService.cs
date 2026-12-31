@@ -180,8 +180,38 @@ public sealed class AssetService
         Add("Class", a => a.Class);
         Add("Location", a => a.Location);
         Add("Status", a => a.Status);
+        Add("Branch", a => a.BranchCode);
+        Add("CostCenter", a => a.CostCenterCode);
+        Add("Custodian", a => a.Custodian);
         return rows;
     }
+
+    /// <summary>Asset class cards (migration 224).</summary>
+    public Task<IReadOnlyList<AssetClass>> GetAssetClassesAsync(string companyId, CancellationToken cancellationToken = default)
+        => _repository.GetAssetClassesAsync(RequireCompany(companyId), cancellationToken);
+
+    public Task SaveAssetClassAsync(string companyId, AssetClass assetClass, string userId, CancellationToken cancellationToken = default)
+    {
+        RequirePermission(DepreciationPermission);
+        return _repository.SaveAssetClassAsync(
+            RequireCompany(companyId), assetClass, RequireUser(userId), cancellationToken);
+    }
+
+    /// <summary>Transfers an asset (location/branch/cost centre/
+    /// custodian) with a logged from-&gt;to row (migration 224).</summary>
+    public Task<AssetTransfer> TransferAsync(string companyId, Guid assetId, string? toLocation,
+        string? toBranchCode, string? toCostCenterCode, string? toCustodian,
+        DateOnly transferDate, string? notes, string userId,
+        CancellationToken cancellationToken = default)
+    {
+        RequirePermission(DepreciationPermission);
+        return _repository.TransferAsync(RequireCompany(companyId), assetId, toLocation,
+            toBranchCode, toCostCenterCode, toCustodian, transferDate, notes,
+            RequireUser(userId), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<AssetTransfer>> GetTransfersAsync(string companyId, Guid assetId, CancellationToken cancellationToken = default)
+        => _repository.GetTransfersAsync(RequireCompany(companyId), assetId, cancellationToken);
 
     /// <summary>Reverses the asset's latest live depreciation run
     /// (or the named run, which must be that latest one) as a linked

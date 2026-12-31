@@ -396,6 +396,7 @@ public static class RptNav
     public static void OpenBarcodeDesigner(Window? owner = null) => Show(new BcdDesWin(), owner);
     public static void OpenItemList(Window? owner = null) => Show(new MatListWin(), owner);
     public static void OpenPriceList(Window? owner = null) => Show(new PriceListWin(), owner);
+    public static void OpenBulkReprice(Window? owner = null) => Show(new BulkRepriceWin(), owner);
     public static void OpenShortageList(Window? owner = null) => Show(new ShortListWin(), owner);
     public static void OpenCustomerAging(Window? owner = null) => Show(new CustAgingWin(), owner);
 

@@ -27,6 +27,18 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
     private readonly TextBox _txtComm = new() { Text = "0" };
     private readonly TextBox _txtTarget = new() { Text = "0.00" };
     private readonly ComboBox _cbGroup = new();
+    private readonly TextBox _txtGlAccount = new();
+    private readonly TextBox _txtMobile = new();
+    private readonly TextBox _txtEmail = new();
+    private readonly TextBox _txtAddress = new();
+    private readonly ComboBox _cbCommType = new();
+    private readonly TextBox _txtBranch = new();
+    private readonly TextBox _txtBarcode = new();
+    private readonly TextBox _txtCurrency = new();
+    private readonly TextBox _txtCreditLimit = new() { Text = "0.00" };
+    private readonly TextBox _txtLinkedUser = new();
+    private readonly TextBox _txtSupervisor = new();
+    private readonly TextBox _txtCostCenter = new();
     private readonly CheckBox _chkActive = new() { VerticalAlignment = VerticalAlignment.Center, IsChecked = true };
 
     private readonly Button _btnLoad = new();
@@ -53,9 +65,9 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
     public RepCard()
     {
         Width = 650;
-        Height = 386;
+        Height = 560;
         MinWidth = 640;
-        MinHeight = 346;
+        MinHeight = 500;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
@@ -167,6 +179,19 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         _chkActive.Content = T("MasterCards.Active");
         _chkActive.Tag = "MasterCards.Active";
         AddFormElement(form, 2, 2, _chkActive);
+        AddFormField(form, 3, 0, "SalesRepCard.GlAccount", _txtGlAccount);
+        AddFormField(form, 3, 1, "SalesRepCard.Mobile", _txtMobile);
+        AddFormField(form, 3, 2, "SalesRepCard.Email", _txtEmail);
+        AddFormField(form, 4, 0, "SalesRepCard.Address", _txtAddress, spanPairs: 2);
+        AddFormField(form, 4, 2, "SalesRepCard.CommissionType", _cbCommType);
+        AddFormField(form, 5, 0, "SalesRepCard.Branch", _txtBranch);
+        AddFormField(form, 5, 1, "SalesRepCard.Barcode", _txtBarcode);
+        AddFormField(form, 5, 2, "SalesRepCard.Currency", _txtCurrency);
+        AddFormField(form, 6, 0, "SalesRepCard.CreditLimit", _txtCreditLimit);
+        AddFormField(form, 6, 1, "SalesRepCard.LinkedUser", _txtLinkedUser);
+        AddFormField(form, 6, 2, "SalesRepCard.Supervisor", _txtSupervisor);
+        AddFormField(form, 7, 0, "SalesRepCard.CostCenter", _txtCostCenter);
+        BindCommTypes("Percent");
 
         _nav = CreateCardNavigator<SalesRep>(
             async () => AppHost.MasterCards is { } service
@@ -233,6 +258,21 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         }
     }
 
+    private void BindCommTypes(string selected)
+    {
+        _cbCommType.ItemsSource = new[]
+        {
+            new ComboBoxItem { Content = T("SalesRepCard.CommPercent"), Tag = "Percent" },
+            new ComboBoxItem { Content = T("SalesRepCard.CommFixed"), Tag = "Fixed" },
+            new ComboBoxItem { Content = T("SalesRepCard.CommPerUnit"), Tag = "PerUnit" }
+        };
+        _cbCommType.SelectedItem = _cbCommType.Items.Cast<ComboBoxItem>()
+            .FirstOrDefault(i => (string)i.Tag == selected) ?? _cbCommType.Items[0];
+    }
+
+    private static string? Blank(TextBox box)
+        => string.IsNullOrWhiteSpace(box.Text) ? null : box.Text.Trim();
+
     private void ShowRep(SalesRep rep)
     {
         _loadedId = rep.Id;
@@ -244,6 +284,26 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         _txtComm.Text = rep.CommissionPct.ToString(CultureInfo.InvariantCulture);
         _txtTarget.Text = rep.TargetAmount.ToString(CultureInfo.InvariantCulture);
         _chkActive.IsChecked = rep.IsActive;
+        _txtGlAccount.Text = rep.GlAccountCode ?? string.Empty;
+        _txtMobile.Text = rep.Mobile ?? string.Empty;
+        _txtEmail.Text = rep.Email ?? string.Empty;
+        _txtAddress.Text = rep.Address ?? string.Empty;
+        BindCommTypes(rep.CommissionType);
+        _txtBranch.Text = rep.BranchCode ?? string.Empty;
+        _txtBarcode.Text = rep.Barcode ?? string.Empty;
+        _txtCurrency.Text = rep.CurrencyCode ?? string.Empty;
+        _txtCreditLimit.Text = rep.CreditLimit.ToString(CultureInfo.InvariantCulture);
+        _txtLinkedUser.Text = rep.LinkedUserId ?? string.Empty;
+        _txtCostCenter.Text = rep.CostCenterCode ?? string.Empty;
+        _txtSupervisor.Text = string.Empty;
+        if (rep.SupervisorId.HasValue && AppHost.MasterCards is { } svc)
+            _ = svc.GetSalesRepsAsync(CurrentCompanyCode).ContinueWith(t =>
+            {
+                var sup = t.IsCompletedSuccessfully
+                    ? t.Result.FirstOrDefault(r => r.Id == rep.SupervisorId.Value) : null;
+                if (sup is not null)
+                    Dispatcher.Invoke(() => _txtSupervisor.Text = sup.Code);
+            }, TaskScheduler.Default);
         _cbGroup.SelectedItem = null;
         if (rep.GroupId.HasValue)
             SelectGroup(rep.GroupId.Value);
@@ -270,8 +330,25 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
                 CommissionPct = ParseDecimal(_txtComm.Text),
                 TargetAmount = ParseDecimal(_txtTarget.Text),
                 GroupId = (_cbGroup.SelectedItem as GroupOption)?.Item.Id,
-                IsActive = _chkActive.IsChecked == true
+                IsActive = _chkActive.IsChecked == true,
+                GlAccountCode = Blank(_txtGlAccount),
+                Address = Blank(_txtAddress),
+                Email = Blank(_txtEmail),
+                Mobile = Blank(_txtMobile),
+                CommissionType = (_cbCommType.SelectedItem as ComboBoxItem)?.Tag as string ?? "Percent",
+                BranchCode = Blank(_txtBranch),
+                Barcode = Blank(_txtBarcode),
+                CurrencyCode = Blank(_txtCurrency),
+                CreditLimit = ParseDecimal(_txtCreditLimit.Text),
+                LinkedUserId = Blank(_txtLinkedUser),
+                CostCenterCode = Blank(_txtCostCenter)
             };
+            if (Blank(_txtSupervisor) is { } supervisorCode)
+            {
+                var supervisor = await service.GetSalesRepByCodeAsync(CurrentCompanyCode, supervisorCode)
+                    ?? throw new InvalidOperationException(T("MasterCards.NotFound"));
+                rep.SupervisorId = supervisor.Id;
+            }
             await service.SaveSalesRepAsync(CurrentCompanyCode, rep, CurrentUserId);
             _loadedId = rep.Id;
             UpdateSummary(rep.TargetAmount, rep.CommissionPct);
@@ -317,6 +394,12 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         _txtTarget.Text = "0.00";
         _cbGroup.SelectedItem = null;
         _chkActive.IsChecked = true;
+        foreach (var box in new[] { _txtGlAccount, _txtMobile, _txtEmail, _txtAddress,
+                     _txtBranch, _txtBarcode, _txtCurrency, _txtLinkedUser,
+                     _txtSupervisor, _txtCostCenter })
+            box.Text = string.Empty;
+        _txtCreditLimit.Text = "0.00";
+        BindCommTypes("Percent");
         UpdateSummary(0, 0);
         _ = _nav?.RefreshAsync();
     }

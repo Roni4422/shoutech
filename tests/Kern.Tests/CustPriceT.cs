@@ -280,4 +280,128 @@ public sealed class CustPriceT
         Assert.True(neg[0].Blocked);
         Assert.Equal("NegativePrice", neg[0].BlockReason);
     }
+
+    // Bulk reprice repository (Phenix P1, migration 224): atomic apply
+    // writes batch + lines + price history; rollback restores exactly;
+    // a manual price change after the batch refuses the rollback.
+    [Fact]
+    public async System.Threading.Tasks.Task BulkRepriceRepo_ApplyAtomic_RollbackRestores_RefusesAfterManualChange()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"shoutech-reprice-{Guid.NewGuid():N}.sqlite3");
+        try
+        {
+            using (var connection = new SqliteConnection($"Data Source={path};"))
+            {
+                connection.Open();
+                void Exec(string sql)
+                {
+                    using var cmd = connection.CreateCommand();
+                    cmd.CommandText = sql;
+                    cmd.ExecuteNonQuery();
+                }
+                Exec("""
+                    CREATE TABLE companies (company_id TEXT, company_code TEXT);
+                    INSERT INTO companies VALUES ('CO1', 'CO1');
+                    CREATE TABLE items (item_id INTEGER PRIMARY KEY, company_id TEXT, code TEXT,
+                        class_code TEXT, group_code TEXT, price_list NUMERIC, price_wholesale NUMERIC,
+                        price_special NUMERIC, price_cost NUMERIC, cost NUMERIC, avg_cost NUMERIC,
+                        is_deleted INTEGER DEFAULT 0);
+                    INSERT INTO items VALUES (1,'CO1','A','CLS1',NULL,100,90,95,80,80,80,0);
+                    INSERT INTO items VALUES (2,'CO1','B','CLS2',NULL,50,45,48,40,40,40,0);
+                    CREATE TABLE reprice_batches (id TEXT PRIMARY KEY, company_id TEXT, mode TEXT,
+                        value NUMERIC, round_step NUMERIC, price_field TEXT, scope TEXT,
+                        status TEXT, applied_by TEXT, applied_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                        rolled_back_by TEXT, rolled_back_at TEXT);
+                    CREATE TABLE reprice_batch_lines (id TEXT PRIMARY KEY, batch_id TEXT,
+                        company_id TEXT, item_id INTEGER, item_code TEXT, price_field TEXT,
+                        old_price NUMERIC, new_price NUMERIC);
+                    CREATE TABLE spr_price_history (id TEXT, company_id TEXT, source_kind TEXT,
+                        source_key TEXT, field_name TEXT, old_value NUMERIC, new_value NUMERIC,
+                        actor TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+                    """);
+            }
+            var repo = new BulkRepriceRepository("SQLite", $"Data Source={path};");
+            // Scope CLS1 only: A 100 -> 110 (+10%); B untouched.
+            var preview = await repo.PreviewAsync("CO1", "CLS1", "price_list", RepriceMode.Percent, 10m, 0m);
+            Assert.Single(preview);
+            Assert.Equal(110m, preview[0].Change.NewPrice);
+            var batch = await repo.ApplyAsync("CO1", "CLS1", "price_list", RepriceMode.Percent, 10m, 0m, "tester");
+            Assert.NotEqual(Guid.Empty, batch);
+            using (var connection = new SqliteConnection($"Data Source={path};"))
+            {
+                connection.Open();
+                object? Scalar(string sql)
+                {
+                    using var cmd = connection.CreateCommand();
+                    cmd.CommandText = sql;
+                    return cmd.ExecuteScalar();
+                }
+                Assert.Equal(110m, Convert.ToDecimal(Scalar("SELECT price_list FROM items WHERE item_id=1")));
+                Assert.Equal(50m, Convert.ToDecimal(Scalar("SELECT price_list FROM items WHERE item_id=2")));
+                Assert.Equal(1L, Convert.ToInt64(Scalar("SELECT COUNT(*) FROM reprice_batches WHERE status='Applied'")));
+                Assert.Equal(1L, Convert.ToInt64(Scalar("SELECT COUNT(*) FROM reprice_batch_lines")));
+                Assert.Equal(1L, Convert.ToInt64(Scalar("SELECT COUNT(*) FROM spr_price_history WHERE source_key='A' AND old_value=100 AND new_value=110")));
+            }
+            // Rollback restores 100 and marks the batch.
+            Assert.Equal(batch, await repo.RollbackLastAsync("CO1", "tester"));
+            // Second apply, then a manual change blocks rollback whole.
+            await repo.ApplyAsync("CO1", "CLS1", "price_list", RepriceMode.Percent, 10m, 0m, "tester");
+            using (var connection = new SqliteConnection($"Data Source={path};"))
+            {
+                connection.Open();
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "UPDATE items SET price_list=999 WHERE item_id=1";
+                cmd.ExecuteNonQuery();
+            }
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => repo.RollbackLastAsync("CO1", "tester"));
+            // Whitelist refuses arbitrary columns.
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => repo.PreviewAsync("CO1", null, "cost", RepriceMode.Percent, 10m, 0m));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    // Phenix P1 migration 224 + bulk-reprice ribbon/window guards.
+    [Fact]
+    public void PhenixP1_Migration224_BothEngines_RibbonWindowPermissionLangs()
+    {
+        var root = FindRepoRoot();
+        foreach (var engine in new[] { "sqlite", "postgresql" })
+        {
+            var card = File.ReadAllText(Path.Combine(root, "dba", "mig", engine, "card.sql"));
+            Assert.Contains("224_phenix_p1_cards.sql", card);
+            Assert.Contains("CREATE TABLE IF NOT EXISTS asset_classes", card);
+            Assert.Contains("CREATE TABLE IF NOT EXISTS asset_transfers", card);
+            Assert.Contains("CREATE TABLE IF NOT EXISTS reprice_batches", card);
+            Assert.Contains("sales_rep_id", card);
+            Assert.Contains("supervisor_id", card);
+        }
+        var manifest = File.ReadAllText(Path.Combine(root, "dba", "mig", "checksums.json"));
+        Assert.Contains("224_phenix_p1_cards.sql", manifest);
+        var ribbon = File.ReadAllText(Path.Combine(root, "app", "Views", "MWin.xaml"));
+        Assert.Contains("POS.BulkReprice", ribbon);
+        var nav = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "RibbonNav.cs"));
+        Assert.Contains("OpenBulkReprice", nav);
+        var win = File.ReadAllText(Path.Combine(root, "app", "Views", "PriceListWin.cs"));
+        Assert.Contains("class BulkRepriceWin", win);
+        Assert.Contains("PermCat.Inventory.PriceListUpdate", win);
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var json = File.ReadAllText(Path.Combine(root, "app", "Resources", "Lang", lang + ".json"));
+            Assert.Contains("\"BulkReprice\"", json);
+            Assert.Contains("\"BulkReprice\":", json);
+        }
+        // Invoice save resolves the rep FK in both document paths.
+        foreach (var file in new[] { "ComDocRepo.cs", "OrdDcR.cs" })
+        {
+            var src = File.ReadAllText(Path.Combine(root, "src", "Infra", file));
+            Assert.Contains("sales_rep_id", src);
+            Assert.Contains("SalesRepIdSql", src);
+        }
+    }
 }

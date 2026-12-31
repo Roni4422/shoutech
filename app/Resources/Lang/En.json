@@ -889,6 +889,8 @@
       "StockIn": "Stock in",
       "StockOut": "Stock out",
       "Transfer": "Transfer",
+      "SaveClass": "Save class",
+      "SelectFirst": "Select an asset first.",
       "OpeningStock": "Opening stock"
     },
     "TransferAvailable": "Available",
@@ -1320,6 +1322,7 @@
   },
   "POS": {
     "AdjustPrice": "Adjust Item Price",
+    "BulkReprice": "Bulk Reprice",
     "AdjustQuantity": "Adjust Item Quantity",
     "DefinePOS": "Define POS",
     "DeleteItem": "Delete Item",
@@ -3513,6 +3516,21 @@
   },
   "SalesRepCard": {
     "Title": "Sales Representative Card",
+    "GlAccount": "GL Account",
+    "Mobile": "Mobile",
+    "Email": "Email",
+    "Address": "Address",
+    "CommissionType": "Commission Type",
+    "CommPercent": "Percent",
+    "CommFixed": "Fixed Amount",
+    "CommPerUnit": "Per Unit",
+    "Branch": "Branch",
+    "Barcode": "Barcode",
+    "Currency": "Currency",
+    "CreditLimit": "Credit Limit",
+    "LinkedUser": "Linked User",
+    "Supervisor": "Supervisor Code",
+    "CostCenter": "Cost Centre",
     "Code": "Rep Code",
     "Name": "Name",
     "Phone": "Phone",
@@ -4411,6 +4429,11 @@
   },
   "Assets": {
     "Title": "Fixed Assets",
+    "Branch": "Branch",
+    "CostCenter": "Cost Centre",
+    "Custodian": "Custodian",
+    "AssetClass": "Asset Class",
+    "Transfer": "Transfer",
     "Assets": "Fixed Assets",
     "Code": "Code",
     "Name": "Name",
@@ -8576,5 +8599,30 @@
         "Body": "This is a test message from {company}. Messaging is configured correctly."
       }
     }
+  },
+  "BulkReprice": {
+    "Title": "Bulk Reprice",
+    "Scope": "Class / Group (blank = all)",
+    "PriceField": "Price",
+    "Mode": "Mode",
+    "Value": "Value",
+    "RoundStep": "Round Step",
+    "Preview": "Preview",
+    "Apply": "Apply",
+    "Rollback": "Rollback Last",
+    "Item": "Item",
+    "Old": "Old",
+    "New": "New",
+    "Delta": "Delta",
+    "Blocked": "Blocked",
+    "Applied": "Applied batch",
+    "RolledBack": "Rolled back batch",
+    "Sale": "Sale",
+    "Wholesale": "Wholesale",
+    "Special": "Special",
+    "Percent": "Percent",
+    "Amount": "Amount",
+    "WinPercent": "Win % on Cost",
+    "Fixed": "Fixed"
   }
 }

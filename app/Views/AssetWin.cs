@@ -73,6 +73,13 @@ public sealed class AssetWin : BaseWin
     private readonly TextBox _acquisitionAccount = new();
     private readonly TextBox _disposalProceeds = new();
     private readonly TextBox _disposalAccount = new();
+    private readonly TextBox _branch = new();
+    private readonly TextBox _costCenter = new();
+    private readonly TextBox _custodian = new();
+    private readonly ComboBox _assetClass = new();
+    private readonly List<AssetClass> _classes = new();
+    private readonly Button _transferButton = new();
+    private readonly Button _saveClassButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -125,6 +132,8 @@ public sealed class AssetWin : BaseWin
         StyleButton(_acquireButton, "Assets.PostAcquisition");
         StyleButton(_disposeButton, "Assets.Dispose");
         StyleButton(_reversePostingButton, "Assets.ReversePosting");
+        StyleButton(_transferButton, "Assets.Transfer");
+        StyleButton(_saveClassButton, "Assets.SaveClass");
         StyleButton(_refreshButton, "Common.Refresh");
         StyleButton(_closeButton, "Common.Close");
         _newButton.Click += (_, _) => ClearEditor();
@@ -135,9 +144,12 @@ public sealed class AssetWin : BaseWin
         _acquireButton.Click += async (_, _) => await PostAcquisitionAsync();
         _disposeButton.Click += async (_, _) => await DisposeAsync();
         _reversePostingButton.Click += async (_, _) => await ReversePostingAsync();
+        _transferButton.Click += async (_, _) => await TransferAsync();
+        _saveClassButton.Click += async (_, _) => await SaveClassAsync();
+        _assetClass.SelectionChanged += (_, _) => ApplyClassDefaults();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _reverseDepButton, _acquireButton, _disposeButton, _reversePostingButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _reverseDepButton, _acquireButton, _disposeButton, _reversePostingButton, _transferButton, _saveClassButton, _refreshButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {
@@ -212,6 +224,10 @@ public sealed class AssetWin : BaseWin
         AddFormField(_labels, editor, 18, 0, "Assets.AcquisitionAccount", _acquisitionAccount);
         AddFormField(_labels, editor, 19, 0, "Assets.DisposalProceeds", _disposalProceeds);
         AddFormField(_labels, editor, 20, 0, "Assets.DisposalAccount", _disposalAccount);
+        AddFormField(_labels, editor, 21, 0, "Assets.Branch", _branch);
+        AddFormField(_labels, editor, 22, 0, "Assets.CostCenter", _costCenter);
+        AddFormField(_labels, editor, 23, 0, "Assets.Custodian", _custodian);
+        AddFormField(_labels, editor, 24, 0, "Assets.AssetClass", _assetClass);
         // Every account side field is a self-searching field (type part
         // of the code/name, multi-part any order; Enter opens search),
         // never a bare code box the user must guess into.
@@ -299,7 +315,7 @@ public sealed class AssetWin : BaseWin
             label.Text = T(key);
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _reverseDepButton, _acquireButton, _disposeButton, _reversePostingButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _reverseDepButton, _acquireButton, _disposeButton, _reversePostingButton, _transferButton, _saveClassButton, _refreshButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         SetMethodItems(SelectedMethod());
@@ -318,6 +334,13 @@ public sealed class AssetWin : BaseWin
                 return;
             }
             var rows = await _service.GetAllAsync(CurrentCompanyCode);
+            _classes.Clear();
+            _classes.AddRange(await _service.GetAssetClassesAsync(CurrentCompanyCode));
+            var selectedClass = (_assetClass.SelectedItem as AssetClass)?.Id;
+            _assetClass.ItemsSource = null;
+            _assetClass.ItemsSource = _classes;
+            _assetClass.DisplayMemberPath = nameof(AssetClass.Code);
+            _assetClass.SelectedItem = _classes.FirstOrDefault(c => c.Id == selectedClass);
             _assets.Clear();
             _assets.AddRange(rows.OrderBy(a => a.Code, StringComparer.OrdinalIgnoreCase));
             _grid.ItemsSource = null;
@@ -361,6 +384,10 @@ public sealed class AssetWin : BaseWin
         _accumulatedAccount.Text = AssetDepreciation.AccumulatedAccount(asset);
         _expenseAccount.Text = AssetDepreciation.ExpenseAccount(asset);
         _location.Text = asset.Location ?? string.Empty;
+        _branch.Text = asset.BranchCode ?? string.Empty;
+        _costCenter.Text = asset.CostCenterCode ?? string.Empty;
+        _custodian.Text = asset.Custodian ?? string.Empty;
+        _assetClass.SelectedItem = _classes.FirstOrDefault(c => c.Id == asset.AssetClassId);
         // A disposed asset shows its status but Disposed is never a
         // save-time choice: it is reached only via Dispose.
         SetStatusItems(asset.Status, includeDisposed: asset.Status == AssetStatuses.Disposed);
@@ -401,6 +428,10 @@ public sealed class AssetWin : BaseWin
                 AccumulatedAccountCode = NullIfBlank(_accumulatedAccount.Text),
                 ExpenseAccountCode = NullIfBlank(_expenseAccount.Text),
                 Location = NullIfBlank(_location.Text),
+                BranchCode = NullIfBlank(_branch.Text),
+                CostCenterCode = NullIfBlank(_costCenter.Text),
+                Custodian = NullIfBlank(_custodian.Text),
+                AssetClassId = (_assetClass.SelectedItem as AssetClass)?.Id,
                 Status = SelectedStatus(),
                 AcquisitionAccountCode = NullIfBlank(_acquisitionAccount.Text),
                 DisposalProceeds = string.IsNullOrWhiteSpace(_disposalProceeds.Text) ? null : ParseDecimal(_disposalProceeds.Text),
@@ -605,6 +636,92 @@ public sealed class AssetWin : BaseWin
         }
     }
 
+
+    /// <summary>Choosing an asset class fills the editor defaults
+    /// (method, life, salvage % of cost, blank GL accounts) from the
+    /// class card; typed values are never overwritten except method/life.</summary>
+    private void ApplyClassDefaults()
+    {
+        if (_assetClass.SelectedItem is not AssetClass cls)
+            return;
+        _class.Text = cls.Code;
+        SetMethodItems(cls.DepreciationMethod);
+        _life.Text = cls.UsefulLifeYears.ToString(CultureInfo.InvariantCulture);
+        var cost = ParseDecimal(_cost.Text);
+        if (cost > 0 && ParseDecimal(_salvage.Text) == 0)
+            _salvage.Text = decimal.Round(cost * cls.SalvagePct / 100m, 2).ToString(CultureInfo.InvariantCulture);
+        if (string.IsNullOrWhiteSpace(_assetAccount.Text) && cls.AssetAccountCode is not null)
+            _assetAccount.Text = cls.AssetAccountCode;
+        if (string.IsNullOrWhiteSpace(_accumulatedAccount.Text) && cls.AccumulatedAccountCode is not null)
+            _accumulatedAccount.Text = cls.AccumulatedAccountCode;
+        if (string.IsNullOrWhiteSpace(_expenseAccount.Text) && cls.ExpenseAccountCode is not null)
+            _expenseAccount.Text = cls.ExpenseAccountCode;
+    }
+
+    /// <summary>Saves the class card from the editor: code/name from the
+    /// class field, depreciation defaults and accounts as shown.</summary>
+    private async Task SaveClassAsync()
+    {
+        try
+        {
+            if (_service is null)
+                throw new InvalidOperationException(T("Assets.ServiceUnavailable"));
+            if (!AppHost.Permissions.Has(PermCat.Assets.Update))
+                throw new InvalidOperationException(T("Assets.PermissionDenied"));
+            var code = _class.Text.Trim();
+            var existing = _classes.FirstOrDefault(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase));
+            var cost = ParseDecimal(_cost.Text);
+            var salvagePct = cost > 0 ? decimal.Round(ParseDecimal(_salvage.Text) / cost * 100m, 2) : existing?.SalvagePct ?? 0m;
+            var cls = new AssetClass
+            {
+                Id = existing?.Id ?? Guid.NewGuid(),
+                Code = code,
+                NameEn = existing?.NameEn ?? code,
+                NameAr = existing?.NameAr,
+                DepreciationMethod = SelectedMethod(),
+                UsefulLifeYears = ParseInt(_life.Text),
+                SalvagePct = salvagePct,
+                AssetAccountCode = NullIfBlank(_assetAccount.Text),
+                AccumulatedAccountCode = NullIfBlank(_accumulatedAccount.Text),
+                ExpenseAccountCode = NullIfBlank(_expenseAccount.Text)
+            };
+            await _service.SaveAssetClassAsync(CurrentCompanyCode, cls, CurrentUserId);
+            MessageBox.Show(this, T("Assets.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+            _assetClass.SelectedItem = _classes.FirstOrDefault(c => c.Id == cls.Id);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.SaveClassAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>Transfers the selected asset to the location/branch/
+    /// cost centre/custodian shown in the editor, logging the move.</summary>
+    private async Task TransferAsync()
+    {
+        try
+        {
+            if (_service is null || !_selectedId.HasValue)
+                throw new InvalidOperationException(T("Assets.SelectFirst"));
+            if (!AppHost.Permissions.Has(PermCat.Assets.Update))
+                throw new InvalidOperationException(T("Assets.PermissionDenied"));
+            await _service.TransferAsync(CurrentCompanyCode, _selectedId.Value,
+                NullIfBlank(_location.Text), NullIfBlank(_branch.Text),
+                NullIfBlank(_costCenter.Text), NullIfBlank(_custodian.Text),
+                DateOnly.FromDateTime(AppClock.Today),
+                NullIfBlank(_notes.Text), CurrentUserId);
+            MessageBox.Show(this, T("Assets.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.TransferAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void ClearEditor()
     {
         _selectedId = null;
@@ -630,6 +747,10 @@ public sealed class AssetWin : BaseWin
         _acquisitionAccount.Clear();
         _disposalProceeds.Clear();
         _disposalAccount.Clear();
+        _branch.Clear();
+        _costCenter.Clear();
+        _custodian.Clear();
+        _assetClass.SelectedItem = null;
         UpdateStatusBar();
         _ = _nav?.RefreshAsync();
     }

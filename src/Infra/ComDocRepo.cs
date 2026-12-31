@@ -480,8 +480,8 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
 
         long docId;
         var insertHeader = CreateCommand(connection, transaction,
-            "INSERT INTO sales_documents (company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, currency_code, exchange_rate, subtotal, discount_amount, tax_amount, grand_total, status, notes, created_by, party_code, delivery_date, valid_till, cost_center, branch_name, sales_rep_name, warehouse_name, extra_amount, delivery_cost, contract_id, is_export, incoterm, port_of_loading, port_of_discharge, country_of_origin, customs_ref, vessel_flight, gross_weight, net_weight, tax_program_code) " +
-            "VALUES (@company, @kind, @no, @date, @party, @partyName, @warehouse, @currency, @rate, @subtotal, @discount, @tax, @total, @status, @notes, @actor, @partyCode, @deliveryDate, @validTill, @costCenter, @branchName, @salesRepName, @warehouseName, @extra, @deliveryCost, @contractId, @isExport, @incoterm, @portLoading, @portDischarge, @origin, @customsRef, @vesselFlight, @grossWeight, @netWeight, @taxProgram)" +
+            "INSERT INTO sales_documents (company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, currency_code, exchange_rate, subtotal, discount_amount, tax_amount, grand_total, status, notes, created_by, party_code, delivery_date, valid_till, cost_center, branch_name, sales_rep_name, sales_rep_id, warehouse_name, extra_amount, delivery_cost, contract_id, is_export, incoterm, port_of_loading, port_of_discharge, country_of_origin, customs_ref, vessel_flight, gross_weight, net_weight, tax_program_code) " +
+            "VALUES (@company, @kind, @no, @date, @party, @partyName, @warehouse, @currency, @rate, @subtotal, @discount, @tax, @total, @status, @notes, @actor, @partyCode, @deliveryDate, @validTill, @costCenter, @branchName, @salesRepName, " + SalesRepIdSql + ", @warehouseName, @extra, @deliveryCost, @contractId, @isExport, @incoterm, @portLoading, @portDischarge, @origin, @customsRef, @vesselFlight, @grossWeight, @netWeight, @taxProgram)" +
             (_provider == "PostgreSQL" ? " RETURNING doc_id" : "; SELECT last_insert_rowid();"));
         Add(insertHeader, "@company", draft.CompanyId.ToString("D"));
         Add(insertHeader, "@kind", draft.DocKind.Trim());
@@ -2857,14 +2857,14 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             var grandTotal = decimal.Round(subtotal - amended.DiscountAmount + taxAmount + amended.ExtraAmount, 2);
             var newRevision = currentRevision + 1;
 
-            await using (var update = CreateCommand(connection, transaction, """
+            await using (var update = CreateCommand(connection, transaction, $"""
                 UPDATE sales_documents SET
                     doc_date = @date, party_id = @party, party_name = @partyName, warehouse_id = @warehouse,
                     currency_code = @currency, exchange_rate = @rate, subtotal = @subtotal,
                     discount_amount = @discount, tax_amount = @tax, grand_total = @total,
                     status = @draft, notes = @notes, party_code = @partyCode,
                     delivery_date = @deliveryDate, valid_till = @validTill, cost_center = @costCenter,
-                    branch_name = @branchName, sales_rep_name = @salesRepName, warehouse_name = @warehouseName,
+                    branch_name = @branchName, sales_rep_name = @salesRepName, sales_rep_id = {SalesRepIdSql}, warehouse_name = @warehouseName,
                     extra_amount = @extra, delivery_cost = @deliveryCost,
                     tax_program_code = @taxProgram,
                     posted_by = NULL, posted_at = NULL,
@@ -2890,6 +2890,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 Add(update, "@costCenter", (object?)amended.CostCenter ?? DBNull.Value);
                 Add(update, "@branchName", (object?)amended.BranchName ?? DBNull.Value);
                 Add(update, "@salesRepName", (object?)amended.SalesRepName ?? DBNull.Value);
+                Add(update, "@company", amended.CompanyId.ToString("D"));
                 Add(update, "@warehouseName", (object?)amended.WarehouseName ?? DBNull.Value);
                 Add(update, "@extra", amended.ExtraAmount);
                 Add(update, "@deliveryCost", amended.DeliveryCost);
@@ -3310,6 +3311,14 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
     }
+
+
+    // Phenix P1 (migration 224): resolve the free-text rep snapshot to
+    // the sales_reps FK at save; unmatched text stays snapshot-only.
+    private string SalesRepIdSql =>
+        "(SELECT r.id FROM sales_reps r WHERE r.company_id = @company AND r.is_deleted = "
+        + (_provider == "PostgreSQL" ? "false" : "0")
+        + " AND (r.code = @salesRepName OR r.name_en = @salesRepName OR r.name_ar = @salesRepName) LIMIT 1)";
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction transaction, string sql)
     {

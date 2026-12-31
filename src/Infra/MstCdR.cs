@@ -2032,7 +2032,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, phone, commission_pct, target_amount, group_id, is_active FROM sales_reps WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
+            $"SELECT id, code, name_en, name_ar, phone, commission_pct, target_amount, group_id, is_active, gl_account_code, address, email, mobile, commission_type, branch_code, barcode, currency_code, credit_limit, linked_user_id, supervisor_id, cost_center_code FROM sales_reps WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
         Add(command, "@company", companyId.Trim());
         var result = new List<SalesRep>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -2049,7 +2049,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, phone, commission_pct, target_amount, group_id, is_active FROM sales_reps WHERE company_id = @company AND code = @code AND {NotDeleted}");
+            $"SELECT id, code, name_en, name_ar, phone, commission_pct, target_amount, group_id, is_active, gl_account_code, address, email, mobile, commission_type, branch_code, barcode, currency_code, credit_limit, linked_user_id, supervisor_id, cost_center_code FROM sales_reps WHERE company_id = @company AND code = @code AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", code.Trim());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -2068,19 +2068,31 @@ public sealed class MasterCardRepository : IMasterCardRepository
             await EnsureCodeUniqueAsync(connection, transaction, "sales_reps", companyId, rep.Code, null, rep.Id, "Sales rep", cancellationToken).ConfigureAwait(false);
             if (rep.GroupId.HasValue && !await ExistsByIdAsync(connection, transaction, "sales_rep_groups", companyId, rep.GroupId.Value, cancellationToken).ConfigureAwait(false))
                 throw new InvalidOperationException("The sales rep group was not found for this company.");
+            if (rep.CreditLimit < 0m)
+                throw new InvalidOperationException("The sales rep credit limit cannot be negative.");
+            if (!string.IsNullOrWhiteSpace(rep.CommissionType)
+                && rep.CommissionType.Trim() is not ("Percent" or "Fixed" or "PerUnit"))
+                throw new InvalidOperationException("The sales rep commission type must be Percent, Fixed or PerUnit.");
+            if (rep.SupervisorId.HasValue)
+            {
+                if (rep.SupervisorId.Value == rep.Id)
+                    throw new InvalidOperationException("A sales rep cannot be their own supervisor.");
+                if (!await ExistsByIdAsync(connection, transaction, "sales_reps", companyId, rep.SupervisorId.Value, cancellationToken).ConfigureAwait(false))
+                    throw new InvalidOperationException("The sales rep supervisor was not found for this company.");
+            }
 
             var exists = await ExistsByIdAsync(connection, transaction, "sales_reps", companyId, rep.Id, cancellationToken).ConfigureAwait(false);
             if (!exists)
             {
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO sales_reps (id, company_id, code, name_en, name_ar, phone, commission_pct, target_amount, group_id, is_active, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @phone, @commission, @target, @group, @isActive, @user)");
+                    "INSERT INTO sales_reps (id, company_id, code, name_en, name_ar, phone, commission_pct, target_amount, group_id, is_active, gl_account_code, address, email, mobile, commission_type, branch_code, barcode, currency_code, credit_limit, linked_user_id, supervisor_id, cost_center_code, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @phone, @commission, @target, @group, @isActive, @glAccount, @address, @email, @mobile, @commissionType, @branch, @barcode, @currency, @creditLimit, @linkedUser, @supervisor, @costCenter, @user)");
                 BindSalesRep(insert, companyId, rep, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE sales_reps SET code = @code, name_en = @nameEn, name_ar = @nameAr, phone = @phone, commission_pct = @commission, target_amount = @target, group_id = @group, is_active = @isActive, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+                    $"UPDATE sales_reps SET code = @code, name_en = @nameEn, name_ar = @nameAr, phone = @phone, commission_pct = @commission, target_amount = @target, group_id = @group, is_active = @isActive, gl_account_code = @glAccount, address = @address, email = @email, mobile = @mobile, commission_type = @commissionType, branch_code = @branch, barcode = @barcode, currency_code = @currency, credit_limit = @creditLimit, linked_user_id = @linkedUser, supervisor_id = @supervisor, cost_center_code = @costCenter, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
                 BindSalesRep(update, companyId, rep, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Sales rep could not be updated (missing or deleted).");
@@ -2109,6 +2121,18 @@ public sealed class MasterCardRepository : IMasterCardRepository
         Add(command, "@target", rep.TargetAmount);
         Add(command, "@group", (object?)FormatNullableGuid(rep.GroupId) ?? DBNull.Value);
         Add(command, "@isActive", DbBool(rep.IsActive));
+        Add(command, "@glAccount", (object?)NullIfBlank(rep.GlAccountCode) ?? DBNull.Value);
+        Add(command, "@address", (object?)NullIfBlank(rep.Address) ?? DBNull.Value);
+        Add(command, "@email", (object?)NullIfBlank(rep.Email) ?? DBNull.Value);
+        Add(command, "@mobile", (object?)NullIfBlank(rep.Mobile) ?? DBNull.Value);
+        Add(command, "@commissionType", string.IsNullOrWhiteSpace(rep.CommissionType) ? "Percent" : rep.CommissionType.Trim());
+        Add(command, "@branch", (object?)NullIfBlank(rep.BranchCode) ?? DBNull.Value);
+        Add(command, "@barcode", (object?)NullIfBlank(rep.Barcode) ?? DBNull.Value);
+        Add(command, "@currency", (object?)NullIfBlank(rep.CurrencyCode) ?? DBNull.Value);
+        Add(command, "@creditLimit", rep.CreditLimit);
+        Add(command, "@linkedUser", (object?)NullIfBlank(rep.LinkedUserId) ?? DBNull.Value);
+        Add(command, "@supervisor", (object?)FormatNullableGuid(rep.SupervisorId) ?? DBNull.Value);
+        Add(command, "@costCenter", (object?)NullIfBlank(rep.CostCenterCode) ?? DBNull.Value);
         Add(command, "@user", userId);
     }
 
@@ -2122,7 +2146,19 @@ public sealed class MasterCardRepository : IMasterCardRepository
         CommissionPct = ReadDecimal(reader, 5),
         TargetAmount = ReadDecimal(reader, 6),
         GroupId = ReadNullableGuid(reader, 7),
-        IsActive = ReadBool(reader, 8)
+        IsActive = ReadBool(reader, 8),
+        GlAccountCode = ReadString(reader, 9),
+        Address = ReadString(reader, 10),
+        Email = ReadString(reader, 11),
+        Mobile = ReadString(reader, 12),
+        CommissionType = ReadString(reader, 13) ?? "Percent",
+        BranchCode = ReadString(reader, 14),
+        Barcode = ReadString(reader, 15),
+        CurrencyCode = ReadString(reader, 16),
+        CreditLimit = ReadDecimal(reader, 17),
+        LinkedUserId = ReadString(reader, 18),
+        SupervisorId = ReadNullableGuid(reader, 19),
+        CostCenterCode = ReadString(reader, 20)
     };
 
     // -------------------------------------------------------- Sales rep groups

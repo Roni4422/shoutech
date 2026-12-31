@@ -145,6 +145,7 @@ public static class RibbonNav
             case "POS.POSDiscounts": ShowDef(DefSets.PosDiscounts, owner); return true;
             case "POS.SyncPOS": Show(new PosSyncWin(), owner); return true;
             case "POS.AdjustPrice": RptNav.OpenPriceList(owner); return true;
+            case "POS.BulkReprice": RptNav.OpenBulkReprice(owner); return true;
             case "POS.AdjustQuantity":
                 WhsWin.OpenStockCount(owner, isAdjustment: true);
                 return true;
