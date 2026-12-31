@@ -888,6 +888,8 @@ public sealed class InstallmentsWin : BaseWin
         finally
         {
             _manualPaymentInProgress = false;
+            if (_scheduleGrid.SelectedItem is InstallmentScheduleRow)
+                OnScheduleSelected();
         }
     }
 
