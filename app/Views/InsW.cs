@@ -414,7 +414,7 @@ public sealed class InstallmentsWin : BaseWin
             label.Text = T(key);
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _searchButton, _newButton, _createButton, _deleteButton, _collectButton, _manualPaymentHistoryButton, _refundButton, _cancelRefundButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _searchButton, _newButton, _createButton, _deleteButton, _collectButton, _manualPaymentHistoryButton, _refundButton, _cancelRefundButton, _refreshButton, _closeButton, _selectInvoiceButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateModeVisuals();
