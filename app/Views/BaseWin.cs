@@ -1182,6 +1182,134 @@ public abstract class BaseWin : Window
     /// follows the owner's type scale. Schedule editors keep DataGrid
     /// metrics, and the POS touch surface keeps deliberate touch sizing.
     /// </summary>
+    private void ApplyFieldLabelContract()
+    {
+        if (IsPosTouchSurface())
+            return;
+
+        try
+        {
+            var language = ShellContext.LanguageCode;
+            var pending = new Stack<(DependencyObject Node, bool InsideDataGrid)>();
+            var seen = new HashSet<DependencyObject>();
+            pending.Push((this, false));
+
+            while (pending.Count > 0)
+            {
+                var (current, insideDataGrid) = pending.Pop();
+                if (!seen.Add(current))
+                    continue;
+
+                var childInsideDataGrid = insideDataGrid || current is DataGrid;
+                if (!insideDataGrid)
+                {
+                    if (current is Grid grid && grid.TemplatedParent is null)
+                        ApplyGridFieldLabels(grid, language);
+                    else if (current is Panel panel && panel.TemplatedParent is null)
+                        ApplyPanelFieldLabels(panel, language,
+                            panel is StackPanel stack && stack.Orientation == Orientation.Horizontal
+                            || panel is WrapPanel);
+                }
+
+                for (var i = VisualTreeHelper.GetChildrenCount(current) - 1; i >= 0; i--)
+                    pending.Push((VisualTreeHelper.GetChild(current, i), childInsideDataGrid));
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                GetType().Name + ".ApplyFieldLabelContract");
+        }
+    }
+
+    private void ApplyGridFieldLabels(Grid grid, string language)
+    {
+        foreach (UIElement child in grid.Children)
+        {
+            if (child is not FrameworkElement label ||
+                child is not (TextBlock or Label) ||
+                Grid.GetColumnSpan(child) != 1)
+                continue;
+
+            var row = Grid.GetRow(child);
+            var column = Grid.GetColumn(child);
+            var paired = grid.Children.Cast<UIElement>().Any(candidate =>
+                !ReferenceEquals(candidate, child) &&
+                Grid.GetRow(candidate) == row &&
+                Grid.GetColumn(candidate) > column &&
+                ContainsInput(candidate));
+
+            if (paired)
+                TreatFieldLabel(label, language, side: true);
+        }
+    }
+
+    private void ApplyPanelFieldLabels(Panel panel, string language, bool side)
+    {
+        for (var i = 0; i + 1 < panel.Children.Count; i++)
+        {
+            if (panel.Children[i] is not FrameworkElement label ||
+                label is not (TextBlock or Label) ||
+                !ContainsInput(panel.Children[i + 1]))
+                continue;
+
+            TreatFieldLabel(label, language, side);
+        }
+    }
+
+    private void TreatFieldLabel(FrameworkElement label, string language, bool side)
+    {
+        switch (label)
+        {
+            case TextBlock textBlock:
+                if (textBlock.FontSize > 12.5 ||
+                    IsSymbolFont(textBlock.FontFamily) ||
+                    !FldLbl.IsFieldLabelText(textBlock.Text))
+                    return;
+                textBlock.Text = FldLbl.WithColon(textBlock.Text, language);
+                textBlock.TextAlignment = FlowDirection == FlowDirection.RightToLeft
+                    ? TextAlignment.Left
+                    : TextAlignment.Right;
+                break;
+
+            case Label control:
+                if (control.FontSize > 12.5 ||
+                    control.Content is not string text ||
+                    !FldLbl.IsFieldLabelText(text))
+                    return;
+                control.Content = FldLbl.WithColon(text, language);
+                control.HorizontalContentAlignment = FlowDirection == FlowDirection.RightToLeft
+                    ? HorizontalAlignment.Left
+                    : HorizontalAlignment.Right;
+                control.Padding = new Thickness(0);
+                break;
+
+            default:
+                return;
+        }
+
+        label.Width = double.NaN;
+        label.MinWidth = 0;
+        label.MaxWidth = double.PositiveInfinity;
+        label.VerticalAlignment = VerticalAlignment.Center;
+        label.Margin = side
+            ? FlowDirection == FlowDirection.RightToLeft
+                ? new Thickness(FldLbl.FormLabelGap, 0, 0, 0)
+                : new Thickness(0, 0, FldLbl.FormLabelGap, 0)
+            : new Thickness(0, 0, 0, FldLbl.FormRowGap);
+    }
+
+    private void HookTabLabelRefresh()
+    {
+        foreach (var tabs in FindVisualChildren<TabControl>(this))
+        {
+            tabs.SelectionChanged += (_, _) =>
+                tabs.Dispatcher.BeginInvoke(
+                    new Action(ApplyFieldLabelContract),
+                    System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+    }
+
     private void ApplyCompactFields()
     {
         if (IsPosTouchSurface())
@@ -1623,6 +1751,8 @@ public abstract class BaseWin : Window
         ApplyScheduleTint();
         AttachGridSearch(this);
         ApplyLocalizedText();
+        ApplyFieldLabelContract();
+        HookTabLabelRefresh();
         ApplyAutomationNames(this);
         ContextualSearchAutoWire.AttachWindow(this);
         ApplyPrimaryButtonConvention();
@@ -2624,6 +2754,7 @@ public abstract class BaseWin : Window
             ApplyCompactFields();
             UiScaleSvc.ApplyWindow(this);
             ApplyLocalizedText();
+            ApplyFieldLabelContract();
             ApplyAutomationNames(this);
             RelocalizeOverflowMenus();
             OnLanguageChanged();
