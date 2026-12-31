@@ -466,15 +466,17 @@ public sealed class WinLayT
         Assert.Contains("[{info.Code}] {info.Message}", mwin);
         Assert.Contains("WindowActivator.Show(window, this)", mwin);
 
-        // Man 2026-12-31: windows settled over 1-2s. Central
-        // slices run in ONE dispatcher turn (one layout settle),
-        // grid-dominant layout is not repeated, settle total is
-        // timed in the log (WindowOpenTiming settle-total).
-        Assert.Contains("void RunSlices()", baseWin);
+        // Man live 2026-12-31 20:24: yesterday fast, today
+        // freezes. The one-turn settle (25b187b40) blocked input
+        // for the whole settle; slices yield to input between
+        // Background turns again, grid-dominant layout is not
+        // repeated, settle total stays timed in the log.
+        Assert.Contains("void RunSlice()", baseWin);
+        Assert.DoesNotContain("void RunSlices()", baseWin);
         Assert.Contains("settle-total", baseWin);
         var sliceStart = baseWin.IndexOf("var slices = new Action[]",
             StringComparison.Ordinal);
-        var sliceEnd = baseWin.IndexOf("void RunSlices()", sliceStart,
+        var sliceEnd = baseWin.IndexOf("void RunSlice()", sliceStart,
             StringComparison.Ordinal);
         Assert.True(sliceStart >= 0 && sliceEnd > sliceStart);
         Assert.DoesNotContain("ApplyGridDominantLayout();",

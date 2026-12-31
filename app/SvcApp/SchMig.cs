@@ -218,9 +218,32 @@ public static class SchemaMigrator
             }
             await using var migrationLock = await MigrationLock.AcquireAsync(
                 normalized, connectionString, connection, cancellationToken).ConfigureAwait(false);
-            await EnsureHistoryTableAsync(connection, normalized, migrations, cancellationToken).ConfigureAwait(false);
 
-            var applied = await ReadAppliedAsync(connection, cancellationToken).ConfigureAwait(false);
+            // Fast probe first (Man live 2026-12-31: minutes of
+            // waiting opening a company): when the ledger already
+            // records every shipped migration, opening must be a
+            // read-only check. The old order ran the history-table
+            // DDL (a schema WRITE) on every open before reading
+            // the ledger, so each open fought every other
+            // connection for the schema lock. Read the ledger
+            // first; only a missing ledger or pending migrations
+            // take the DDL path. Checksum validation below still
+            // runs in full on the fast path — nothing is trusted
+            // on count alone.
+            Dictionary<string, string>? applied = null;
+            try
+            {
+                applied = await ReadAppliedAsync(connection, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (IsMissingLedger(ex))
+            {
+                applied = null;
+            }
+            if (applied is null)
+            {
+                await EnsureHistoryTableAsync(connection, normalized, migrations, cancellationToken).ConfigureAwait(false);
+                applied = await ReadAppliedAsync(connection, cancellationToken).ConfigureAwait(false);
+            }
             var unknownApplied = MigrationBundleReader.UnknownAppliedIds(migrations, applied.Keys);
             if (unknownApplied.Count > 0)
             {
@@ -266,6 +289,23 @@ public static class SchemaMigrator
                     };
                 }
             }
+
+            if (migrations.All(m => applied.ContainsKey(m.Id)))
+            {
+                return new MigrationResult
+                {
+                    Success = true,
+                    Provider = normalized,
+                    AppliedCount = 0,
+                    SkippedCount = migrations.Count,
+                    Message =
+                        $"Schema already current for {normalized}. Skipped={migrations.Count}, Total={migrations.Count}."
+                };
+            }
+
+            // Pending work exists: make sure the ledger table is
+            // the canonical one before recording into it.
+            await EnsureHistoryTableAsync(connection, normalized, migrations, cancellationToken).ConfigureAwait(false);
 
             var appliedCount = 0;
             var skippedCount = 0;
@@ -371,6 +411,12 @@ public static class SchemaMigrator
 
         return new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
     }
+
+    private static bool IsMissingLedger(Exception ex) =>
+        ex.Message.Contains("no such table", StringComparison.OrdinalIgnoreCase)
+        || ex.Message.Contains("schema_migrations", StringComparison.OrdinalIgnoreCase)
+            && (ex.Message.Contains("does not exist", StringComparison.OrdinalIgnoreCase)
+                || ex.Message.Contains("undefined_table", StringComparison.OrdinalIgnoreCase));
 
     private static async Task EnsureHistoryTableAsync(
         DbConnection connection,

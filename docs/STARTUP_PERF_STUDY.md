@@ -407,3 +407,211 @@ Proof owed: Man's Windows run with `WindowOpenTiming` /
 `ReportLoadTiming` log lines — first-open freeze, settle,
 28,000-row statement under 4 s. Linux build proves compilation
 only.
+
+---
+
+## 2026-12-31 — 3-4 minute waits at creation/login/indexing/main window
+
+Man live, photo of the main window ribbon with wait cursor:
+waiting is "the master of the situation" at company creation,
+login, company indexing (شفط الشركات) and main-window opening,
+3-4 minutes each. The report-load stage above did not touch this
+path. Research before fixing: Microsoft WPF startup guidance
+(defer initialization until after the first usable window;
+minimize external resources on the startup path) and SQLite
+locking references (shared-cache mode locks tables/schema
+between connections of one process with SQLITE_LOCKED, which the
+busy handler cannot queue; SQLite calls shared cache obsolete —
+private cache + file locking + a bounded busy timeout is the
+supported shape; WAL noted but NOT adopted here because several
+backup/copy paths copy only the .db file and would miss a -wal
+sidecar — that needs its own reviewed pass).
+
+Ranked root causes found by code trace:
+
+1. **Shared-cache SQLite everywhere.** Central connection
+   normalization forced `Cache=Shared` with the 30 s default busy
+   timeout and no WAL. The background index scan, audit-trigger
+   ensure, migration probe, badge count and login queries are
+   separate connections of one process, so they schema/table
+   locked each other (`database schema is locked: main`, Man's
+   photo the same evening) and stacked 30 s waits into minutes.
+   Fix: private cache + `DefaultTimeout=10` centrally (migration
+   commands keep their explicit 600 s); in-memory databases keep
+   caller-set shared cache, its one legitimate use.
+2. **Encrypted company index parsed as plain JSON.**
+   `ComWin.TryLoadCachedIndex` did `File.ReadAllText` +
+   `JsonDocument.Parse` on `coms.stci`, an encrypted container —
+   always threw, always empty. Every company-window load fell
+   through to a database query AND launched a full background
+   index rebuild scanning/opening/writing every retained `.db`,
+   racing company-open migration and login. Fix: read through
+   `CoLocalStore.ReadIndexFile` (decrypts; legacy plaintext still
+   accepted); no background rebuild — indexing is the explicit
+   Reindex button and restore re-indexes its own company.
+3. **Unbounded, uncached WMI fingerprint.** Four WMI queries per
+   `FingerprintSvc.Collect()`, no timeout, no cache; entitlement
+   refresh (splash license step, license gate, company switch,
+   trial) collected repeatedly. A sick WMI service on a POS
+   machine stalls each query. Fix: process-wide cache for the
+   Windows source (hardware identity cannot change in-process;
+   injected test sources uncached) + 3 s WMI enumeration timeout
+   per component (timed-out component = absent, reduced quality).
+4. **History-table DDL write on every company open.**
+   `SchemaMigrator.ApplyAll` ran the ledger DDL before reading
+   the ledger, so even a fully current company took a schema
+   write lock on open. Fix: read-only fast probe first; full
+   checksum validation still runs; DDL only when the ledger is
+   missing or migrations are pending.
+5. **Database query on every main-window activation.**
+   `RefreshCompanyShellStateAsync` (Loaded + every Activated)
+   called `HasCompaniesAsync`, opening the company database.
+   Fix: a bound current-company code already proves an open
+   company; `HasCompaniesAsync` itself now answers from the
+   encrypted index before any database merge.
+6. **Splash critical path carried deferrable work.** License
+   entitlement refresh ran in the splash and again in the gate;
+   sync-snapshot purge and the online coordinator (connectivity
+   probe + startup backup cycle) started before the company
+   window. Fix: gate is the single license refresh; snapshot +
+   coordinator start after the company/login window is visible.
+7. **Indexing probed registered databases.** Retained scan
+   opened and wrote revive flags into every `.db` including
+   registered companies, 30 s timeout each. Fix: skip registered
+   paths, 5 s timeout, private cache.
+
+Timing proof: permanent `STARTUP [phase] t=+…ms d=…ms` marks now
+cover each splash step (`Splash.Binaries/Integrity/Scan/Config/
+Device`), `CompaniesChecked`, `ComWinListLoaded`,
+`CompanyOpenBegin`, `CompanyDbVerified`, `CompanySchemaReady`,
+`LogWinShown`, `LoginSubmitted`, `LoginAuthenticated`,
+`MWinConstructBegin/Constructed/Shown/Interactive`. Man's
+`log.log` after retest shows exactly which phase owns any
+remaining wait; target startup-to-usable < 4 s, login→main
+instant feel, indexing seconds.
+
+Guards: `PerfBudgetT.StartupWaitsCannotRegress` pins private
+cache, decrypted index read, no background rebuild, fingerprint
+cache/timeout, probe-before-DDL, no activation database query,
+deferred splash work, no `Thread.Sleep` on the splash path.
+
+Frank limits: Linux build proves compilation only; Windows
+timing, WMI behavior on Man's POS, and the company-creation
+wizard freeze (separate agent) are not proven here. Not
+sale-ready.
+
+### Window-to-window heaviness + company switch (Man 19:55/19:56)
+
+- Every window open/reactivate called `CloseShellRibbonPopups`, which
+  walked the ENTIRE main-window visual tree (ribbon ~259 buttons,
+  dashboard, docked content) to find the ribbon and close its dropdown.
+  The ribbon is now cached (WeakReference) after the first find;
+  subsequent opens close it directly with no tree walk.
+- Per-window timing: `WindowActivator` logs `WindowOpenTiming
+  <Type> construct|show|show-modeless <ms>` when a phase reaches
+  50 ms (construction measured at the factory entry); BaseWin already
+  logs first-paint/slice/settle-total at the same threshold. Ordinary
+  instant opens stay silent; a heavy window names itself and its phase.
+- Company switch (7-8 minutes to the other company's login) shares
+  the startup causes — shared-cache schema locks between the frozen
+  shell's background work (badge/audit/index scan), the logout audit
+  write, the schema DDL probe, and repeated uncached WMI fingerprint
+  collection in the license gate — all fixed above. Switch phases are
+  now timed: `Switch.Begin/WindowsClosed/LoggedOut/SchemaReady/
+  GateDone/LoginConstructBegin/LoginShown/LoginDone` in the
+  `STARTUP [...]` log lines, so any remaining wait is attributable.
+- Remaining known heaviness, not changed here: BaseWin runs ~16
+  central tree-walk passes per window (slices 0-2, one dispatcher
+  turn) and the shell alignment walk runs at Loaded/ContentRendered/
+  DispatcherLoaded; the language agent owns the switch/alignment path.
+  The new timing lines will show whether these dominate on Man's PC
+  before consolidating them (layout contracts are guarded; a blind
+  consolidation risks the settled window appearance).
+
+### Main window frozen immediately after login (Man 20:00)
+
+Cannot move/minimize/close means the UI thread is blocked after first
+paint, not merely disabled controls. Synchronous first-paint work in
+the shell: automation-name walk over the whole ribbon tree in the
+constructor, report-schedule/message loops whose first tick queries
+the company DB and dispatches messages immediately on Loaded, and the
+backup-folder scan inside UnfreezeAfterCompanyLogin — all contending
+with the shared-cache schema locks above. All three are now deferred
+to ApplicationIdle (`MWin.BackgroundLoopsStart`,
+`MWin.AutomationNamesDone` marks); the window is movable/closable
+first, background work follows.
+
+### Today regression vs yesterday (Man 20:24, bisect d6338db2b..eba161972)
+
+Yesterday's reduce (d6338db2b family) was fast; today's integrated
+reduce (eba161972) freezes on any move/window request. Diff
+inspection of the hot paths found three today-only UI-thread costs,
+all now fixed above/in this pass:
+
+1. `25b187b40` (issue 40) changed BaseWin central settle slices from
+   sliced Background turns to ONE dispatcher turn — input
+   (move/close/minimize) blocked for the whole settle on every
+   window. Restored yesterday's sliced turns (input yields between
+   slices); settle-total timing kept. Guard updated in WinLayT.
+2. `25b187b40` added `CloseShellRibbonPopups()` before every ribbon
+   command, and WindowActivator already called it per open — each
+   call walked the entire main-window visual tree. Ribbon now cached.
+3. Background first-tick contention added today: report/message
+   loops on MWin Loaded plus `PosSyncEngine.StartBackgroundLoop`
+   (c142f9854, 2-minute timer, not immediate) — loops deferred to
+   ApplicationIdle; PosSync timer itself is not a first-paint cost.
+
+Not regressors on inspection: DlgSvc conversion (dialog-only),
+Entitlements per-user import gate (import-only), report off-UI gate
+8e4a6b639 (UI stays free; a superseded loader can hold the gate but
+not the UI thread), backup pipe server (background thread).
+The shared-cache schema-lock family predates today but today's extra
+background DB work (loops, index rebuild racing login, audit writes)
+made its 30 s waits stack into minutes — fixed by private cache +
+10 s cap + no background rebuild + read-only schema probe.
+
+### Man's file-conflict theory tested (20:31)
+
+Checked in d6338db2b..eba161972: no new RegisterClassHandler, no
+LayoutUpdated subscriptions, no new DispatcherTimer/LanguageChanged
+subscriptions on hot paths (two Loaded handlers added in new
+windows), XAML changes only MWin.xaml +1 line (LicCr excluded from
+the app), no merged-dictionary additions. Verdict: no duplicate/
+conflicting handler registration was introduced today. What IS true
+in his description: heavy central work hangs on every window —
+~16 BaseWin tree-walk passes, alignment walk at
+Loaded/ContentRendered/DispatcherLoaded, UiLoczr walks — and today
+the one-turn settle + per-click full-shell ribbon walk + extra
+background DB contention turned that weight into freezes. The
+companies→login ~3 s is the schema/fingerprint/gate path timed by
+the new Switch.*/Company* marks.
+
+### Man timeline + acceptance bar (20:33/20:34)
+
+Timeline evidence: company-creation window 7-8 s to appear; created
+company تجربة; success message + error message; ~3 minutes until
+that company's login window; no window testing possible today.
+Acceptance bar: Phenix on the same device opens/saves/shows/hides/
+moves windows in a fraction of a second and has run ~2 years without
+hang or degradation; yesterday's ShouTech was fast at startup/
+response. Ordinary window = fraction of a second; long-running
+stability = no timer/handler/memory accumulation. Leak check in this
+pass: clock timers are per-window and stopped on Unloaded (DashVw);
+background loops are singletons (Interlocked/CTS guard); the new
+ribbon cache is a WeakReference; BaseWin language handler is
+unsubscribed on close (existing). No accumulating subscription was
+found in today's diff.
+
+### Build time (Man 20:35: 4-5 minutes on his device)
+
+Verified: analyzers remain Release-only
+(`EnableNETAnalyzers` true in Release, false otherwise,
+ShouTech.ERP.csproj:41-42), unchanged in today's integration
+(no diff to Directory.Build.props/csproj in d6338db2b..eba161972).
+A Release build on his device therefore pays full latest-recommended
+analysis over 622 C# files; Debug/local builds skip analyzers and
+are the fast loop. WPF markup compile covers only 28 XAML files.
+This Linux VM's Release build took ~7:45 and one run was OOM-killed
+(csc exit 137) — build weight is real but separate from runtime
+freezes; CI analysis is not weakened. Recommendation stands: build
+Debug locally, Release only for delivery/CI.

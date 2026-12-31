@@ -6,7 +6,6 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -317,13 +316,19 @@ namespace ShouTech.App.Views
                     })
                     .ToList();
                 PopulateCompanies(entries);
-
-                _ = TryRefreshIndexInBackgroundAsync();
+                // No background index rebuild here (Man live
+                // 2026-12-31: minutes of waiting): rebuilding scans
+                // and opens every retained database and writes to
+                // them, racing the company-open migration/login
+                // for the schema lock. Indexing (شفط الشركات) is
+                // the explicit Reindex button's job, and restore
+                // re-indexes its own company.
             }
 
             var recentCompanies = await CoLocalStore.LoadAsync();
             ApplyRecentCompanyOrder(recentCompanies.Select(company => company.Code).ToList());
             SelectedCompany = Companies.FirstOrDefault();
+            StartupTiming.Mark("ComWinListLoaded");
             return recentCompanies.Count;
         }
 
@@ -371,50 +376,31 @@ namespace ShouTech.App.Views
                 if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
                     return new List<CompanyIndexEntry>();
 
-                var json = File.ReadAllText(path);
-                using var doc = JsonDocument.Parse(json);
-                if (!doc.RootElement.TryGetProperty(nameof(Companies), out var companies) ||
-                    companies.ValueKind != JsonValueKind.Array)
-                    return new List<CompanyIndexEntry>();
-
-                var result = new List<CompanyIndexEntry>();
-                foreach (var c in companies.EnumerateArray())
-                {
-                    var code = c.TryGetProperty("Code", out var codeEl) ? codeEl.GetString() : null;
-                    if (string.IsNullOrWhiteSpace(code)) continue;
-
-                    var name = c.TryGetProperty("Name", out var nameEl) ? nameEl.GetString() ?? "" : "";
-                    var nameEn = c.TryGetProperty("NameEn", out var nameEnEl) ? nameEnEl.GetString() ?? "" : "";
-                    var enabled = !c.TryGetProperty("Enabled", out var enEl) || enEl.GetBoolean();
-
-                    if (!enabled) continue;
-
-                    result.Add(new CompanyIndexEntry
+                // The index is the ENCRYPTED coms.stci container.
+                // This used to File.ReadAllText + JsonDocument.Parse
+                // it as plain JSON, which always threw, so the
+                // "cached" list was always empty and every company
+                // window load fell through to a database query plus
+                // a full background index rebuild scanning every
+                // retained database (Man live 2026-12-31: minutes
+                // of waiting at company selection and login).
+                // ReadIndexFile decrypts the container (and still
+                // accepts a legacy plaintext index).
+                return CoLocalStore.ReadIndexFile(path).Companies
+                    .Where(c => c.Enabled && !string.IsNullOrWhiteSpace(c.Code))
+                    .Select(c => new CompanyIndexEntry
                     {
-                        Code = code!,
-                        Name = name,
-                        NameEn = nameEn,
-                        Enabled = enabled
-                    });
-                }
-                return result;
+                        Code = c.Code,
+                        Name = c.Name ?? string.Empty,
+                        NameEn = c.NameEn ?? string.Empty,
+                        Enabled = true
+                    })
+                    .ToList();
             }
             catch (Exception exL426)
             {
                 AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, exL426, "ComWin.xaml.TryLoadCachedIndex");
                 return new List<CompanyIndexEntry>();
-            }
-        }
-
-        private static async Task TryRefreshIndexInBackgroundAsync()
-        {
-            try
-            {
-                await CoRegSvc.RebuildCompanyIndexAsync().ConfigureAwait(false);
-            }
-            catch (Exception exL438)
-            {
-                AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, exL438, "ComWin.xaml.TryRefreshIndexInBackgroundAsync");
             }
         }
 
@@ -613,13 +599,21 @@ namespace ShouTech.App.Views
 
                 try
                 {
+                    // Phase marks (Man live 2026-12-31: 7-8 minutes
+                    // switching companies until the login window):
+                    // the log now names which phase owns the wait —
+                    // freeze/close, logout audit, schema probe,
+                    // license gate, or login construction.
+                    StartupTiming.Mark("Switch.Begin");
                     if (shell.DataContext is ViewModels.MainShVM vm)
                         vm.FreezeForCompanySwitch();
                     shell.FreezeForCompanySwitch();
                     frozeShell = true;
 
                     CloseSecondaryWindowsExceptShell();
+                    StartupTiming.Mark("Switch.WindowsClosed");
                     await AppHost.Auth.LogoutAsync();
+                    StartupTiming.Mark("Switch.LoggedOut");
                     AppState.CurrentUser = null;
 
                     var target = ConfigureRuntimeDatabase(record);
@@ -627,6 +621,7 @@ namespace ShouTech.App.Views
                     // provider migration chain now, against this company's connection,
                     // before any company-bound service or window can query its schema.
                     await SchemaBootstrapper.EnsureSchemaAsync(target.Provider, target.ConnectionString);
+                    StartupTiming.Mark("Switch.SchemaReady");
                     AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                     AppState.SetCompany(record.Code, record.Name, record.NameEn);
@@ -647,7 +642,9 @@ namespace ShouTech.App.Views
                             "License.ViewOnly",
                             "View-only mode: existing data can be viewed, printed and exported; creating, editing and posting are disabled."));
 
+                    StartupTiming.Mark("Switch.GateDone");
                     await ShowCompanyLoginAsync(shell);
+                    StartupTiming.Mark("Switch.LoginDone");
                 }
                 catch
                 {
@@ -733,6 +730,7 @@ namespace ShouTech.App.Views
 
         internal static Task ShowCompanyLoginAsync(Window shellOwner)
         {
+            StartupTiming.Mark("Switch.LoginConstructBegin");
             var login = new LogWin
             {
                 Owner = shellOwner,
@@ -740,6 +738,7 @@ namespace ShouTech.App.Views
                 WindowStartupLocation = WindowStartupLocation.CenterScreen
             };
 
+            StartupTiming.Mark("Switch.LoginShown");
             login.ShowDialog();
             return Task.CompletedTask;
         }
@@ -1211,7 +1210,9 @@ namespace ShouTech.App.Views
                     await PgBundle.EnsureStartedAsync(
                         PgConn.UnprotectPassword(record.PgPasswordProtected));
 
+                StartupTiming.Mark("CompanyOpenBegin");
                 await VerifyCompanyDatabaseAsync(record);
+                StartupTiming.Mark("CompanyDbVerified");
                 var target = ConfigureRuntimeDatabase(record);
                 // Opening a company must upgrade its existing database first:
                 // run the full provider migration chain against this record's
@@ -1219,6 +1220,7 @@ namespace ShouTech.App.Views
                 // queries schema. A migration failure stops here with a
                 // cataloged error instead of entering a behind-schema shell.
                 await SchemaBootstrapper.EnsureSchemaAsync(target.Provider, target.ConnectionString);
+                StartupTiming.Mark("CompanySchemaReady");
                 AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
 
@@ -1231,6 +1233,7 @@ namespace ShouTech.App.Views
                 WpfApp.Current.MainWindow = loginWindow;
                 loginWindow.Show();
                 loginWindow.Activate();
+                StartupTiming.Mark("LogWinShown");
                 Close();
             }
             catch (Exception ex)

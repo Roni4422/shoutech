@@ -94,10 +94,25 @@ public static class WindowActivator
     /// dropdown popup for seconds. The popup closes before any
     /// window shows or reactivates, centrally here, so no
     /// ribbon command can leave it covering the new window.</summary>
+    // Cached shell ribbon: closing its dropdown used to walk the
+    // ENTIRE main-window visual tree (ribbon with ~259 buttons,
+    // dashboard, docked windows) on every window open/reactivate
+    // (Man live 2026-12-31: heavy movement between windows). The
+    // ribbon instance is fixed for the shell's life; find it once.
+    private static WeakReference<Ribbon>? _shellRibbon;
+
     public static void CloseShellRibbonPopups()
     {
         try
         {
+            if (_shellRibbon is not null
+                && _shellRibbon.TryGetTarget(out var cached)
+                && cached.IsLoaded)
+            {
+                if (cached.IsDropDownOpen)
+                    cached.IsDropDownOpen = false;
+                return;
+            }
             if (System.Windows.Application.Current?.MainWindow is not { } shell)
                 return;
             var pending = new Stack<DependencyObject>();
@@ -105,8 +120,13 @@ public static class WindowActivator
             while (pending.Count > 0)
             {
                 var node = pending.Pop();
-                if (node is Ribbon ribbon && ribbon.IsDropDownOpen)
-                    ribbon.IsDropDownOpen = false;
+                if (node is Ribbon ribbon)
+                {
+                    _shellRibbon = new WeakReference<Ribbon>(ribbon);
+                    if (ribbon.IsDropDownOpen)
+                        ribbon.IsDropDownOpen = false;
+                    return;
+                }
                 for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
                     pending.Push(VisualTreeHelper.GetChild(node, i));
             }
@@ -118,8 +138,31 @@ public static class WindowActivator
         }
     }
 
+    // Per-window open timing (Man live 2026-12-31: long waits
+    // between windows): construction is measured at the factory
+    // entry, show/activate here, first-paint/settle in BaseWin.
+    // One log line only when a phase reaches 50 ms, so ordinary
+    // instant opens stay silent and heavy ones name themselves.
+    internal static void LogOpenPhase(string windowType, string phase, long started)
+    {
+        try
+        {
+            var ms = System.Diagnostics.Stopwatch
+                .GetElapsedTime(started).TotalMilliseconds;
+            if (ms >= 50)
+                AppHost.Logging?.LogLifecycle("WindowOpenTiming",
+                    $"{windowType} {phase} {ms:0}ms");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex,
+                "WindowActivator.LogOpenPhase");
+        }
+    }
+
     public static void Show(Window window, Window? owner)
     {
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
             var open = System.Windows.Application.Current.Windows
@@ -168,6 +211,7 @@ public static class WindowActivator
             CloseShellRibbonPopups();
             window.Show();
             window.Activate();
+            LogOpenPhase(window.GetType().Name, "show", started);
         }
         catch (Exception ex)
         {
@@ -186,6 +230,7 @@ public static class WindowActivator
     /// </summary>
     public static bool ShowModeless(Window window, Window? owner, Action? onClosed = null)
     {
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
             // The gate reads the owner chain: present the real
@@ -238,6 +283,7 @@ public static class WindowActivator
             CloseShellRibbonPopups();
             window.Show();
             window.Activate();
+            LogOpenPhase(window.GetType().Name, "show-modeless", started);
             return true;
         }
         catch (Exception ex)
@@ -293,7 +339,10 @@ public static class WindowActivator
             return;
         try
         {
-            Show(factory(), owner);
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            var window = factory();
+            LogOpenPhase(window.GetType().Name, "construct", started);
+            Show(window, owner);
         }
         catch (Exception ex)
         {

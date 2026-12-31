@@ -351,6 +351,67 @@ public sealed class PerfBudgetT
     }
 
     [Fact]
+    public void StartupWaitsCannotRegress()
+    {
+        // Man live 2026-12-31: 3-4 MINUTE waits at company
+        // creation, login, company indexing and main-window
+        // opening, wait cursor throughout. Root causes pinned:
+        // shared-cache schema locks between this process's own
+        // connections, an encrypted company index parsed as plain
+        // JSON (always empty -> database query + full background
+        // index rebuild on every company-window load), unbounded
+        // repeated WMI fingerprint queries, a history-table DDL
+        // write on every company open, and a database query on
+        // every main-window activation.
+        var root = RepoRoot();
+
+        var data = StripComments(File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "Data.cs")));
+        Assert.DoesNotContain("SqliteCacheMode.Shared", data);
+        Assert.Contains("SqliteCacheMode.Private", data);
+        Assert.Contains("DefaultTimeout = 10", data);
+
+        var comwin = StripComments(File.ReadAllText(
+            Path.Combine(root, "app", "Views", "ComWin.xaml.cs")));
+        Assert.Contains("CoLocalStore.ReadIndexFile(path)", comwin);
+        Assert.DoesNotContain("TryRefreshIndexInBackgroundAsync", comwin);
+        Assert.DoesNotContain("JsonDocument.Parse", comwin);
+        Assert.Contains("StartupTiming.Mark(\"ComWinListLoaded\")", comwin);
+        Assert.Contains("StartupTiming.Mark(\"CompanySchemaReady\")", comwin);
+
+        var company = StripComments(File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "Company.cs")));
+        Assert.Contains("knownPaths.Contains(Path.GetFullPath(f))", company);
+        Assert.Contains("DefaultTimeout = 5", company);
+
+        var fingerprint = StripComments(File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "Fingerprint.cs")));
+        Assert.Contains("_cachedWindows", fingerprint);
+        Assert.Contains("Timeout = TimeSpan.FromSeconds(3)", fingerprint);
+
+        var schmig = StripComments(File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "SchMig.cs")));
+        Assert.Contains("Schema already current", schmig);
+        var probe = schmig.IndexOf("ReadAppliedAsync(connection, cancellationToken)", StringComparison.Ordinal);
+        var ddl = schmig.IndexOf("EnsureHistoryTableAsync(connection, migrations, cancellationToken)", StringComparison.Ordinal);
+        Assert.True(probe >= 0 && ddl > probe,
+            "Ledger read (fast probe) must precede history-table DDL.");
+
+        var mwin = StripComments(File.ReadAllText(
+            Path.Combine(root, "app", "Views", "MWin.xaml.cs")));
+        var shell = mwin.IndexOf("RefreshCompanyShellStateAsync", StringComparison.Ordinal);
+        var shellEnd = mwin.IndexOf("ApplyCompanyShellState(bool", shell, StringComparison.Ordinal);
+        Assert.DoesNotContain("HasCompaniesAsync", mwin[shell..shellEnd]);
+
+        var splash = StripComments(File.ReadAllText(
+            Path.Combine(root, "app", "Views", "SplWin.xaml.cs")));
+        Assert.Contains("StartDeferredBackgroundWork", splash);
+        Assert.DoesNotContain("CheckLicenseAsync", splash);
+        Assert.DoesNotContain("Thread.Sleep", splash);
+        Assert.Contains("StartupTiming.Mark(phase)", splash);
+    }
+
+    [Fact]
     public void CompanyOpenSchemaWorkOffUiThread()
     {
         // Man live 2026-12-23: company selection froze ~2 minutes

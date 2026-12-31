@@ -426,6 +426,17 @@ internal static class DatabaseRuntime
         // from a centrally prepared connection string (SQLite FK enforcement is
         // per-connection and off by default).
         builder.ForeignKeys = true;
+        // Never inherit shared-cache from a stored FILE connection
+        // string (see the private-cache note below). In-memory
+        // databases are the one legitimate shared-cache use and
+        // keep whatever the caller set.
+        if (!string.Equals(builder.DataSource, ":memory:", StringComparison.Ordinal)
+            && !builder.DataSource.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+        {
+            builder.Cache = SqliteCacheMode.Private;
+            if (builder.DefaultTimeout > 10)
+                builder.DefaultTimeout = 10;
+        }
         if (string.Equals(builder.DataSource, ":memory:", StringComparison.Ordinal)
             || builder.DataSource.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
             return builder.ToString();
@@ -445,7 +456,24 @@ internal static class DatabaseRuntime
             return builder.ToString();
 
         builder.Mode = SqliteOpenMode.ReadWriteCreate;
-        builder.Cache = SqliteCacheMode.Shared;
+        // Private cache (Man live 2026-12-31, waits of 3-4 minutes
+        // and 'database schema is locked: main'): shared-cache mode
+        // locks individual tables/schema between connections of
+        // this same process, so the background index scan, audit
+        // trigger ensure, migration probe and badge count blocked
+        // each other with SQLITE_LOCKED, which the busy handler
+        // cannot queue. SQLite calls shared cache obsolete; a file
+        // database uses private cache + file locking, where a
+        // contended writer waits on the busy timeout below instead
+        // of failing or stacking 30 s waits. DefaultTimeout is the
+        // busy-wait budget per command (Microsoft.Data.Sqlite
+        // default 30 s): 10 s is ample for our short transactions
+        // and bounds a genuinely locked database to one clear
+        // error instead of minutes of stacked waits. Migration
+        // commands set their own 600 s timeout explicitly.
+        builder.Cache = SqliteCacheMode.Private;
+        if (builder.DefaultTimeout > 10)
+            builder.DefaultTimeout = 10;
         return builder.ToString();
     }
 
@@ -473,7 +501,11 @@ internal static class DatabaseRuntime
         {
             DataSource = fullPath,
             Mode = SqliteOpenMode.ReadWriteCreate,
-            Cache = SqliteCacheMode.Shared,
+            // Private cache + bounded busy wait: see
+            // NormalizeSqliteConnectionString (shared-cache schema
+            // locks caused the 3-4 minute startup waits).
+            Cache = SqliteCacheMode.Private,
+            DefaultTimeout = 10,
             ForeignKeys = true
         };
         var dbPassword = DbEnc.PasswordFor(fullPath);

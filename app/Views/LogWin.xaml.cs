@@ -163,10 +163,16 @@ namespace ShouTech.App.Views
 				return;
 			}
 
+			StartupTiming.Mark("MWinConstructBegin");
 			var main = new MWin();
+			StartupTiming.Mark("MWinConstructed");
 			WpfApp.Current.MainWindow = main;
 			main.Show();
 			main.Activate();
+			StartupTiming.Mark("MWinShown");
+			_ = main.Dispatcher.BeginInvoke(
+				System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+				new Action(() => StartupTiming.Mark("MWinInteractive")));
 			Close();
 		}
 
