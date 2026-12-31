@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Microsoft.Data.Sqlite;
+using ShouTech.Domain;
 using ShouTech.Infrastructure;
 using Xunit;
 
@@ -231,5 +232,52 @@ public sealed class CustPriceT
             SqliteConnection.ClearAllPools();
             if (File.Exists(path)) File.Delete(path);
         }
+    }
+
+    // Bulk reprice engine (Phenix P1 mat_reprice_det, 2026-12-31):
+    // expected numbers hand-computed.
+    [Fact]
+    public void BulkReprice_PercentAmountWinFixed_ExpectedNumbers()
+    {
+        var rows = new[]
+        {
+            new RepriceRow("A", "pcs", "sale", 100m, 80m),
+            new RepriceRow("B", "pcs", "wholesale", 50m, 40m),
+        };
+        var pct = BulkReprice.Preview(rows, RepriceMode.Percent, 10m);
+        Assert.Equal(110m, pct[0].NewPrice);
+        Assert.Equal(55m, pct[1].NewPrice);
+        Assert.Equal(10m, pct[0].Delta);
+        var amt = BulkReprice.Preview(rows, RepriceMode.Amount, 2.5m);
+        Assert.Equal(102.5m, amt[0].NewPrice);
+        Assert.Equal(52.5m, amt[1].NewPrice);
+        // Win 25% on cost: 80 -> 100, 40 -> 50.
+        var win = BulkReprice.Preview(rows, RepriceMode.WinPercentOnCost, 25m);
+        Assert.Equal(100m, win[0].NewPrice);
+        Assert.Equal(50m, win[1].NewPrice);
+        var fix = BulkReprice.Preview(rows, RepriceMode.Fixed, 90m);
+        Assert.Equal(90m, fix[0].NewPrice);
+        Assert.Equal(90m, fix[1].NewPrice);
+    }
+
+    [Fact]
+    public void BulkReprice_RoundingAndBelowCostGuard()
+    {
+        var rows = new[] { new RepriceRow("A", "pcs", "sale", 99.97m, 80m) };
+        // +10% = 109.967 -> nearest 0.05 = 109.95.
+        var r = BulkReprice.Preview(rows, RepriceMode.Percent, 10m, roundStep: 0.05m);
+        Assert.Equal(109.95m, r[0].NewPrice);
+        Assert.False(r[0].Blocked);
+        // -30% = 69.979 < cost 80: blocked, never applied.
+        var down = BulkReprice.Preview(rows, RepriceMode.Percent, -30m);
+        Assert.True(down[0].Blocked);
+        Assert.Equal("BelowCost", down[0].BlockReason);
+        // Guard off is an explicit caller choice.
+        var off = BulkReprice.Preview(rows, RepriceMode.Percent, -30m, neverBelowCost: false);
+        Assert.False(off[0].Blocked);
+        // Negative result always blocked.
+        var neg = BulkReprice.Preview(rows, RepriceMode.Amount, -200m, neverBelowCost: false);
+        Assert.True(neg[0].Blocked);
+        Assert.Equal("NegativePrice", neg[0].BlockReason);
     }
 }

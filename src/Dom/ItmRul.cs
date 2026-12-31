@@ -284,3 +284,82 @@ public sealed record BarcodeTemplate(
     }
 }
 }
+
+// ========== BulkReprice (Phenix P1 mat_reprice_det, 2026-12-31) ==========
+namespace ShouTech.Domain
+{
+/// <summary>How a bulk reprice computes each new price.</summary>
+public enum RepriceMode
+{
+    /// <summary>New = old x (1 + value/100); value may be negative.</summary>
+    Percent,
+    /// <summary>New = old + value; value may be negative.</summary>
+    Amount,
+    /// <summary>Win percent on cost (Phenix mat_winper): new = cost x (1 + value/100).</summary>
+    WinPercentOnCost,
+    /// <summary>New = value for every selected row.</summary>
+    Fixed
+}
+
+/// <summary>One price cell entering a bulk reprice preview.</summary>
+public sealed record RepriceRow(
+    string ItemCode, string UnitName, string PriceField,
+    decimal OldPrice, decimal Cost);
+
+/// <summary>One previewed change; applying writes NewPrice, rollback
+/// writes OldPrice back. Blocked rows carry the refusal reason and
+/// must never be applied.</summary>
+public sealed record RepriceChange(
+    RepriceRow Row, decimal NewPrice, bool Blocked, string? BlockReason)
+{
+    public decimal Delta => NewPrice - Row.OldPrice;
+}
+
+/// <summary>
+/// Bulk repricing engine (Phenix P1 mat_reprice_det gap): preview
+/// old-&gt;new for a selected set (items/class/group resolved by the
+/// caller) across the few ShouTech prices, by percent, amount,
+/// win-percent on cost, or fixed price, with step rounding and a
+/// never-below-cost guard. Pure: persistence, permission, audit
+/// (spr_price_history old-&gt;new per cell, one transaction) and
+/// rollback belong to the applying service, which must apply only
+/// unblocked changes atomically and record actor/date/origin.
+/// Research: docs/ULT_S7_PHENIX_P1.md (2026-12-31 addendum).
+/// </summary>
+public static class BulkReprice
+{
+    public static IReadOnlyList<RepriceChange> Preview(
+        IEnumerable<RepriceRow> rows, RepriceMode mode, decimal value,
+        decimal roundStep = 0m, bool neverBelowCost = true)
+    {
+        var result = new List<RepriceChange>();
+        foreach (var row in rows)
+        {
+            var raw = mode switch
+            {
+                RepriceMode.Percent => row.OldPrice * (1m + value / 100m),
+                RepriceMode.Amount => row.OldPrice + value,
+                RepriceMode.WinPercentOnCost => row.Cost * (1m + value / 100m),
+                RepriceMode.Fixed => value,
+                _ => row.OldPrice
+            };
+            var rounded = RoundToStep(raw, roundStep);
+            string? block = null;
+            if (rounded < 0m) block = "NegativePrice";
+            else if (neverBelowCost && row.Cost > 0m && rounded < row.Cost)
+                block = "BelowCost";
+            result.Add(new RepriceChange(row, rounded, block is not null, block));
+        }
+        return result;
+    }
+
+    /// <summary>Rounds to the nearest step (0.05/0.10/0.50/1...);
+    /// step &lt;= 0 rounds to 4 decimals, exact-decimal, no float tails.</summary>
+    public static decimal RoundToStep(decimal value, decimal step)
+    {
+        if (step <= 0m)
+            return Math.Round(value, 4, MidpointRounding.AwayFromZero);
+        return Math.Round(value / step, 0, MidpointRounding.AwayFromZero) * step;
+    }
+}
+}
