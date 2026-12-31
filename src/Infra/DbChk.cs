@@ -1369,10 +1369,8 @@ public static class DbConv
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         }
 
-        for (var i = 0; i < parts.Length; i += 2)
-            parts[i] = System.Text.RegularExpressions.Regex.Replace(parts[i], @"\s+", string.Empty);
-
-        return RemoveRedundantPredicateParentheses(string.Concat(parts));
+        var unwrapped = RemoveRedundantPredicateParentheses(string.Concat(parts));
+        return System.Text.RegularExpressions.Regex.Replace(unwrapped, @"\s+", string.Empty);
     }
 
     private static string RemoveRedundantPredicateParentheses(string value)
@@ -1418,7 +1416,7 @@ public static class DbConv
                 var containsAtomicPredicate =
                     System.Text.RegularExpressions.Regex.IsMatch(
                         inner,
-                        @"(?:=|<>|!=|<=|>=|<|>|\bis(?:not)?null\b|\bis(?:not)?(?:true|false)\b|\b(?:like|between|in)\b)",
+                        @"(?:=|<>|!=|<=|>=|<|>|\bis\s+(?:not\s+)?null\b|\bis\s+(?:not\s+)?(?:true|false)\b|\b(?:like|between|in)\b)",
                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
                 if (!wrapsWholeExpression &&
