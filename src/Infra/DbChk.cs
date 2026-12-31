@@ -1329,7 +1329,7 @@ public static class DbConv
         normalized = System.Text.RegularExpressions.Regex.Replace(
             normalized,
             @"(?<column>[a-z_][a-z0-9_]*)\s*=\s*any\s*\(\s*array\s*(?<values>'(?:''|[^'])*'(?:\s*::(?:text|varchar|character varying))?(?:\s*,\s*'(?:''|[^'])*'(?:\s*::(?:text|varchar|character varying))?)*)\s*\)",
-            "${1} in (${2})",
+            "$1 in ($2)",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         normalized = System.Text.RegularExpressions.Regex.Replace(
             normalized,
