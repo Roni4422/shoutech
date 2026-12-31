@@ -164,7 +164,7 @@ File.WriteAllText(Path.Combine(appDir, "dba", "mig", "postgresql", "sys.sql"), "
 var logDir = Path.Combine(appDir, "log");
 Directory.CreateDirectory(logDir);
 var logPath = Path.Combine(logDir, "log.log");
-var errorsLogPath = Path.Combine(logDir, "errors.log");
+var errorsLogPath = Path.Combine(logDir, "e.stc");
 File.WriteAllText(logPath, "operational log");
 File.WriteAllText(errorsLogPath, "error log");
 

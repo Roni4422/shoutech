@@ -32,6 +32,45 @@ public static class ToolPaths
     public static string InstallDir => AppContext.BaseDirectory;
 }
 
+
+/// <summary>
+/// Opaque encrypted local state for the tools (issue 41): every
+/// *.stc state file is an AES-256-GCM StCont container
+/// (KindLocalState), never plaintext JSON a customer can read or
+/// edit to reset a lockout. A legacy plaintext file is read once
+/// and rewritten encrypted in place. Tampered containers fail
+/// closed (null), never silently reset to defaults that grant
+/// access. Research: docs/SECURITY_THREAT_MODEL.md.
+/// </summary>
+public static class ToolState
+{
+    public static string? Read(string path)
+    {
+        if (!File.Exists(path)) return null;
+        var bytes = File.ReadAllBytes(path);
+        if (StCont.IsContainer(bytes))
+        {
+            try
+            {
+                return System.Text.Encoding.UTF8.GetString(
+                    StCont.Decrypt(bytes, StCont.KindLocalState));
+            }
+            catch (StCont.StContException) { return null; }
+        }
+        var legacy = System.Text.Encoding.UTF8.GetString(bytes);
+        Write(path, legacy);
+        return legacy;
+    }
+
+    public static void Write(string path, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, StCont.Encrypt(
+            System.Text.Encoding.UTF8.GetBytes(text),
+            StCont.KindLocalState));
+    }
+}
+
 /// <summary>
 /// One company as the tools may see it. Deliberately carries no
 /// password, hash, salt or protected blob: the registry record holds
@@ -222,7 +261,9 @@ public sealed record ToolConfig(
             return Empty;
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllText(file));
+            var text = ToolState.Read(file);
+            if (text is null) return Empty;
+            using var doc = JsonDocument.Parse(text);
             string S(string name) =>
                 doc.RootElement.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
                     ? (v.GetString() ?? "").Trim() : "";

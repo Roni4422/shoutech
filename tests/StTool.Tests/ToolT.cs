@@ -277,4 +277,35 @@ public sealed class ToolT : IDisposable
         Assert.Throws<InvalidOperationException>(
             () => new HttpActivationTransport("http://insecure.example"));
     }
+
+    [Fact]
+    public void ToolStateIsEncryptedAndTamperFailsClosed()
+    {
+        // Issue 41: *.stc tool state is never readable plaintext.
+        var dir = Path.Combine(_root, "support2");
+        var store = new SupportStore(dir);
+        store.AddOutgoing("secret support text", Array.Empty<(string, byte[])>());
+        var raw = File.ReadAllBytes(Path.Combine(dir, "sup.stc"));
+        Assert.DoesNotContain("secret support text",
+            System.Text.Encoding.UTF8.GetString(raw));
+        Assert.Single(new SupportStore(dir).Messages);
+
+        var att = Path.Combine(_root, "att.stc");
+        var limiter = new AttemptLimiter(att);
+        for (var i = 0; i < AttemptLimiter.MaxAttempts; i++)
+            limiter.RecordFailure(DateTime.UtcNow);
+        Assert.DoesNotContain("failures",
+            File.ReadAllText(att));
+        // Tamper one byte: lockout must not reset.
+        var bytes = File.ReadAllBytes(att);
+        bytes[^1] ^= 0xFF;
+        File.WriteAllBytes(att, bytes);
+        Assert.True(new AttemptLimiter(att).IsLocked(DateTime.UtcNow));
+
+        // Legacy plaintext migrates to encrypted in place.
+        var legacy = Path.Combine(_root, "legacy.stc");
+        File.WriteAllText(legacy, "{\"x\":1}");
+        Assert.Equal("{\"x\":1}", ToolState.Read(legacy));
+        Assert.DoesNotContain("\"x\"", File.ReadAllText(legacy));
+    }
 }

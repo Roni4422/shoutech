@@ -2,7 +2,7 @@
 // Proves: a behind-schema company database (missing the tables from
 // migrations 133-135, as in Man's log) is upgraded by the exact
 // company-open entry point; the failing permission/tax queries then
-// succeed; log/error-index.json contains the complete catalog index;
+// succeed; the opaque encrypted error index (n.stc) contains the complete catalog index;
 // WhsWin no longer carries the invalid MultiTrigger/Binding template;
 // the ribbon census is unchanged.
 using System.Reflection;
@@ -84,10 +84,11 @@ await using (var connection = new SqliteConnection(cs))
 }
 
 var log = new LogServ();
-var indexPath = Path.Combine(log.LogDirectory, "error-index.json");
-Check("error-index.json exists", File.Exists(indexPath));
-var indexJson = File.ReadAllText(indexPath);
-Check("error-index.json is not empty placeholder", indexJson.Trim() != "{}");
+var indexPath = Path.Combine(log.LogDirectory, "n.stc");
+Check("n.stc exists", File.Exists(indexPath));
+Check("no readable error-index.json", !File.Exists(Path.Combine(log.LogDirectory, "error-index.json")));
+var indexJson = SecSt.Read(indexPath) ?? "";
+Check("n.stc is not empty placeholder", indexJson.Trim() != "{}");
 using (var document = JsonDocument.Parse(indexJson))
 {
     var hasCatalog = document.RootElement.TryGetProperty("Catalog", out var catalog);

@@ -140,3 +140,35 @@ sync guidance (T8).
    it is built; until then it is a named gap, not a feature.
 8. **Dongle module licensing** — postponed by owner decision until
    the ribbon windows are finished; do not start it here.
+# Issue 41 — security/permissions/audit/backup (2026-12-31)
+
+## Research / comparison first
+- OWASP (desktop/storage guidance): sensitive data at rest must be
+  encrypted with authenticated encryption; plaintext local files are
+  exposure (CWE-312/313); tampering must fail closed, never reset a
+  control to a permissive default.
+- Microsoft DPAPI (CryptProtectData): opaque protected blob with a
+  MAC; tampering makes unprotection fail; caller must treat failure
+  as security-relevant, not recover to a default.
+- ERPNext/Odoo role models were compared in earlier stages; service-
+  boundary RBAC + audit already implemented and guarded (Perm harness).
+
+## Gap found and fixed
+The standalone tools wrote opaque-named state as **plaintext JSON**:
+`sup.stc` (support messages), `att.stc` (activation attempt lockout —
+editable to reset it), `demo.stc`, and `tol.stc` config read plaintext.
+All now go through `ToolState`: AES-256-GCM `StCont` KindLocalState,
+legacy plaintext read once and rewritten encrypted, tampered
+container fails closed (lockout stays locked, config empty, support
+history empty rather than granting anything).
+Residual old names closed: ShFix reads encrypted `n.stc` via `SecSt`
+(not `error-index.json`), Reset fixture and SelfChk label use `e.stc`.
+Support attaches the readable mirror `log.log`; `e.stc` stays encrypted
+on disk and is never sent readable.
+
+## External / owed (not internally solvable)
+Authenticode signing certificate, lawyer EULA review, vendor
+key/server, licensed obfuscator, independent penetration test,
+MFA/remote approval with a real server, Windows + live PostgreSQL
+backup/restore drill, Man's Windows run. Issue 41 stays open until
+that evidence exists; verdict remains not sale-ready.
