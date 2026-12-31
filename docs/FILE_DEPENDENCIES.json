@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "228891df50fdb46546f638ce0cba1de954ea7d6c",
+  "generated_from_commit": "6d9feecae02326ccb290872de31a62d8bc898ced",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1125,10 +1125,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 512065,
+      "bytes": 512048,
       "lines": 8860,
-      "sha256": "fd33278b176ef851ebf864becde5b1a211f70469c5aad95165e0dcfa59b9365e",
-      "git_blob": "c48365d4222f559ccca4d327d099246424557aa7",
+      "sha256": "dda9e825f09e3ba5d49412228d2455462dda819a07e2fefeaf407202fd4cee2b",
+      "git_blob": "c99270b51d66033ee9adc60d073410257d0dd30a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -4425,23 +4425,13 @@
     },
     {
       "path": "docs/DATWIN_REDESIGN_2026-12-23.md",
-      "bytes": 8557,
-      "lines": 120,
-      "sha256": "c656ca874c9abffd8859a518b74af2a5e6e5c92c785d4f6270e7e1be02da1114",
-      "git_blob": "2683c87a56dede1866b3c03862849dbd50228908",
+      "bytes": 15795,
+      "lines": 260,
+      "sha256": "7045f6405e9c9e98d81acea8ccbc5dc2ff01ac7efd9e41ecf110e98b7341f2c2",
+      "git_blob": "9c6c958133fd647dbf7435789745502ceae0954b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: DatWin redesign — 2026-12-23"
-    },
-    {
-      "path": "docs/DATWIN_ROUNDTRIP.md",
-      "bytes": 7171,
-      "lines": 134,
-      "sha256": "319046ada769e1eee309b2df23d755a9c122791501102ff8f23272ecd7aa70fe",
-      "git_blob": "b1fefe8152445e62ba8ff50ec73f6306da5481b1",
-      "role": "Engineering or product documentation",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: DatWin export/import (.stei) — round-trip diagnosis and fix"
     },
     {
       "path": "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
@@ -4585,10 +4575,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 916099,
-      "lines": 21093,
-      "sha256": "a8fb411716b1f3cf5cbfd127bb2cadc092ede7763d7d1ac2f51d4c46879891b8",
-      "git_blob": "57887de7dc19c67c4a91228aa121e3d6362edfe7",
+      "bytes": 916563,
+      "lines": 21103,
+      "sha256": "8dcfffdd1e5d47b375f5bcc73cc32099f4fbd0759a5e51205fbb031a2a13b28a",
+      "git_blob": "23303a2d5cc5560ea28d3e1e6402d0f3c0cc1906",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4597,18 +4587,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "b1c15b5c2fa4c9dbf6d32136bf799780c617dc2b650ee9b7750a712cddd93a4a",
-      "git_blob": "c5c4a6f913f3aadf2844bdbc19ca84fb22aa4ec0",
+      "sha256": "08ac85fbe9984ccc2b764d6aa3177f981b0385c87f15545205feea657d5c453d",
+      "git_blob": "ad6255226ecff5132aae8703c4f62e473986f9f7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 321193,
-      "lines": 1199,
-      "sha256": "9c8bc08e7756c7159abc4a4d52613a202a383c0f2ead9582a60bebb9ddbaf52a",
-      "git_blob": "c74cfdb170913fb17336af728beca6a94e909e22",
+      "bytes": 321401,
+      "lines": 1200,
+      "sha256": "7b15e884aeb7049d445a93ecbe9ddd3be49ae612fc9ef943cee340d481e1ec0b",
+      "git_blob": "036e5a0a14b4d417eb932d012580440cde721883",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4617,8 +4607,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 491419,
       "lines": 15929,
-      "sha256": "3cdb5ac14e353f2f49e28724b7c012e524cfac7b759c84324e6a27ef53a9a10e",
-      "git_blob": "13654f5ccea9e3fb964a3630514c70b9865bb8d7",
+      "sha256": "b999c9a2d1032be5f887ef82b7388f00846c9775d3d3b4718153dd04dcc48f23",
+      "git_blob": "0c9475d7964fe3db729ca4d777f92d14a60748d9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4835,23 +4825,13 @@
     },
     {
       "path": "docs/INVOICE_FAMILY.md",
-      "bytes": 6752,
-      "lines": 109,
-      "sha256": "bfa3315b408a854c51fb854e00a00cf10d7bd32e403e8ad9543267b28fec6c00",
-      "git_blob": "225e4753cee912f6a3b8fc6e94055f20a555f720",
+      "bytes": 10824,
+      "lines": 196,
+      "sha256": "68633840fd8a06d74eef4c65738c5fea3724c2d70eef0564c8160e0f1e123585",
+      "git_blob": "c17270ab76689dc13985f0ee7944a415439f1b8c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Invoice family — Phenix reference pass + posting rule (INV1, 2026-11-24)"
-    },
-    {
-      "path": "docs/INVOICE_HEADER_TYPES_2026-12-30.md",
-      "bytes": 4000,
-      "lines": 81,
-      "sha256": "cd08c95960f03d3d26408db96d6ab831c03bc7dcc00ded6aa5f77acf5012b56a",
-      "git_blob": "1acfce63aa75a2a4ad796a92206041f53cfc31ba",
-      "role": "Engineering or product documentation",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: Invoice header homes and behavioral types (P0-1/P0-3, 2026-12-30)"
     },
     {
       "path": "docs/issue38-workflow-pending.patch",
@@ -6185,23 +6165,13 @@
     },
     {
       "path": "docs/WINDOW_PROPORTIONS.md",
-      "bytes": 29015,
-      "lines": 432,
-      "sha256": "10042a4c0579788fa80274191b38e0449b9beb7c39663a7f80f083b739ed6b89",
-      "git_blob": "2741e1bc62f096cd1cdfc8f935ff2758cad48ccd",
+      "bytes": 31844,
+      "lines": 490,
+      "sha256": "8666820ffa83f33c5fbd28bb404397531953527f6f2c948fde8592201b144db8",
+      "git_blob": "1a7086aada9dc780488c826fea2beb90caf57d9b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Window Proportions Standard"
-    },
-    {
-      "path": "docs/WINDOW_SIZE_2026-12-30.md",
-      "bytes": 2772,
-      "lines": 52,
-      "sha256": "cfca223144fcb1b1ea754701033d284bc5d15d0ed23342b4dae98cd1ddb2ae76",
-      "git_blob": "14df6d5cab1c375b76dc50086c3843380aaac9ff",
-      "role": "Engineering or product documentation",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: Window opening proportions (2026-12-30)"
     },
     {
       "path": "docs/WINDOW_STATE.md",
@@ -8055,10 +8025,10 @@
     },
     {
       "path": "tests/Kern.Tests/CmbDispT.cs",
-      "bytes": 14442,
-      "lines": 278,
-      "sha256": "4e068f0e50a0046cb1363d774a5d0e7f71e3f0b3b813a67b19b749b1f1ab1e2f",
-      "git_blob": "61df5601e211af21cbb4bc4cdcf9258c0ebc9e81",
+      "bytes": 14576,
+      "lines": 280,
+      "sha256": "323e6cc7a7cfc770474c56f00cf21a8416e5473161028345992d6c4a979645d6",
+      "git_blob": "ea206fdaf40d40e5a768b97b2059a1f0073a27b1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Combo/list display guards (owner live defect 2026-12-17): the DatWin dataset combo showed the raw record dump \"DataExportOption { Key = $FullPackage, ... Policy = Master }\" instead of the display name, and its dropdown covered the labels be"
@@ -8705,10 +8675,10 @@
     },
     {
       "path": "tests/Kern.Tests/OpnWinT.cs",
-      "bytes": 3904,
+      "bytes": 3907,
       "lines": 84,
-      "sha256": "ba7382b6bb37ea7e2339d85d1b1ac96388299e78d48fda85166b57c0e6fbab41",
-      "git_blob": "8a8baf8f709be1ff180f5a16f9624856fb875beb",
+      "sha256": "e74016aca1d6423b7679ce1632ad4f64cd3e00d4f1d0c80e506861eddcf3e0f6",
+      "git_blob": "42790920faa1ca7874a09cff9851b52bac6dcd6d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Opening inventory window (Man 2026-12-26): opening goods at COST, stock only, NO journal voucher and no account field — the inventory balance sits in the opening journal among every account balance. Calm header (warehouse, date, number, com"
@@ -8885,10 +8855,10 @@
     },
     {
       "path": "tests/Kern.Tests/PosLayoutT.cs",
-      "bytes": 16298,
-      "lines": 359,
-      "sha256": "4771139bca7039019d7859acf826ee6c0c585c1753b563c63ca07c611f656edb",
-      "git_blob": "a94f351223310f73c152f5c71352ca811ecaf4b3",
+      "bytes": 16513,
+      "lines": 362,
+      "sha256": "17c1545250325fa302af27d3c054f2e0785bca9ac895e2c3872160b3a06eac36",
+      "git_blob": "92c40afc0d88635fe0b82ea1eecad189c34bb0d8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "POS layout guards (owner screenshot structure, 2026-12-17): two-column command panel + bottom command stack wired to real actions, keypad payment entry, totals pinned in a fixed bottom zone, sensitive commands permission-gated, F6 = Total, "
@@ -9275,20 +9245,20 @@
     },
     {
       "path": "tests/Kern.Tests/StiRtT.cs",
-      "bytes": 35934,
+      "bytes": 35944,
       "lines": 642,
-      "sha256": "828750f474084cbdbcbda6c5d5c76187e69afe786cb02382c7d955fb04e2dde6",
-      "git_blob": "72956e724aad28d8448c17a7b659b22ef2d3d53f",
+      "sha256": "1f574444241d5ec3ca929ce743eb13ac79fd9d7de648aa94323997ffe26a4a35",
+      "git_blob": "a179462418d3aaf3f002871a2c7d4c17d7903514",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Defect B regression coverage: the STEI package engine behind DatWin export/import (Services/Backup.cs SteiSvc) must round-trip a real company database losslessly. These tests run the REAL services against real migrated SQLite databases and "
     },
     {
       "path": "tests/Kern.Tests/StkIoT.cs",
-      "bytes": 10531,
+      "bytes": 10538,
       "lines": 232,
-      "sha256": "fd8542a63f93039aa43629e5d1d9eb1b791fb636dcb5998638e4b3e17c78a343",
-      "git_blob": "353141226a78a2632df2c1a700a2fc484a72e7dd",
+      "sha256": "7d8b404dde6a39806c4771d81ac612aeddc6ab6ff7fd79b15452a512da7607a5",
+      "git_blob": "df515fd631dbd26520cc142ddfbd0367b63e71f8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Stock entry / exit + whole-program tables (Man 2026-12-25): إدخال وإخراج مواد are service invoices without a journal voucher and without the commercial header fields, and the table defects he kept meeting window after window — table beginni"
@@ -11814,7 +11784,6 @@
       "docs/DATE_ARROWS_STUDY.md",
       "docs/DATETIME_AUDIT_2026-12-18.md",
       "docs/DATWIN_REDESIGN_2026-12-23.md",
-      "docs/DATWIN_ROUNDTRIP.md",
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
       "docs/DEMO_TRIAL_STUDY.md",
       "docs/DEVELOPER_HANDBOOK.md",
@@ -11854,7 +11823,6 @@
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
-      "docs/INVOICE_HEADER_TYPES_2026-12-30.md",
       "docs/issue38-workflow-pending.patch",
       "docs/ITEM_MOVEMENT_2026-12-18.md",
       "docs/JOURNAL_RESEARCH_2026-12-25.md",
@@ -12900,7 +12868,6 @@
       "docs/DATE_ARROWS_STUDY.md",
       "docs/DATETIME_AUDIT_2026-12-18.md",
       "docs/DATWIN_REDESIGN_2026-12-23.md",
-      "docs/DATWIN_ROUNDTRIP.md",
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
       "docs/DEMO_TRIAL_STUDY.md",
       "docs/DEVELOPER_HANDBOOK.md",
@@ -12940,7 +12907,6 @@
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
-      "docs/INVOICE_HEADER_TYPES_2026-12-30.md",
       "docs/issue38-workflow-pending.patch",
       "docs/ITEM_MOVEMENT_2026-12-18.md",
       "docs/JOURNAL_RESEARCH_2026-12-25.md",
@@ -17653,10 +17619,6 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
-    "docs/DATWIN_ROUNDTRIP.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -17883,10 +17845,6 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/INVOICE_FAMILY.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "docs/INVOICE_HEADER_TYPES_2026-12-30.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
