@@ -1460,7 +1460,7 @@ public static class DbConv
     {
         var normalizedTable = table.Trim().ToLowerInvariant();
         var normalizedTiming = System.Text.RegularExpressions.Regex.Replace(
-            timing.Trim(), @"\\s+", " ").ToLowerInvariant();
+            timing.Trim(), @"\s+", " ").ToLowerInvariant();
         var normalizedRowLevel = rowLevel.Trim().ToLowerInvariant();
         return events.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(value => value.ToLowerInvariant())
