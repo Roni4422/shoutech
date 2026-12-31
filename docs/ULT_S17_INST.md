@@ -97,3 +97,18 @@ activation/demo containers, so deletion cannot reset the demo), one
 localized conditional icon/verb set, guard test
 `Installer_DataLayoutAndUninstallContract`. Windows proof still owed:
 clean install/upgrade/repair/uninstall incl. both data answers.
+
+## Owner correction 2026-12-31 (supersedes the uninstall part above)
+
+Man: on uninstall the databases AND the company index must remain
+always - a client may uninstall because of a fault in the program
+itself, and the data is the jewel of the program. The
+double-confirmed delete-company-data option added earlier the same
+day is removed entirely: uninstall (silent or interactive) removes
+the program, its tools, and its shortcuts only, never addresses
+`{localappdata}` in code, and interactively only informs the user
+in the installed language (`UninstallDataKept`, four languages)
+that databases, `coms.stci`, Backups, and containers remain for a
+later reinstall. Guard tests pin the absence of every delete-data
+path. Windows proof owed: uninstall + reinstall keeps companies
+and demo state.

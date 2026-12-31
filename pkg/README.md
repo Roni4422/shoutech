@@ -235,15 +235,16 @@ Silent deployment keeps the same contract: `/SILENT` or
 explicit `/ACCEPTEULA`. The default silent type is Full;
 `/TYPE=sqliteonly` and `/COMPONENTS=core` select the SQLite-only
 installation, and `/DIR=`, `/GROUP=`, `/TASKS=desktopicon`, and
-`/LOG=<file>` follow the standard Inno Setup switches. A silent
-uninstall never deletes company data. Interactive uninstall asks
-in the installed language, defaults to **No** (keep the data),
-and requires a second confirmation before deleting the current
-user's company folders under `%LOCALAPPDATA%\ShouTech\Data` and
-the `Backups` folder. Files directly in `Data` — the opaque
-activation/demo record containers the EULA declares remain after
-uninstall — are never deleted by uninstall, so deleting company
-data cannot reset the demo.
+`/LOG=<file>` follow the standard Inno Setup switches. Uninstall — silent or
+interactive — removes the program, its tools, and its shortcuts
+only. Company databases, the company index (`coms.stci`),
+`Backups`, and the opaque containers under
+`%LOCALAPPDATA%\ShouTech\Data` **always remain untouched**;
+there is no delete-company-data option (owner correction
+2026-12-31: a client may uninstall because the program itself
+has a fault, and the data is the jewel of the program).
+Interactive uninstall only informs the user, in the installed
+language, that the data remains for a later reinstall.
 
 ## Stage 17 modern style and standalone tools
 
@@ -306,13 +307,12 @@ On a Windows machine with the .NET 10 SDK and Inno Setup 6 installed:
    Cancel once during installation and confirm Setup rolls back,
    the setup log exists in the Windows temporary folder, and the
    company still opens afterwards.
-7. Uninstall test: uninstall and answer **No** to the data question;
-   reinstall and confirm the company data survived. Repeat answering
-   **Yes** twice (second confirmation) and confirm
-   the company folders under `%LOCALAPPDATA%\ShouTech\Data` and the
-   `Backups` folder are gone, while the opaque activation/demo
-   containers directly in `Data` remain and a reinstall does not
-   re-grant the demo. Repeat with a silent
+7. Uninstall test: uninstall and confirm the notice says only the
+   program/tools/shortcuts are removed and the data remains;
+   confirm the company folders, `coms.stci`, the opaque containers
+   under `%LOCALAPPDATA%\ShouTech\Data`, and `Backups` are all
+   untouched, then reinstall and confirm the same companies open
+   and the demo is not re-granted. Repeat with a silent
    uninstall (`/VERYSILENT`) and confirm company data is kept.
    Confirm a silent install without `/ACCEPTEULA` is refused and
    with `/ACCEPTEULA` succeeds.
