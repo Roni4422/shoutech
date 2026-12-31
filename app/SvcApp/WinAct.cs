@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls.Ribbon;
 using ShouTech.Domain;
 
 namespace ShouTech.App.Services;
@@ -87,6 +88,37 @@ public static class WindowModePolicy
 /// </summary>
 public static class WindowActivator
 {
+    public static void CloseShellRibbonPopups()
+    {
+        try
+        {
+            if (System.Windows.Application.Current?.MainWindow is not { } shell)
+                return;
+
+            var pending = new Stack<DependencyObject>();
+            var seen = new HashSet<DependencyObject>();
+            pending.Push(shell);
+            while (pending.Count > 0)
+            {
+                var current = pending.Pop();
+                if (!seen.Add(current))
+                    continue;
+
+                if (current is Ribbon ribbon && ribbon.IsDropDownOpen)
+                    ribbon.IsDropDownOpen = false;
+
+                foreach (var child in LogicalTreeHelper.GetChildren(current))
+                    if (child is DependencyObject dependency)
+                        pending.Push(dependency);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex,
+                "WindowActivator.CloseShellRibbonPopups");
+        }
+    }
+
     public static void Show(Window window, Window? owner)
     {
         try
@@ -103,6 +135,7 @@ public static class WindowActivator
             {
                 var existing = open.First(o =>
                     WindowModePolicy.IsMatch(o.Type, o.ModeKey, window.GetType(), requestedMode)).Window;
+                CloseShellRibbonPopups();
                 existing.Activate();
                 if (existing.WindowState == WindowState.Minimized)
                     existing.WindowState = WindowState.Normal;
@@ -120,6 +153,7 @@ public static class WindowActivator
         {
             AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "WindowActivator.Show");
         }
+        CloseShellRibbonPopups();
         window.Show();
     }
 
@@ -169,6 +203,7 @@ public static class WindowActivator
                 if (w is T && w.IsVisible
                     && WindowModePolicy.IsMatch(w.GetType(), WindowModePolicy.ModeKeyOf(w), typeof(T), modeKey))
                 {
+                    CloseShellRibbonPopups();
                     w.Activate();
                     if (w.WindowState == WindowState.Minimized)
                         w.WindowState = WindowState.Normal;
