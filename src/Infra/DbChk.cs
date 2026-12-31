@@ -1298,9 +1298,25 @@ public static class DbConv
         return string.Concat(parts);
     }
 
-    private static string NormalizeIndexPredicate(string value)
+    internal static string NormalizeIndexPredicate(string value)
     {
         var normalized = NormalizeIndexSqlTokens(value);
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"\btrim\s*\(\s*both\s+from\s+",
+            "trim(",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"(?<column>[a-z_][a-z0-9_]*)\s*=\s*any\s*\(\s*array\s*(?<values>'(?:''|[^'])*'(?:\s*::(?:text|varchar|character varying))?(?:\s*,\s*'(?:''|[^'])*'(?:\s*::(?:text|varchar|character varying))?)*)\s*\)",
+            "$1 IN ($2)",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"\b(is_deleted|is_active|is_postable|is_default|is_system|is_archived|is_recoverable|is_compound|enabled)\s+in\s*\(\s*'0'\s*,\s*'false'\s*\)",
+            "$1=false",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
         var parts = System.Text.RegularExpressions.Regex.Split(normalized, "('(?:''|[^'])*')");
         for (var i = 0; i < parts.Length; i += 2)
         {
@@ -1314,12 +1330,18 @@ public static class DbConv
                 "$1=true");
             parts[i] = System.Text.RegularExpressions.Regex.Replace(
                 parts[i],
-                @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\b(?!\s*(?:=|<>|!=|<|>|is\b))",
+                @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\b(?!\s*(?:::=|=|<>|!=|<|>|is\b))",
                 "$1=true");
             parts[i] = System.Text.RegularExpressions.Regex.Replace(
                 parts[i],
-                @"::(?:character varying|varchar|text|boolean|uuid)\b(?!\s*\[)",
-                string.Empty);
+                @"('(?:''|[^'])*')\s*::(?:character varying|varchar|text|boolean|uuid|numeric|integer|bigint|real|double precision)\b",
+                "$1",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            parts[i] = System.Text.RegularExpressions.Regex.Replace(
+                parts[i],
+                @"\b(is_deleted|is_active|is_postable|is_default|is_system|is_archived|is_recoverable|is_compound|enabled)::text\b",
+                "$1",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         }
 
         for (var i = 0; i < parts.Length; i += 2)
