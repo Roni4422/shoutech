@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "4a141ea6451819b09be3c97154d9950d3fc0a6d3",
+  "generated_from_commit": "64a92c758cbbd4d69f5bca56911db73593d93793",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 627,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 862689,
+    "resolved_symbol_nodes": 863596,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1417,6 +1417,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/IServices.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/WinPref.cs": [
@@ -2746,6 +2747,7 @@
       "src/Dom/NumFmt.cs"
     ],
     "app/Views/LogWin.xaml.cs": [
+      "App.xaml.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
@@ -2973,7 +2975,6 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
-      "app/SvcApp/Company.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
@@ -6903,6 +6904,7 @@
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/Lang.xaml.cs",
+      "app/Views/LogWin.xaml.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/MatMoveWin.cs",
@@ -7792,7 +7794,6 @@
       "app/Views/CusRpW.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/LogWin.xaml.cs",
-      "app/Views/MWin.xaml.cs",
       "app/Views/PrnDesWin.cs",
       "app/Views/RolloverWin.cs",
       "app/Views/RstCoW.xaml.cs",
@@ -8517,6 +8518,7 @@
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/VisuId.cs",
+      "app/SvcApp/WinAct.cs",
       "app/Views/AccCdP.xaml.cs",
       "app/Views/BankRecWin.cs",
       "app/Views/BarWin.cs",
@@ -13428,7 +13430,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1177,
+    "resource_key_links": 1179,
     "source_path_links": 0
   },
   "native_metrics": {
