@@ -1156,6 +1156,11 @@ public static class DbConv
                            SELECT array_agg(pg_get_indexdef(index_row.indexrelid, key_row.ordinality::int, true)
                                             ORDER BY key_row.ordinality)
                            FROM generate_series(1, index_row.indnkeyatts) AS key_row(ordinality)
+                       ),
+                       (
+                           SELECT array_agg((index_row.indoption[key_row.ordinality - 1] & 1) <> 0
+                                            ORDER BY key_row.ordinality)
+                           FROM generate_series(1, index_row.indnkeyatts) AS key_row(ordinality)
                        )
                 FROM pg_index AS index_row
                 JOIN pg_class AS table_row
@@ -1182,7 +1187,17 @@ public static class DbConv
                     schemaIssues.Add($"PostgreSQL has an invalid or not-ready index on '{table}'.");
                 var totalAttributes = Convert.ToInt32(reader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture);
                 var keyAttributes = Convert.ToInt32(reader.GetValue(6), System.Globalization.CultureInfo.InvariantCulture);
-                var terms = reader.GetFieldValue<string[]>(9).Select(NormalizeIndexTerm).ToList();
+                var rawTerms = reader.GetFieldValue<string[]>(9);
+                var descendingTerms = reader.GetFieldValue<bool[]>(10);
+                var terms = rawTerms.Select((term, index) =>
+                {
+                    var withoutSort = System.Text.RegularExpressions.Regex.Replace(
+                        term,
+                        @"\s+(?:ASC|DESC)(?:\s+NULLS\s+(?:FIRST|LAST))?$",
+                        string.Empty,
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    return NormalizeIndexTerm(withoutSort + (descendingTerms[index] ? " DESC" : string.Empty));
+                }).ToList();
                 if (totalAttributes != keyAttributes)
                     schemaIssues.Add($"PostgreSQL index on '{table}' uses INCLUDE columns that are not represented by SQLite indexes.");
                 var predicate = NormalizeIndexPredicate(reader.GetString(8));
