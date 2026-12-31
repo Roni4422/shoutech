@@ -1823,10 +1823,22 @@ public abstract class BaseWin : Window
             EnsureGridFillColumn(grid);
     }
 
+    private sealed class GridFillMinState
+    {
+        public double DesignedMinWidth { get; set; }
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        DataGridColumn, GridFillMinState> GridFillMinimums = new();
+
+    internal static double ResolveGridFillMinWidth(double designedMinWidth, double availableShare)
+        => Math.Min(Math.Max(60, designedMinWidth), Math.Max(60, availableShare));
+
     /// <summary>
-    /// Makes every table use its available width without changing
-    /// user-defined overflow layouts. Prefer the readable name or
-    /// description column; otherwise expand the widest visible column.
+    /// Keeps a readable column flexible while preserving its designed minimum
+    /// across repeated narrow/wide window resizes. The prior implementation
+    /// only lowered MinWidth, so a narrow resize permanently ratcheted the
+    /// column minimum down even after the window became wide again.
     /// </summary>
     private static void EnsureGridFillColumn(DataGrid grid)
     {
@@ -1844,60 +1856,91 @@ public abstract class BaseWin : Window
             var starColumns = visible
                 .Where(column => column.Width.UnitType == DataGridLengthUnitType.Star)
                 .ToList();
-            var headerWidth = grid.HeadersVisibility is
-                    DataGridHeadersVisibility.All or DataGridHeadersVisibility.Row
-                ? grid.RowHeaderWidth
-                : 0;
 
-            if (starColumns.Count > 0)
+            if (starColumns.Count == 0)
             {
-                var fixedWidth = visible
-                    .Where(column => column.Width.UnitType != DataGridLengthUnitType.Star)
-                    .Sum(column => column.Width.UnitType == DataGridLengthUnitType.Pixel
-                                   && double.IsFinite(column.Width.Value)
+                var occupiedWidth = visible.Sum(column =>
+                    column.Width.UnitType == DataGridLengthUnitType.Pixel
+                    && double.IsFinite(column.Width.Value)
                         ? column.Width.Value
                         : column.ActualWidth);
-                var availableStarWidth = grid.ActualWidth - headerWidth - fixedWidth;
-                var starShare = Math.Max(60, availableStarWidth / starColumns.Count);
-                foreach (var column in starColumns)
-                    if (column.MinWidth > starShare)
-                        column.MinWidth = starShare;
-                return;
+                if (occupiedWidth >= GridViewportWidth(grid) - 2)
+                    return;
+
+                var fillColumn = visible
+                    .Where(column => column is not DataGridCheckBoxColumn)
+                    .OrderByDescending(IsReadableGridColumn)
+                    .ThenByDescending(column => Math.Max(
+                        column.ActualWidth,
+                        column.Width.UnitType == DataGridLengthUnitType.Pixel
+                            ? column.Width.Value : 0))
+                    .FirstOrDefault();
+                if (fillColumn is null)
+                    return;
+
+                var declaredWidth = fillColumn.Width.UnitType == DataGridLengthUnitType.Pixel
+                                    && double.IsFinite(fillColumn.Width.Value)
+                    ? fillColumn.Width.Value
+                    : 120;
+                var designedMin = Math.Max(fillColumn.MinWidth,
+                    Math.Clamp(declaredWidth, 120, 180));
+                GridFillMinimums.GetOrCreateValue(fillColumn).DesignedMinWidth = designedMin;
+                fillColumn.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+                starColumns.Add(fillColumn);
             }
 
-            var occupiedWidth = visible.Sum(column =>
-                column.Width.UnitType == DataGridLengthUnitType.Pixel
-                && double.IsFinite(column.Width.Value)
+            foreach (var column in starColumns)
+            {
+                var state = GridFillMinimums.GetOrCreateValue(column);
+                if (state.DesignedMinWidth <= 0)
+                    state.DesignedMinWidth = Math.Max(column.MinWidth, 120);
+            }
+
+            var viewport = GridViewportWidth(grid);
+            var fixedWidth = visible
+                .Where(column => column.Width.UnitType != DataGridLengthUnitType.Star)
+                .Sum(column => column.Width.UnitType == DataGridLengthUnitType.Pixel
+                               && double.IsFinite(column.Width.Value)
                     ? column.Width.Value
                     : column.ActualWidth);
-            var availableWidth = grid.ActualWidth - headerWidth;
-            if (occupiedWidth >= availableWidth - 2)
-                return;
+            var totalWeight = starColumns.Sum(column => Math.Max(0.1, column.Width.Value));
+            var remainingWidth = Math.Max(0, viewport - fixedWidth);
 
-            var fillColumn = visible
-                .Where(column => column is not DataGridCheckBoxColumn)
-                .OrderByDescending(IsReadableGridColumn)
-                .ThenByDescending(column => Math.Max(
-                    column.ActualWidth,
-                    column.Width.UnitType == DataGridLengthUnitType.Pixel
-                        ? column.Width.Value : 0))
-                .FirstOrDefault();
-            if (fillColumn == null)
-                return;
-
-            var declaredWidth = fillColumn.Width.UnitType == DataGridLengthUnitType.Pixel
-                                && double.IsFinite(fillColumn.Width.Value)
-                ? fillColumn.Width.Value
-                : 120;
-            fillColumn.MinWidth = Math.Max(fillColumn.MinWidth,
-                Math.Clamp(declaredWidth, 120, 180));
-            fillColumn.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+            foreach (var column in starColumns)
+            {
+                var share = remainingWidth * Math.Max(0.1, column.Width.Value) / totalWeight;
+                var designed = GridFillMinimums.GetOrCreateValue(column).DesignedMinWidth;
+                column.MinWidth = ResolveGridFillMinWidth(designed, share);
+            }
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
                 "BaseWin.EnsureGridFillColumn");
         }
+    }
+
+    private static double GridViewportWidth(DataGrid grid)
+    {
+        var pending = new Stack<DependencyObject>();
+        pending.Push(grid);
+        while (pending.Count > 0)
+        {
+            var node = pending.Pop();
+            if (node is ScrollViewer scroll
+                && !ReferenceEquals(node, grid)
+                && scroll.ViewportWidth > 0)
+                return scroll.ViewportWidth;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                pending.Push(VisualTreeHelper.GetChild(node, i));
+        }
+
+        var rowHeaderWidth = grid.HeadersVisibility is
+                DataGridHeadersVisibility.All or DataGridHeadersVisibility.Row
+            ? grid.RowHeaderWidth
+            : 0;
+        return Math.Max(0, grid.ActualWidth - rowHeaderWidth
+            - SystemParameters.VerticalScrollBarWidth);
     }
 
     private static bool IsReadableGridColumn(DataGridColumn column)
@@ -1911,11 +1954,7 @@ public abstract class BaseWin : Window
             || identity.Contains("Account", StringComparison.OrdinalIgnoreCase)
             || identity.Contains("Customer", StringComparison.OrdinalIgnoreCase)
             || identity.Contains("Supplier", StringComparison.OrdinalIgnoreCase)
-            || identity.Contains("Warehouse", StringComparison.OrdinalIgnoreCase)
-            || identity.Contains("الاسم", StringComparison.Ordinal)
-            || identity.Contains("البيان", StringComparison.Ordinal)
-            || identity.Contains("المادة", StringComparison.Ordinal)
-            || identity.Contains("الحساب", StringComparison.Ordinal);
+            || identity.Contains("Warehouse", StringComparison.OrdinalIgnoreCase);
     }
 
     private void OnGridPreparingCellForEdit(
