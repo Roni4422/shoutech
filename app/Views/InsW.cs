@@ -1157,9 +1157,9 @@ public sealed class InstallmentsWin : BaseWin
 
             var footer = new StackPanel
             {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Right
+                Orientation = Orientation.Horizontal
             };
+            FlowAlign.End(footer);
             footer.Children.Add(_closeButton);
 
             var root = new DockPanel { Margin = new Thickness(12) };
