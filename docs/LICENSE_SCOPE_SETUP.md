@@ -5,7 +5,7 @@ The company setup flow separates the location of the ShouTech entitlement from t
 ## User choices
 
 - **This device**: no network fields are shown. Startup checks the local signed license file, supported dongle evidence, and device binding. The company database remains controlled by the separate SQLite/PostgreSQL selection.
-- **Local network**: the dialog offers DNS-SD/mDNS discovery for the ShouTech license service. A discovered service fills the service name and candidate endpoint; the service password remains a ShouTech service credential, never a Wi-Fi password. The service name can also be entered manually when multicast discovery is blocked by the network.
+- **Local network**: the dialog offers DNS-SD/mDNS discovery for the ShouTech license service. A discovered service fills the service name, TLS DNS identity, connection address, and port. When multicast discovery is blocked, the user can enter those endpoint fields manually; the TLS DNS identity is kept separate from the address used to connect. The service password remains a ShouTech service credential, never a Wi-Fi password.
 - **Server**: the dialog accepts a license-server DNS name or IP address, an optional port (443 by default), and an optional username/password pair. TLS identity verification is mandatory; a discovered or manually entered endpoint is not trusted merely because it resolves.
 
 The PostgreSQL host, database, and database credentials are independent of the license scope. A remote PostgreSQL database must never silently turn a device license into a server license.
@@ -57,7 +57,7 @@ The PostgreSQL host, database, and database credentials are independent of the l
 - This device requires no network values.
 - Local network discovery finds only advertisements with the ShouTech product/service/protocol metadata; no result is treated as authenticated. It rejects loopback, wildcard, multicast, and unscoped IPv6 link-local addresses while retaining scoped link-local addresses.
 - TLS probe rejects an untrusted self-signed certificate and reports success only when the OS validates the chain and host name.
-- Local network can be configured manually when mDNS is blocked; service password is never described as a Wi-Fi password.
+- Local network can be configured manually when mDNS is blocked, with separate TLS DNS identity, connection address, and port validation; service password is never described as a Wi-Fi password.
 - Server requires a valid host and port; credentials must be supplied as a pair.
 - IPv4, DNS names, bracketed IPv6, default port 443, and explicit valid ports are parsed correctly.
 - A remote database endpoint does not alter license scope.
