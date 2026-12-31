@@ -62,10 +62,14 @@ public static class DbConv
         foreach (var table in targetSet.Except(sourceSet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x))
             schemaIssues.Add($"Target has extra table '{table}'.");
 
+        var sourceColumnShapes = new Dictionary<string, Dictionary<string, ColumnShape>>(StringComparer.OrdinalIgnoreCase);
+        var targetColumnShapes = new Dictionary<string, Dictionary<string, ColumnShape>>(StringComparer.OrdinalIgnoreCase);
         foreach (var table in sourceSet.Intersect(targetSet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x))
         {
             var sourceColumns = await ReadColumnsAsync(source, sourceKind, table, cancellationToken);
             var targetColumns = await ReadColumnsAsync(target, targetKind, table, cancellationToken);
+            sourceColumnShapes[table] = sourceColumns;
+            targetColumnShapes[table] = targetColumns;
             var sourceNames = new HashSet<string>(sourceColumns.Keys, StringComparer.OrdinalIgnoreCase);
             var targetNames = new HashSet<string>(targetColumns.Keys, StringComparer.OrdinalIgnoreCase);
             foreach (var column in sourceNames.Except(targetNames, StringComparer.OrdinalIgnoreCase).OrderBy(x => x))
@@ -135,24 +139,23 @@ public static class DbConv
                 schemaIssues.Add($"Table '{table}' has different foreign-key deferrability counts ({left.Deferrable}/{left.InitiallyDeferred} vs {right.Deferrable}/{right.InitiallyDeferred}).");
         }
 
-        var sourceChecks = await ReadCheckConstraintCountsAsync(source, sourceKind, sourceTables, cancellationToken);
-        var targetChecks = await ReadCheckConstraintCountsAsync(target, targetKind, targetTables, cancellationToken);
-        foreach (var table in sourceChecks.Keys.Union(targetChecks.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
-        {
-            var sourceCount = sourceChecks.GetValueOrDefault(table);
-            var targetCount = targetChecks.GetValueOrDefault(table);
-            if (sourceCount != targetCount)
-                schemaIssues.Add($"Table '{table}' has a different number of CHECK constraints ({sourceCount} vs {targetCount}).");
-        }
-
         var sourceCheckExpressions = await ReadCheckConstraintSignaturesAsync(source, sourceKind, sourceTables, schemaIssues, cancellationToken);
         var targetCheckExpressions = await ReadCheckConstraintSignaturesAsync(target, targetKind, targetTables, schemaIssues, cancellationToken);
         foreach (var table in sourceCheckExpressions.Keys.Union(targetCheckExpressions.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
         {
             var left = sourceCheckExpressions.GetValueOrDefault(table) ?? new List<string>();
             var right = targetCheckExpressions.GetValueOrDefault(table) ?? new List<string>();
-            if (!new HashSet<string>(left, StringComparer.OrdinalIgnoreCase)
-                .SetEquals(right))
+            var sourceColumnsForTable = sourceColumnShapes.GetValueOrDefault(table)
+                ?? new Dictionary<string, ColumnShape>(StringComparer.OrdinalIgnoreCase);
+            var targetColumnsForTable = targetColumnShapes.GetValueOrDefault(table)
+                ?? new Dictionary<string, ColumnShape>(StringComparer.OrdinalIgnoreCase);
+            var effectiveLeft = left.Where(expression =>
+                !IsBooleanDomainCheck(expression, sourceColumnsForTable, targetColumnsForTable)).ToList();
+
+            if (effectiveLeft.Count != right.Count)
+                schemaIssues.Add($"Table '{table}' has a different number of effective CHECK constraints after accounting for native boolean columns ({effectiveLeft.Count} vs {right.Count}).");
+
+            if (!new HashSet<string>(effectiveLeft, StringComparer.OrdinalIgnoreCase).SetEquals(right))
                 warnings.Add($"Table '{table}' CHECK expressions differ after conservative normalization; manual semantic review is required before provider cutover.");
         }
 
@@ -807,6 +810,25 @@ public static class DbConv
         foreach (var signatures in result.Values)
             signatures.Sort(StringComparer.OrdinalIgnoreCase);
         return result;
+    }
+
+    private static bool IsBooleanDomainCheck(
+        string expression,
+        IReadOnlyDictionary<string, ColumnShape> sourceColumns,
+        IReadOnlyDictionary<string, ColumnShape> targetColumns)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(
+            NormalizeCheckExpression(expression),
+            @"^(?<column>[a-z_][a-z0-9_]*)in\\(0,1\\)$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (!match.Success)
+            return false;
+
+        var column = match.Groups["column"].Value;
+        return sourceColumns.TryGetValue(column, out var source)
+            && targetColumns.TryGetValue(column, out var target)
+            && source.TypeFamily.Equals("integer", StringComparison.OrdinalIgnoreCase)
+            && target.TypeFamily.Equals("boolean", StringComparison.OrdinalIgnoreCase);
     }
 
     private static IReadOnlyList<string> ExtractCheckExpressions(string sql)
