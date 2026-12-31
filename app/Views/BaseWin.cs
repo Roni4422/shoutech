@@ -1303,11 +1303,19 @@ public abstract class BaseWin : Window
     {
         foreach (var tabs in FindVisualChildren<TabControl>(this))
         {
-            tabs.SelectionChanged += (_, _) =>
-                tabs.Dispatcher.BeginInvoke(
-                    new Action(ApplyFieldLabelContract),
-                    System.Windows.Threading.DispatcherPriority.Loaded);
+            tabs.SelectionChanged -= OnTabSelectionChanged;
+            tabs.SelectionChanged += OnTabSelectionChanged;
         }
+    }
+
+    private void OnTabSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(sender, e.OriginalSource))
+            return;
+
+        Dispatcher.BeginInvoke(
+            new Action(ApplyFieldLabelContract),
+            System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private void ApplyCompactFields()
