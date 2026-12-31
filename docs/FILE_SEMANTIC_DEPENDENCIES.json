@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "64a92c758cbbd4d69f5bca56911db73593d93793",
+  "generated_from_commit": "0343162a358a0a6fb4a2cbaa3227924d9ab81eb4",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 627,
@@ -1270,7 +1270,8 @@
       "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/UsrPref.cs",
-      "app/Views/AppState.cs"
+      "app/Views/AppState.cs",
+      "src/Dom/NumFmt.cs"
     ],
     "app/SvcApp/SrtRepo.cs": [
       "app/InvDoc.cs",
@@ -12105,6 +12106,7 @@
       "app/SvcApp/RptSch.cs",
       "app/SvcApp/Security.cs",
       "app/SvcApp/SelfChk.cs",
+      "app/SvcApp/ShellContext.cs",
       "app/SvcApp/SrtRepo.cs",
       "app/SvcApp/StlSvc.cs",
       "app/SvcApp/TaxSvc.cs",

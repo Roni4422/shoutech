@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "64a92c758cbbd4d69f5bca56911db73593d93793",
+  "generated_from_commit": "0343162a358a0a6fb4a2cbaa3227924d9ab81eb4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1486,9 +1486,9 @@
     {
       "path": "app/SvcApp/ShellContext.cs",
       "bytes": 22472,
-      "lines": 479,
-      "sha256": "ab0a685817eade99cd5a1cad743d67f08981b18299d52ed9b2d74318a4bea2a1",
-      "git_blob": "a3533883c25cd3e52e2df249b2d10e30e58f47ec",
+      "lines": 480,
+      "sha256": "7b972d645bbc258fa88eeb9709b7ada4e7db1b0bac98d9224e83bdf139cbda0e",
+      "git_blob": "556177dbe72a476f86287a5bea33b41c62744693",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "THE shell-context application point for every window in the application. Professional ERPs propagate the shell's live context to every window: language + direction, company, theme + accent, currency and number/date formats, and the current "
@@ -4535,10 +4535,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 897935,
+      "bytes": 897936,
       "lines": 20651,
-      "sha256": "59ee94b91926461340483467777ec673b95e628249e8b31fbae17194daf4f243",
-      "git_blob": "e5ab4edb36eb50fe2df94f5ef98a181ccbe62c99",
+      "sha256": "5a3be6dfe2f76209e5797264849323a2e09283f5f4e40655bdec6bda027c3d4e",
+      "git_blob": "9faf930b0e7465fbfa2216eaec7fe6dd21950fd5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4547,28 +4547,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "66b04f27b376e2a2c146e9e85519e29f2c632e51e98bd1cf32c08fcd2b2f6fd1",
-      "git_blob": "c79f4d0c99f968315a9208e5fba5fa9093486655",
+      "sha256": "d6946e3568cf5dd0d36f8c286f5ee395831ec64ae5de6cbf6e00a9408e440e95",
+      "git_blob": "7e28481065bd44c405a24ac3ae96f9b6339ca5a3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 316074,
+      "bytes": 316075,
       "lines": 1175,
-      "sha256": "befabbb055ad728bdba97052a3cbb63c1dd56ac5660bfb2b754e21c02844adee",
-      "git_blob": "0fb878ef91e73d259aef22025513a0a8c721555c",
+      "sha256": "204db9dfaada3d679328417a854ee8d98329c8051d95293057b6e53b03f70244",
+      "git_blob": "9b3bffa896cfb49335bdfc02a2dcf51bfd432153",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 499683,
-      "lines": 16187,
-      "sha256": "05929afee93b6d23cc11e0d7a52bf91987045028b9418df4e83232a8f880acc9",
-      "git_blob": "b24f0cd41cf825bfeb9ec811ea5acaa7979e3264",
+      "bytes": 499740,
+      "lines": 16189,
+      "sha256": "1aa61358b54259c81013dc3dfd3ead93586ee0f4129feec57bef52de0fd1f9f5",
+      "git_blob": "9b1fd86324e00cd1de1da2d64c8fd32e6fbdccc8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8375,10 +8375,10 @@
     },
     {
       "path": "tests/Kern.Tests/MsFormT.cs",
-      "bytes": 4453,
+      "bytes": 4461,
       "lines": 103,
-      "sha256": "92d36538c20e06b455cab30c6e6f9535509b7707e45b6086f745475dc8e882d9",
-      "git_blob": "4b9322c1d74bee42ed4532e3c383a4e6f2df0998",
+      "sha256": "4b243431c6720a412f459b7f346f2213eebfbe8d0c2cabc522ed823a410d0dad",
+      "git_blob": "71d5ff70ce6b83130e31fcc659da1e0f7235f506",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Microsoft-form / all-menus central guards (2026-12-16): every BaseWin window gets a bottom Close, report windows carry action keys + item-filter Enter, grid search row-colors its match, dialogs mirror RTL and announce to UI Automation, and "
