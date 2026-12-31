@@ -442,6 +442,63 @@ public sealed class LabelDesign
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
 
+    /// <summary>Designer find: index of the next element (wrapping,
+    /// starting after <paramref name="startAfterIndex"/>) whose text
+    /// or field key contains the query, case-insensitive; -1 when
+    /// nothing matches. Field cubes match by key so a designer can
+    /// locate e.g. every PRICE cube.</summary>
+    public static int FindNextElementIndex(
+        IReadOnlyList<LabelDesignElement> elements, int startAfterIndex, string? query)
+    {
+        var needle = (query ?? string.Empty).Trim();
+        if (elements.Count == 0 || needle.Length == 0) return -1;
+        for (var step = 1; step <= elements.Count; step++)
+        {
+            var i = ((startAfterIndex + step) % elements.Count + elements.Count) % elements.Count;
+            var e = elements[i];
+            if ((e.Text?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (e.FieldKey?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false))
+                return i;
+        }
+        return -1;
+    }
+
+    /// <summary>Designer replace-all: rewrites literal text inside
+    /// TEXT elements only — field keys and image payloads are never
+    /// touched, so a replace can never break a bound cube. Returns
+    /// the number of elements changed.</summary>
+    public static int ReplaceAllText(
+        IReadOnlyList<LabelDesignElement> elements, string? find, string? replace)
+    {
+        var needle = find ?? string.Empty;
+        if (needle.Length == 0) return 0;
+        var changed = 0;
+        foreach (var e in elements)
+        {
+            if (!string.Equals(e.Kind, "TEXT", StringComparison.OrdinalIgnoreCase)
+                || string.IsNullOrEmpty(e.Text)
+                || !e.Text.Contains(needle, StringComparison.OrdinalIgnoreCase))
+                continue;
+            e.Text = ReplaceIgnoreCase(e.Text, needle, replace ?? string.Empty);
+            changed++;
+        }
+        return changed;
+    }
+
+    private static string ReplaceIgnoreCase(string text, string find, string replace)
+    {
+        var result = new System.Text.StringBuilder();
+        var at = 0;
+        while (true)
+        {
+            var hit = text.IndexOf(find, at, StringComparison.OrdinalIgnoreCase);
+            if (hit < 0) { result.Append(text, at, text.Length - at); break; }
+            result.Append(text, at, hit - at).Append(replace);
+            at = hit + find.Length;
+        }
+        return result.ToString();
+    }
+
     public string ToJson() => JsonSerializer.Serialize(Normalized(), JsonOptions);
 
     /// <summary>Parses a design payload; null when unsupported

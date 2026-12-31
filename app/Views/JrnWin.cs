@@ -99,6 +99,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
     private DataGridTextColumn _debitColumn = null!;
     private DataGridTextColumn _creditColumn = null!;
     private DataGridTextColumn _costCenterColumn = null!;
+    private DataGridTextColumn _projectColumn = null!;
     private DataGridTextColumn _memoColumn = null!;
     private LookupSuggest<AccRepo.AccRec>? _accountSuggest;
     private IReadOnlyList<AccRepo.AccRec>? _accountLookupCache;
@@ -342,12 +343,14 @@ public sealed class JrnWin : BaseWin, IWindowMode
             _creditColumn.CellStyle = jrnNumStyle;
         }
         _costCenterColumn = TextCol(nameof(JrnLineVm.CostCenter), 110);
+        _projectColumn = TextCol(nameof(JrnLineVm.Project), 110);
         _memoColumn = TextCol(nameof(JrnLineVm.Memo), 200);
         _grid.Columns.Add(_accountCodeColumn);
         _grid.Columns.Add(_accountNameColumn);
         _grid.Columns.Add(_debitColumn);
         _grid.Columns.Add(_creditColumn);
         _grid.Columns.Add(_costCenterColumn);
+        _grid.Columns.Add(_projectColumn);
         _grid.Columns.Add(_memoColumn);
         // Header right-click (Man 2026-12-24): account + debit +
         // credit are mandatory, cost center / memo optional.
@@ -398,7 +401,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
         => string.Join("\u001f",
             _txtRefNo.Text, _txtCc.Text, _txtMemo.Text,
             string.Join("\u001e", _lines.Select(line =>
-                $"{line.AccountCode}|{line.Debit}|{line.Credit}|{line.CostCenter}|{line.Memo}|{line.MarkColor}")));
+                $"{line.AccountCode}|{line.Debit}|{line.Credit}|{line.CostCenter}|{line.Project}|{line.Memo}|{line.MarkColor}")));
 
     private bool ConfirmDiscardEdits()
         => string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal)
@@ -623,6 +626,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
                     Debit = line.Debit,
                     Credit = line.Credit,
                     CostCenter = line.CostCenter ?? string.Empty,
+                    Project = line.ProjectCode ?? string.Empty,
                     Memo = line.Note ?? string.Empty,
                     MarkColor = line.MarkColor
                 });
@@ -775,6 +779,14 @@ public sealed class JrnWin : BaseWin, IWindowMode
                 return;
 
             var companyId = await store.ResolveCompanyIdAsync(companyCode);
+            // Project dimension (migration 226): the cell carries the
+            // project CODE (search text); it resolves to the live
+            // project of this company here, and an unknown code fails
+            // the save before anything is written.
+            var projects = entryLines.Any(l => !string.IsNullOrWhiteSpace(l.Project))
+                ? await (AppHost.Projects?.GetAllAsync(companyCode)
+                    ?? throw new InvalidOperationException(T("Projects.ServiceUnavailable")))
+                : Array.Empty<ShouTech.Domain.Entities.Project>();
             var requests = new List<ShouTech.Application.Services.JournalLineRequest>();
             foreach (var line in entryLines)
             {
@@ -787,9 +799,20 @@ public sealed class JrnWin : BaseWin, IWindowMode
                 var accountId = await store.ResolveAccountIdAsync(companyId, line.AccountCode);
                 line.AccountName = await store.ResolveAccountNameAsync(companyId, line.AccountCode);
                 var costCenter = string.IsNullOrWhiteSpace(line.CostCenter) ? _txtCc.Text : line.CostCenter;
+                string? projectId = null;
+                if (!string.IsNullOrWhiteSpace(line.Project))
+                {
+                    var project = projects.FirstOrDefault(p =>
+                        string.Equals(p.Code, line.Project.Trim(), StringComparison.OrdinalIgnoreCase));
+                    if (project is null)
+                        throw new ShouTech.Domain.AppError(ShouTech.Domain.ErrorCodes.ProjectUnknown,
+                            $"Project '{line.Project.Trim()}' does not match any live project for this company and cannot be posted.",
+                            line.Project.Trim());
+                    projectId = project.Id.ToString("D");
+                }
                 requests.Add(new ShouTech.Application.Services.JournalLineRequest(
                     accountId, line.Debit, line.Credit, line.Memo, costCenter,
-                    MarkColor: line.MarkColor));
+                    MarkColor: line.MarkColor, ProjectId: projectId));
             }
 
             if (_currentJournalId.HasValue)
@@ -1028,6 +1051,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
         _debitColumn.Header = T("Vouchers.Debit");
         _creditColumn.Header = T("Vouchers.Credit");
         _costCenterColumn.Header = T("Vouchers.CostCenter");
+        _projectColumn.Header = T("Vouchers.Project");
         _memoColumn.Header = T("Vouchers.Memo");
         RefreshLocalizedContent(Content as DependencyObject);
         RefreshBalances();
@@ -1144,6 +1168,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
     private List<OptionalColumn> OptionalColumns() => new()
     {
         new("CostCenter", _costCenterColumn, "Vouchers.CostCenter"),
+        new("Project", _projectColumn, "Vouchers.Project"),
         new("Memo", _memoColumn, "Vouchers.Memo"),
     };
 
@@ -1369,7 +1394,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
     private sealed class JrnLineVm : INotifyPropertyChanged
     {
         private int _lineNo;
-        private string _accCode = "", _accName = "", _costCenter = "", _memo = "";
+        private string _accCode = "", _accName = "", _costCenter = "", _project = "", _memo = "";
         private decimal _debit, _credit;
 
         public int LineNo { get => _lineNo; set { _lineNo = value; OnChanged(); } }
@@ -1380,6 +1405,9 @@ public sealed class JrnWin : BaseWin, IWindowMode
         public string? LastAccountText { get; set; }
         public string AccountName { get => _accName; set { _accName = value; OnChanged(); } }
         public string CostCenter { get => _costCenter; set { _costCenter = value; OnChanged(); } }
+        /// <summary>Project code cell (migration 226); resolved to the
+        /// project id on save, shown by code on load.</summary>
+        public string Project { get => _project; set { _project = value; OnChanged(); } }
         public string Memo { get => _memo; set { _memo = value; OnChanged(); } }
         private string? _markColor;
         /// <summary>Audit mark colour key (migration 201).</summary>

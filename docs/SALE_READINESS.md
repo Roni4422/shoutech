@@ -268,5 +268,93 @@ stays FAIL until every line and the external rows are proven.
    proof all owed.
 5. Signing, EULA, server, pen test, pilot (external, above).
 
+### Issue 42 scope, 2026-12-31 (agent 6/6): research, done, gaps
+
+Research/comparison before implementation (functional reference
+only, ShouTech identity kept): ERPNext treats Cost Center and
+Project as accounting dimensions tagged on GL-creating documents
+with dimension-filtered P&L/GL and GL-based project profitability;
+Odoo analytic plans/accounts do the same per invoice/journal line.
+Serial references (Oracle and ERP state machines) hold serials in
+defined/in-stock/reserved/quarantine/in-transit/issued/scrapped
+states where held or terminal serials cannot issue or be
+resurrected by return/transfer. Chosen direction: project as a
+journal-line dimension beside cost center, validated against live
+company projects, feeding project budgets and GL profitability;
+serial held/terminal states with a guarded manual transition.
+
+Done in this scope (local commit, coordinator merges; not pushed
+by this agent):
+
+- **Partial invoicing verified already present**: a delivery note
+  can be billed by several invoices, duplicate drafts are blocked,
+  posting allocates delivery cost pro-rata and refuses quantities
+  beyond delivered; cycle tests already pin exact splits
+  (`tests/Kern.Tests/SalPsT.cs`). No duplicate implementation added.
+- **Project dimension (migration 223)**: `journal_entry_lines`
+  gains `project_id` (SQLite + PostgreSQL, checksums recorded).
+  Manual journal window carries a Project column (code resolved to
+  the live project on save, unknown code refused before writing);
+  document posting and reversal carry the dimension; posting
+  validates the project belongs to the company and is not deleted
+  (new numbered error ACC-5038, four languages). Same-account
+  lines for different projects no longer merge in aggregation.
+- **Project budgets now enforce** (they were definable but
+  explicitly not enforced): attributed amounts consume the budget,
+  project-less lines stay invisible (same documented rule as cost
+  centers), variance actuals are real, reversal restores exactly.
+  Cycle test pins 400 consumed of 1000, 700 project-less free,
+  700 attributed blocked ACC-5018 with Blocked event, unknown
+  project ACC-5038, reversal back to 0.
+- **Project profitability from GL**: revenue (credit-debit on
+  REVENUE), cost (debit-credit on EXPENSE), other-net reconciles
+  the rest; test pins revenue 900, cost 400, profit 500,
+  other-net 0, unknown project returns no row. No window/report
+  surface wired yet — named gap below.
+- **Serial lifecycle**: Reserved/Quarantine/Scrapped states with a
+  guarded transition service (InStock->Reserved/Quarantine/
+  Scrapped, Reserved->InStock/Quarantine,
+  Quarantine->InStock/Scrapped; Delivered/Consumed movement-only,
+  Scrapped terminal). Held/terminal serials cannot issue and
+  cannot be resurrected by return-receipt or transfer-copy. The
+  serial editor window exposes Reserve/Release/Quarantine/Scrap
+  (stock-adjust permission, scrap confirmation, four languages).
+  Cycle test pins reserve-blocks-issue, release-then-issue,
+  quarantine->scrap terminal, illegal transitions INV-6007.
+- **Designer**: rulers already existed. Find/replace added
+  (toolbar + Ctrl+F/Ctrl+H): find selects the next element by
+  text or field key wrapping; replace-all rewrites TEXT elements
+  only, never field cubes or image payloads, as one undo step.
+  Pure-logic test pins exact matches/replacements.
+
+Still gaps in this scope (honest, gate stays FAIL):
+
+- Designer group/ungroup and multi-select/select-all: the surface
+  is single-selection today; grouping needs a multi-select model
+  change, not done here. Ruler/guide/marks toggles and template
+  repair also remain.
+- Project profitability has no window/report surface yet; project
+  WIP beyond GL dimension (WIP account roles, completion %) is
+  not built. Invoice-line dimensions remain **pending the owner's
+  decision** (free dimensions vs independent item variant) and
+  were deliberately not implemented.
+- Journal Project cell is code entry resolved on save; the
+  program-wide instant search-suggestion behaviour for that cell
+  is not yet wired.
+- Build evidence here: `dotnet build tests/Kern.Tests -c Release`
+  succeeded with 0 warnings / 0 errors on Linux (analyzers off for
+  the WPF/test projects after the shared VM OOM-killed csc under
+  six parallel agent builds; Dom/App/Infra/StCore also built with
+  analyzers on, 0 warnings, before that kill). Migration 223
+  applied on a fresh SQLite database via SqlMigrator and a rerun
+  skipped it (column + index verified). Full analyzers-on 0/0 and
+  Kern.Tests execution remain Windows CI proof.
+- Proof owed: Windows run of journal project column, serial
+  editor lifecycle menu, designer find/replace; live PostgreSQL
+  migration 223 upgrade + rerun; Kern.Tests execution on Windows
+  CI (Linux build is compile proof only); printer proof unchanged.
+  Parallel agents may also have taken migration number 223 — the
+  coordinator must check for a numbering collision at merge.
+
 No row may be marked proven from a build, a cancelled run, or a
 report alone; each needs its named evidence.

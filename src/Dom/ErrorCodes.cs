@@ -166,10 +166,10 @@ public static class ErrorCodes
     // schedule/cheque state that only their dedicated reversal paths
     // restore; direct journal reversal is refused (ACC-5037).
     public const string SettlementJournalDirectReversalBlocked = "ACC-5037";
-    // Project dimension (migration 223): a GL line naming a project
-    // that is unknown, deleted, or closed/cancelled for the company
-    // is refused, never silently dropped (docs/PROJECTS_DIMENSION_GAP.md).
-    public const string ProjectUnknownOrInactive = "ACC-5038";
+    // Project dimension on journal lines (migration 226): a line naming
+    // a project that is not a live project of this company is refused
+    // at posting, like an unknown cost center (ACC-5009).
+    public const string ProjectUnknown = "ACC-5038";
 
     // ---- INV 6000-6999 -------------------------------------------------
     public const string InventoryOperationFailed = "INV-6001";

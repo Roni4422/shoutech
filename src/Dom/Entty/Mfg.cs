@@ -308,7 +308,7 @@ public sealed class MfgOrder
     public long? SalesOrderDocId { get; set; }
     public string? SalesOrderNo { get; set; }
     public string? CostCenter { get; set; }
-    /// <summary>Project dimension (migration 223): projects.project_code
+    /// <summary>Project dimension (migration 225): projects.project_code
     /// this production serves; every staged GL leg carries it, so the
     /// order's WIP/cost lands in the project financials. Null = none.</summary>
     public string? ProjectCode { get; set; }

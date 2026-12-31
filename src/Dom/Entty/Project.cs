@@ -38,7 +38,7 @@ public sealed class Project
 }
 
 /// <summary>Project financials tied to the GL by construction
-/// (migration 223): sums over posted journal lines carrying the
+/// (migration 226): sums over posted journal lines carrying the
 /// project_code dimension, classified by chart account_type.
 /// Revenue = credit-debit on REVENUE, Cost = debit-credit on
 /// EXPENSE, WipBalance = debit-credit on the WIP account (1211),
@@ -49,6 +49,19 @@ public sealed record ProjectFinancials(
 {
     public decimal Margin => decimal.Round(Revenue - Cost, 2);
     public decimal BudgetVariance => decimal.Round(Budget - Cost, 2);
+/// <summary>Project profitability read from the GL (migration 226):
+/// revenue = credit-debit on REVENUE accounts attributed to the
+/// project, cost = debit-credit on EXPENSE accounts, both from posted
+/// entries net of reversals. WIP is the debit-credit balance of the
+/// project's asset lines still sitting in work-in-progress accounts
+/// is reported separately by account role where present; here
+/// OtherNet carries every non-P&amp;L attributed line so the four
+/// figures reconcile to the project's total GL attribution.</summary>
+public sealed record ProjectProfitability(
+    Guid ProjectId, string ProjectCode, decimal Revenue, decimal Cost,
+    decimal OtherNet)
+{
+    public decimal Profit => Revenue - Cost;
 }
 
 /// <summary>One task belonging to a project.</summary>

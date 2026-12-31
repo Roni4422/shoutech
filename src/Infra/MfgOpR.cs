@@ -295,8 +295,10 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
                         $"MFG operation {documentNo}", "MFG-OPER", order.Id.ToString("D") + "#" + seq, documentNo,
                         string.Empty, 1m, new List<GlLineRequest>
                         {
-                            new(wipAccount, cost, 0m, NullIfBlank(order.CostCenter), ProjectCode: NullIfBlank(order.ProjectCode)),
-                            new(overheadAccount, 0m, cost, ProjectCode: NullIfBlank(order.ProjectCode))
+                            new(wipAccount, cost, 0m, NullIfBlank(order.CostCenter),
+                                ProjectId: GlPosting.ResolveProjectIdByCode(connection, transaction, _provider, companyGuid, order.ProjectCode)),
+                            new(overheadAccount, 0m, cost,
+                                ProjectId: GlPosting.ResolveProjectIdByCode(connection, transaction, _provider, companyGuid, order.ProjectCode))
                         }),
                     userId);
                 journalDocNo = posted.DocumentNumber;

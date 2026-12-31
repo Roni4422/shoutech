@@ -30,7 +30,10 @@ namespace Kern.Tests;
 ///   * an expired batch cannot be issued (INV-6010) unless the
 ///     recorded override is asserted;
 ///   * BatchSerialService.GetExpiredBatches (the ExpiredWin data rule)
-///     returns exactly the expired + near-expiry batches with stock.
+///     returns exactly the expired + near-expiry batches with stock;
+///   * manual serial lifecycle (Reserved/Quarantine/Scrapped): held
+///     serials cannot issue, Delivered/Consumed are movement-only,
+///     Scrapped is terminal and cannot be resurrected.
 /// Execution requires Windows (net8.0-windows testhost); the same
 /// scenarios are verified headlessly on Linux by the 054 harness
 /// (see docs/BUILD_PHASEB_054.md).
@@ -741,6 +744,89 @@ public class BatchSerialEngineTests
             Apply(db, Req(66, "2026-01-03", "TRANSFER_IN", "TRF-1B", qtyIn: 1m,
                 warehouseId: 1, sourceMovementId: outbound.MovementId)));
         Assert.Equal(ErrorCodes.SerialUnavailable, ex.Code);
+    }
+
+
+    [Fact]
+    public async Task SerialLifecycle_ReservedQuarantineScrapped_CannotIssueOrResurrect()
+    {
+        var db = await SeededAsync();
+        SeedItem(db, 67, hasSerial: true);
+        Apply(db, Req(67, "2026-01-01", "PUR", "P-70", qtyIn: 3m, receiptCost: 10m,
+            serials: new[]
+            {
+                new SerialSelection("LC-1"), new SerialSelection("LC-2"),
+                new SerialSelection("LC-3")
+            }));
+        var ids = new Dictionary<string, long>();
+        foreach (var no in new[] { "LC-1", "LC-2", "LC-3" })
+            ids[no] = (long)Scalar(db,
+                $"SELECT serial_id FROM stock_serials WHERE serial_no = '{no}';");
+        db.Commit();
+
+        var service = new BatchSerialService("SQLite", db.ConnectionString);
+        string StatusOf(string no)
+        {
+            using var c = new SqliteConnection(db.ConnectionString);
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"SELECT status FROM stock_serials WHERE serial_no = '{no}';";
+            return Convert.ToString(cmd.ExecuteScalar(), CultureInfo.InvariantCulture)!;
+        }
+        void ApplyCommitted(StockMovementRequest request)
+        {
+            using var c = new SqliteConnection(db.ConnectionString);
+            c.Open();
+            using var tx = c.BeginTransaction();
+            try
+            {
+                StockValuationEngine.Apply(c, tx, "SQLite", request);
+                tx.Commit();
+            }
+            catch { tx.Rollback(); throw; }
+        }
+
+        // Reserve: a reserved serial cannot be issued.
+        Assert.Equal("Reserved",
+            service.TransitionSerial(CompanyCode, ids["LC-1"], "Reserved", "serial-test"));
+        var reservedIssue = Assert.Throws<AppError>(() =>
+            ApplyCommitted(Req(67, "2026-01-02", "SAL", "S-70", qtyOut: 1m,
+                serials: new[] { new SerialSelection("LC-1") })));
+        Assert.Equal(ErrorCodes.SerialUnavailable, reservedIssue.Code);
+        Assert.Equal("Reserved", StatusOf("LC-1"));
+
+        // Release back to stock, then the same issue succeeds exactly.
+        Assert.Equal("InStock",
+            service.TransitionSerial(CompanyCode, ids["LC-1"], "InStock", "serial-test"));
+        ApplyCommitted(Req(67, "2026-01-03", "SAL", "S-71", qtyOut: 1m,
+            serials: new[] { new SerialSelection("LC-1") }));
+        Assert.Equal("Delivered", StatusOf("LC-1"));
+
+        // Delivered is movement-only: no manual transition out of it,
+        // and no manual transition into it.
+        Assert.Equal(ErrorCodes.SerialUnavailable, Assert.Throws<AppError>(() =>
+            service.TransitionSerial(CompanyCode, ids["LC-1"], "InStock", "serial-test")).Code);
+        Assert.Equal(ErrorCodes.SerialUnavailable, Assert.Throws<AppError>(() =>
+            service.TransitionSerial(CompanyCode, ids["LC-2"], "Delivered", "serial-test")).Code);
+
+        // Quarantine -> Scrapped is terminal: cannot issue, cannot
+        // return-receive back to life, cannot transition anywhere.
+        Assert.Equal("Quarantine",
+            service.TransitionSerial(CompanyCode, ids["LC-2"], "Quarantine", "serial-test"));
+        Assert.Equal("Scrapped",
+            service.TransitionSerial(CompanyCode, ids["LC-2"], "Scrapped", "serial-test"));
+        Assert.Equal(ErrorCodes.SerialUnavailable, Assert.Throws<AppError>(() =>
+            ApplyCommitted(Req(67, "2026-01-04", "SAL", "S-72", qtyOut: 1m,
+                serials: new[] { new SerialSelection("LC-2") }))).Code);
+        Assert.Equal(ErrorCodes.SerialUnavailable, Assert.Throws<AppError>(() =>
+            service.TransitionSerial(CompanyCode, ids["LC-2"], "InStock", "serial-test")).Code);
+        Assert.Equal("Scrapped", StatusOf("LC-2"));
+
+        // Unknown lifecycle status is refused, never written.
+        Assert.Equal(ErrorCodes.SerialUnavailable, Assert.Throws<AppError>(() =>
+            service.TransitionSerial(CompanyCode, ids["LC-3"], "Flying", "serial-test")).Code);
+        Assert.Equal("InStock", StatusOf("LC-3"));
+        db.Dispose();
     }
 
     private static void ExecSql(TestDb db, string sql)

@@ -115,6 +115,53 @@ public sealed class ProjectRepository : IProjectRepository
         }
     }
 
+    /// <summary>Project profitability from posted GL lines carrying
+    /// this project (migration 226), net of reversals (status 1/2).
+    /// Company scope is the journal company Guid; the project itself
+    /// is keyed by company code in the master world, so both keys are
+    /// accepted for the project row, matching BudgetRepository.</summary>
+    public async Task<ProjectProfitability?> GetProfitabilityAsync(
+        Guid companyId, string companyCode, Guid projectId,
+        CancellationToken cancellationToken = default)
+    {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
+        if (projectId == Guid.Empty) throw new ArgumentException("Project is required.", nameof(projectId));
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        string? code;
+        await using (var cmd = CreateCommand(connection, null,
+            $"SELECT project_code FROM projects WHERE project_id = @project AND company_id IN (@code, @guid) AND {NotDeleted}"))
+        {
+            Add(cmd, "@project", FormatGuid(projectId));
+            Add(cmd, "@code", (companyCode ?? string.Empty).Trim());
+            Add(cmd, "@guid", companyId.ToString("D"));
+            code = await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
+        }
+        if (code is null)
+            return null;
+        if (!PartyLedger.ColumnExists(connection, null, _provider, "journal_entry_lines", "project_id"))
+            return new ProjectProfitability(projectId, code, 0m, 0m, 0m);
+        await using var query = CreateCommand(connection, null, """
+            SELECT
+              COALESCE(SUM(CASE WHEN a.account_type = 'REVENUE' THEN l.credit - l.debit ELSE 0 END), 0),
+              COALESCE(SUM(CASE WHEN a.account_type = 'EXPENSE' THEN l.debit - l.credit ELSE 0 END), 0),
+              COALESCE(SUM(CASE WHEN a.account_type NOT IN ('REVENUE','EXPENSE') THEN l.debit - l.credit ELSE 0 END), 0)
+            FROM journal_entry_lines l
+            JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
+            LEFT JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = e.company_id
+            WHERE e.company_id = @company AND e.status IN (1, 2)
+              AND l.project_id = @project
+            """);
+        Add(query, "@company", FormatGuid(companyId));
+        Add(query, "@project", FormatGuid(projectId));
+        await using var reader = await query.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+        return new ProjectProfitability(projectId, code,
+            Convert.ToDecimal(reader.GetValue(0), CultureInfo.InvariantCulture),
+            Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture),
+            Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture));
+    }
+
     public async Task SoftDeleteAsync(string companyId, Guid projectId, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
@@ -130,7 +177,7 @@ public sealed class ProjectRepository : IProjectRepository
     }
 
     /// <summary>Project financials from the GL project dimension
-    /// (migration 223). companyId is the company CODE the windows
+    /// (migration 226). companyId is the company CODE the windows
     /// pass; journal entries key the company guid, resolved here.</summary>
     public async Task<ProjectFinancials> GetFinancialsAsync(string companyId, string projectCode, CancellationToken cancellationToken = default)
     {
@@ -157,7 +204,8 @@ public sealed class ProjectRepository : IProjectRepository
             JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
             JOIN chart_of_accounts a ON a.account_id = l.account_id
             JOIN companies c ON c.company_id = e.company_id
-            WHERE l.project_code = @code AND e.status IN (1, 2)
+            JOIN projects p ON p.project_id = l.project_id
+            WHERE p.project_code = @code AND e.status IN (1, 2)
               AND (c.company_code = @company OR CAST(c.company_id AS TEXT) = @company)
             """);
         Add(command, "@code", projectCode.Trim());

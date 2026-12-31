@@ -1434,6 +1434,27 @@ internal static class MatRepo
         return changed == 1;
     }
 
+    /// <summary>Manual serial lifecycle transition (Reserved /
+    /// Quarantine / Scrapped / back to InStock) through the canonical
+    /// BatchSerialService state machine: held serials cannot issue,
+    /// Delivered/Consumed are movement-only, Scrapped is terminal.
+    /// Throws the numbered AppError (INV-6007) on an illegal
+    /// transition. The caller enforces the stock-adjust permission.</summary>
+    public static string TransitionSerial(long serialId, string targetStatus)
+    {
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs))
+            throw new InvalidOperationException("No company database is open.");
+        EnsureSchema();
+        var pg = DatabaseRuntime.IsPostgreSql();
+        var service = new BatchSerialService(
+            pg ? "PostgreSQL" : "SQLite",
+            pg ? cs : DatabaseRuntime.NormalizeSqliteConnectionString(cs));
+        return service.TransitionSerial(
+            AppState.CurrentCompanyCode ?? string.Empty, serialId, targetStatus,
+            AppState.CurrentUser?.Username ?? string.Empty);
+    }
+
     /// <summary>
     /// Items for the class card tree, current company only.
     /// Class (set on the item card) is the tree parent;

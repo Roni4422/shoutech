@@ -165,6 +165,7 @@ public partial class SerWin : BaseWin
                 new SerWinColumn { Key = "Warehouse", Header = Loc.Get("Reports.Col.Warehouse", "Warehouse"), Width = 110 }
             };
             Configure(items, columns, TxtSearch.Text);
+            InstallSerialLifecycleMenu();
             BtnOk.Content = Loc.Get("Buttons.Edit", "Edit");
             BtnCancel.Content = Loc.Get("Common.Close", "Close");
         }
@@ -1010,6 +1011,66 @@ public partial class SerWin : BaseWin
         ReportWindowError(ex);
       }
     }
+    /// <summary>Serial lifecycle actions (Reserve / Release /
+    /// Quarantine / Scrap) on the editor grid. Availability follows
+    /// the canonical state machine; the service re-validates inside
+    /// its transaction, so a stale menu can never force a move.</summary>
+    private void InstallSerialLifecycleMenu()
+    {
+        var menu = new ContextMenu();
+        foreach (var (target, key, fallback) in new[]
+        {
+            ("Reserved", "Inventory.SerialReserve", "Reserve serial"),
+            ("InStock", "Inventory.SerialRelease", "Release to stock"),
+            ("Quarantine", "Inventory.SerialQuarantine", "Quarantine serial"),
+            ("Scrapped", "Inventory.SerialScrap", "Scrap serial")
+        })
+        {
+            var item = new MenuItem { Header = Loc.Get(key, fallback), Tag = target };
+            item.Click += (_, _) => TransitionSelectedSerial(target);
+            menu.Items.Add(item);
+        }
+        menu.Opened += (_, _) =>
+        {
+            var serial = (DgResults.SelectedItem as SerWinItem)?.Payload as MatRepo.SerialRec;
+            foreach (var entry in menu.Items.OfType<MenuItem>())
+                entry.IsEnabled = serial is not null
+                    && ShouTech.Infrastructure.SerialStatuses.CanTransition(
+                        serial.Status, (string)entry.Tag);
+        };
+        DgResults.ContextMenu = menu;
+    }
+
+    private void TransitionSelectedSerial(string targetStatus)
+    {
+        try
+        {
+            if (DgResults.SelectedItem is not SerWinItem item
+                || item.Payload is not MatRepo.SerialRec serial)
+                return;
+            if (!AppHost.Permissions.Has(PermCat.Inventory.StockAdjust))
+            {
+                MessageBox.Show(this,
+                    Loc.Get("Inventory.SerialTransitionDenied",
+                        "You do not have permission to change serial status."),
+                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (targetStatus == "Scrapped"
+                && MessageBox.Show(this,
+                    Loc.Get("Inventory.SerialScrapConfirm",
+                        "Scrap this serial? A scrapped serial can never be issued or returned."),
+                    Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                return;
+            MatRepo.TransitionSerial(serial.SerialId, targetStatus);
+            LoadSerialEditor();
+        }
+        catch (Exception ex)
+        {
+            ReportWindowError(ex);
+        }
+    }
+
     protected override void ApplyLocalizedText()
     {
         // Captions via existing localization path.

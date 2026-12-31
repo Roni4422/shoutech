@@ -145,10 +145,10 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                     throw new InvalidOperationException($"Manufacturing order number {order.DocNo} already exists for this company.");
             }
 
-            // Project dimension (migration 223): refuse an unknown /
+            // Project dimension (migration 226): refuse an unknown /
             // completed project at save, not first at Issue posting.
             if (!string.IsNullOrWhiteSpace(order.ProjectCode))
-                GlPosting.ValidateProject(connection, transaction, _provider,
+                GlPosting.ResolveProjectIdByCode(connection, transaction, _provider,
                     ResolveCompanyGuid(connection, transaction, companyId), order.ProjectCode.Trim());
             ComputeTotals(order);
             if (existingStatus is null)
@@ -418,7 +418,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG {documentNo}", "MFG", order.Id.ToString("D"), documentNo,
-                        string.Empty, 1m, WithProject(order, glLines)),
+                        string.Empty, 1m, WithProject(connection, transaction, companyGuid, order, glLines)),
                     userId);
             }
 
@@ -792,7 +792,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG issue {issueDocNo}", "MFG-ISSUE", order.Id.ToString("D") + "#" + seq, issueDocNo,
-                        string.Empty, 1m, WithProject(order, lines)),
+                        string.Empty, 1m, WithProject(connection, transaction, companyGuid, order, lines)),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }
@@ -918,7 +918,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG return {returnDocNo}", "MFG-RETURN", order.Id.ToString("D") + "#" + seq, returnDocNo,
-                        string.Empty, 1m, WithProject(order, lines)),
+                        string.Empty, 1m, WithProject(connection, transaction, companyGuid, order, lines)),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }
@@ -1044,7 +1044,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG overhead {finishDocNo}", "MFG-OVHD", order.Id.ToString("D") + "#" + seq, finishDocNo,
-                        string.Empty, 1m, WithProject(order, new GlLineRequest[]
+                        string.Empty, 1m, WithProject(connection, transaction, companyGuid, order, new GlLineRequest[]
                         {
                             new(wipAccount, overheadShare, 0m, NullIfBlank(order.CostCenter)),
                             new(overheadAccount, 0m, overheadShare)
@@ -1275,7 +1275,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG finish {finishDocNo}", "MFG-FINISH", order.Id.ToString("D") + "#" + seq, finishDocNo,
-                        string.Empty, 1m, WithProject(order, glLines)),
+                        string.Empty, 1m, WithProject(connection, transaction, companyGuid, order, glLines)),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }
@@ -1348,7 +1348,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var posted = GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG close {closeDocNo}", "MFG-CLOSE", order.Id.ToString("D") + "#" + seq, closeDocNo,
-                        string.Empty, 1m, WithProject(order, lines)),
+                        string.Empty, 1m, WithProject(connection, transaction, companyGuid, order, lines)),
                     userId);
                 journalDocNo = posted.DocumentNumber;
             }
@@ -2080,12 +2080,18 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             throw new ArgumentException("Company is required.", nameof(companyId));
     }
 
-    /// <summary>Project dimension (migration 223): every GL leg of a
+    /// <summary>Project dimension (migration 226): every GL leg of a
     /// manufacturing entry carries the order's project code, so the
     /// project's WIP in, finished/scrap out and close variance all
     /// land in the project financials and net to the order WIP.</summary>
-    private static List<GlLineRequest> WithProject(MfgOrder order, IEnumerable<GlLineRequest> lines)
-        => lines.Select(l => l with { ProjectCode = NullIfBlank(order.ProjectCode) }).ToList();
+    private List<GlLineRequest> WithProject(
+        DbConnection connection, DbTransaction transaction, Guid companyGuid,
+        MfgOrder order, IEnumerable<GlLineRequest> lines)
+    {
+        var projectId = GlPosting.ResolveProjectIdByCode(
+            connection, transaction, _provider, companyGuid, order.ProjectCode);
+        return lines.Select(l => l with { ProjectId = projectId }).ToList();
+    }
 
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

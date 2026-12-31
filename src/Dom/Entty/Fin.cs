@@ -395,10 +395,7 @@ namespace ShouTech.Domain.Entities
 public sealed record GlLineRequest(
     string AccountCode, decimal Debit, decimal Credit,
     string? CostCenter = null, string? Note = null,
-    // Project dimension (migration 223): projects.project_code for
-    // the company; GlPosting validates it (ACC-5038) and persists it
-    // on journal_entry_lines so project cost/WIP/margin tie to GL.
-    string? ProjectCode = null);
+    string? ProjectId = null);
 
 /// <summary>A document posting request: header data plus balanced lines.
 /// SourceDocType / SourceDocId / SourceDocNo link the created journal

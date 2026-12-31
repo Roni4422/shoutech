@@ -1087,6 +1087,7 @@ public sealed class LabelDesignSurface : UserControl
                 case Key.G: GroupSelected(); break;
                 case Key.F: _findBox.Focus(); _findBox.SelectAll(); break;
                 case Key.R: _replaceBox.Focus(); _replaceBox.SelectAll(); break;
+                case Key.H: _replaceBox.Focus(); _replaceBox.SelectAll(); break;
                 default: return;
             }
             e.Handled = true;
