@@ -131,6 +131,59 @@ fail-closed: every row below must move to proven before a paid
 release, and a cancelled CI run is never a pass. Deadline frame
 (owner): testing ends 27 December 2026, 28-31 December is margin.
 
+### Evidence update 2026-12-31 (Ultimate stage 10, proof)
+
+Supersedes stale counts below where they conflict; the verdict
+does not move.
+
+- Man's Windows run 2026-12-30 evening proved: company creation
+  and opening succeed, Arabic item card opens, demo-50 visible,
+  encrypted company index `coms.stci` present with no plaintext
+  index. Window-size/ribbon-popup fix was then pushed; his
+  re-run of card/invoice/report/ribbon is still owed.
+- CI on `reduce` (runs 52832935329 / 52832935439): Windows build
+  succeeded, tests 2116/2121 with 5 failures (four stale textual
+  guards, file budget 1074 vs 1071); Database Parity 251/252,
+  same file-budget failure. A guard/file-budget fix was pushed
+  above that head; CI on the newest heads must be re-read before
+  any green claim. The old "52 of 1909" row below is historical.
+- Trial is demo-50 (50 documents), not 15 days / 100 vouchers;
+  rows below naming the old trial are historical.
+- Still owed, unchanged: Man's Windows proof of the latest
+  heads, real-printer proof, live PostgreSQL (including
+  in-program encryption on Windows 10 Home; local unencrypted
+  PostgreSQL creation is refused, CO-3013), clean-device
+  install/restore, two-branch certificate proof, and the
+  external items (signing certificate, lawyer EULA, obfuscator,
+  vendor key/server, penetration test, pilot).
+
+### Smallest proof checklist (one sitting each, in order)
+
+Windows (Man, fresh empty folder, latest `reduce`):
+1. Plain `dotnet build` then `dotnet run`; create company,
+   select it, sign in — no lock/generic error; second launch
+   activates the first window.
+2. Item card opens about half screen width; invoice and one
+   report open wide with the grid dominant; a ribbon command
+   shows its window immediately, not behind the ribbon.
+3. Arabic + English: one sales invoice (stocked + service line),
+   one purchase, one return, receipt and payment vouchers;
+   grid Enter/arrows/search-cell behaviour; totals as entered.
+4. `Data` folder photograph: only company database + `log.log`
+   readable-named, everything else opaque; no new Roaming/
+   Registry/Temp writes.
+
+Printer (same sitting): invoice, barcode label (10 items,
+copies each, each label its own data), one report, POS receipt;
+print counter increments; designer field cubes print real values.
+
+PostgreSQL (Man's installed server): create company, post the
+same invoice/purchase/voucher set, backup, restore, verify
+balances match SQLite run; migration 222 applies.
+
+Each line is pass/fail with a photo or log on failure; the gate
+stays FAIL until every line and the external rows are proven.
+
 ### Proven here (headless, this tree)
 
 - **Cycle matrix 66/66** (`tools/CycMx`, exit 0): one migrated
