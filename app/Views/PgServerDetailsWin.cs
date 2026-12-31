@@ -85,9 +85,11 @@ public sealed class PgServerDetailsWin : BaseWin
         Title = _licenseOnly
             ? W("Messages.LicenseSetupTitle", "License setup")
             : W("Messages.PgServerDetailsTitle", "PostgreSQL server details");
-        Width = 440;
-        SizeToContent = SizeToContent.Height;
-        ResizeMode = ResizeMode.NoResize;
+        Width = _licenseOnly ? 520 : 500;
+        Height = _licenseOnly ? 560 : 460;
+        MinWidth = 440;
+        MinHeight = 360;
+        ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         LangDirSv.ApplyToWindow(this, _languageCode);
         VisuId.ApplyWindow(this);
