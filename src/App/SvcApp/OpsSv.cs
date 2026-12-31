@@ -664,6 +664,13 @@ public sealed class OperationsService
             newCompanyCode.Trim(), newCompanyName.Trim(), ct);
     }
 
+    public Task<ClosingEntryResult> GenerateClosingEntryAsync(string companyId, long fiscalYearId, string userId, CancellationToken ct = default)
+    {
+        if (fiscalYearId <= 0)
+            throw new ArgumentException("Fiscal year is required.", nameof(fiscalYearId));
+        return _repository.GenerateClosingEntryAsync(RequireCompany(companyId), fiscalYearId, RequireUser(userId), ct);
+    }
+
     public Task CloseFiscalYearAsync(string companyId, long fiscalYearId, string userId, CancellationToken ct = default)
     {
         if (fiscalYearId <= 0)

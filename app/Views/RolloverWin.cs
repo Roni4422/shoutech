@@ -45,6 +45,7 @@ public sealed class RolloverWin : BaseWin
     private readonly TextBlock _note = new();
     private readonly TextBlock _statusBar = new();
     private readonly Button _createButton = new();
+    private readonly Button _closingEntryButton = new();
     private readonly Button _closeYearButton = new();
     private readonly Button _reopenYearButton = new();
     private readonly Button _newDbButton = new();
@@ -79,18 +80,20 @@ public sealed class RolloverWin : BaseWin
         root.Children.Add(F2Ui.StatusBar(_statusBar));
 
         F2Ui.StyleButton(_createButton, "Rollover.CreateNext");
+        F2Ui.StyleButton(_closingEntryButton, "Rollover.ClosingEntry");
         F2Ui.StyleButton(_closeYearButton, "Rollover.CloseYear");
         F2Ui.StyleButton(_reopenYearButton, "Rollover.ReopenYear");
         F2Ui.StyleButton(_newDbButton, "Rollover.NewDb");
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _createButton.Click += async (_, _) => await CreateNextAsync();
+        _closingEntryButton.Click += async (_, _) => await GenerateClosingEntryAsync();
         _closeYearButton.Click += async (_, _) => await CloseYearAsync();
         _reopenYearButton.Click += async (_, _) => await ReopenYearAsync();
         _newDbButton.Click += async (_, _) => await RolloverNewDbAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_newDbButton, _createButton, _closeYearButton, _reopenYearButton, _refreshButton, _closeButton));
+        root.Children.Add(F2Ui.BottomBar(_newDbButton, _createButton, _closingEntryButton, _closeYearButton, _reopenYearButton, _refreshButton, _closeButton));
 
         var content = new DockPanel();
         _note.Margin = new Thickness(0, 0, 0, 8);
@@ -117,7 +120,7 @@ public sealed class RolloverWin : BaseWin
     {
         Title = T("Rollover.Title");
         _note.Text = T("Rollover.BalancesNote");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _newDbButton, _createButton, _closeYearButton, _reopenYearButton, _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _newDbButton, _createButton, _closingEntryButton, _closeYearButton, _reopenYearButton, _refreshButton, _closeButton }, T);
         _statusBar.Text = $"{_years.Count}";
     }
 
@@ -242,6 +245,34 @@ public sealed class RolloverWin : BaseWin
                 throw new InvalidOperationException(T("Rollover.ServiceUnavailable"));
             await _service.CreateNextFiscalYearAsync(CurrentCompanyCode, CurrentUserId);
             MessageBox.Show(this, T("Rollover.Created"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task GenerateClosingEntryAsync()
+    {
+        try
+        {
+            if (_service is null)
+                throw new InvalidOperationException(T("Rollover.ServiceUnavailable"));
+            if (_grid.SelectedItem is not FiscalYearRow row)
+                throw new InvalidOperationException(T("Rollover.SelectYear"));
+            if (row.IsClosed)
+                throw new InvalidOperationException(T("Rollover.AlreadyClosed"));
+            if (!DlgSvc.ConfirmDestructive(this, T("Rollover.ConfirmClosingEntry"), Title))
+                return;
+            var result = await _service.GenerateClosingEntryAsync(
+                CurrentCompanyCode, row.Id, CurrentUserId);
+            MessageBox.Show(this, FormatLocalized(
+                T("Rollover.ClosingEntryDone"), result.DocumentNumber,
+                result.Lines,
+                result.NetProfit.ToString("N2", CultureInfo.InvariantCulture),
+                result.RetainedEarningsCode),
+                Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
         }
         catch (Exception ex)

@@ -79,3 +79,44 @@ Function adopted in ShouTech shape; no copied text or code.
   buttons, comparison direction and four-language keys.
 - Build/CI and Man's Windows run are the proof; see the
   delivery report for exact results. Not synced to reduce.
+
+## Issue 39 closing / GRNI / withholding research (2026-12-31)
+
+Compared before implementation (function only, ShouTech shape):
+
+- ERPNext Period Closing Voucher: transfers net income/expense
+  balance to a non-group equity (retained earnings) account dated
+  the period end; balance-sheet accounts untouched; a later
+  correction needs another voucher, never a silent rewrite.
+  https://docs.frappe.io/erpnext/period-closing-voucher
+- Microsoft Dynamics 365 Business Central Close Income Statement:
+  batch job reverses every income-statement posting account into a
+  specified retained-earnings account (Balance or Details), journal
+  reviewed before posting; closing does not itself lock periods.
+  https://learn.microsoft.com/hu-hu/dynamics365/business-central/year-close-income-statement
+- Odoo: P&L resets by fiscal-year boundary, result sits in
+  Current Year Earnings until one dated allocation entry moves it
+  to retained earnings/reserves; lock dates are separate.
+  https://atakhadivi.com/blog/odoo-erp-news-updates-for-oman-businesses-2/odoo-19-year-end-closing-93
+- ERPNext GRNI: receipt Dr Stock / Cr Stock Received But Not
+  Billed; supplier invoice Dr clearing / Cr AP; month-end clearing
+  balance must equal open received-not-billed value, reviewed
+  before closing. https://docs.frappe.io/erpnext/purchase-cycle-ledger-impact
+
+Chosen for ShouTech: explicit Generate Closing Entry in the
+rollover/year window (BC reviewability + ERPNext retained-earnings
+transfer): one posted journal dated fiscal-year end, one reversing
+line per revenue/expense account at its cumulative base balance,
+one retained-earnings balancing line (role RETAINED_EARNINGS,
+else 2104, else legacy 32), source CLS/<fiscalYearId> so it can
+never generate twice live; reversal through the normal journal
+reversal path re-arms generation. Period locking stays the
+existing checked Close Period / Close Year sequence, so the entry
+is generated while the final period is still open. Ratios use
+average (opening+closing)/2 balances for ROA/ROE and
+receivables/payables/inventory turnover-days (Odoo executive
+summary average debtor/creditor days), never closing alone.
+Withholding on a partial purchase return reverses only the
+returned share of the original withholding, capped at the
+unreversed remainder; cumulative thresholds net posted returns
+and ignore future-dated invoices.

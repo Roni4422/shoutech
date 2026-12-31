@@ -195,16 +195,15 @@ public static class WithholdingTax
         if (partyId is not long supplierId) return 0m;
         if (!PartyLedger.ColumnExists(connection, transaction, prov, "purchase_documents", "withholding_base"))
             return 0m;
-        var notDeleted = "is_deleted = 0";
+        // Provider-correct boolean (PostgreSQL is_deleted is a real
+        // boolean; "= 0" errors there), returns net against the
+        // cumulative base (their stored base is negative), and a
+        // future-dated invoice in the same year never counts toward
+        // an earlier invoice's threshold.
+        var notDeleted = prov == "PostgreSQL" ? "is_deleted = false" : "is_deleted = 0";
         var yearStart = new DateOnly(docDate.Year, 1, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var yearEnd = new DateOnly(docDate.Year, 12, 31).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        // Posted purchase returns carry the returned withholding base
-        // (persisted by the reversal mirror); they reduce the
-        // cumulative base, otherwise a reversed invoice would keep
-        // consuming the threshold and later invoices over-withhold.
         using var cmd = Cmd(connection, transaction, $"""
-            SELECT COALESCE(SUM(CASE WHEN doc_kind = 'PRT'
-                                     THEN -withholding_base ELSE withholding_base END), 0)
+            SELECT COALESCE(SUM(withholding_base), 0)
             FROM purchase_documents
             WHERE (CAST(company_id AS TEXT) = @company OR CAST(company_id AS TEXT) = @guid)
               AND party_id = @party AND doc_kind IN ('PUR', 'PRT') AND status = 'Posted' AND {notDeleted}
@@ -214,9 +213,59 @@ public static class WithholdingTax
         Add(cmd, "@guid", companyGuid);
         Add(cmd, "@party", supplierId);
         Add(cmd, "@from", yearStart);
-        Add(cmd, "@to", yearEnd);
+        Add(cmd, "@to", docDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Add(cmd, "@exclude", excludeDocId);
         return Math.Max(0m, Convert.ToDecimal(cmd.ExecuteScalar() ?? 0m, CultureInfo.InvariantCulture));
+    }
+
+
+    /// <summary>
+    /// The withholding a purchase return reverses (issue 39): only
+    /// the RETURNED share of the original invoice's withholding —
+    /// amount x returnBase/originalBase, exact on a full return —
+    /// capped at the still-unreversed remainder across earlier
+    /// posted returns of the same original, so partial returns can
+    /// never reverse more withholding than was withheld. The
+    /// returned base share is capped the same way. Amount 0 when
+    /// the original was not withheld.
+    /// </summary>
+    public static (decimal Amount, string? AccountCode, string? TaxCode, decimal Rate, decimal Base) ReversalFor(
+        DbConnection connection, DbTransaction transaction, string provider,
+        long originalDocId, long returnDocId, decimal returnBase)
+    {
+        var original = ReadStored(connection, transaction, provider, originalDocId);
+        if (original.Amount <= 0m || original.Base <= 0m || returnBase <= 0m)
+            return (0m, null, null, 0m, 0m);
+        var prov = GlPosting.NormalizeProvider(provider);
+        decimal alreadyAmount = 0m, alreadyBase = 0m;
+        if (PartyLedger.ColumnExists(connection, transaction, prov, "purchase_documents", "original_doc_id"))
+        {
+            var notDeleted = prov == "PostgreSQL" ? "is_deleted = false" : "is_deleted = 0";
+            using var cmd = Cmd(connection, transaction, $"""
+                SELECT COALESCE(SUM(-withholding_amount), 0), COALESCE(SUM(-withholding_base), 0)
+                FROM purchase_documents
+                WHERE doc_kind = 'PRT' AND original_doc_id = @original
+                  AND status = 'Posted' AND {notDeleted} AND doc_id <> @returnDoc
+                """);
+            Add(cmd, "@original", originalDocId);
+            Add(cmd, "@returnDoc", returnDocId);
+            using var reader = cmd.ExecuteReader();
+            if (reader.Read())
+            {
+                alreadyAmount = Convert.ToDecimal(reader.GetValue(0), CultureInfo.InvariantCulture);
+                alreadyBase = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+            }
+        }
+        var baseShare = Math.Min(returnBase, Math.Max(0m, original.Base - alreadyBase));
+        var amount = returnBase >= original.Base
+            ? original.Amount
+            : decimal.Round(original.Amount * returnBase / original.Base, 2,
+                MidpointRounding.AwayFromZero);
+        amount = Math.Min(amount, Math.Max(0m, original.Amount - alreadyAmount));
+        if (amount <= 0m || baseShare <= 0m)
+            return (0m, null, null, 0m, 0m);
+        return (amount, original.AccountCode, original.TaxCode,
+            original.Rate, baseShare);
     }
 
     /// <summary>Persists the evaluated outcome on the invoice header, in

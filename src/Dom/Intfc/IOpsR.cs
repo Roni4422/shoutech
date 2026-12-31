@@ -134,6 +134,13 @@ public interface IOperationsRepository
         string targetConnectionString, DateOnly openingDate,
         string newCompanyCode, string newCompanyName,
         CancellationToken cancellationToken = default);
+    /// <summary>Generates and posts the year-end closing entry:
+    /// every revenue/expense account's cumulative base balance to
+    /// the fiscal-year end is reversed into retained earnings in
+    /// one journal dated the year end (source CLS). Refuses a
+    /// closed year, draft journals in the year, zero P&amp;L, and a
+    /// second live closing entry for the same year.</summary>
+    Task<ClosingEntryResult> GenerateClosingEntryAsync(string companyId, long fiscalYearId, string userId, CancellationToken cancellationToken = default);
     Task CloseFiscalYearAsync(string companyId, long fiscalYearId, string userId, CancellationToken cancellationToken = default);
     Task ReopenFiscalYearAsync(string companyId, long fiscalYearId, string userId, string reason, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<FiscalPeriodRow>> GetFiscalPeriodsAsync(string companyId, long fiscalYearId, CancellationToken cancellationToken = default);

@@ -123,6 +123,20 @@ public sealed class FinStmtT
     }
 
     [Fact]
+    public void AverageBalancesUseOpeningAndClosing()
+    {
+        // Opening: inventory 4000 only. Assets (4000+35500)/2,
+        // receivables (0+2000)/2, payables (0+4000)/2, inventory
+        // (4000+1200)/2, equity (0+18200)/2 (issue 39 ratios).
+        var a = FinClass.Aggregate(Chart());
+        Assert.Equal(19750m, a.AvgAssets);
+        Assert.Equal(9100m, a.AvgEquity);
+        Assert.Equal(1000m, a.AvgReceivables);
+        Assert.Equal(2000m, a.AvgPayables);
+        Assert.Equal(2600m, a.AvgInventory);
+    }
+
+    [Fact]
     public void PreviousPeriodAggregates()
     {
         var prev = FinClass.Aggregate(Chart(), previous: true);

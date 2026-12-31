@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.Domain;
+using ShouTech.Domain.Entities;
 
 namespace ShouTech.Infrastructure;
 
@@ -309,6 +310,141 @@ public sealed class AccountingStructureRepository
         await using var cmd = CreateCommand(c, t, sql);
         Add(cmd, "@name", table);
         return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0;
+    }
+
+
+    /// <summary>
+    /// Year-end closing-entry generator (issue 39; research in
+    /// docs/ACCT_ANALYSIS_2026-12-25.md): ONE posted journal dated
+    /// the fiscal-year end reversing every revenue/expense
+    /// account's CUMULATIVE base balance to that date (an unclosed
+    /// prior year is cleared too, matching CloseFiscalYearAsync)
+    /// into retained earnings — role RETAINED_EARNINGS first, then
+    /// canonical 2104, then legacy 32. Balance-sheet accounts are
+    /// untouched. Source CLS/&lt;fiscalYearId&gt; makes a second live
+    /// generation impossible through the GlPosting duplicate guard;
+    /// reversing the entry through the normal journal-reversal path
+    /// re-arms generation. Refuses a closed year, draft journals
+    /// dated in the year (they would strand outside the close),
+    /// and a zero P&amp;L (nothing to close). The final period must
+    /// still be OPEN — GlPosting refuses a closed period by name —
+    /// so the sequence is generate, close periods, close year.
+    /// </summary>
+    public async Task<ClosingEntryResult> GenerateClosingEntryAsync(
+        long fiscalYearId, string actor, CancellationToken cancellationToken = default)
+    {
+        if (fiscalYearId <= 0) throw new ArgumentOutOfRangeException(nameof(fiscalYearId));
+        if (string.IsNullOrWhiteSpace(actor)) throw new ArgumentException("Actor is required.", nameof(actor));
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            Guid companyId; DateOnly end; int fiscalYear; bool isClosed;
+            await using (var year = CreateCommand(connection, transaction,
+                "SELECT CAST(company_id AS TEXT), fiscal_year, CAST(start_date AS TEXT), CAST(end_date AS TEXT), is_closed FROM fiscal_years WHERE fiscal_year_id=@year"))
+            {
+                Add(year, "@year", fiscalYearId);
+                await using var reader = await year.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    throw new InvalidOperationException("Fiscal year was not found.");
+                companyId = Guid.Parse(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)!);
+                fiscalYear = Convert.ToInt32(reader.GetValue(1), CultureInfo.InvariantCulture);
+                end = DateOnly.Parse(Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture)![..10], CultureInfo.InvariantCulture);
+                isClosed = Convert.ToBoolean(reader.GetValue(4), CultureInfo.InvariantCulture);
+            }
+            if (isClosed)
+                throw new InvalidOperationException("Fiscal year is already closed; reopen it (audited) before generating a closing entry.");
+            await EnsureNoDraftsAsync(connection, transaction,
+                "e.company_id=fy.company_id AND e.entry_date BETWEEN fy.start_date AND fy.end_date",
+                null, cancellationToken, fiscalYearId).ConfigureAwait(false);
+
+            // Cumulative P&L balances in BASE currency, exactly the
+            // population CloseFiscalYearAsync judges.
+            var balances = new List<(string Code, decimal Balance)>();
+            await using (var pnl = CreateCommand(connection, transaction,
+                "SELECT a.account_code, SUM(COALESCE(l.base_debit,l.debit)-COALESCE(l.base_credit,l.credit)) " +
+                "FROM journal_entries e JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id " +
+                "JOIN chart_of_accounts a ON a.account_id=l.account_id AND a.company_id=e.company_id " +
+                "WHERE e.company_id=@company AND e.entry_date<=@end AND e.status IN (1,2) " +
+                "AND a.account_type IN ('REVENUE','EXPENSE') " +
+                "GROUP BY a.account_code ORDER BY a.account_code"))
+            {
+                Add(pnl, "@company", CompanyValue(companyId));
+                Add(pnl, "@end", DateValue(end));
+                await using var reader = await pnl.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    var balance = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+                    if (Math.Abs(balance) > 0.0001m)
+                        balances.Add((Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)!, balance));
+                }
+            }
+            if (balances.Count == 0)
+                throw new InvalidOperationException("Revenue/expense balances are already zero; there is no closing entry to generate.");
+
+            var retainedCode = await ResolveRetainedEarningsCodeAsync(
+                connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+
+            // Reverse each balance: a debit balance is credited and
+            // vice versa; retained earnings takes the net (credit
+            // for a profit, debit for a loss; omitted when the P&L
+            // nets to exactly zero and the lines balance alone).
+            var lines = balances.Select(b => b.Balance > 0m
+                ? new GlLineRequest(b.Code, 0m, b.Balance)
+                : new GlLineRequest(b.Code, -b.Balance, 0m)).ToList();
+            var netProfit = -balances.Sum(b => b.Balance);
+            if (netProfit > 0m)
+                lines.Add(new GlLineRequest(retainedCode, 0m, netProfit));
+            else if (netProfit < 0m)
+                lines.Add(new GlLineRequest(retainedCode, -netProfit, 0m));
+
+            var result = GlPosting.PostInTransaction(connection, transaction, _provider,
+                new GlDocumentRequest(companyId, end,
+                    $"Year-end closing entry {fiscalYear}",
+                    "CLS", fiscalYearId.ToString(CultureInfo.InvariantCulture),
+                    $"CLS-{fiscalYear}", string.Empty, 1m, lines),
+                actor.Trim());
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return new ClosingEntryResult
+            {
+                JournalEntryId = result.JournalEntryId,
+                DocumentNumber = result.DocumentNumber,
+                Lines = lines.Count,
+                NetProfit = netProfit,
+                RetainedEarningsCode = retainedCode,
+            };
+        }
+        catch { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); throw; }
+    }
+
+    private async Task<string> ResolveRetainedEarningsCodeAsync(
+        DbConnection connection, DbTransaction transaction, Guid companyId, CancellationToken ct)
+    {
+        var postable = _provider == "PostgreSQL"
+            ? "is_postable=true AND is_active=true AND is_deleted=false"
+            : "is_postable=1 AND is_active=1 AND is_deleted=0";
+        if (PartyLedger.ColumnExists(connection, transaction, _provider, "chart_of_accounts", "account_role"))
+        {
+            await using var byRole = CreateCommand(connection, transaction,
+                $"SELECT account_code FROM chart_of_accounts WHERE company_id=@company AND account_role='RETAINED_EARNINGS' AND account_type='EQUITY' AND {postable} ORDER BY account_code LIMIT 1");
+            Add(byRole, "@company", CompanyValue(companyId));
+            if (await byRole.ExecuteScalarAsync(ct).ConfigureAwait(false) is { } roleCode
+                && roleCode is not DBNull)
+                return Convert.ToString(roleCode, CultureInfo.InvariantCulture)!;
+        }
+        foreach (var code in new[] { GlAccounts.RetainedEarnings, GlAccounts.LegacyOpeningBalanceEquity })
+        {
+            await using var byCode = CreateCommand(connection, transaction,
+                $"SELECT account_code FROM chart_of_accounts WHERE company_id=@company AND account_code=@code AND account_type='EQUITY' AND {postable} LIMIT 1");
+            Add(byCode, "@company", CompanyValue(companyId));
+            Add(byCode, "@code", code);
+            if (await byCode.ExecuteScalarAsync(ct).ConfigureAwait(false) is { } found
+                && found is not DBNull)
+                return code;
+        }
+        throw new InvalidOperationException(
+            "No postable retained-earnings account (role RETAINED_EARNINGS or code 2104) exists; profit/loss cannot close.");
     }
 
     public async Task CloseFiscalYearAsync(long fiscalYearId, string actor, CancellationToken cancellationToken = default)
