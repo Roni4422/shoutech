@@ -1019,7 +1019,12 @@ private readonly ILogServ _logger;
                 // Opaque container unreadable: drop it; the catalog
                 // index regenerates on save, no readable-name
                 // quarantine file is left in Data.
-                try { File.Delete(_errorIndexPath); } catch (IOException) { }
+                try { File.Delete(_errorIndexPath); }
+                catch (IOException deleteFailure)
+                {
+                    Debug.WriteLine(
+                        $"Corrupt error index could not be deleted: {deleteFailure.Message}");
+                }
                 Debug.WriteLine($"Corrupt error index dropped: {corruptIndex.Message}");
             }
             return entries;

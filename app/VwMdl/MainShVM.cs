@@ -198,15 +198,6 @@ namespace ShouTech.App.ViewModels
         #region Commands
 
         public ICommand ShowDashboardCommand { get; }
-        public ICommand SaveCommand { get; }
-        public ICommand UndoCommand { get; }
-        public ICommand RedoCommand { get; }
-        public ICommand PrintCommand { get; }
-        public ICommand FindCommand { get; }
-        public ICommand SettingsCommand { get; }
-        public ICommand ReportsCommand { get; }
-        public ICommand ImportCommand { get; }
-        public ICommand ExportCommand { get; }
         public ICommand ExitCommand { get; }
         public ICommand RestoreDockedWindowCommand { get; }
 
@@ -237,41 +228,6 @@ namespace ShouTech.App.ViewModels
             _localization = AppHost.Localization;
 
             ShowDashboardCommand = new RelayCommand(ShowDashboard);
-
-            SaveCommand = new RelayCommand(
-                () => StatusMessage = StatBarEn.Save);
-
-            UndoCommand = new RelayCommand(
-                () => StatusMessage = StatBarEn.Undo);
-
-            RedoCommand = new RelayCommand(
-                () => StatusMessage = StatBarEn.Redo);
-
-            PrintCommand = new RelayCommand(
-                () => StatusMessage = StatBarEn.Print);
-
-            FindCommand = new RelayCommand(
-                () => StatusMessage = StatBarEn.Search);
-
-            SettingsCommand = new RelayCommand(
-                () => NavigateToModule(
-                    Loc.Get("Tools.Options"),
-                    "Tools"));
-
-            ReportsCommand = new RelayCommand(
-                () => NavigateToModule(
-                    Loc.Get("Reports.Statistics"),
-                    "Reports"));
-
-            ImportCommand = new RelayCommand(
-                () => NavigateToModule(
-                    Loc.Get("Menu.Import"),
-                    "File"));
-
-            ExportCommand = new RelayCommand(
-                () => NavigateToModule(
-                    Loc.Get("Menu.Export"),
-                    "File"));
 
             ExitCommand = new RelayCommand(ExecuteExit);
 
@@ -363,11 +319,14 @@ namespace ShouTech.App.ViewModels
             if (TryHandleSystemAction(actionKey, label))
                 return;
 
-            var module = RibModMap.ResolveModule(tabName, tabHeader);
-
-            NavigateToModule(
-                label ?? actionKey ?? string.Empty,
-                module);
+            // No router claimed this key. Report it as a numbered
+            // navigation failure instead of opening a placeholder
+            // workspace that pretends to be the requested window.
+            AppHost.Errors.Report(
+                ErrorCodes.NavigationFailed,
+                new InvalidOperationException(
+                    $"No window is routed for ribbon action '{actionKey ?? label}'."),
+                "MainShVM.HandleRibbonAction");
         }
 
         public void ShowDashboard()
@@ -376,14 +335,6 @@ namespace ShouTech.App.ViewModels
             StatusMessage = StatBarEn.Dashboard;
         }
 
-        private void NavigateToModule(string label, string module)
-        {
-            CurrentContent =
-                _navigation.NavigateToModule(label, module);
-
-            StatusMessage =
-                StatBarEn.ModuleName(module);
-        }
 
         #endregion
 
