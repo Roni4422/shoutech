@@ -106,24 +106,23 @@ namespace ShouTech.App.Views
                         Dispatcher.BeginInvoke(
                             System.Windows.Threading.DispatcherPriority.Loaded,
                             new Action(FlattenRibbonChrome));
-                    // Man 2026-12-30: a ribbon command's window
-                    // must not open behind the ribbon dropdown.
-                    // WindowActivator closes it before showing;
-                    // this covers direct-Show command paths too —
-                    // queued at Input priority so the command
-                    // itself runs first, the popup closes in the
-                    // same input cycle, never seconds later.
+                    // Man 2026-12-30/31: a ribbon command's window
+                    // must not open behind the ribbon dropdown, and
+                    // the dropdown must never float above another
+                    // program (owner photo: ShouTech ribbon over
+                    // Phenix). WindowActivator closes it before
+                    // showing; this covers direct-Show/external-tool
+                    // paths synchronously in the same input cycle.
                     RibbonControl.AddHandler(
                         RibbonButton.ClickEvent,
                         new RoutedEventHandler((_, _) =>
-                            Dispatcher.BeginInvoke(
-                                System.Windows.Threading.DispatcherPriority.Input,
-                                new Action(() =>
-                                {
-                                    if (RibbonControl.IsDropDownOpen)
-                                        RibbonControl.IsDropDownOpen = false;
-                                }))),
+                            CloseRibbonDropDown()),
                         handledEventsToo: true);
+                    // Normal Windows z-order: switching to another
+                    // program deactivates this window and the
+                    // drop-down closes at once; it is never Topmost
+                    // across applications.
+                    Deactivated += (_, _) => CloseRibbonDropDown();
                     // Owner rules 2026-12-10/31: an opened ribbon
                     // menu must not cover the clock, and the clock
                     // is fixed below the expanded ribbon so it
@@ -240,6 +239,13 @@ namespace ShouTech.App.Views
 
         private void OnHelpPreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (e.Key == Key.Escape && RibbonControl?.IsDropDownOpen == true)
+            {
+                CloseRibbonDropDown();
+                e.Handled = true;
+                return;
+            }
+
             if (e.IsRepeat)
                 return;
 
@@ -677,7 +683,9 @@ namespace ShouTech.App.Views
             // the title; no custom chrome state to refresh. The
             // recycle bin keeps its preferred position across
             // minimize/restore; only its displayed clamp is renewed.
-            if (WindowState != WindowState.Minimized)
+            if (WindowState == WindowState.Minimized)
+                CloseRibbonDropDown();
+            else
             {
                 Dispatcher.BeginInvoke(
                     System.Windows.Threading.DispatcherPriority.Loaded,
@@ -1418,6 +1426,20 @@ namespace ShouTech.App.Views
                 AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.xaml.RefreshBackupAlert");
                 BackupAlertStatusItem.Visibility = Visibility.Collapsed;
             }
+        }
+
+        /// <summary>Owner photo 2026-12-31: the ribbon drop-down
+        /// floated above another program. A WPF Popup is its own
+        /// top-level window; opened programmatically it has no
+        /// mouse capture to auto-close on outside click or app
+        /// switch, and no Topmost is set anywhere. Close it
+        /// explicitly on command click, Esc, minimize and window
+        /// deactivation (switching programs), so ShouTech keeps
+        /// normal Windows z-order behind the clicked program.</summary>
+        private void CloseRibbonDropDown()
+        {
+            if (RibbonControl?.IsDropDownOpen == true)
+                RibbonControl.IsDropDownOpen = false;
         }
 
         private void OnRibbonDropDownChanged(object? sender, EventArgs e)

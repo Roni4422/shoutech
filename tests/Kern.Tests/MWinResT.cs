@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Controls.Ribbon;
 using System.Windows.Media;
 using ShouTech.App.Views.Modules;
@@ -87,6 +88,15 @@ public sealed class MWinResT
                     facts.RenderTransform.Value.IsIdentity);
                 Assert.Equal(clockSide, clock.HorizontalAlignment);
                 Assert.Equal(factsSide, facts.HorizontalAlignment);
+                // Owner photo 2026-12-31: no shell popup may stay
+                // open above another program. The dashboard
+                // settings popup must close on outside click /
+                // app switch (StaysOpen false), like every other
+                // popup in the shell; the ribbon drop-down itself
+                // is closed by MWin on deactivation/Esc/command.
+                var factsPopup = Assert.IsType<Popup>(
+                    dashboard.FindName("FactsSettingsPopup"));
+                Assert.False(factsPopup.StaysOpen);
             }
             catch (Exception ex)
             {
