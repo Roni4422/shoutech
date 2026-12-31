@@ -197,6 +197,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                                                     <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
 </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="128"/><ColumnDefinition Width="*"/>
@@ -303,6 +304,7 @@
                         <TextBlock Grid.Row="17" Grid.Column="0" x:Name="lblLicenseSetup" Text="License scope *" Style="{StaticResource WizardLabelStyle}"/>
                         <Button Grid.Row="17" Grid.Column="1" x:Name="btnLicenseSetup" Content="Configure license..." Margin="{StaticResource MarginFormField}" Style="{DynamicResource SecondaryButtonStyle}"/>
                         <TextBlock Grid.Row="17" Grid.Column="2" Grid.ColumnSpan="2" x:Name="txtLicenseSetupSummary" Text="This device" TextWrapping="Wrap" VerticalAlignment="Center" Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBlock Grid.Row="18" Grid.Column="1" Grid.ColumnSpan="3" x:Name="txtLicenseScopeWarning" TextWrapping="Wrap" Margin="{StaticResource MarginFormField}" FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource WarningBrush}" Visibility="Collapsed"/>
                     </Grid>
 
                     <Grid x:Name="PageAdmin" Visibility="Collapsed">
