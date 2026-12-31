@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4eafbab066bb39a105f9edaa1457daa483cbb9e9",
+  "generated_from_commit": "df0cc2205d86cf3470dbb158debf030abca66556",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -635,10 +635,10 @@
     },
     {
       "path": "app/Rptng/LabelDesign.cs",
-      "bytes": 45914,
-      "lines": 986,
-      "sha256": "c6670cb6b1f690bc6b56ae0d9b7bc840c4de7f43412c1de59bac06198eae2a5f",
-      "git_blob": "bedaeeeda59eec5e2dce265fd4ef4060925a8095",
+      "bytes": 46291,
+      "lines": 991,
+      "sha256": "6cd172a7ab5a5959e660c128d2cfbfd6baa38022a7394a7e0d4b1354c0bcbab9",
+      "git_blob": "566f0b1ec7119b13f105b2827f2cd11cdd180a1c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "One barcode-label design (the BcdDesWin design surface, persisted). Color fields carry the designer's palette names."
@@ -2625,10 +2625,10 @@
     },
     {
       "path": "app/Views/LicenseWin.cs",
-      "bytes": 21178,
+      "bytes": 21179,
       "lines": 461,
-      "sha256": "438c9b5d28b42b4bb4d768bd34c19d133115d1a89f203d483939e0c616ced8e4",
-      "git_blob": "8bc8e0d21d42c4c52f50bb8f3c869b1c7fd76b6d",
+      "sha256": "f15ff83282c2f96536d6b939e5bd9120ad144ef08a126a1289924c9296e6ad29",
+      "git_blob": "72ffce70819f28462d6d755f5d89e7ba351970ec",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "License window: the installation's real license surface. Top section: the legacy online-activation service (AppHost.License, ILicenSvc — key, hardware id, expiry, online validation). Licensing build: the entitlement section below it is the "
@@ -4527,8 +4527,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 897016,
       "lines": 20631,
-      "sha256": "45d1930c8953f55edbe6b5f57f58f38713ee0a7de6859daf4c1c926aaa9a6db0",
-      "git_blob": "5173b4ed334667292bf39d02d226008159bcf16b",
+      "sha256": "fe9d175f6b9c00d3358e160a0f8c404ecad9e5b4b7b3c57788bac7153df77274",
+      "git_blob": "9dbb88ebd0ad6c453567155b453c189b34b3020e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "93c88d985bfa5dcf48674bdb44d84470e2201eb010db556d98b31dfa1a3c9160",
-      "git_blob": "c2336551b3f0d6fb250371692238b18bd54538a7",
+      "sha256": "8b042da473c0a13bafd07d9adc0d7338726d9cd2340a33a4a2a7048905f15ab0",
+      "git_blob": "7ed27a8bb9b8ddc1fc338b458dd6abeafc74e2fa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 315734,
       "lines": 1174,
-      "sha256": "b092eef6c482905cb349d01c84c72036f2129324d1cdc53af55bd57ceb32bf84",
-      "git_blob": "3b807bf9f62e33c8d959a1b18c7e8bf523b95438",
+      "sha256": "b742e9e6d73cd8b0e921e675a879ed0c2cf46ef3cb7ee924e48411c542ae8074",
+      "git_blob": "732c02afdcd3db016bf0cafa1e26ebd492ef24e8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 498762,
       "lines": 16157,
-      "sha256": "c7020ec10ca04f66081067d274e8af28d4b8411c916421d14819bac5d09d2535",
-      "git_blob": "f508599e24c3288573c5da21b8a2991eafbbf5bd",
+      "sha256": "b5034486539184ac98954052e90a1cdf5454d906d3da1f8651e4be99004af017",
+      "git_blob": "ac3a4a4e4000233cab4bd5f9ff08ca51771402f0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7015,10 +7015,10 @@
     },
     {
       "path": "src/Infra/BatchSerial.cs",
-      "bytes": 97155,
+      "bytes": 97157,
       "lines": 1876,
-      "sha256": "93dfb494730db9cdbbb4f434dff06c00fa1a88be9718fcbf9423a6ce6ea2516f",
-      "git_blob": "8aaf9a39aa8ee3f1028038b11cbbe3f19d347721",
+      "sha256": "76830cdd09986473bcd58f35b081c0230a1090744b8a649400aa1de212d0fa23",
+      "git_blob": "5bf36a14ac1b46801d7ef9a3dc328d92ab7a9410",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "One batch slice of a movement, as captured on a document line or proposed by the FEFO/FIFO auto-allocator. Quantities are always in the item's BASE unit (the unit stock is kept in)."
@@ -7365,10 +7365,10 @@
     },
     {
       "path": "src/Infra/PrjRp.cs",
-      "bytes": 23312,
-      "lines": 417,
-      "sha256": "fa4e90076daf5fbcf552911156390a3355dab5890cc06ffcac8fe6ebc25f6229",
-      "git_blob": "36034b59846665bf4a5eeccdb82d972731d16ddd",
+      "bytes": 23616,
+      "lines": 421,
+      "sha256": "11c2fbb0d64273993d42647f99043e76f654c712a8b67c132ccd8b06d0d41ed7",
+      "git_blob": "843462bf5fb5ec5e89d0f494951dab53acca42f2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Projects persistence (SQLite + PostgreSQL), following the JournalRepository patterns: parameterized SQL only, company scoping on every statement, soft deletes, and single-transaction writes with rollback."
@@ -7535,10 +7535,10 @@
     },
     {
       "path": "src/Infra/Withholding.cs",
-      "bytes": 21708,
-      "lines": 387,
-      "sha256": "6028bc5af55890457bc75586ef5f02e0803c72f503b00390502aa63657b3ebbb",
-      "git_blob": "976148d0175ffac5ab8e1d2abb08909ca40d35e1",
+      "bytes": 22061,
+      "lines": 393,
+      "sha256": "91b8b7dce0801d2dec68efef6da9eca25c66ad95afbbfdd779b8d0ff2a4bace0",
+      "git_blob": "102cdcf47f0c0c65174e76441410557fb9d687ad",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Withholding tax / TDS engine (W1, migration 114) — a class of the existing tax engine, NOT a parallel tax system. One shared evaluator serves BOTH supplier-invoice posting paths (the manual path in InvRepo and the chain path in OrderDocumen"
@@ -7775,10 +7775,10 @@
     },
     {
       "path": "tests/Kern.Tests/ChMfT.cs",
-      "bytes": 48468,
-      "lines": 770,
-      "sha256": "be1fb4030588e89d0624c531d40eb8f3f54db02313a92d7f6945167a67214393",
-      "git_blob": "9fb69902bbe950ec0c3d832321e9c4e941b6575c",
+      "bytes": 48698,
+      "lines": 773,
+      "sha256": "1506255ff5fe23cb131b8bd6c2cbd4e04343a1656c54f1ee59e3344f29782543",
+      "git_blob": "bf6ded4042fd978bee0493812199752fef63554d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
@@ -7885,10 +7885,10 @@
     },
     {
       "path": "tests/Kern.Tests/CycMxT.cs",
-      "bytes": 2871,
+      "bytes": 2875,
       "lines": 69,
-      "sha256": "78449b63612e9de366f084a3f6f28c1aeaf226d54c56f371dc0df7a6dcceeb39",
-      "git_blob": "82990b4eeb83af4c96e874a21e622f6284ed337c",
+      "sha256": "f1742fa29f0de86780f775ec820214e1b1ab383d75d7ddde190b8d031442a7ba",
+      "git_blob": "7b03ab3c133f201c4b9da1f27cc779bfbd5f6dfa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Issue 42 release gate guards: the cycle-integration matrix harness and the commercial release gate must stay in the tree with every scenario and evidence tier named, so the gate cannot silently shrink back to a claim. Execution evidence liv"
@@ -8385,10 +8385,10 @@
     },
     {
       "path": "tests/Kern.Tests/MstCdT.cs",
-      "bytes": 45419,
-      "lines": 750,
-      "sha256": "df968650e5fce5f2fae6cc34929e3e160cac833b4920823e238b1449413abf41",
-      "git_blob": "4592808014080bbefd611d27ec62f3a2fef55421",
+      "bytes": 46494,
+      "lines": 766,
+      "sha256": "fcf1a2873d12ceacecb7fb725c31792d1b36551a629c861119d66c3015c50e8c",
+      "git_blob": "3dec9e9ac31d67a99f3fbf5e6de4b3eb2ca1b0c1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk B (master cards) coverage: service-layer validation with a fake repository (following Phase3ServiceTests), plus real SQLite repository tests against a temp-file database whose schema comes from migration 031 and the core journal/party"
@@ -8985,10 +8985,10 @@
     },
     {
       "path": "tests/Kern.Tests/SecDistT.cs",
-      "bytes": 8450,
-      "lines": 172,
-      "sha256": "7b62e4040251b4250af475e6263905ca9a08e5854c4da4603887cb4ef5dc7dbd",
-      "git_blob": "3b2ec90779946a291fb54b2edbb26c45f813d6f0",
+      "bytes": 8744,
+      "lines": 176,
+      "sha256": "d11612649d76b606153d6ba0e328cb0ecab725308d79633171a990a976c03567",
+      "git_blob": "a0aa987742dde6a50730abc18d83d0d357470411",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Security/licensing/distribution stage guards (2026-12-25): the bundled PostgreSQL is pinned to one exact version + SHA-256 and the installer build refuses anything else; the installer refuses downgrades, runs one instance at a time, and del"
@@ -9265,10 +9265,10 @@
     },
     {
       "path": "tests/Kern.Tests/WthTxT.cs",
-      "bytes": 28319,
+      "bytes": 28322,
       "lines": 423,
-      "sha256": "b4ec0ae6a0983bd3a4045157a524e47baca88e247b0fc8859de1ca5ac81d0530",
-      "git_blob": "a2d5de3764869c61e57a1715fe7bcb885f9334f0",
+      "sha256": "6868e90165b0a0b3b96f5651f4443e54d72e7aca257750e38a9e7bf40238a412",
+      "git_blob": "16d1a30b01c01f025ffa9f0db767aff12b795b31",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "W1 — Withholding tax / TDS (migration 114). The same scenarios are EXECUTED headlessly on Linux by tools/W1Harness (36/36 PASS, see docs/PURCHASE_CYCLE_COMPLETION.md §4 W1); these facts are the Windows-suite mirror (execution owed on Window"
