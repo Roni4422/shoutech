@@ -45,9 +45,9 @@
                     <ToggleButton x:Name="FactsSettingsButton" Grid.Column="1" Width="27" Height="27" Padding="0" Margin="4,0,0,0"
                                   Content="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="14"
                                   ToolTip="Customize daily insights" Background="Transparent" BorderThickness="0"/>
-                    <Popup PlacementTarget="{Binding ElementName=FactsSettingsButton}" Placement="Bottom"
+                    <Popup x:Name="FactsSettingsPopup" PlacementTarget="{Binding ElementName=FactsSettingsButton}" Placement="Bottom"
                            IsOpen="{Binding IsChecked, ElementName=FactsSettingsButton, Mode=TwoWay}"
-                           StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
+                           StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
                         <Border Background="{DynamicResource ShellContentBackgroundBrush}" FlowDirection="{DynamicResource AppFlowDirection}"
                                 BorderBrush="{DynamicResource ShellContentBorderBrush}" BorderThickness="1"
                                 CornerRadius="8" Padding="10" MinWidth="220">

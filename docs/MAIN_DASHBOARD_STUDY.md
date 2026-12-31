@@ -27,6 +27,15 @@ menu never covers it and its position is independent of ribbon
 visibility in all four languages, on resize/maximize, with the
 engraved line under the ribbon unchanged.
 
+Owner photo 2026-12-31 proved the ribbon drop-down floating above
+another program (Phenix): a WPF Popup is its own top-level window and,
+opened programmatically, has no mouse capture to auto-close on app
+switch. No Topmost is set anywhere in the shell. The drop-down now
+closes synchronously on command click (WindowActivator also closes it
+before any window shows), on Esc, on minimize, and on main-window
+deactivation when switching programs, keeping normal Windows z-order.
+All other shell popups were audited: none uses StaysOpen=true.
+
 Each of the six digits is built from two clipped halves of one
 full-height glyph, hinged at the middle (the modern split-flap
 pattern, adapted as ShouTech's own WPF construction). On a change
