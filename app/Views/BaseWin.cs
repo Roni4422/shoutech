@@ -3271,38 +3271,43 @@ public abstract class BaseWin : Window, IUnsavedWork
                 FocusFirstFieldIfUnfocused();
             }
         };
-        // Man 2026-12-31: windows took 1-2s to settle after
-        // opening. Slicing across Background turns made the
-        // window visibly morph slice by slice (each turn lays
-        // out and renders). The window is already active after
-        // first paint, so run every slice in ONE dispatcher
-        // turn: one layout settle, no visible steps. Each slice
-        // stays individually timed/reported.
-        void RunSlices()
+        // Yesterday's responsiveness restored (Man live
+        // 2026-12-31 20:24: yesterday fast, today freezes).
+        // Commit 25b187b40 changed these slices to ONE
+        // dispatcher turn; that blocks input (move/close/
+        // minimize) for the whole settle. Sliced Background
+        // turns yield to input between slices — the window
+        // stays movable/closable while it settles, exactly as
+        // yesterday. Each slice stays individually timed.
+        var settleStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+        var index = 0;
+        void RunSlice()
         {
-            if (!IsLoaded)
+            if (!IsLoaded || index >= slices.Length)
                 return;
-            var settleStarted = System.Diagnostics.Stopwatch.GetTimestamp();
-            for (var index = 0; index < slices.Length; index++)
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            try
             {
-                var started = System.Diagnostics.Stopwatch.GetTimestamp();
-                try
-                {
-                    slices[index]();
-                }
-                catch (Exception ex)
-                {
-                    AppHost.Errors.Report(
-                        ErrorCodes.WindowOperationFailed, ex,
-                        GetType().Name + ".OnBaseLoaded.Deferred");
-                }
-                LogOpenTiming($"slice{index}", started);
+                slices[index]();
             }
-            LogOpenTiming("settle-total", settleStarted);
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.WindowOperationFailed, ex,
+                    GetType().Name + ".OnBaseLoaded.Deferred");
+            }
+            LogOpenTiming($"slice{index}", started);
+            index++;
+            if (index < slices.Length)
+                Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Background,
+                    new Action(RunSlice));
+            else
+                LogOpenTiming("settle-total", settleStarted);
         }
         Dispatcher.BeginInvoke(
             System.Windows.Threading.DispatcherPriority.Background,
-            new Action(RunSlices));
+            new Action(RunSlice));
     }
     /// <summary>Places the window exactly over its owner's bounds
     /// (the main window), or over the work area when ownerless.</summary>

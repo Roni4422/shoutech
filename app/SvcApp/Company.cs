@@ -1782,6 +1782,16 @@ public static class CoLocalStore
 
         public async Task<bool> HasCompaniesAsync()
         {
+            // Index first (Man live 2026-12-31: minutes of waiting
+            // at startup and on every main-window activation): the
+            // encrypted local index is the registry of companies on
+            // this device, so an enabled entry answers the question
+            // without opening any company database. Only an empty
+            // index falls through to the database merge, which is
+            // the recovery path for a lost index.
+            var local = await CoLocalStore.LoadAsync();
+            if (local.Any(c => c.Enabled))
+                return true;
             var companies = await GetCompaniesAsync();
             return companies.Any(c => c?.Enabled == true);
         }
@@ -1824,7 +1834,13 @@ public static class CoLocalStore
                 }
             }
 
-            foreach (var retained in await ScanRetainedDatabasesAsync())
+            var knownPaths = new HashSet<string>(
+                byCode.Values
+                    .Select(c => c.DbPath)
+                    .Where(path => !string.IsNullOrWhiteSpace(path))
+                    .Select(path => Path.GetFullPath(path!)),
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var retained in await ScanRetainedDatabasesAsync(knownPaths))
             {
                 if (byCode.TryGetValue(retained.Code, out var existing))
                 {
@@ -1860,7 +1876,8 @@ public static class CoLocalStore
         /// from the database, soft-delete cleared) so they return
         /// to the company-selection list openable.
         /// </summary>
-        private static async Task<List<StoredCoRec>> ScanRetainedDatabasesAsync()
+        private static async Task<List<StoredCoRec>> ScanRetainedDatabasesAsync(
+            HashSet<string>? knownPaths = null)
         {
             var found = new List<StoredCoRec>();
             try
@@ -1870,14 +1887,26 @@ public static class CoLocalStore
                 foreach (var file in Directory.EnumerateFiles(
                     AppPaths.Data, "*.db", SearchOption.AllDirectories)
                     .Where(f => !Path.GetFileName(f).Equals(
-                        "system.db", StringComparison.OrdinalIgnoreCase)))
+                        "system.db", StringComparison.OrdinalIgnoreCase))
+                    // Already-registered company databases are not
+                    // "retained": opening and writing revive flags
+                    // into them on every index rebuild raced the
+                    // company-open migration/login for the schema
+                    // lock (Man live 2026-12-31). Only unknown files
+                    // are probed.
+                    .Where(f => knownPaths is null
+                        || !knownPaths.Contains(Path.GetFullPath(f))))
                 {
                     try
                     {
                         var cs = new SqliteConnectionStringBuilder
                         {
                             DataSource = file,
-                            Mode = SqliteOpenMode.ReadWrite
+                            Mode = SqliteOpenMode.ReadWrite,
+                            // A locked/foreign file must not stall
+                            // indexing for the 30 s default per file.
+                            DefaultTimeout = 5,
+                            Cache = SqliteCacheMode.Private
                         }.ToString();
                         // Normalize carries the encryption key:
                         // retained company files are encrypted.

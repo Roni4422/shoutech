@@ -208,7 +208,21 @@ namespace ShouTech.App.Services
 
         private static string? WmiFirstValue(string query, string property)
         {
-            using var searcher = new ManagementObjectSearcher(query);
+            // Bounded WMI wait (Man live 2026-12-31: minutes of
+            // waiting at startup/login): a sick WMI service on a
+            // POS machine can stall a query for minutes, and four
+            // unbounded queries ran on every entitlement refresh.
+            // 3 s per component is generous for a healthy WMI; a
+            // timed-out component is simply absent (reduced
+            // quality), exactly like any other unreadable component.
+            using var searcher = new ManagementObjectSearcher(query)
+            {
+                Options = new System.Management.EnumerationOptions
+                {
+                    Timeout = TimeSpan.FromSeconds(3),
+                    ReturnImmediately = false
+                }
+            };
             foreach (var item in searcher.Get())
             {
                 using (item)
@@ -249,11 +263,30 @@ namespace ShouTech.App.Services
 
         private readonly IDeviceComponentSource _source;
 
+        // Process-wide cache for the real Windows source: hardware
+        // identity cannot change inside a running process, yet
+        // Collect() ran four WMI queries on EVERY call — splash
+        // license check, license gate, company switch, trial
+        // evaluation, check-in — stacking slow-WMI waits into the
+        // minutes Man reported. Injected sources (tests, recorded
+        // sets) are never cached, so matcher proofs stay exact.
+        private static readonly object CacheGate = new();
+        private static DeviceFingerprint? _cachedWindows;
+
         public FingerprintSvc(IDeviceComponentSource? source = null)
             => _source = source ?? new WindowsComponentSource();
 
         public DeviceFingerprint Collect()
         {
+            if (_source is WindowsComponentSource)
+            {
+                lock (CacheGate)
+                {
+                    if (_cachedWindows is not null)
+                        return _cachedWindows;
+                }
+            }
+
             var raw = _source.ReadRawComponents();
             var hashed = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var (type, value) in raw)
@@ -263,7 +296,14 @@ namespace ShouTech.App.Services
                     continue; // placeholder / empty → component absent
                 hashed[type] = HashComponent(type, normalized);
             }
-            return new DeviceFingerprint(hashed);
+            var fingerprint = new DeviceFingerprint(hashed);
+            if (_source is WindowsComponentSource)
+            {
+                lock (CacheGate)
+                    _cachedWindows ??= fingerprint;
+                return _cachedWindows;
+            }
+            return fingerprint;
         }
 
         /// <summary>Trim + upper-case; returns null for placeholders so

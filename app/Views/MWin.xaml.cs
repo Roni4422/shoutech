@@ -84,8 +84,21 @@ namespace ShouTech.App.Views
                 Loaded += (_, _) => ApplyShellBehaviorPreferences();
                 Loaded += async (_, _) => await RefreshCompanyShellStateAsync();
                 Activated += async (_, _) => await RefreshCompanyShellStateAsync();
-                Loaded += (_, _) => RptSch.StartLoop();
-                Loaded += (_, _) => MsgSvc.StartLoop();
+                // Background loops start only after the shell is
+                // interactive (Man live 2026-12-31: main window
+                // frozen immediately after login — cannot move,
+                // minimize or close). Their first tick queries the
+                // company database / dispatches messages at once;
+                // that work must never contend with first paint.
+                Loaded += (_, _) =>
+                    Dispatcher.BeginInvoke(
+                        System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+                        new Action(() =>
+                        {
+                            StartupTiming.Mark("MWin.BackgroundLoopsStart");
+                            RptSch.StartLoop();
+                            MsgSvc.StartLoop();
+                        }));
                 if (RibbonControl != null)
                 {
                     RibbonControl.Loaded += (_, _) => CollapseRibbonCaptionRow();
@@ -172,7 +185,17 @@ namespace ShouTech.App.Views
                     // Non-fatal.
                 }
 
-                BaseWin.ApplyAutomationNames(this);
+                // Automation names walk the whole ribbon tree;
+                // defer past first paint so the window is movable
+                // and closable immediately (Man live 2026-12-31).
+                Loaded += (_, _) =>
+                    Dispatcher.BeginInvoke(
+                        System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+                        new Action(() =>
+                        {
+                            BaseWin.ApplyAutomationNames(this);
+                            StartupTiming.Mark("MWin.AutomationNamesDone");
+                        }));
 
                 AppServiceHost.Localization.LanguageChanged +=
                     OnLanguageChanged;
@@ -2261,19 +2284,26 @@ namespace ShouTech.App.Views
         // Creating/opening a company restores the full menus.
         private bool _noCompanyShell;
 
-        internal async System.Threading.Tasks.Task RefreshCompanyShellStateAsync()
+        internal System.Threading.Tasks.Task RefreshCompanyShellStateAsync()
         {
             try
             {
-                var hasCompanies = await new CoRegSvc().HasCompaniesAsync();
-                ApplyCompanyShellState(hasCompanies
-                    && !string.IsNullOrWhiteSpace(AppState.CurrentCompanyCode));
+                // No database/index query here (Man live
+                // 2026-12-31: wait cursor on the main window):
+                // this runs on Loaded AND on every Activated, and
+                // HasCompaniesAsync opened the company database.
+                // A bound current-company code already proves an
+                // open company exists; the shell state needs
+                // nothing more.
+                ApplyCompanyShellState(
+                    !string.IsNullOrWhiteSpace(AppState.CurrentCompanyCode));
             }
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex,
                     "MWin.RefreshCompanyShellStateAsync");
             }
+            return System.Threading.Tasks.Task.CompletedTask;
         }
 
         internal void ApplyCompanyShellState(bool hasOpenCompany)
@@ -2412,7 +2442,11 @@ namespace ShouTech.App.Views
             }
 
             ApplyCompanyShellState(true);
-            RefreshBackupAlert();
+            // Backup-folder scan is file IO on the UI thread;
+            // the shell must be movable/closable first.
+            Dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+                new Action(RefreshBackupAlert));
             _ = RefreshRecycleBinBadgeAsync();
         }
 

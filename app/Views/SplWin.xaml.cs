@@ -77,6 +77,7 @@ namespace ShouTech.App.Views
             try
             {
                 await OpenStartupFlowAsync();
+                StartDeferredBackgroundWork();
             }
             catch (Exception ex)
             {
@@ -95,17 +96,36 @@ namespace ShouTech.App.Views
         // on slow machines; docs/STARTUP_PERF_STUDY.md §1 Phase 3).
         private async Task RunStartupSecurityPipelineAsync()
         {
-            await RunStepAsync(8,  "Checking startup files and settings...", VerifyApplicationBinariesAsync);
-            await RunStepAsync(18, "Checking startup files and settings...", VerifyIntegrityAsync);
-            await RunStepAsync(30, "Checking startup files and settings...", ScanUnauthorizedModificationsAsync);
-            await RunStepAsync(42, "Checking startup files and settings...", ValidateConfigAndUserFilesAsync);
-            await RunStepAsync(55, "Checking device identity and dongle...", CheckDeviceAndDongleAsync);
-            await RunStepAsync(70, "Checking license...", CheckLicenseAsync);
-            await RunStepAsync(85, "Preparing local user data...", PrepareUserDataAsync);
-            await RunStepAsync(95, "Starting background services...", StartBackgroundServicesAsync);
+            await RunStepAsync(8,  "Checking startup files and settings...", VerifyApplicationBinariesAsync, "Splash.Binaries");
+            await RunStepAsync(18, "Checking startup files and settings...", VerifyIntegrityAsync, "Splash.Integrity");
+            await RunStepAsync(30, "Checking startup files and settings...", ScanUnauthorizedModificationsAsync, "Splash.Scan");
+            await RunStepAsync(42, "Checking startup files and settings...", ValidateConfigAndUserFilesAsync, "Splash.Config");
+            await RunStepAsync(55, "Checking device identity and dongle...", CheckDeviceAndDongleAsync, "Splash.Device");
+            // Deferred off the critical path (Man live 2026-12-31:
+            // minutes of waiting; Microsoft WPF startup guidance:
+            // defer initialization until after the first usable
+            // window): the license entitlement refresh runs once
+            // in LicenseGate immediately after the splash — running
+            // it here too doubled the fingerprint/license work —
+            // and the sync-snapshot purge + online coordinator
+            // (connectivity probe, startup backup cycle) start
+            // after the company/login window is visible, in
+            // StartDeferredBackgroundWork below. Nothing is
+            // skipped; it is sequenced after the user can act.
+            SetProgress(95);
         }
 
-        private async Task RunStepAsync(int progressTarget, string message, Func<Task> action)
+        private static void StartDeferredBackgroundWork()
+        {
+            _ = Task.Run(async () =>
+            {
+                await PrepareUserDataAsync();
+                await StartBackgroundServicesAsync();
+                StartupTiming.Mark("Splash.BackgroundStarted");
+            });
+        }
+
+        private async Task RunStepAsync(int progressTarget, string message, Func<Task> action, string phase)
         {
             SetStatus(message);
             SetProgress(progressTarget - 5 < 0 ? 0 : progressTarget - 5);
@@ -122,6 +142,7 @@ namespace ShouTech.App.Views
             }
 
             SetProgress(progressTarget);
+            StartupTiming.Mark(phase);
         }
 
         private static Task VerifyApplicationBinariesAsync()
@@ -227,19 +248,6 @@ namespace ShouTech.App.Views
             }
 
             return Task.CompletedTask;
-        }
-
-        private static async Task CheckLicenseAsync()
-        {
-            try
-            {
-                if (AppHost.License != null)
-                    await AppHost.License.InitializeAsync();
-            }
-            catch (Exception exL219)
-            {
-                AppHost.Errors.Report(ErrorCodes.StartupFailed, exL219, "SplWin.xaml.CheckLicenseAsync");
-            }
         }
 
         private static async Task PrepareUserDataAsync()
