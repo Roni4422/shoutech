@@ -2727,6 +2727,7 @@
       "LicenseServerAddressInvalid": "Geçerli bir lisans sunucusu adresi ve bağlantı noktası girin.",
       "LicenseServerCredentialsIncomplete": "Kimlik doğrulama kullanıcısı ile parolasını birlikte girin veya ikisini de boş bırakın.",
       "LicenseSetupLabel": "Lisans kapsamı *",
+      "LicenseScopeActivationRequired": "Bu ayarlar yalnızca bağlantıyı yapılandırır; ağ lisansını etkinleştirmez. Satıcı imzalı lisans, istemci sertifikası kaydı ve doğrulanmış koltuk kiralaması tamamlanana kadar ağ/sunucu erişimi engellenir.",
       "LicenseLocalDiscovery": "yerel lisans araması",
       "LicenseSetupTitle": "Lisans kurulumu"
     },
