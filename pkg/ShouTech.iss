@@ -1,4 +1,4 @@
-﻿; ShouTech ERP - Inno Setup installer script.
+; ShouTech ERP - Inno Setup installer script.
 ; Build with pkg/build-installer.ps1 on Windows (Inno Setup 6).
 ; Company data lives per Windows user under %LOCALAPPDATA%\ShouTech
 ; with exactly Data and Backups (AppPaths), outside the install
@@ -81,7 +81,7 @@ CloseApplications=yes
 CloseApplicationsFilter={#MyAppExeName},StSupp.exe,StFix.exe,StSrv.exe,StUpd.exe,StAct.exe
 RestartApplications=no
 AllowCancelDuringInstall=yes
-ChangesAssociations=no
+ChangesAssociations=yes
 ChangesEnvironment=no
 Uninstallable=yes
 CreateUninstallRegKey=yes
@@ -143,6 +143,10 @@ english.PathsDesc=Where company data lives
 english.PathsBody=Company data is stored separately for each Windows user, outside the program folder, so upgrades, repairs, and uninstalling the program keep it:%n%n- Databases: %LOCALAPPDATA%\ShouTech\Data\<Company>\<Company>.db%n- Backups: %LOCALAPPDATA%\ShouTech\Backups%n- Settings: %LOCALAPPDATA%\ShouTech\Data (opaque encrypted containers; only the company database and log.log are readable-named)%n%nThese folders are fixed by the program for each user and are created on first run; Setup (running as administrator) does not choose or move them. Keep your own tested backups also outside this computer. The activation/demo record declared in the license agreement is kept after uninstall so a reinstall cannot reset the demo.
 english.PathsReadyPrefix=Data and backup folders (per Windows user, kept on upgrade/repair/uninstall):
 english.UninstallDataKept=Only the ShouTech program, its tools, and its shortcuts will be removed.%n%nYour company databases, the company index, backups, and settings under %LOCALAPPDATA%\ShouTech (Data / Backups) always remain untouched, so reinstalling later uses the same companies again. Data is never deleted by uninstalling, even if the program itself had a fault.
+english.BackupFileType=ShouTech backup file
+english.PackageFileType=ShouTech encrypted file
+english.InstallingSize=Installed %1 MB of %2 MB (%3%)
+english.RunAfterInstall=Run ShouTech ERP now?
 english.DowngradeRefused=ShouTech ERP %1 is already installed on this computer. This setup is the older version %2, and installing it over the newer version is refused: the newer version may have upgraded company databases that the older program cannot open. Nothing was changed. To go back, uninstall first, install the older version, and restore the company backup taken before the upgrade.
 english.UninstallTaskRemoveFailed=The ShouTech device identity scheduled task could not be removed automatically. Remove the task "ShouTech Device Identity" from Windows Task Scheduler.
 arabic.EulaScrollHint=مرّر إلى نهاية الاتفاقية لتفعيل خيار القبول.
@@ -180,6 +184,10 @@ arabic.PathsDesc=أين تحفظ بيانات الشركات
 arabic.PathsBody=تحفظ بيانات الشركات منفصلة لكل مستخدم Windows خارج مجلد البرنامج، فتبقى محفوظة عند الترقية والإصلاح وإلغاء تثبيت البرنامج:%n%n- قواعد البيانات: %LOCALAPPDATA%\ShouTech\Data\<Company>\<Company>.db%n- النسخ الاحتياطية: %LOCALAPPDATA%\ShouTech\Backups%n- الإعدادات: %LOCALAPPDATA%\ShouTech\Data (حاويات مشفرة مبهمة؛ قاعدة بيانات الشركة وlog.log فقط بأسماء مقروءة)%n%nهذه المجلدات ثابتة في البرنامج لكل مستخدم وتنشأ عند أول تشغيل؛ ولا يختارها المثبت (العامل بصلاحيات المسؤول) ولا ينقلها. واحتفظ بنسخك الاحتياطية المختبرة خارج هذا الحاسوب أيضًا. ويبقى سجل التفعيل/الديمو المعلن في اتفاقية الترخيص بعد إلغاء التثبيت حتى لا تصفر إعادة التنصيب الديمو.
 arabic.PathsReadyPrefix=مجلدات البيانات والنسخ الاحتياطي (لكل مستخدم Windows، تبقى عند الترقية/الإصلاح/الإزالة):
 arabic.UninstallDataKept=ستُزال فقط ملفات برنامج ShouTech وأدواته واختصاراته.%n%nوتبقى قواعد بيانات شركاتك وفهرس الشركات والنسخ الاحتياطية والإعدادات في %LOCALAPPDATA%\ShouTech (Data / Backups) محفوظة دائمًا دون مساس، فتستخدم إعادة التثبيت لاحقًا الشركات نفسها. ولا تُحذف البيانات أبدًا بإلغاء التثبيت، حتى لو كان العطل في البرنامج نفسه.
+arabic.BackupFileType=ملف نسخة احتياطية ShouTech
+arabic.PackageFileType=ملف ShouTech المشفر
+arabic.InstallingSize=نُصّب %1 ميغابايت من %2 ميغابايت (%3٪)
+arabic.RunAfterInstall=تشغيل ShouTech ERP الآن؟
 arabic.DowngradeRefused=ShouTech ERP %1 مثبّت بالفعل على هذا الحاسوب. هذا المثبّت هو الإصدار الأقدم %2، وتثبيته فوق الإصدار الأحدث مرفوض: فقد يكون الإصدار الأحدث قد رقّى قواعد بيانات الشركات بحيث لا يستطيع البرنامج الأقدم فتحها. لم يتغيّر شيء. للعودة إلى الإصدار الأقدم: ألغِ التثبيت أولًا، ثم ثبّت الإصدار الأقدم، واستعد نسخة الشركات الاحتياطية المأخوذة قبل الترقية.
 arabic.UninstallTaskRemoveFailed=تعذّرت إزالة مهمة هوية جهاز ShouTech المجدولة تلقائيًا. أزل المهمة "ShouTech Device Identity" من مجدول مهام Windows.
 french.EulaScrollHint=Faites défiler jusqu'à la fin du contrat pour activer l'option d'acceptation.
@@ -217,6 +225,10 @@ french.PathsDesc=Où vivent les données des sociétés
 french.PathsBody=Les données des sociétés sont stockées séparément pour chaque utilisateur Windows, hors du dossier du programme, et sont conservées lors des mises à niveau, réparations et de la désinstallation :%n%n- Bases de données : %LOCALAPPDATA%\ShouTech\Data\<Company>\<Company>.db%n- Sauvegardes : %LOCALAPPDATA%\ShouTech\Backups%n- Paramètres : %LOCALAPPDATA%\ShouTech\Data (conteneurs chiffrés opaques ; seuls la base de la société et log.log ont des noms lisibles)%n%nCes dossiers sont fixes dans le programme pour chaque utilisateur et créés au premier lancement ; l'assistant (en administrateur) ne les choisit ni ne les déplace. Conservez aussi vos sauvegardes testées hors de cet ordinateur. L'enregistrement d'activation/démo déclaré dans le contrat est conservé après désinstallation afin qu'une réinstallation ne remette pas la démo à zéro.
 french.PathsReadyPrefix=Dossiers de données et de sauvegarde (par utilisateur Windows, conservés) :
 french.UninstallDataKept=Seuls le programme ShouTech, ses outils et ses raccourcis seront supprimés.%n%nVos bases de données de sociétés, l'index des sociétés, les sauvegardes et les paramètres dans %LOCALAPPDATA%\ShouTech (Data / Backups) restent toujours intacts : une réinstallation ultérieure réutilisera les mêmes sociétés. La désinstallation ne supprime jamais les données, même si le programme lui-même était en panne.
+french.BackupFileType=Fichier de sauvegarde ShouTech
+french.PackageFileType=Fichier chiffré ShouTech
+french.InstallingSize=%1 Mo installés sur %2 Mo (%3 %)
+french.RunAfterInstall=Lancer ShouTech ERP maintenant ?
 french.DowngradeRefused=ShouTech ERP %1 est déjà installé sur cet ordinateur. Ce programme d'installation est l'ancienne version %2, et son installation par-dessus la version plus récente est refusée : la version plus récente a pu mettre à niveau des bases de données de sociétés que l'ancien programme ne peut pas ouvrir. Rien n'a été modifié. Pour revenir en arrière, désinstallez d'abord, installez l'ancienne version, puis restaurez la sauvegarde des sociétés prise avant la mise à niveau.
 french.UninstallTaskRemoveFailed=La tâche planifiée d'identité de l'appareil ShouTech n'a pas pu être supprimée automatiquement. Supprimez la tâche "ShouTech Device Identity" dans le Planificateur de tâches de Windows.
 turkish.EulaScrollHint=Kabul seçeneğini etkinleştirmek için sözleşmenin sonuna kaydırın.
@@ -254,6 +266,10 @@ turkish.PathsDesc=Şirket verilerinin yeri
 turkish.PathsBody=Şirket verileri her Windows kullanıcısı için program klasörünün dışında ayrı saklanır; yükseltme, onarım ve kaldırma sırasında korunur:%n%n- Veritabanları: %LOCALAPPDATA%\ShouTech\Data\<Company>\<Company>.db%n- Yedekler: %LOCALAPPDATA%\ShouTech\Backups%n- Ayarlar: %LOCALAPPDATA%\ShouTech\Data (opak şifreli kapsayıcılar; yalnızca şirket veritabanı ve log.log okunabilir adlıdır)%n%nBu klasörler programda her kullanıcı için sabittir ve ilk çalıştırmada oluşturulur; kurulum (yönetici olarak) bunları seçmez veya taşımaz. Test edilmiş yedeklerinizi bu bilgisayarın dışında da saklayın. Lisans sözleşmesinde açıklanan etkinleştirme/demo kaydı, yeniden kurulumun demoyu sıfırlamaması için kaldırma sonrasında korunur.
 turkish.PathsReadyPrefix=Veri ve yedek klasörleri (kullanıcı başına, korunur):
 turkish.UninstallDataKept=Yalnızca ShouTech programı, araçları ve kısayolları kaldırılacaktır.%n%nŞirket veritabanlarınız, şirket dizini, yedekler ve ayarlar %LOCALAPPDATA%\ShouTech (Data / Backups) altında her zaman dokunulmadan kalır; sonraki bir kurulum aynı şirketleri yeniden kullanır. Kaldırma işlemi verileri asla silmez, arıza programın kendisinde olsa bile.
+turkish.BackupFileType=ShouTech yedek dosyası
+turkish.PackageFileType=ShouTech şifreli dosyası
+turkish.InstallingSize=%2 MB içinden %1 MB kuruldu (%3%)
+turkish.RunAfterInstall=ShouTech ERP şimdi çalıştırılsın mı?
 turkish.DowngradeRefused=ShouTech ERP %1 bu bilgisayarda zaten kurulu. Bu kurulum daha eski %2 sürümüdür ve daha yeni sürümün üzerine kurulması reddedilir: daha yeni sürüm, eski programın açamayacağı şirket veritabanlarını yükseltmiş olabilir. Hiçbir şey değişmedi. Geri dönmek için önce kaldırın, eski sürümü kurun ve yükseltmeden önce alınan şirket yedeğini geri yükleyin.
 turkish.UninstallTaskRemoveFailed=ShouTech cihaz kimliği zamanlanmış görevi otomatik olarak kaldırılamadı. "ShouTech Device Identity" görevini Windows Görev Zamanlayıcısı içinden kaldırın.
 
@@ -407,6 +423,28 @@ Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTec
 Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechAct"; ValueType: string; ValueName: ""; ValueData: "{cm:ToolAct}"; Flags: uninsdeletekey; Check: ToolInstalled('StAct.exe')
 Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechAct\command"; ValueType: string; ValueName: ""; ValueData: """{app}\StAct.exe"""; Flags: uninsdeletekey; Check: ToolInstalled('StAct.exe')
 
+
+; Backup file association (owner 2026-12-31): double-clicking a
+; ShouTech backup (.stb) or encrypted package (.stei) opens
+; ShouTech exclusively (machine ProgId + OpenWithProgids, program
+; icon, quoted "%1"). Windows still protects a per-user default
+; choice (UserChoice hash) - the installer registers the handler,
+; it cannot seize a choice the user made. Association is only the
+; default opener; the AES-256-GCM encryption is the protection.
+; Uninstall removes these registrations only, never company data.
+Root: HKLM; Subkey: "Software\Classes\.stb"; ValueType: string; ValueName: ""; ValueData: "ShouTech.Backup.1"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\.stb\OpenWithProgids"; ValueType: string; ValueName: "ShouTech.Backup.1"; ValueData: ""; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\ShouTech.Backup.1"; ValueType: string; ValueName: ""; ValueData: "{cm:BackupFileType}"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\ShouTech.Backup.1\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\ShouTech.Backup.1\shell"; ValueType: string; ValueName: ""; ValueData: "open"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\ShouTech.Backup.1\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\.stei"; ValueType: string; ValueName: ""; ValueData: "ShouTech.Package.1"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\.stei\OpenWithProgids"; ValueType: string; ValueName: "ShouTech.Package.1"; ValueData: ""; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\ShouTech.Package.1"; ValueType: string; ValueName: ""; ValueData: "{cm:PackageFileType}"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\ShouTech.Package.1\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\ShouTech.Package.1\shell"; ValueType: string; ValueName: ""; ValueData: "open"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\ShouTech.Package.1\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Flags: uninsdeletekey
+
 [Run]
 ; Vendor activation (ShouTech employees only): sets the bundled
 ; PostgreSQL password. Unchecked by default so a customer running
@@ -415,7 +453,7 @@ Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTec
 Filename: "{app}\{#MyAppExeName}"; Parameters: "--vendor-activate-postgres"; Description: "{cm:VendorActivate}"; Components: pgsql; Flags: postinstall skipifsilent unchecked
 Filename: "{app}\StAct.exe"; Description: "{cm:ToolAct}"; Flags: nowait postinstall skipifsilent unchecked; Check: ToolInstalled('StAct.exe')
 Filename: "{app}\StSupp.exe"; Description: "{cm:ToolSupp}"; Flags: nowait postinstall skipifsilent unchecked; Check: ToolInstalled('StSupp.exe')
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:RunAfterInstall}"; Flags: nowait postinstall skipifsilent
 
 ; Protection upgrade rule (docs/PROTECTION.md): program data now
 ; ships encrypted in ShouTech.stpk. An upgrade over an older
@@ -441,6 +479,7 @@ var
   DatabasePage: TInputOptionWizardPage;
   PathsPage: TOutputMsgMemoWizardPage;
   ExistingInstall: Boolean;
+  InstallSizeLabel: TNewStaticText;
   PreviousVersion: String;
   PreviousLocation: String;
 
@@ -788,6 +827,42 @@ begin
     CustomMessage('PathsCaption'), CustomMessage('PathsDesc'),
     ExpandLines('PathsBody'));
   PathsPage.RichEditViewer.ReadOnly := True;
+  { Simple modern installing page (owner 2026-12-31): strength
+    in simplicity. No old-style file-by-file listing - the file
+    name label is hidden, and one dynamic progress bar at the
+    bottom of the window is the guide, driven by real installed
+    size against total program size (CurInstallProgressChanged
+    reports bytes), with the sizes and percent under it. }
+  WizardForm.FilenameLabel.Visible := False;
+  WizardForm.ProgressGauge.Top :=
+    WizardForm.FilenameLabel.Top + ScaleY(28);
+  InstallSizeLabel := TNewStaticText.Create(WizardForm);
+  InstallSizeLabel.Parent := WizardForm.ProgressGauge.Parent;
+  InstallSizeLabel.Left := WizardForm.ProgressGauge.Left;
+  InstallSizeLabel.Width := WizardForm.ProgressGauge.Width;
+  InstallSizeLabel.Top := WizardForm.ProgressGauge.Top +
+    WizardForm.ProgressGauge.Height + ScaleY(6);
+  InstallSizeLabel.Caption := '';
+end;
+
+{ Real progress by size: CurProgress/MaxProgress are the bytes
+  installed so far against the total bytes to install. The bar
+  itself is Inno's gauge (smooth, bottom of the window); this
+  label states the sizes and percent, nothing file-by-file. }
+procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
+var
+  Percent: Integer;
+begin
+  if MaxProgress <= 0 then
+    Exit;
+  Percent := (CurProgress * 100) div MaxProgress;
+  if Percent > 100 then
+    Percent := 100;
+  InstallSizeLabel.Caption := FmtMessage(
+    CustomMessage('InstallingSize'),
+    [IntToStr(CurProgress div 1048576),
+     IntToStr(MaxProgress div 1048576),
+     IntToStr(Percent)]);
 end;
 
 { Ready summary: the standard folder/type/components/group/tasks

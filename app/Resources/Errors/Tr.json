@@ -458,6 +458,18 @@
     "message": "Yedek kurtarma anahtarı dosyası içe aktarılamadı.",
     "hint": "Kurtarma şifresini ve dosyayı denetleyip yeniden deneyin. Geçerli yedek anahtarı değiştirilmedi."
   },
+  "DATA-4010": {
+    "code": "DATA-4010",
+    "name": "BackupFileInvalid",
+    "message": "Bu dosya geçerli bir ShouTech yedeği değil veya oluşturulduktan sonra değiştirilmiş. Hiçbir şey geri yüklenmedi.",
+    "hint": "Bu program sürümüyle oluşturulmuş bir yedek açın. Veri veya değişim dosyası içe aktarılır, geri yüklenmez."
+  },
+  "DATA-4011": {
+    "code": "DATA-4011",
+    "name": "BackupTargetMismatch",
+    "message": "Seçilen şirket bu yedeğin şirketi değil; geri yükleme reddedildi. Hiçbir şey değişmedi.",
+    "hint": "Eşleşen mevcut şirketi seçin veya yedeği alacak yeni bir şirket oluşturun."
+  },
   "ACC-5018": {
     "code": "ACC-5018",
     "name": "BudgetExceededAnnual",

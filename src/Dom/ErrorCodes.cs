@@ -98,6 +98,12 @@ public static class ErrorCodes
     // the user-held exported recovery key.
     public const string BackupKeyUnreadable = "DATA-4008";
     public const string BackupRecoveryKeyInvalid = "DATA-4009";
+    // Double-clicked backup file (owner 2026-12-31): tampered,
+    // wrong-version or non-backup package refused before any restore.
+    public const string BackupFileInvalid = "DATA-4010";
+    // Restore target is not the backup's company (existing-company
+    // path) or no ready/new company was chosen.
+    public const string BackupTargetMismatch = "DATA-4011";
 
     // ---- ACC 5000-5999 -------------------------------------------------
     public const string JournalNotBalanced = "ACC-5001";

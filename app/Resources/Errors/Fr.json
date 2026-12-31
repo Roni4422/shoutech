@@ -458,6 +458,18 @@
     "message": "Le fichier de clé de récupération des sauvegardes n’a pas pu être importé.",
     "hint": "Vérifiez le mot de passe de récupération et le fichier, puis réessayez. La clé actuelle n’a pas été modifiée."
   },
+  "DATA-4010": {
+    "code": "DATA-4010",
+    "name": "BackupFileInvalid",
+    "message": "Ce fichier n'est pas une sauvegarde ShouTech valide, ou il a été modifié après sa création. Rien n'a été restauré.",
+    "hint": "Ouvrez une sauvegarde créée par cette version du programme. Un fichier de données ou d'échange s'importe, il ne se restaure pas."
+  },
+  "DATA-4011": {
+    "code": "DATA-4011",
+    "name": "BackupTargetMismatch",
+    "message": "La société choisie n'est pas celle de cette sauvegarde : restauration refusée. Rien n'a été modifié.",
+    "hint": "Choisissez la société existante correspondante, ou créez une nouvelle société pour recevoir la sauvegarde."
+  },
   "ACC-5018": {
     "code": "ACC-5018",
     "name": "BudgetExceededAnnual",

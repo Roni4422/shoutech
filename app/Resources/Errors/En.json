@@ -458,6 +458,18 @@
     "message": "The backup recovery key file could not be imported.",
     "hint": "Check the recovery password and file, then try again. The current backup key was not changed."
   },
+  "DATA-4010": {
+    "code": "DATA-4010",
+    "name": "BackupFileInvalid",
+    "message": "This file is not a valid ShouTech backup, or it was changed after it was created. Nothing was restored.",
+    "hint": "Open a backup created by this program version. A dataset or exchange file is imported from Import/Export, not restored."
+  },
+  "DATA-4011": {
+    "code": "DATA-4011",
+    "name": "BackupTargetMismatch",
+    "message": "The selected company is not the company this backup belongs to, so the restore was refused. Nothing was changed.",
+    "hint": "Choose the matching existing company, or create a new company to receive the backup."
+  },
   "ACC-5018": {
     "code": "ACC-5018",
     "name": "BudgetExceededAnnual",
