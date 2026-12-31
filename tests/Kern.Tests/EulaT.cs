@@ -137,16 +137,30 @@ public sealed class EulaTests
         Assert.Contains(@"ShouTech\Data\<Company>\<Company>.db", iss,
             StringComparison.Ordinal);
         Assert.Contains(@"ShouTech\Backups", iss, StringComparison.Ordinal);
-        // Double-confirmed data deletion removes company folders
-        // and Backups but never files directly in Data: those are
-        // the opaque activation/demo containers the EULA declares
-        // remain, so uninstall cannot reset the demo.
-        Assert.Contains("DeleteCompanyFolders", iss, StringComparison.Ordinal);
-        Assert.Contains(@"ShouTech\Backups'), True, True, True)", iss,
+        // Owner correction 2026-12-31: uninstall removes the
+        // program, its tools, and its shortcuts ONLY. Company
+        // databases, the company index (coms.stci), Backups, and
+        // the opaque containers always remain untouched - a
+        // client may uninstall because the program itself has a
+        // fault, and the data is the jewel. No delete-data option
+        // may exist in any form.
+        Assert.DoesNotContain("DeleteCompanyFolders", iss,
             StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            @"DelTree(ExpandConstant('{localappdata}\\ShouTech\\Data')",
-            iss, StringComparison.Ordinal);
+        Assert.DoesNotContain("DeleteDataOnUninstall", iss,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("UninstallKeepDataPrompt", iss,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("UninstallDeleteConfirm", iss,
+            StringComparison.Ordinal);
+        // No uninstall code path may even address the per-user
+        // data root, let alone delete under it.
+        Assert.DoesNotContain("{localappdata}", iss,
+            StringComparison.Ordinal);
+        foreach (var language in new[]
+                 { "english", "arabic", "french", "turkish" })
+            Assert.Contains($"{language}.UninstallDataKept=", iss,
+                StringComparison.Ordinal);
+        Assert.Contains("coms.stci", iss, StringComparison.Ordinal);
         // Tool icons/verbs exist once, localized, and only when the
         // tool was actually installed: no unconditional English
         // duplicates pointing at a deselected tools component.
@@ -264,13 +278,15 @@ public sealed class EulaTests
         Assert.Contains("DetectExistingInstall", iss,
             StringComparison.Ordinal);
         Assert.Contains("_is1", iss, StringComparison.Ordinal);
-        // Uninstall keeps company data by default: No is the
-        // default button (twice, with a second confirmation) and
-        // a silent uninstall never deletes it.
+        // Uninstall always keeps company data and the company
+        // index (owner correction 2026-12-31): it only informs
+        // the user that data remains; there is no delete choice
+        // to confirm, silently or interactively.
         Assert.Contains("UninstallSilent", iss,
             StringComparison.Ordinal);
-        Assert.True(Regex.Matches(iss, "MB_DEFBUTTON2").Count >= 2);
-        Assert.Contains("UninstallDeleteConfirm", iss,
+        Assert.Contains("UninstallDataKept", iss,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("UninstallDeleteConfirm", iss,
             StringComparison.Ordinal);
         // Stage 17: modern dynamic light/dark slate style, tools
         // component bound conditionally, right-click verbs, and

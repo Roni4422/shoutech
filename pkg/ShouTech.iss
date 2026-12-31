@@ -142,9 +142,8 @@ english.PathsCaption=Data and backup folders
 english.PathsDesc=Where company data lives
 english.PathsBody=Company data is stored separately for each Windows user, outside the program folder, so upgrades, repairs, and uninstalling the program keep it:%n%n- Databases: %LOCALAPPDATA%\ShouTech\Data\<Company>\<Company>.db%n- Backups: %LOCALAPPDATA%\ShouTech\Backups%n- Settings: %LOCALAPPDATA%\ShouTech\Data (opaque encrypted containers; only the company database and log.log are readable-named)%n%nThese folders are fixed by the program for each user and are created on first run; Setup (running as administrator) does not choose or move them. Keep your own tested backups also outside this computer. The activation/demo record declared in the license agreement is kept after uninstall so a reinstall cannot reset the demo.
 english.PathsReadyPrefix=Data and backup folders (per Windows user, kept on upgrade/repair/uninstall):
-english.UninstallKeepDataPrompt=Do you also want to delete the ShouTech company data of the current Windows user?%n%nThis removes company databases, backups, and settings under %LOCALAPPDATA%\ShouTech\Data and Backups. The activation/demo record declared in the license agreement stays, so deleting data cannot reset the demo.%n%nChoose No to keep the data (recommended). Keeping the data lets a later installation use the same companies again.
+english.UninstallDataKept=Only the ShouTech program, its tools, and its shortcuts will be removed.%n%nYour company databases, the company index, backups, and settings under %LOCALAPPDATA%\ShouTech (Data / Backups) always remain untouched, so reinstalling later uses the same companies again. Data is never deleted by uninstalling, even if the program itself had a fault.
 english.DowngradeRefused=ShouTech ERP %1 is already installed on this computer. This setup is the older version %2, and installing it over the newer version is refused: the newer version may have upgraded company databases that the older program cannot open. Nothing was changed. To go back, uninstall first, install the older version, and restore the company backup taken before the upgrade.
-english.UninstallDeleteConfirm=Company data will be deleted for the current Windows user and cannot be recovered by reinstalling. Delete it anyway?
 english.UninstallTaskRemoveFailed=The ShouTech device identity scheduled task could not be removed automatically. Remove the task "ShouTech Device Identity" from Windows Task Scheduler.
 arabic.EulaScrollHint=مرّر إلى نهاية الاتفاقية لتفعيل خيار القبول.
 arabic.WelcomeCaption=مرحبًا
@@ -180,9 +179,8 @@ arabic.PathsCaption=مجلدات البيانات والنسخ الاحتياط�
 arabic.PathsDesc=أين تحفظ بيانات الشركات
 arabic.PathsBody=تحفظ بيانات الشركات منفصلة لكل مستخدم Windows خارج مجلد البرنامج، فتبقى محفوظة عند الترقية والإصلاح وإلغاء تثبيت البرنامج:%n%n- قواعد البيانات: %LOCALAPPDATA%\ShouTech\Data\<Company>\<Company>.db%n- النسخ الاحتياطية: %LOCALAPPDATA%\ShouTech\Backups%n- الإعدادات: %LOCALAPPDATA%\ShouTech\Data (حاويات مشفرة مبهمة؛ قاعدة بيانات الشركة وlog.log فقط بأسماء مقروءة)%n%nهذه المجلدات ثابتة في البرنامج لكل مستخدم وتنشأ عند أول تشغيل؛ ولا يختارها المثبت (العامل بصلاحيات المسؤول) ولا ينقلها. واحتفظ بنسخك الاحتياطية المختبرة خارج هذا الحاسوب أيضًا. ويبقى سجل التفعيل/الديمو المعلن في اتفاقية الترخيص بعد إلغاء التثبيت حتى لا تصفر إعادة التنصيب الديمو.
 arabic.PathsReadyPrefix=مجلدات البيانات والنسخ الاحتياطي (لكل مستخدم Windows، تبقى عند الترقية/الإصلاح/الإزالة):
-arabic.UninstallKeepDataPrompt=هل تريد أيضًا حذف بيانات شركات ShouTech الخاصة بمستخدم Windows الحالي؟%n%nسيؤدي هذا إلى إزالة قواعد بيانات الشركات والنسخ الاحتياطية والإعدادات من %LOCALAPPDATA%\ShouTech (Data / Backups).%n%nاختر «لا» للاحتفاظ بالبيانات (موصى به). فالاحتفاظ بالبيانات يتيح لتثبيت لاحق استخدام الشركات نفسها مرة أخرى.
+arabic.UninstallDataKept=ستُزال فقط ملفات برنامج ShouTech وأدواته واختصاراته.%n%nوتبقى قواعد بيانات شركاتك وفهرس الشركات والنسخ الاحتياطية والإعدادات في %LOCALAPPDATA%\ShouTech (Data / Backups) محفوظة دائمًا دون مساس، فتستخدم إعادة التثبيت لاحقًا الشركات نفسها. ولا تُحذف البيانات أبدًا بإلغاء التثبيت، حتى لو كان العطل في البرنامج نفسه.
 arabic.DowngradeRefused=ShouTech ERP %1 مثبّت بالفعل على هذا الحاسوب. هذا المثبّت هو الإصدار الأقدم %2، وتثبيته فوق الإصدار الأحدث مرفوض: فقد يكون الإصدار الأحدث قد رقّى قواعد بيانات الشركات بحيث لا يستطيع البرنامج الأقدم فتحها. لم يتغيّر شيء. للعودة إلى الإصدار الأقدم: ألغِ التثبيت أولًا، ثم ثبّت الإصدار الأقدم، واستعد نسخة الشركات الاحتياطية المأخوذة قبل الترقية.
-arabic.UninstallDeleteConfirm=ستُحذف بيانات الشركات لمستخدم Windows الحالي ولن يمكن استعادتها بإعادة التثبيت. هل تريد حذفها رغم ذلك؟
 arabic.UninstallTaskRemoveFailed=تعذّرت إزالة مهمة هوية جهاز ShouTech المجدولة تلقائيًا. أزل المهمة "ShouTech Device Identity" من مجدول مهام Windows.
 french.EulaScrollHint=Faites défiler jusqu'à la fin du contrat pour activer l'option d'acceptation.
 french.WelcomeCaption=Bienvenue
@@ -218,9 +216,8 @@ french.PathsCaption=Dossiers de données et de sauvegarde
 french.PathsDesc=Où vivent les données des sociétés
 french.PathsBody=Les données des sociétés sont stockées séparément pour chaque utilisateur Windows, hors du dossier du programme, et sont conservées lors des mises à niveau, réparations et de la désinstallation :%n%n- Bases de données : %LOCALAPPDATA%\ShouTech\Data\<Company>\<Company>.db%n- Sauvegardes : %LOCALAPPDATA%\ShouTech\Backups%n- Paramètres : %LOCALAPPDATA%\ShouTech\Data (conteneurs chiffrés opaques ; seuls la base de la société et log.log ont des noms lisibles)%n%nCes dossiers sont fixes dans le programme pour chaque utilisateur et créés au premier lancement ; l'assistant (en administrateur) ne les choisit ni ne les déplace. Conservez aussi vos sauvegardes testées hors de cet ordinateur. L'enregistrement d'activation/démo déclaré dans le contrat est conservé après désinstallation afin qu'une réinstallation ne remette pas la démo à zéro.
 french.PathsReadyPrefix=Dossiers de données et de sauvegarde (par utilisateur Windows, conservés) :
-french.UninstallKeepDataPrompt=Voulez-vous également supprimer les données des sociétés ShouTech de l'utilisateur Windows actuel ?%n%nCela supprime les bases de données des sociétés, les sauvegardes et les paramètres dans %LOCALAPPDATA%\ShouTech (Data / Backups).%n%nChoisissez Non pour conserver les données (recommandé). Conserver les données permet à une installation ultérieure de réutiliser les mêmes sociétés.
+french.UninstallDataKept=Seuls le programme ShouTech, ses outils et ses raccourcis seront supprimés.%n%nVos bases de données de sociétés, l'index des sociétés, les sauvegardes et les paramètres dans %LOCALAPPDATA%\ShouTech (Data / Backups) restent toujours intacts : une réinstallation ultérieure réutilisera les mêmes sociétés. La désinstallation ne supprime jamais les données, même si le programme lui-même était en panne.
 french.DowngradeRefused=ShouTech ERP %1 est déjà installé sur cet ordinateur. Ce programme d'installation est l'ancienne version %2, et son installation par-dessus la version plus récente est refusée : la version plus récente a pu mettre à niveau des bases de données de sociétés que l'ancien programme ne peut pas ouvrir. Rien n'a été modifié. Pour revenir en arrière, désinstallez d'abord, installez l'ancienne version, puis restaurez la sauvegarde des sociétés prise avant la mise à niveau.
-french.UninstallDeleteConfirm=Les données des sociétés seront supprimées pour l'utilisateur Windows actuel et ne pourront pas être récupérées par une réinstallation. Les supprimer quand même ?
 french.UninstallTaskRemoveFailed=La tâche planifiée d'identité de l'appareil ShouTech n'a pas pu être supprimée automatiquement. Supprimez la tâche "ShouTech Device Identity" dans le Planificateur de tâches de Windows.
 turkish.EulaScrollHint=Kabul seçeneğini etkinleştirmek için sözleşmenin sonuna kaydırın.
 turkish.WelcomeCaption=Hoş geldiniz
@@ -256,9 +253,8 @@ turkish.PathsCaption=Veri ve yedek klasörleri
 turkish.PathsDesc=Şirket verilerinin yeri
 turkish.PathsBody=Şirket verileri her Windows kullanıcısı için program klasörünün dışında ayrı saklanır; yükseltme, onarım ve kaldırma sırasında korunur:%n%n- Veritabanları: %LOCALAPPDATA%\ShouTech\Data\<Company>\<Company>.db%n- Yedekler: %LOCALAPPDATA%\ShouTech\Backups%n- Ayarlar: %LOCALAPPDATA%\ShouTech\Data (opak şifreli kapsayıcılar; yalnızca şirket veritabanı ve log.log okunabilir adlıdır)%n%nBu klasörler programda her kullanıcı için sabittir ve ilk çalıştırmada oluşturulur; kurulum (yönetici olarak) bunları seçmez veya taşımaz. Test edilmiş yedeklerinizi bu bilgisayarın dışında da saklayın. Lisans sözleşmesinde açıklanan etkinleştirme/demo kaydı, yeniden kurulumun demoyu sıfırlamaması için kaldırma sonrasında korunur.
 turkish.PathsReadyPrefix=Veri ve yedek klasörleri (kullanıcı başına, korunur):
-turkish.UninstallKeepDataPrompt=Geçerli Windows kullanıcısının ShouTech şirket verilerini de silmek istiyor musunuz?%n%nBu, %LOCALAPPDATA%\ShouTech (Data / Backups) altındaki şirket veritabanlarını, yedekleri ve ayarları kaldırır.%n%nVerileri korumak için Hayır seçeneğini seçin (önerilen). Verileri korumak, sonraki bir kurulumun aynı şirketleri yeniden kullanmasını sağlar.
+turkish.UninstallDataKept=Yalnızca ShouTech programı, araçları ve kısayolları kaldırılacaktır.%n%nŞirket veritabanlarınız, şirket dizini, yedekler ve ayarlar %LOCALAPPDATA%\ShouTech (Data / Backups) altında her zaman dokunulmadan kalır; sonraki bir kurulum aynı şirketleri yeniden kullanır. Kaldırma işlemi verileri asla silmez, arıza programın kendisinde olsa bile.
 turkish.DowngradeRefused=ShouTech ERP %1 bu bilgisayarda zaten kurulu. Bu kurulum daha eski %2 sürümüdür ve daha yeni sürümün üzerine kurulması reddedilir: daha yeni sürüm, eski programın açamayacağı şirket veritabanlarını yükseltmiş olabilir. Hiçbir şey değişmedi. Geri dönmek için önce kaldırın, eski sürümü kurun ve yükseltmeden önce alınan şirket yedeğini geri yükleyin.
-turkish.UninstallDeleteConfirm=Şirket verileri geçerli Windows kullanıcısı için silinecek ve yeniden kurulumla geri getirilemeyecek. Yine de silinsin mi?
 turkish.UninstallTaskRemoveFailed=ShouTech cihaz kimliği zamanlanmış görevi otomatik olarak kaldırılamadı. "ShouTech Device Identity" görevini Windows Görev Zamanlayıcısı içinden kaldırın.
 
 ; Standard wizard pages, worded for this product. [name] and
@@ -437,7 +433,6 @@ Type: files; Name: "{app}\installer-language.txt"
 
 [Code]
 var
-  DeleteDataOnUninstall: Boolean;
   EulaReachedBottom: Boolean;
   EulaTimer: LongWord;
   EulaHint: TNewStaticText;
@@ -987,55 +982,21 @@ begin
     Log('Stage: installation complete.');
 end;
 
-{ Uninstall keeps company data by default: No is the default
-  button, deleting needs a second confirmation, and a silent
-  uninstall never deletes company data. }
+{ Uninstall removes the program, its tools, and its shortcuts
+  only. Company databases, the company index (coms.stci),
+  backups, and the opaque containers under
+  %LOCALAPPDATA%\ShouTech\Data and Backups ALWAYS remain
+  untouched: a client may uninstall because the program itself
+  has a fault, and the data is the jewel of the program. There
+  is no delete-company-data option. }
 function InitializeUninstall(): Boolean;
-var
-  Answer: Integer;
 begin
   Result := True;
-  DeleteDataOnUninstall := False;
-  if UninstallSilent then
-  begin
-    Log('Silent uninstall: company data under ' +
-      '%LOCALAPPDATA%\ShouTech\Data and Backups are kept.');
-    Exit;
-  end;
-  Answer := MsgBox(ExpandLines('UninstallKeepDataPrompt'),
-    mbConfirmation, MB_YESNO or MB_DEFBUTTON2);
-  if Answer = IDYES then
-  begin
-    Answer := MsgBox(CustomMessage('UninstallDeleteConfirm'),
-      mbConfirmation, MB_YESNO or MB_DEFBUTTON2);
-    DeleteDataOnUninstall := (Answer = IDYES);
-  end;
-  if DeleteDataOnUninstall then
-    Log('Uninstall will delete the current user company data ' +
-      'after explicit double confirmation.')
-  else
-    Log('Uninstall keeps the current user company data.');
-end;
-
-{ Deletes every subfolder of Data (one per company) but no file
-  directly in Data. FindFirst/FindNext with faDirectory; '.' and
-  '..' are skipped. }
-procedure DeleteCompanyFolders(DataDir: String);
-var
-  FindRec: TFindRec;
-begin
-  if FindFirst(DataDir + '\*', FindRec) then
-  begin
-    try
-      repeat
-        if ((FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and
-           (FindRec.Name <> '.') and (FindRec.Name <> '..') then
-          DelTree(DataDir + '\' + FindRec.Name, True, True, True);
-      until not FindNext(FindRec);
-    finally
-      FindClose(FindRec);
-    end;
-  end;
+  Log('Uninstall removes program/tools/shortcuts only; company ' +
+    'databases, company index, backups, and containers under ' +
+    '%LOCALAPPDATA%\ShouTech\Data and Backups always remain.');
+  if not UninstallSilent then
+    MsgBox(ExpandLines('UninstallDataKept'), mbInformation, MB_OK);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -1060,20 +1021,5 @@ begin
         MsgBox(CustomMessage('UninstallTaskRemoveFailed'),
           mbInformation, MB_OK);
     end;
-  end;
-  if (CurUninstallStep = usPostUninstall) and DeleteDataOnUninstall then
-  begin
-    { Delete company data the user double-confirmed: every company
-      folder under Data (Data\<Company>\<Company>.db), the whole
-      Backups folder, and the legacy ERP folder if it survives.
-      Files directly in Data are NOT deleted: they are the opaque
-      encrypted containers holding the activation/demo record the
-      EULA declares remains after uninstall, so deleting company
-      data can never reset the demo or erase activation. }
-    DeleteCompanyFolders(ExpandConstant('{localappdata}\ShouTech\Data'));
-    DelTree(ExpandConstant('{localappdata}\ShouTech\Backups'), True, True, True);
-    DelTree(ExpandConstant('{localappdata}\ShouTech\ERP'), True, True, True);
-    Log('Company folders and Backups deleted; activation/demo ' +
-      'record containers in Data kept as declared in the EULA.');
   end;
 end;
