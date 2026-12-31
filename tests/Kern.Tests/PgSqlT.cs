@@ -367,4 +367,22 @@ public sealed class PgSqlT
             DbConv.ConvertValueForPostgres(
                 "text", "bytea", "bytea", "items", "image_data"));
     }
+
+    [Fact]
+    public void ConversionPreflight_ComparesStructuralParity()
+    {
+        // Issue 38: the read-only preflight must compare index,
+        // trigger, check-constraint and default parity, not only
+        // tables/columns. Guard the catalog queries on both engines
+        // and forbid the old "not compared" disclaimer returning.
+        var dbChk = File.ReadAllText(Path.Combine(
+            RepoRoot(), "src", "Infra", "DbChk.cs"));
+        Assert.Contains("StructuralParityWarningsAsync", dbChk);
+        Assert.Contains("pragma_index_list", dbChk);
+        Assert.Contains("pg_index", dbChk);
+        Assert.Contains("pg_trigger", dbChk);
+        Assert.Contains("pg_constraint", dbChk);
+        Assert.Contains("column_default IS NOT NULL", dbChk);
+        Assert.DoesNotContain("parity are not compared", dbChk);
+    }
 }

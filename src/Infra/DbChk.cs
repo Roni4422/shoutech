@@ -110,7 +110,9 @@ public static class DbConv
         foreach (var pair in conversionCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             warnings.Add($"Explicit value conversion required for {pair.Value} column(s): {pair.Key}. The copy stage validates every non-null source value and aborts atomically on invalid or lossy data.");
         warnings.Add("This is a structural preflight only. A passed result does not validate row values or authorize data copy, provider switch, or cutover.");
-        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, and primary-key membership. Index, trigger, check-constraint and default-expression parity are not compared; sequences are reset by the copy stage.");
+        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, primary-key membership, and structural index/trigger/check/default parity below; sequences are reset by the copy stage.");
+        warnings.AddRange(await StructuralParityWarningsAsync(
+            source, sourceKind, target, targetKind, cancellationToken));
         warnings.Add("Read-only preflight only: it does not copy data, compare business balances, or authorize cutover.");
 
         return new DbConvReport(sourceKind, targetKind, sourceLedger.Count, targetLedger.Count,
@@ -773,6 +775,96 @@ public static class DbConv
             "uuid" => "uuid",
             _ => type
         };
+    }
+
+
+    /// <summary>
+    /// Structural parity beyond tables/columns (issue 38): index names
+    /// with uniqueness, trigger names per table, check-constraint counts
+    /// per table, and columns carrying a default. Dialect expression
+    /// text is not compared (SQLite/PG spell defaults and checks
+    /// differently, and one PG trigger can cover the insert/update pair
+    /// SQLite needs), so mismatches are warnings with examples, never
+    /// silent and never a false blocker for a known grouping.
+    /// </summary>
+    private static async Task<List<string>> StructuralParityWarningsAsync(
+        DbConnection source, string sourceKind,
+        DbConnection target, string targetKind, CancellationToken ct)
+    {
+        var warnings = new List<string>();
+        foreach (var (label, query) in new[]
+        {
+            ("index", "index"), ("trigger", "trigger"),
+            ("check-constraint count", "check"), ("defaulted column", "default")
+        })
+        {
+            var left = await ReadStructureAsync(source, sourceKind, query, ct);
+            var right = await ReadStructureAsync(target, targetKind, query, ct);
+            var onlyLeft = left.Except(right, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+            var onlyRight = right.Except(left, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+            if (onlyLeft.Count == 0 && onlyRight.Count == 0)
+            {
+                warnings.Add($"Structural parity: {label} sets match ({left.Count}).");
+                continue;
+            }
+            static string Examples(List<string> items) =>
+                string.Join(", ", items.Take(8)) + (items.Count > 8 ? ", ..." : "");
+            warnings.Add(
+                $"Structural parity: {label} sets differ " +
+                $"(source-only {onlyLeft.Count}: {Examples(onlyLeft)}; " +
+                $"target-only {onlyRight.Count}: {Examples(onlyRight)}). " +
+                "Review before cutover; known dialect groupings may explain trigger pairs.");
+        }
+        return warnings;
+    }
+
+    private static async Task<HashSet<string>> ReadStructureAsync(
+        DbConnection connection, string provider, string kind, CancellationToken ct)
+    {
+        var sql = (provider, kind) switch
+        {
+            ("sqlite", "index") =>
+                "SELECT lower(m.tbl_name) || '.' || lower(m.name) || CASE WHEN i.\"unique\" = 1 THEN ':unique' ELSE '' END " +
+                "FROM sqlite_master m JOIN pragma_index_list(m.tbl_name) i ON i.name = m.name " +
+                "WHERE m.type = 'index' AND m.name NOT LIKE 'sqlite_%';",
+            ("postgresql", "index") =>
+                "SELECT lower(t.relname) || '.' || lower(i.relname) || CASE WHEN x.indisunique THEN ':unique' ELSE '' END " +
+                "FROM pg_index x JOIN pg_class i ON i.oid = x.indexrelid " +
+                "JOIN pg_class t ON t.oid = x.indrelid " +
+                "JOIN pg_namespace n ON n.oid = t.relnamespace WHERE n.nspname = 'public';",
+            ("sqlite", "trigger") =>
+                "SELECT lower(tbl_name) || '.' || lower(name) FROM sqlite_master WHERE type = 'trigger';",
+            ("postgresql", "trigger") =>
+                "SELECT lower(t.relname) || '.' || lower(g.tgname) FROM pg_trigger g " +
+                "JOIN pg_class t ON t.oid = g.tgrelid JOIN pg_namespace n ON n.oid = t.relnamespace " +
+                "WHERE NOT g.tgisinternal AND n.nspname = 'public';",
+            ("sqlite", "check") =>
+                "SELECT lower(name) || ':' || (length(upper(sql)) - length(replace(upper(sql), 'CHECK', ''))) / 5 " +
+                "FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND sql IS NOT NULL;",
+            ("postgresql", "check") =>
+                "SELECT lower(t.relname) || ':' || count(c.oid) FROM pg_class t " +
+                "JOIN pg_namespace n ON n.oid = t.relnamespace AND n.nspname = 'public' " +
+                "LEFT JOIN pg_constraint c ON c.conrelid = t.oid AND c.contype = 'c' " +
+                "WHERE t.relkind = 'r' GROUP BY t.relname;",
+            ("sqlite", "default") =>
+                "SELECT lower(m.name) || '.' || lower(p.name) FROM sqlite_master m " +
+                "JOIN pragma_table_info(m.name) p WHERE m.type = 'table' " +
+                "AND m.name NOT LIKE 'sqlite_%' AND p.dflt_value IS NOT NULL;",
+            ("postgresql", "default") =>
+                "SELECT lower(table_name) || '.' || lower(column_name) " +
+                "FROM information_schema.columns WHERE table_schema = 'public' " +
+                "AND column_default IS NOT NULL;",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+        };
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+            if (!reader.IsDBNull(0)) result.Add(reader.GetString(0));
+        return result;
     }
 
     private static async Task<bool> TableExistsAsync(DbConnection connection, string provider, string table, CancellationToken ct)
