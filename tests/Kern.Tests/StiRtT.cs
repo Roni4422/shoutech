@@ -28,7 +28,7 @@ namespace Kern.Tests;
 /// Execution requires Windows (the test host is net8.0-windows and the
 /// signing key is DPAPI-protected); the same scenarios are verified
 /// headlessly on any OS by the STEI harness described in
-/// docs/DATWIN_ROUNDTRIP.md.
+/// docs/DATWIN_REDESIGN_2026-12-23.md.
 /// </summary>
 public class SteiRoundTripTests : IDisposable
 {

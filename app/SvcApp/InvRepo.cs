@@ -8810,7 +8810,7 @@ public static class InvPostingPolicy
     /// declares its stock direction (+1 in, -1 out, 0 none/move),
     /// GL, party-ledger, tax and settlement effects and its sign
     /// against the party. Posting reads this matrix; no kind is a
-    /// name only. See docs/INVOICE_HEADER_TYPES_2026-12-30.md.</summary>
+    /// name only. See docs/INVOICE_FAMILY.md.</summary>
     public sealed record Effects(
         bool Gl, bool PartyLedger, bool Stock, bool Settlement, bool CreditGuard, bool Blocked,
         int StockDirection = 0, bool Tax = false, int Sign = 0);
