@@ -26,7 +26,8 @@ public sealed class AssetRepository : IAssetRepository
         "useful_life_years, depreciation_method, location, status, notes, " +
         "acquisition_account_code, acquisition_journal_id, disposal_date, disposal_proceeds, " +
         "disposal_account_code, disposal_journal_id, asset_account_code, " +
-        "accumulated_account_code, expense_account_code, depreciation_rate_percent, asset_kind";
+        "accumulated_account_code, expense_account_code, depreciation_rate_percent, asset_kind, " +
+        "asset_class_id, branch_code, cost_center_code, custodian";
 
     private readonly string _provider;
     private readonly string _connectionString;
@@ -273,14 +274,14 @@ public sealed class AssetRepository : IAssetRepository
             if (exists == 0)
             {
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO fixed_assets (asset_id, company_id, asset_code, asset_name, class_code, purchase_date, cost, salvage_value, useful_life_years, depreciation_method, location, status, notes, asset_account_code, accumulated_account_code, expense_account_code, depreciation_rate_percent, asset_kind, created_by) VALUES (@id, @company, @code, @name, @class, @purchase, @cost, @salvage, @life, @method, @location, @status, @notes, @assetAccount, @accumAccount, @expenseAccount, @rate, @kind, @user)");
+                    "INSERT INTO fixed_assets (asset_id, company_id, asset_code, asset_name, class_code, purchase_date, cost, salvage_value, useful_life_years, depreciation_method, location, status, notes, asset_account_code, accumulated_account_code, expense_account_code, depreciation_rate_percent, asset_kind, asset_class_id, branch_code, cost_center_code, custodian, created_by) VALUES (@id, @company, @code, @name, @class, @purchase, @cost, @salvage, @life, @method, @location, @status, @notes, @assetAccount, @accumAccount, @expenseAccount, @rate, @kind, @assetClass, @branch, @costCenter, @custodian, @user)");
                 Bind(insert, companyId, asset, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE fixed_assets SET asset_code = @code, asset_name = @name, class_code = @class, purchase_date = @purchase, cost = @cost, salvage_value = @salvage, useful_life_years = @life, depreciation_method = @method, location = @location, status = @status, notes = @notes, asset_account_code = @assetAccount, accumulated_account_code = @accumAccount, expense_account_code = @expenseAccount, depreciation_rate_percent = @rate, asset_kind = @kind, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND asset_id = @id AND {NotDeleted}");
+                    $"UPDATE fixed_assets SET asset_code = @code, asset_name = @name, class_code = @class, purchase_date = @purchase, cost = @cost, salvage_value = @salvage, useful_life_years = @life, depreciation_method = @method, location = @location, status = @status, notes = @notes, asset_account_code = @assetAccount, accumulated_account_code = @accumAccount, expense_account_code = @expenseAccount, depreciation_rate_percent = @rate, asset_kind = @kind, asset_class_id = @assetClass, branch_code = @branch, cost_center_code = @costCenter, custodian = @custodian, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND asset_id = @id AND {NotDeleted}");
                 Bind(update, companyId, asset, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Asset could not be updated (missing or deleted).");
@@ -1061,7 +1062,11 @@ public sealed class AssetRepository : IAssetRepository
         AccumulatedAccountCode = ReadString(reader, 19),
         ExpenseAccountCode = ReadString(reader, 20),
         DepreciationRatePercent = reader.IsDBNull(21) ? null : ReadDecimal(reader, 21),
-        Kind = ReadString(reader, 22) ?? AssetKinds.Fixed
+        Kind = ReadString(reader, 22) ?? AssetKinds.Fixed,
+        AssetClassId = ReadNullableGuid(reader, 23),
+        BranchCode = ReadString(reader, 24),
+        CostCenterCode = ReadString(reader, 25),
+        Custodian = ReadString(reader, 26)
     };
 
     private static Guid? ReadNullableGuid(DbDataReader reader, int ordinal)
@@ -1097,7 +1102,194 @@ public sealed class AssetRepository : IAssetRepository
         Add(command, "@expenseAccount", AssetDepreciation.ExpenseAccount(asset));
         Add(command, "@rate", (object?)asset.DepreciationRatePercent ?? DBNull.Value);
         Add(command, "@kind", string.IsNullOrWhiteSpace(asset.Kind) ? AssetKinds.Fixed : asset.Kind.Trim());
+        Add(command, "@assetClass", (object?)FormatNullableGuid(asset.AssetClassId) ?? DBNull.Value);
+        Add(command, "@branch", (object?)NullIfBlank(asset.BranchCode) ?? DBNull.Value);
+        Add(command, "@costCenter", (object?)NullIfBlank(asset.CostCenterCode) ?? DBNull.Value);
+        Add(command, "@custodian", (object?)NullIfBlank(asset.Custodian) ?? DBNull.Value);
         Add(command, "@user", userId);
+    }
+
+    // ------------------------------------------------ Asset classes (224)
+
+    public async Task<IReadOnlyList<AssetClass>> GetAssetClassesAsync(string companyId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            $"SELECT id, code, name_en, name_ar, depreciation_method, useful_life_years, salvage_pct, asset_account_code, accumulated_account_code, expense_account_code, is_active FROM asset_classes WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
+        Add(command, "@company", companyId.Trim());
+        var result = new List<AssetClass>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            result.Add(new AssetClass
+            {
+                Id = ReadGuid(reader, 0),
+                Code = ReadString(reader, 1) ?? string.Empty,
+                NameEn = ReadString(reader, 2) ?? string.Empty,
+                NameAr = ReadString(reader, 3),
+                DepreciationMethod = ReadString(reader, 4) ?? DepreciationMethods.StraightLine,
+                UsefulLifeYears = Convert.ToInt32(reader.GetValue(5), CultureInfo.InvariantCulture),
+                SalvagePct = ReadDecimal(reader, 6),
+                AssetAccountCode = ReadString(reader, 7),
+                AccumulatedAccountCode = ReadString(reader, 8),
+                ExpenseAccountCode = ReadString(reader, 9),
+                IsActive = Convert.ToBoolean(reader.GetValue(10), CultureInfo.InvariantCulture)
+            });
+        return result;
+    }
+
+    public async Task SaveAssetClassAsync(string companyId, AssetClass assetClass, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        RequireUser(userId);
+        ArgumentNullException.ThrowIfNull(assetClass);
+        if (string.IsNullOrWhiteSpace(assetClass.Code) || string.IsNullOrWhiteSpace(assetClass.NameEn))
+            throw new InvalidOperationException("Asset class code and name are required.");
+        if (assetClass.UsefulLifeYears <= 0)
+            throw new InvalidOperationException("Asset class useful life must be positive.");
+        if (assetClass.SalvagePct is < 0m or > 100m)
+            throw new InvalidOperationException("Asset class salvage percent must be between 0 and 100.");
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var dup = CreateCommand(connection, transaction,
+                $"SELECT COUNT(*) FROM asset_classes WHERE company_id = @company AND code = @code AND {NotDeleted} AND id <> @id");
+            Add(dup, "@company", companyId.Trim());
+            Add(dup, "@code", assetClass.Code.Trim());
+            Add(dup, "@id", FormatGuid(assetClass.Id));
+            if (Convert.ToInt64(await dup.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
+                throw new InvalidOperationException($"Asset class code '{assetClass.Code.Trim()}' already exists.");
+            await using var existsCmd = CreateCommand(connection, transaction,
+                $"SELECT COUNT(*) FROM asset_classes WHERE company_id = @company AND id = @id AND {NotDeleted}");
+            Add(existsCmd, "@company", companyId.Trim());
+            Add(existsCmd, "@id", FormatGuid(assetClass.Id));
+            var exists = Convert.ToInt64(await existsCmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0;
+            var sql = exists
+                ? $"UPDATE asset_classes SET code = @code, name_en = @nameEn, name_ar = @nameAr, depreciation_method = @method, useful_life_years = @life, salvage_pct = @salvagePct, asset_account_code = @assetAccount, accumulated_account_code = @accumAccount, expense_account_code = @expenseAccount, is_active = @isActive, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}"
+                : "INSERT INTO asset_classes (id, company_id, code, name_en, name_ar, depreciation_method, useful_life_years, salvage_pct, asset_account_code, accumulated_account_code, expense_account_code, is_active, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @method, @life, @salvagePct, @assetAccount, @accumAccount, @expenseAccount, @isActive, @user)";
+            await using var command = CreateCommand(connection, transaction, sql);
+            Add(command, "@id", FormatGuid(assetClass.Id));
+            Add(command, "@company", companyId.Trim());
+            Add(command, "@code", assetClass.Code.Trim());
+            Add(command, "@nameEn", assetClass.NameEn.Trim());
+            Add(command, "@nameAr", (object?)NullIfBlank(assetClass.NameAr) ?? DBNull.Value);
+            Add(command, "@method", assetClass.DepreciationMethod);
+            Add(command, "@life", assetClass.UsefulLifeYears);
+            Add(command, "@salvagePct", assetClass.SalvagePct);
+            Add(command, "@assetAccount", (object?)NullIfBlank(assetClass.AssetAccountCode) ?? DBNull.Value);
+            Add(command, "@accumAccount", (object?)NullIfBlank(assetClass.AccumulatedAccountCode) ?? DBNull.Value);
+            Add(command, "@expenseAccount", (object?)NullIfBlank(assetClass.ExpenseAccountCode) ?? DBNull.Value);
+            Add(command, "@isActive", _provider == "PostgreSQL" ? assetClass.IsActive : (assetClass.IsActive ? 1 : 0));
+            Add(command, "@user", userId);
+            if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                throw new InvalidOperationException("Asset class could not be saved.");
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                exists ? "ASSET_CLASS_UPDATED" : "ASSET_CLASS_CREATED",
+                $"asset_class={assetClass.Code.Trim()}", cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    // ------------------------------------------------ Transfers (224)
+
+    public async Task<AssetTransfer> TransferAsync(string companyId, Guid assetId, string? toLocation,
+        string? toBranchCode, string? toCostCenterCode, string? toCustodian,
+        DateOnly transferDate, string? notes, string userId,
+        CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        RequireUser(userId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
+            if (string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Asset '{asset.Code}' is disposed and cannot be transferred.");
+            var transfer = new AssetTransfer(
+                Guid.NewGuid(), assetId, transferDate,
+                asset.Location, NullIfBlank(toLocation) ?? asset.Location,
+                asset.BranchCode, NullIfBlank(toBranchCode) ?? asset.BranchCode,
+                asset.CostCenterCode, NullIfBlank(toCostCenterCode) ?? asset.CostCenterCode,
+                asset.Custodian, NullIfBlank(toCustodian) ?? asset.Custodian,
+                NullIfBlank(notes), userId);
+            if (transfer.FromLocation == transfer.ToLocation
+                && transfer.FromBranchCode == transfer.ToBranchCode
+                && transfer.FromCostCenterCode == transfer.ToCostCenterCode
+                && transfer.FromCustodian == transfer.ToCustodian)
+                throw new InvalidOperationException("The transfer changes nothing; set a new location, branch, cost centre or custodian.");
+            await using var insert = CreateCommand(connection, transaction,
+                "INSERT INTO asset_transfers (id, company_id, asset_id, transfer_date, from_location, to_location, from_branch_code, to_branch_code, from_cost_center_code, to_cost_center_code, from_custodian, to_custodian, notes, created_by) VALUES (@id, @company, @asset, @date, @fromLoc, @toLoc, @fromBranch, @toBranch, @fromCc, @toCc, @fromCust, @toCust, @notes, @user)");
+            Add(insert, "@id", FormatGuid(transfer.Id));
+            Add(insert, "@company", companyId.Trim());
+            Add(insert, "@asset", FormatGuid(assetId));
+            Add(insert, "@date", transferDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            Add(insert, "@fromLoc", (object?)transfer.FromLocation ?? DBNull.Value);
+            Add(insert, "@toLoc", (object?)transfer.ToLocation ?? DBNull.Value);
+            Add(insert, "@fromBranch", (object?)transfer.FromBranchCode ?? DBNull.Value);
+            Add(insert, "@toBranch", (object?)transfer.ToBranchCode ?? DBNull.Value);
+            Add(insert, "@fromCc", (object?)transfer.FromCostCenterCode ?? DBNull.Value);
+            Add(insert, "@toCc", (object?)transfer.ToCostCenterCode ?? DBNull.Value);
+            Add(insert, "@fromCust", (object?)transfer.FromCustodian ?? DBNull.Value);
+            Add(insert, "@toCust", (object?)transfer.ToCustodian ?? DBNull.Value);
+            Add(insert, "@notes", (object?)transfer.Notes ?? DBNull.Value);
+            Add(insert, "@user", userId);
+            await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await using var update = CreateCommand(connection, transaction,
+                $"UPDATE fixed_assets SET location = @loc, branch_code = @branch, cost_center_code = @cc, custodian = @cust, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND asset_id = @id AND {NotDeleted}");
+            Add(update, "@loc", (object?)transfer.ToLocation ?? DBNull.Value);
+            Add(update, "@branch", (object?)transfer.ToBranchCode ?? DBNull.Value);
+            Add(update, "@cc", (object?)transfer.ToCostCenterCode ?? DBNull.Value);
+            Add(update, "@cust", (object?)transfer.ToCustodian ?? DBNull.Value);
+            Add(update, "@user", userId);
+            Add(update, "@company", companyId.Trim());
+            Add(update, "@id", FormatGuid(assetId));
+            if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                throw new InvalidOperationException("Asset transfer could not update the register.");
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                "ASSET_TRANSFERRED",
+                $"asset={asset.Code} location={transfer.FromLocation}->{transfer.ToLocation} branch={transfer.FromBranchCode}->{transfer.ToBranchCode}",
+                cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return transfer;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    public async Task<IReadOnlyList<AssetTransfer>> GetTransfersAsync(string companyId, Guid assetId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            "SELECT id, asset_id, transfer_date, from_location, to_location, from_branch_code, to_branch_code, from_cost_center_code, to_cost_center_code, from_custodian, to_custodian, notes, created_by FROM asset_transfers WHERE company_id = @company AND asset_id = @asset ORDER BY transfer_date, created_at");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@asset", FormatGuid(assetId));
+        var result = new List<AssetTransfer>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            result.Add(new AssetTransfer(
+                ReadGuid(reader, 0), ReadGuid(reader, 1),
+                ReadDate(reader, 2) ?? DateOnly.FromDateTime(AppClock.Today),
+                ReadString(reader, 3), ReadString(reader, 4),
+                ReadString(reader, 5), ReadString(reader, 6),
+                ReadString(reader, 7), ReadString(reader, 8),
+                ReadString(reader, 9), ReadString(reader, 10),
+                ReadString(reader, 11), ReadString(reader, 12)));
+        return result;
     }
 
     private static void RequireCompany(string companyId)
@@ -1130,6 +1322,9 @@ public sealed class AssetRepository : IAssetRepository
     }
 
     private object FormatGuid(Guid value) => _provider == "PostgreSQL" ? value : value.ToString();
+
+    private object? FormatNullableGuid(Guid? value)
+        => value.HasValue ? FormatGuid(value.Value) : null;
 
     private static Guid ReadGuid(DbDataReader reader, int ordinal)
     {

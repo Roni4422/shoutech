@@ -604,3 +604,163 @@ public sealed class TargetsRptWin : RptBase
             };
     }
 }
+
+// ---- Bulk reprice window (Phenix P1 mat_reprice_det, migration 224) ----
+/// <summary>Bulk repricing: scope (class/group, blank = all), one
+/// price column, mode/value/round-step, old-&gt;new preview grid with
+/// blocked rows, atomic apply and rollback of the last batch through
+/// BulkRepriceRepository. Gated on INV.PRICELIST.UPDATE.</summary>
+public sealed class BulkRepriceWin : BaseWin
+{
+    private readonly System.Windows.Controls.TextBox _scope = new();
+    private readonly System.Windows.Controls.ComboBox _field = new();
+    private readonly System.Windows.Controls.ComboBox _mode = new();
+    private readonly System.Windows.Controls.TextBox _value = new() { Text = "0" };
+    private readonly System.Windows.Controls.TextBox _step = new() { Text = "0" };
+    private readonly System.Windows.Controls.DataGrid _grid = new()
+    {
+        AutoGenerateColumns = false,
+        IsReadOnly = true,
+        EnableRowVirtualization = true,
+        EnableColumnVirtualization = true
+    };
+
+    public BulkRepriceWin()
+    {
+        Width = 760;
+        Height = 560;
+        WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen;
+        Title = T("BulkReprice.Title");
+        BuildUi();
+        Loaded += (_, _) =>
+        {
+            if (!AppHost.Permissions.Has(PermCat.Inventory.PriceListUpdate))
+            {
+                System.Windows.MessageBox.Show(this, T("MasterCards.PermissionDenied"),
+                    Title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                Close();
+            }
+        };
+    }
+
+    private ShouTech.Infrastructure.BulkRepriceRepository Repo()
+    {
+        var connection = DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException(T("Reports.ServiceUnavailable"));
+        return new ShouTech.Infrastructure.BulkRepriceRepository(
+            DatabaseRuntime.GetProvider(), connection);
+    }
+
+    private string FieldTag =>
+        (_field.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag as string ?? "price_list";
+
+    private RepriceMode ModeTag =>
+        Enum.TryParse<RepriceMode>(
+            (_mode.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag as string,
+            out var mode) ? mode : RepriceMode.Percent;
+
+    private static decimal Parse(string text)
+        => decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out var v)
+           || decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out v)
+            ? v : throw new InvalidOperationException("Invalid number format.");
+
+    private void BuildUi()
+    {
+        _field.ItemsSource = new[]
+        {
+            new System.Windows.Controls.ComboBoxItem { Content = T("BulkReprice.Sale"), Tag = "price_list" },
+            new System.Windows.Controls.ComboBoxItem { Content = T("BulkReprice.Wholesale"), Tag = "price_wholesale" },
+            new System.Windows.Controls.ComboBoxItem { Content = T("BulkReprice.Special"), Tag = "price_special" }
+        };
+        _field.SelectedIndex = 0;
+        _mode.ItemsSource = new[]
+        {
+            new System.Windows.Controls.ComboBoxItem { Content = T("BulkReprice.Percent"), Tag = nameof(RepriceMode.Percent) },
+            new System.Windows.Controls.ComboBoxItem { Content = T("BulkReprice.Amount"), Tag = nameof(RepriceMode.Amount) },
+            new System.Windows.Controls.ComboBoxItem { Content = T("BulkReprice.WinPercent"), Tag = nameof(RepriceMode.WinPercentOnCost) },
+            new System.Windows.Controls.ComboBoxItem { Content = T("BulkReprice.Fixed"), Tag = nameof(RepriceMode.Fixed) }
+        };
+        _mode.SelectedIndex = 0;
+
+        var form = CreateFormGrid(3);
+        form.Margin = new System.Windows.Thickness(16);
+        AddFormField(form, 0, 0, "BulkReprice.Scope", _scope);
+        AddFormField(form, 0, 1, "BulkReprice.PriceField", _field);
+        AddFormField(form, 0, 2, "BulkReprice.Mode", _mode);
+        AddFormField(form, 1, 0, "BulkReprice.Value", _value);
+        AddFormField(form, 1, 1, "BulkReprice.RoundStep", _step);
+
+        _grid.Columns.Add(new System.Windows.Controls.DataGridTextColumn
+            { Header = T("BulkReprice.Item"), Binding = new System.Windows.Data.Binding("Item"), Width = 160 });
+        _grid.Columns.Add(new System.Windows.Controls.DataGridTextColumn
+            { Header = T("BulkReprice.Old"), Binding = new System.Windows.Data.Binding("Old"), Width = 120 });
+        _grid.Columns.Add(new System.Windows.Controls.DataGridTextColumn
+            { Header = T("BulkReprice.New"), Binding = new System.Windows.Data.Binding("New"), Width = 120 });
+        _grid.Columns.Add(new System.Windows.Controls.DataGridTextColumn
+            { Header = T("BulkReprice.Delta"), Binding = new System.Windows.Data.Binding("Delta"), Width = 120 });
+        _grid.Columns.Add(new System.Windows.Controls.DataGridTextColumn
+            { Header = T("BulkReprice.Blocked"), Binding = new System.Windows.Data.Binding("Blocked"), Width = 160 });
+
+        var preview = Button("BulkReprice.Preview", async () => await PreviewAsync());
+        var apply = Button("BulkReprice.Apply", async () => await ApplyAsync());
+        var rollback = Button("BulkReprice.Rollback", async () => await RollbackAsync());
+        var close = Button("Common.Close", () => { Close(); return Task.CompletedTask; });
+        var bar = new System.Windows.Controls.WrapPanel();
+        foreach (var b in new[] { preview, apply, rollback, close }) bar.Children.Add(b);
+
+        var root = new System.Windows.Controls.DockPanel { Margin = new System.Windows.Thickness(10) };
+        System.Windows.Controls.DockPanel.SetDock(form, System.Windows.Controls.Dock.Top);
+        System.Windows.Controls.DockPanel.SetDock(bar, System.Windows.Controls.Dock.Bottom);
+        root.Children.Add(form);
+        root.Children.Add(bar);
+        root.Children.Add(_grid);
+        Content = root;
+    }
+
+    private System.Windows.Controls.Button Button(string key, Func<Task> action)
+    {
+        var button = new System.Windows.Controls.Button
+        {
+            Content = T(key),
+            Margin = new System.Windows.Thickness(0, 0, 8, 0),
+            MinWidth = VisuId.ButtonMinWidth,
+            Tag = key
+        };
+        button.SetResourceReference(System.Windows.FrameworkElement.StyleProperty, "VisuButtonStyle");
+        button.Click += async (_, _) =>
+        {
+            try { await action(); }
+            catch (Exception ex) { ReportWindowError(ex, System.Windows.MessageBoxImage.Error); }
+        };
+        return button;
+    }
+
+    private sealed record Row(string Item, decimal Old, decimal New, decimal Delta, string Blocked);
+
+    private async Task PreviewAsync()
+    {
+        var rows = await Repo().PreviewAsync(CurrentCompanyCode, _scope.Text,
+            FieldTag, ModeTag, Parse(_value.Text), Parse(_step.Text));
+        _grid.ItemsSource = rows.Select(r => new Row(
+            r.Change.Row.ItemCode, r.Change.Row.OldPrice, r.Change.NewPrice,
+            r.Change.Delta, r.Change.BlockReason ?? string.Empty)).ToList();
+    }
+
+    private async Task ApplyAsync()
+    {
+        var batch = await Repo().ApplyAsync(CurrentCompanyCode, _scope.Text,
+            FieldTag, ModeTag, Parse(_value.Text), Parse(_step.Text), CurrentUserId);
+        System.Windows.MessageBox.Show(this, $"{T("BulkReprice.Applied")}: {batch}",
+            Title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+        await PreviewAsync();
+    }
+
+    private async Task RollbackAsync()
+    {
+        var batch = await Repo().RollbackLastAsync(CurrentCompanyCode, CurrentUserId);
+        if (batch is not null)
+            System.Windows.MessageBox.Show(this, $"{T("BulkReprice.RolledBack")}: {batch}",
+                Title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+        await PreviewAsync();
+    }
+}

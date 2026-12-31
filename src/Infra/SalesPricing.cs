@@ -1314,3 +1314,268 @@ public static class SalesPriceHistory
         cmd.ExecuteNonQuery();
     }
 }
+
+/// <summary>One bulk-reprice preview row with the item identity the
+/// applying transaction needs.</summary>
+public sealed record BulkRepricePreviewRow(long ItemId, RepriceChange Change);
+
+/// <summary>
+/// Bulk repricing persistence (Phenix P1 mat_reprice_det, migration
+/// 224): scope = class_code or group_code (blank = all live items),
+/// one whitelisted price column per run. Apply is one transaction:
+/// re-read, preview with the pure BulkReprice engine, update only
+/// unblocked changed cells, write reprice_batches/lines plus a
+/// spr_price_history row per cell (actor/date/origin = batch id).
+/// Rollback restores the latest Applied batch only when every cell
+/// still holds the batch's new price, so a later manual edit is
+/// never silently overwritten.
+/// </summary>
+public sealed class BulkRepriceRepository
+{
+    private static readonly string[] PriceFields =
+        { "price_list", "price_wholesale", "price_special" };
+
+    private readonly string _provider;
+    private readonly string _connectionString;
+
+    public BulkRepriceRepository(string provider, string connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new ArgumentException("A database connection string is required.", nameof(connectionString));
+        _provider = provider.Trim().ToLowerInvariant() switch
+        {
+            "sqlite" or "sqlite3" => "SQLite",
+            "postgres" or "postgresql" or "npgsql" => "PostgreSQL",
+            _ => throw new NotSupportedException($"Unsupported database provider '{provider}'.")
+        };
+        _connectionString = connectionString;
+    }
+
+    private string NotDeleted => _provider == "PostgreSQL" ? "COALESCE(is_deleted, false) = false" : "COALESCE(is_deleted, 0) = 0";
+    private string NowExpr => _provider == "PostgreSQL" ? "now()" : "datetime('now')";
+
+    private DbConnection CreateConnection() => _provider == "SQLite"
+        ? new Microsoft.Data.Sqlite.SqliteConnection(_connectionString)
+        : new GuardedPgConnection(_connectionString);
+
+    private static string Field(string priceField)
+    {
+        var field = priceField.Trim().ToLowerInvariant();
+        if (!PriceFields.Contains(field))
+            throw new InvalidOperationException(
+                $"Bulk reprice field must be one of: {string.Join(", ", PriceFields)}.");
+        return field;
+    }
+
+    private async Task<List<BulkRepricePreviewRow>> ReadPreviewAsync(
+        DbConnection connection, DbTransaction? transaction, string companyId,
+        string? scope, string field, RepriceMode mode, decimal value, decimal roundStep,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText =
+            $"SELECT item_id, code, {field}, price_cost, cost, avg_cost FROM items " +
+            $"WHERE company_id = @company AND {NotDeleted} " +
+            "AND (@scope = '' OR class_code = @scope OR group_code = @scope) ORDER BY code";
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@scope", scope?.Trim() ?? string.Empty);
+        var rows = new List<(long Id, RepriceRow Row)>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            decimal Dec(int i) => reader.IsDBNull(i) ? 0m
+                : Convert.ToDecimal(reader.GetValue(i), CultureInfo.InvariantCulture);
+            var cost = Dec(3) > 0m ? Dec(3) : Dec(4) > 0m ? Dec(4) : Dec(5);
+            rows.Add((Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                new RepriceRow(
+                    Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                    string.Empty, field, Dec(2), cost)));
+        }
+        var changes = BulkReprice.Preview(rows.Select(r => r.Row), mode, value, roundStep);
+        return rows.Zip(changes, (r, c) => new BulkRepricePreviewRow(r.Id, c)).ToList();
+    }
+
+    public async Task<IReadOnlyList<BulkRepricePreviewRow>> PreviewAsync(
+        string companyId, string? scope, string priceField, RepriceMode mode,
+        decimal value, decimal roundStep, CancellationToken cancellationToken = default)
+    {
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        return await ReadPreviewAsync(connection, null, companyId, scope,
+            Field(priceField), mode, value, roundStep, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Applies unblocked changed cells atomically; returns
+    /// the batch id. Refuses when nothing would change.</summary>
+    public async Task<Guid> ApplyAsync(
+        string companyId, string? scope, string priceField, RepriceMode mode,
+        decimal value, decimal roundStep, string actor,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(actor))
+            throw new InvalidOperationException("A current user is required for audited writes.");
+        var field = Field(priceField);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var preview = await ReadPreviewAsync(connection, transaction, companyId,
+                scope, field, mode, value, roundStep, cancellationToken).ConfigureAwait(false);
+            var apply = preview.Where(p => !p.Change.Blocked && p.Change.Delta != 0m).ToList();
+            if (apply.Count == 0)
+                throw new InvalidOperationException("Bulk reprice would change no price (all rows blocked or unchanged).");
+            var batchId = Guid.NewGuid();
+            await using (var batch = connection.CreateCommand())
+            {
+                batch.Transaction = transaction;
+                batch.CommandText =
+                    "INSERT INTO reprice_batches (id, company_id, mode, value, round_step, price_field, scope, status, applied_by) " +
+                    "VALUES (@id, @company, @mode, @value, @step, @field, @scope, 'Applied', @actor)";
+                Add(batch, "@id", FormatGuid(batchId));
+                Add(batch, "@company", companyId.Trim());
+                Add(batch, "@mode", mode.ToString());
+                Add(batch, "@value", value);
+                Add(batch, "@step", roundStep);
+                Add(batch, "@field", field);
+                Add(batch, "@scope", scope?.Trim() ?? string.Empty);
+                Add(batch, "@actor", actor.Trim());
+                await batch.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            foreach (var row in apply)
+            {
+                await using var update = connection.CreateCommand();
+                update.Transaction = transaction;
+                update.CommandText =
+                    $"UPDATE items SET {field} = @new WHERE company_id = @company AND item_id = @id AND {field} = @old";
+                Add(update, "@new", row.Change.NewPrice);
+                Add(update, "@company", companyId.Trim());
+                Add(update, "@id", row.ItemId);
+                Add(update, "@old", row.Change.Row.OldPrice);
+                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException(
+                        $"Item '{row.Change.Row.ItemCode}' price changed during bulk reprice; nothing was applied.");
+                await using var line = connection.CreateCommand();
+                line.Transaction = transaction;
+                line.CommandText =
+                    "INSERT INTO reprice_batch_lines (id, batch_id, company_id, item_id, item_code, price_field, old_price, new_price) " +
+                    "VALUES (@id, @batch, @company, @item, @code, @field, @old, @new)";
+                Add(line, "@id", FormatGuid(Guid.NewGuid()));
+                Add(line, "@batch", FormatGuid(batchId));
+                Add(line, "@company", companyId.Trim());
+                Add(line, "@item", row.ItemId);
+                Add(line, "@code", row.Change.Row.ItemCode);
+                Add(line, "@field", field);
+                Add(line, "@old", row.Change.Row.OldPrice);
+                Add(line, "@new", row.Change.NewPrice);
+                await line.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                SalesPriceHistory.Record(connection, transaction, _provider, companyId,
+                    "Item", row.Change.Row.ItemCode, field,
+                    row.Change.Row.OldPrice, row.Change.NewPrice, actor.Trim());
+            }
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return batchId;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>Rolls back the latest Applied batch; returns its id,
+    /// or null when no applied batch exists.</summary>
+    public async Task<Guid?> RollbackLastAsync(
+        string companyId, string actor, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(actor))
+            throw new InvalidOperationException("A current user is required for audited writes.");
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            Guid batchId;
+            string field;
+            await using (var find = connection.CreateCommand())
+            {
+                find.Transaction = transaction;
+                find.CommandText =
+                    "SELECT id, price_field FROM reprice_batches WHERE company_id = @company " +
+                    "AND status = 'Applied' ORDER BY applied_at DESC, id DESC LIMIT 1";
+                Add(find, "@company", companyId.Trim());
+                await using var reader = await find.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                    return null;
+                }
+                batchId = Guid.Parse(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)!);
+                field = Field(Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty);
+            }
+            var lines = new List<(long ItemId, string Code, decimal Old, decimal New)>();
+            await using (var read = connection.CreateCommand())
+            {
+                read.Transaction = transaction;
+                read.CommandText =
+                    "SELECT item_id, item_code, old_price, new_price FROM reprice_batch_lines " +
+                    "WHERE company_id = @company AND batch_id = @batch";
+                Add(read, "@company", companyId.Trim());
+                Add(read, "@batch", FormatGuid(batchId));
+                await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    lines.Add((
+                        Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                        Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                        Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture),
+                        Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture)));
+            }
+            foreach (var line in lines)
+            {
+                await using var update = connection.CreateCommand();
+                update.Transaction = transaction;
+                update.CommandText =
+                    $"UPDATE items SET {field} = @old WHERE company_id = @company AND item_id = @id AND {field} = @new";
+                Add(update, "@old", line.Old);
+                Add(update, "@company", companyId.Trim());
+                Add(update, "@id", line.ItemId);
+                Add(update, "@new", line.New);
+                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException(
+                        $"Item '{line.Code}' price changed after the batch; rollback refused, nothing was changed.");
+                SalesPriceHistory.Record(connection, transaction, _provider, companyId,
+                    "Item", line.Code, field, line.New, line.Old, actor.Trim());
+            }
+            await using (var mark = connection.CreateCommand())
+            {
+                mark.Transaction = transaction;
+                mark.CommandText =
+                    $"UPDATE reprice_batches SET status = 'RolledBack', rolled_back_by = @actor, rolled_back_at = {NowExpr} " +
+                    "WHERE company_id = @company AND id = @batch AND status = 'Applied'";
+                Add(mark, "@actor", actor.Trim());
+                Add(mark, "@company", companyId.Trim());
+                Add(mark, "@batch", FormatGuid(batchId));
+                if (await mark.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("Bulk reprice batch could not be marked rolled back.");
+            }
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return batchId;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private object FormatGuid(Guid value) => _provider == "PostgreSQL" ? value : value.ToString();
+
+    private static void Add(DbCommand command, string name, object value)
+    {
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.Value = value;
+        command.Parameters.Add(parameter);
+    }
+}

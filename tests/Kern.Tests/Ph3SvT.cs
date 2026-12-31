@@ -222,6 +222,56 @@ public class Phase3ServiceTests
         Assert.Equal(2, rows.Single(r => r.Dimension == "Status").Count);
     }
 
+
+    // Phenix P1 (migration 224): asset class defaults, transfer log,
+    // branch/cost-centre dimensional balances.
+    [Fact]
+    public async Task AssetClass_ApplyDefaults_TransferLog_BranchCostCenterDimensions()
+    {
+        var cls = new AssetClass
+        {
+            Code = "VEH", NameEn = "Vehicles", DepreciationMethod = "DecliningBalance",
+            UsefulLifeYears = 5, SalvagePct = 10m,
+            AssetAccountCode = "1501", AccumulatedAccountCode = "1502",
+            ExpenseAccountCode = "6101"
+        };
+        var asset = new FixedAsset { Code = "FA-9", Name = "Truck", Cost = 20000m };
+        cls.ApplyDefaults(asset);
+        Assert.Equal(cls.Id, asset.AssetClassId);
+        Assert.Equal("VEH", asset.Class);
+        Assert.Equal("DecliningBalance", asset.DepreciationMethod);
+        Assert.Equal(5, asset.UsefulLifeYears);
+        Assert.Equal(2000m, asset.SalvageValue); // 10% of 20000
+        Assert.Equal("1501", asset.AssetAccountCode);
+        // Typed account is never overwritten by class defaults.
+        asset.AssetAccountCode = "1599";
+        cls.ApplyDefaults(asset);
+        Assert.Equal("1599", asset.AssetAccountCode);
+
+        var repo = new FakeAssetRepository();
+        asset.Location = "Kuwait";
+        asset.BranchCode = "BR1";
+        asset.CostCenterCode = "CC1";
+        repo.Items.Add(asset);
+        var service = new AssetService(repo);
+        await service.SaveAssetClassAsync("C1", cls, "u1");
+        Assert.Single(await service.GetAssetClassesAsync("C1"));
+
+        var transfer = await service.TransferAsync("C1", asset.Id,
+            "Ahmadi", "BR2", "CC2", "Ali", new DateOnly(2026, 1, 10), "move", "u1");
+        Assert.Equal("Kuwait", transfer.FromLocation);
+        Assert.Equal("Ahmadi", transfer.ToLocation);
+        Assert.Equal("BR1", transfer.FromBranchCode);
+        Assert.Equal("BR2", asset.BranchCode);
+        Assert.Equal("CC2", asset.CostCenterCode);
+        Assert.Single(await service.GetTransfersAsync("C1", asset.Id));
+
+        var rows = await service.GetDimensionSummaryAsync("C1", new DateOnly(2026, 1, 15));
+        Assert.Equal(1, rows.Single(r => r.Dimension == "Branch" && r.Value == "BR2").Count);
+        Assert.Equal(1, rows.Single(r => r.Dimension == "CostCenter" && r.Value == "CC2").Count);
+        Assert.Equal(1, rows.Single(r => r.Dimension == "Custodian" && r.Value == "Ali").Count);
+    }
+
     // -------------------------------------------------------------- Projects
 
     [Fact]
@@ -331,6 +381,37 @@ public class Phase3ServiceTests
             => Task.FromResult(string.Empty);
         public Task<string> ReverseDisposalAsync(string companyId, Guid assetId, string reason, string userId, CancellationToken cancellationToken = default)
             => Task.FromResult(string.Empty);
+        public List<AssetClass> Classes { get; } = new();
+        public List<AssetTransfer> Transfers { get; } = new();
+        public Task<IReadOnlyList<AssetClass>> GetAssetClassesAsync(string companyId, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<AssetClass>>(Classes);
+        public Task SaveAssetClassAsync(string companyId, AssetClass assetClass, string userId, CancellationToken cancellationToken = default)
+        {
+            Classes.RemoveAll(c => c.Id == assetClass.Id);
+            Classes.Add(assetClass);
+            return Task.CompletedTask;
+        }
+        public Task<AssetTransfer> TransferAsync(string companyId, Guid assetId, string? toLocation,
+            string? toBranchCode, string? toCostCenterCode, string? toCustodian,
+            DateOnly transferDate, string? notes, string userId,
+            CancellationToken cancellationToken = default)
+        {
+            var asset = Items.First(a => a.Id == assetId);
+            var transfer = new AssetTransfer(Guid.NewGuid(), assetId, transferDate,
+                asset.Location, toLocation ?? asset.Location,
+                asset.BranchCode, toBranchCode ?? asset.BranchCode,
+                asset.CostCenterCode, toCostCenterCode ?? asset.CostCenterCode,
+                asset.Custodian, toCustodian ?? asset.Custodian, notes, userId);
+            asset.Location = transfer.ToLocation;
+            asset.BranchCode = transfer.ToBranchCode;
+            asset.CostCenterCode = transfer.ToCostCenterCode;
+            asset.Custodian = transfer.ToCustodian;
+            Transfers.Add(transfer);
+            return Task.FromResult(transfer);
+        }
+        public Task<IReadOnlyList<AssetTransfer>> GetTransfersAsync(string companyId, Guid assetId, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<AssetTransfer>>(
+                Transfers.Where(t => t.AssetId == assetId).ToList());
     }
 
     private sealed class FakeProjectRepository : IProjectRepository

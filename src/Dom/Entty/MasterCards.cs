@@ -254,6 +254,23 @@ public sealed class SalesRep
     public decimal TargetAmount { get; set; }
     public Guid? GroupId { get; set; }
     public bool IsActive { get; set; } = true;
+
+    // Phenix P1 delegate card (migration 224): GL account for commission
+    // posting, contact/address, commission type, branch/barcode/currency,
+    // credit-bill limit, linked login user, supervisor (hierarchy) and
+    // cost centre. All optional; blank keeps legacy behaviour.
+    public string? GlAccountCode { get; set; }
+    public string? Address { get; set; }
+    public string? Email { get; set; }
+    public string? Mobile { get; set; }
+    public string CommissionType { get; set; } = "Percent";
+    public string? BranchCode { get; set; }
+    public string? Barcode { get; set; }
+    public string? CurrencyCode { get; set; }
+    public decimal CreditLimit { get; set; }
+    public string? LinkedUserId { get; set; }
+    public Guid? SupervisorId { get; set; }
+    public string? CostCenterCode { get; set; }
 }
 
 /// <summary>A sales-representative group.</summary>

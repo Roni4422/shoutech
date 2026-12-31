@@ -512,7 +512,57 @@ public sealed class FixedAsset
     public decimal? DisposalProceeds { get; set; }
     public string? DisposalAccountCode { get; set; }
     public Guid? DisposalJournalId { get; set; }
+
+    // Phenix P1 asset dimensions (migration 224): class card link,
+    // branch / cost centre / custodian. Location stays free text;
+    // transfers between these are logged in asset_transfers.
+    public Guid? AssetClassId { get; set; }
+    public string? BranchCode { get; set; }
+    public string? CostCenterCode { get; set; }
+    public string? Custodian { get; set; }
 }
+
+/// <summary>Asset class card (migration 224): depreciation and GL
+/// account defaults a new asset of the class inherits; the asset
+/// may still override per card.</summary>
+public sealed class AssetClass
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Code { get; set; } = string.Empty;
+    public string NameEn { get; set; } = string.Empty;
+    public string? NameAr { get; set; }
+    public string DepreciationMethod { get; set; } = DepreciationMethods.StraightLine;
+    public int UsefulLifeYears { get; set; } = 5;
+    public decimal SalvagePct { get; set; }
+    public string? AssetAccountCode { get; set; }
+    public string? AccumulatedAccountCode { get; set; }
+    public string? ExpenseAccountCode { get; set; }
+    public bool IsActive { get; set; } = true;
+
+    /// <summary>Applies class defaults to a new asset: method, life,
+    /// salvage percent of cost and blank GL accounts.</summary>
+    public void ApplyDefaults(FixedAsset asset)
+    {
+        asset.AssetClassId = Id;
+        asset.Class = Code;
+        asset.DepreciationMethod = DepreciationMethod;
+        asset.UsefulLifeYears = UsefulLifeYears;
+        if (asset.SalvageValue == 0m && SalvagePct > 0m)
+            asset.SalvageValue = Math.Round(asset.Cost * SalvagePct / 100m, 2, MidpointRounding.AwayFromZero);
+        asset.AssetAccountCode ??= AssetAccountCode;
+        asset.AccumulatedAccountCode ??= AccumulatedAccountCode;
+        asset.ExpenseAccountCode ??= ExpenseAccountCode;
+    }
+}
+
+/// <summary>One logged asset transfer (migration 224).</summary>
+public sealed record AssetTransfer(
+    Guid Id, Guid AssetId, DateOnly TransferDate,
+    string? FromLocation, string? ToLocation,
+    string? FromBranchCode, string? ToBranchCode,
+    string? FromCostCenterCode, string? ToCostCenterCode,
+    string? FromCustodian, string? ToCustodian,
+    string? Notes, string? CreatedBy);
 
 /// <summary>
 /// Deterministic depreciation engine shared by the application

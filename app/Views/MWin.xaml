@@ -335,6 +335,7 @@
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.POSMaintenance" Header="Maintenance">
                         <ribbon:RibbonButton loc:LocProps.Key="POS.AdjustPrice" Label="Edit item price" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="POS.BulkReprice" Label="Bulk reprice" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="POS.AdjustQuantity" Label="Edit item quantity" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="POS.DeleteItem" Label="Delete item" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>

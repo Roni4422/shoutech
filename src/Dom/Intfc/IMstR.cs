@@ -195,6 +195,21 @@ public interface IAssetRepository
     /// are generated and stored on first read.</summary>
     Task<IReadOnlyList<FixedAssetScheduleRow>> GetSchedulesAsync(string companyId, CancellationToken cancellationToken = default);
     Task SaveAsync(string companyId, FixedAsset asset, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Asset class cards (migration 224) with depreciation
+    /// and GL defaults, ordered by code.</summary>
+    Task<IReadOnlyList<AssetClass>> GetAssetClassesAsync(string companyId, CancellationToken cancellationToken = default);
+    Task SaveAssetClassAsync(string companyId, AssetClass assetClass, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Moves an asset to a new location/branch/cost centre/
+    /// custodian, logging from-&gt;to in asset_transfers and updating
+    /// the register in one transaction. Refused for disposed assets
+    /// and no-op transfers.</summary>
+    Task<AssetTransfer> TransferAsync(string companyId, Guid assetId, string? toLocation,
+        string? toBranchCode, string? toCostCenterCode, string? toCustodian,
+        DateOnly transferDate, string? notes, string userId,
+        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<AssetTransfer>> GetTransfersAsync(string companyId, Guid assetId, CancellationToken cancellationToken = default);
     Task SoftDeleteAsync(string companyId, Guid assetId, string userId, CancellationToken cancellationToken = default);
 
     /// <summary>Posts the not-yet-posted accumulated depreciation of an

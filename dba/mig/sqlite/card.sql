@@ -1283,3 +1283,111 @@ FROM item_price_list p
 LEFT JOIN items i ON i.item_id = p.item_id
 WHERE UPPER(REPLACE(REPLACE(p.price_level, '-', ''), ' ', '')) IN ('DISTRIBUTOR', 'SUPPLIER')
 ON CONFLICT DO NOTHING;
+-- @shoutech-migration 224_phenix_p1_cards.sql 8233DDD8C35E01564AB9610FF65318F5BCD03A05F8D442EF64154EDFFC74EF3E A2A057A8A70D8096460D224BE73BC19EC4149FA8B1C695E13EFA1B06E3743669 A2A057A8A70D8096460D224BE73BC19EC4149FA8B1C695E13EFA1B06E3743669 A2A057A8A70D8096460D224BE73BC19EC4149FA8B1C695E13EFA1B06E3743669
+-- 224 - Phenix P1 cards (2026-12-31): representative card fields +
+-- invoice sales_rep_id FK (name snapshot kept), asset class card with
+-- depreciation/account defaults, asset transfer log, asset branch/
+-- cost-centre/custodian link, bulk-reprice batch + lines for atomic
+-- apply/rollback audit. Additive only; existing rows keep defaults.
+-- @if-column-missing sales_reps.gl_account_code
+ALTER TABLE sales_reps ADD COLUMN gl_account_code TEXT;
+-- @if-column-missing sales_reps.address
+ALTER TABLE sales_reps ADD COLUMN address TEXT;
+-- @if-column-missing sales_reps.email
+ALTER TABLE sales_reps ADD COLUMN email TEXT;
+-- @if-column-missing sales_reps.mobile
+ALTER TABLE sales_reps ADD COLUMN mobile TEXT;
+-- @if-column-missing sales_reps.commission_type
+ALTER TABLE sales_reps ADD COLUMN commission_type TEXT NOT NULL DEFAULT 'Percent';
+-- @if-column-missing sales_reps.branch_code
+ALTER TABLE sales_reps ADD COLUMN branch_code TEXT;
+-- @if-column-missing sales_reps.barcode
+ALTER TABLE sales_reps ADD COLUMN barcode TEXT;
+-- @if-column-missing sales_reps.currency_code
+ALTER TABLE sales_reps ADD COLUMN currency_code TEXT;
+-- @if-column-missing sales_reps.credit_limit
+ALTER TABLE sales_reps ADD COLUMN credit_limit NUMERIC NOT NULL DEFAULT 0;
+-- @if-column-missing sales_reps.linked_user_id
+ALTER TABLE sales_reps ADD COLUMN linked_user_id TEXT;
+-- @if-column-missing sales_reps.supervisor_id
+ALTER TABLE sales_reps ADD COLUMN supervisor_id TEXT;
+-- @if-column-missing sales_reps.cost_center_code
+ALTER TABLE sales_reps ADD COLUMN cost_center_code TEXT;
+-- @if-column-missing sales_documents.sales_rep_id
+ALTER TABLE sales_documents ADD COLUMN sales_rep_id TEXT;
+-- @if-column-missing purchase_documents.sales_rep_id
+ALTER TABLE purchase_documents ADD COLUMN sales_rep_id TEXT;
+-- @if-column-missing fixed_assets.asset_class_id
+ALTER TABLE fixed_assets ADD COLUMN asset_class_id TEXT;
+-- @if-column-missing fixed_assets.branch_code
+ALTER TABLE fixed_assets ADD COLUMN branch_code TEXT;
+-- @if-column-missing fixed_assets.cost_center_code
+ALTER TABLE fixed_assets ADD COLUMN cost_center_code TEXT;
+-- @if-column-missing fixed_assets.custodian
+ALTER TABLE fixed_assets ADD COLUMN custodian TEXT;
+CREATE INDEX IF NOT EXISTS ix_sales_documents_sales_rep ON sales_documents(company_id, sales_rep_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_documents_sales_rep ON purchase_documents(company_id, sales_rep_id);
+CREATE INDEX IF NOT EXISTS ix_sales_reps_supervisor ON sales_reps(company_id, supervisor_id);
+-- Backfill the FK from the free-text snapshot where it matches a rep
+-- code or name in the same company; unmatched text stays snapshot-only.
+UPDATE sales_documents SET sales_rep_id = (SELECT r.id FROM sales_reps r WHERE r.company_id = sales_documents.company_id AND r.is_deleted = 0 AND (r.code = sales_documents.sales_rep_name OR r.name_en = sales_documents.sales_rep_name OR r.name_ar = sales_documents.sales_rep_name) LIMIT 1) WHERE sales_rep_id IS NULL AND sales_rep_name IS NOT NULL AND sales_rep_name <> '';
+UPDATE purchase_documents SET sales_rep_id = (SELECT r.id FROM sales_reps r WHERE r.company_id = purchase_documents.company_id AND r.is_deleted = 0 AND (r.code = purchase_documents.sales_rep_name OR r.name_en = purchase_documents.sales_rep_name OR r.name_ar = purchase_documents.sales_rep_name) LIMIT 1) WHERE sales_rep_id IS NULL AND sales_rep_name IS NOT NULL AND sales_rep_name <> '';
+CREATE TABLE IF NOT EXISTS asset_classes (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    code TEXT NOT NULL,
+    name_en TEXT NOT NULL,
+    name_ar TEXT,
+    depreciation_method TEXT NOT NULL DEFAULT 'StraightLine' CHECK (depreciation_method IN ('StraightLine','DecliningBalance')),
+    useful_life_years INTEGER NOT NULL DEFAULT 5 CHECK (useful_life_years > 0),
+    salvage_pct NUMERIC NOT NULL DEFAULT 0 CHECK (salvage_pct >= 0 AND salvage_pct <= 100),
+    asset_account_code TEXT,
+    accumulated_account_code TEXT,
+    expense_account_code TEXT,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    is_deleted INTEGER NOT NULL DEFAULT 0,
+    created_by TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_by TEXT,
+    updated_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_asset_classes_company_code ON asset_classes(company_id, code) WHERE is_deleted = 0;
+CREATE TABLE IF NOT EXISTS asset_transfers (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    asset_id TEXT NOT NULL,
+    transfer_date TEXT NOT NULL,
+    from_location TEXT, to_location TEXT,
+    from_branch_code TEXT, to_branch_code TEXT,
+    from_cost_center_code TEXT, to_cost_center_code TEXT,
+    from_custodian TEXT, to_custodian TEXT,
+    notes TEXT,
+    created_by TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ix_asset_transfers_asset ON asset_transfers(company_id, asset_id, transfer_date);
+CREATE TABLE IF NOT EXISTS reprice_batches (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    value NUMERIC NOT NULL,
+    round_step NUMERIC NOT NULL DEFAULT 0,
+    price_field TEXT NOT NULL,
+    scope TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'Applied' CHECK (status IN ('Applied','RolledBack')),
+    applied_by TEXT NOT NULL,
+    applied_at TEXT NOT NULL DEFAULT (datetime('now')),
+    rolled_back_by TEXT,
+    rolled_back_at TEXT
+);
+CREATE TABLE IF NOT EXISTS reprice_batch_lines (
+    id TEXT PRIMARY KEY,
+    batch_id TEXT NOT NULL,
+    company_id TEXT NOT NULL,
+    item_id INTEGER NOT NULL,
+    item_code TEXT NOT NULL,
+    price_field TEXT NOT NULL,
+    old_price NUMERIC NOT NULL,
+    new_price NUMERIC NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_reprice_batch_lines_batch ON reprice_batch_lines(company_id, batch_id);
