@@ -14,9 +14,14 @@
 // who verified the customer's identity; keys and passphrases are
 // never written to the audit log, and key material is zeroed.
 
+using System.IO;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using Microsoft.Win32;
 using ShouTech.App.Services;
 
 internal interface IVndKeyProvider
@@ -31,8 +36,23 @@ internal sealed class EncryptedFileKeyProvider(string path, string passphrase)
 {
     public RSA LoadPrivateKey()
     {
+        var pem = File.ReadAllText(path);
         var rsa = RSA.Create();
-        rsa.ImportFromEncryptedPem(File.ReadAllText(path), passphrase);
+        // Encrypted PEM is the expected custody form; a plain
+        // PEM is accepted only because the owner may hold the
+        // key that way — either way it is read once, never
+        // stored or logged by this tool.
+        if (pem.Contains("ENCRYPTED", StringComparison.Ordinal))
+        {
+            if (string.IsNullOrEmpty(passphrase))
+                throw new CryptographicException(
+                    "This key file is encrypted; enter its passphrase.");
+            rsa.ImportFromEncryptedPem(pem, passphrase);
+        }
+        else
+        {
+            rsa.ImportFromPem(pem);
+        }
         return rsa;
     }
 }
@@ -56,7 +76,76 @@ internal sealed class Pkcs11KeyProvider(string modulePath, string slot, string p
 
 internal static class Program
 {
+    /// <summary>Simple window on double-click (owner
+    /// 2026-12-31: simple programs); with arguments the same
+    /// commands run on the console. One logic path either way.</summary>
+    [STAThread]
     private static int Main(string[] args)
+    {
+        if (args.Length > 0)
+        {
+            AllocConsole();
+            return RunCli(args);
+        }
+        var app = new Application();
+        return app.Run(new DecryptWindow());
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AllocConsole();
+
+    /// <summary>Verify-only summary shown before decrypting:
+    /// whose copy this is, from the signed manifest.</summary>
+    internal static string InspectSummary(string zipPath)
+    {
+        var (manifest, _) = VndBkp.Inspect(File.ReadAllBytes(zipPath));
+        return $"Company: {manifest.Meta.CompanyName} " +
+               $"({manifest.Meta.CompanyCode}) <{manifest.Meta.Email}>\n" +
+               $"Package: {manifest.Meta.PackageId}  " +
+               $"Date: {manifest.Meta.CreatedUtc}\n" +
+               $"Inner SHA-256: {manifest.InnerSha256}";
+    }
+
+    /// <summary>The one decrypt path, shared by window and CLI:
+    /// verify manifest/signature/company/date inside Open before
+    /// unwrapping, write one restore-ready package, append the
+    /// audit line. Key and passphrase are never stored/logged.</summary>
+    internal static string Decrypt(
+        string zipPath, string keyPath, string passphrase,
+        string outPath, string requestId, string verifiedBy,
+        string auditPath)
+    {
+        var zipBytes = File.ReadAllBytes(zipPath);
+        var (manifest, _) = VndBkp.Inspect(zipBytes);
+        using var privateKey =
+            new EncryptedFileKeyProvider(keyPath, passphrase).LoadPrivateKey();
+        var (meta, package) = VndBkp.Open(zipBytes, privateKey);
+        var temp = outPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        File.WriteAllBytes(temp, package);
+        File.Move(temp, outPath, overwrite: false);
+        var packageHash = Convert.ToHexString(SHA256.HashData(package))
+            .ToLowerInvariant();
+        AppendAudit(auditPath, new
+        {
+            atUtc = DateTime.UtcNow.ToString("o"),
+            requestId,
+            verifiedBy,
+            companyCode = meta.CompanyCode,
+            companyName = meta.CompanyName,
+            email = meta.Email,
+            packageId = meta.PackageId,
+            backupDateUtc = meta.CreatedUtc,
+            innerSha256 = manifest.InnerSha256,
+            restoredPackageSha256 = packageHash,
+            restoredBytes = package.Length,
+            result = "decrypted"
+        });
+        return $"Restore package written: {outPath} " +
+               $"({package.Length} bytes, SHA-256 {packageHash})\n" +
+               $"Audit appended: {auditPath}";
+    }
+
+    private static int RunCli(string[] args)
     {
         var options = Parse(args);
         string Required(string name) => options.TryGetValue(name, out var v)
@@ -73,62 +162,23 @@ internal static class Program
             var verifiedBy = Required("verified-by");
             var auditPath = options.GetValueOrDefault("audit", "bkpdec-audit.log");
 
-            var zipBytes = File.ReadAllBytes(zipPath);
-            // Verify before decrypt: manifest, company, date, hash,
-            // signature are checked inside Open before unwrapping;
-            // Inspect first so the operator sees whose copy this is.
-            var (manifest, _) = VndBkp.Inspect(zipBytes);
-            Console.WriteLine(
-                $"Company: {manifest.Meta.CompanyName} " +
-                $"({manifest.Meta.CompanyCode}) <{manifest.Meta.Email}>");
-            Console.WriteLine(
-                $"Package: {manifest.Meta.PackageId}  " +
-                $"Date: {manifest.Meta.CreatedUtc}");
-            Console.WriteLine($"Inner SHA-256: {manifest.InnerSha256}");
+            Console.WriteLine(InspectSummary(zipPath));
 
-            IVndKeyProvider provider;
             if (options.TryGetValue("pkcs11", out var module))
             {
                 var pin = Environment.GetEnvironmentVariable(
                     "SHOUTECH_BKPDEC_PIN") ?? PromptSecret("HSM PIN: ");
-                provider = new Pkcs11KeyProvider(
-                    module, options.GetValueOrDefault("slot", "0"), pin);
+                // Fails closed until a token is proven (see provider).
+                using var hsmKey = new Pkcs11KeyProvider(
+                    module, options.GetValueOrDefault("slot", "0"), pin)
+                    .LoadPrivateKey();
             }
-            else
-            {
-                var passphrase = Environment.GetEnvironmentVariable(
-                    "SHOUTECH_BKPDEC_PASSPHRASE")
-                    ?? PromptSecret("Key passphrase: ");
-                provider = new EncryptedFileKeyProvider(
-                    Required("key"), passphrase);
-            }
-
-            using var privateKey = provider.LoadPrivateKey();
-            var (meta, package) = VndBkp.Open(zipBytes, privateKey);
-            var temp = outPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            File.WriteAllBytes(temp, package);
-            File.Move(temp, outPath, overwrite: false);
-            var packageHash = Convert.ToHexString(SHA256.HashData(package))
-                .ToLowerInvariant();
-            AppendAudit(auditPath, new
-            {
-                atUtc = DateTime.UtcNow.ToString("o"),
-                requestId,
-                verifiedBy,
-                companyCode = meta.CompanyCode,
-                companyName = meta.CompanyName,
-                email = meta.Email,
-                packageId = meta.PackageId,
-                backupDateUtc = meta.CreatedUtc,
-                innerSha256 = manifest.InnerSha256,
-                restoredPackageSha256 = packageHash,
-                restoredBytes = package.Length,
-                result = "decrypted"
-            });
-            Console.WriteLine(
-                $"Restore package written: {outPath} " +
-                $"({package.Length} bytes, SHA-256 {packageHash})");
-            Console.WriteLine($"Audit appended: {auditPath}");
+            var passphrase = Environment.GetEnvironmentVariable(
+                "SHOUTECH_BKPDEC_PASSPHRASE")
+                ?? PromptSecret("Key passphrase (empty for plain key): ");
+            Console.WriteLine(Decrypt(
+                zipPath, Required("key"), passphrase, outPath,
+                requestId, verifiedBy, auditPath));
             return 0;
         }
         catch (Exception ex) when (ex is ArgumentException
@@ -172,5 +222,146 @@ internal static class Program
             if (args[i].StartsWith("--", StringComparison.Ordinal))
                 options[args[i][2..]] = args[i + 1];
         return options;
+    }
+}
+
+/// <summary>
+/// The simple decrypt window (owner 2026-12-31): choose the ZIP
+/// copy, choose the private key file, see company/email/date
+/// after verification, press Decrypt, get one restore-ready
+/// package and an audit line. Nothing else. Built in code so the
+/// tool stays one file; all logic is Program.Decrypt above.
+/// </summary>
+internal sealed class DecryptWindow : Window
+{
+    private readonly TextBox _zip = new();
+    private readonly TextBox _key = new();
+    private readonly PasswordBox _passphrase = new();
+    private readonly TextBox _request = new();
+    private readonly TextBox _verifiedBy = new();
+    private readonly TextBox _output = new() { Text = "restore.stb" };
+    private readonly TextBox _status = new()
+    {
+        IsReadOnly = true,
+        TextWrapping = TextWrapping.Wrap,
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        Text = "Choose the backup ZIP, then Inspect to see whose copy it is."
+    };
+
+    public DecryptWindow()
+    {
+        Title = "ShouTech Backup Decryptor (developer only)";
+        Width = 560;
+        Height = 520;
+        MinWidth = 480;
+        MinHeight = 440;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        FontSize = 12;
+
+        var grid = new Grid { Margin = new Thickness(12) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
+        for (var i = 0; i < 8; i++)
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition
+            { Height = new GridLength(1, GridUnitType.Star) });
+
+        void Row(int row, string label, Control field, string? browse = null)
+        {
+            var text = new TextBlock
+                { Text = label, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetRow(text, row);
+            Grid.SetColumn(text, 0);
+            grid.Children.Add(text);
+            field.Margin = new Thickness(0, 2, 0, 2);
+            Grid.SetRow(field, row);
+            Grid.SetColumn(field, 1);
+            grid.Children.Add(field);
+            if (browse is null || field is not TextBox box)
+                return;
+            var button = new Button
+                { Content = "Browse…", Margin = new Thickness(6, 2, 0, 2) };
+            button.Click += (_, _) =>
+            {
+                var dialog = browse == "save"
+                    ? (FileDialog)new SaveFileDialog
+                        { Filter = "Restore package (*.stb)|*.stb|All files (*.*)|*.*",
+                          FileName = "restore.stb" }
+                    : new OpenFileDialog { Filter = browse };
+                if (dialog.ShowDialog(this) == true)
+                    box.Text = dialog.FileName;
+            };
+            Grid.SetRow(button, row);
+            Grid.SetColumn(button, 2);
+            grid.Children.Add(button);
+        }
+
+        Row(0, "Backup ZIP", _zip, "Backup copies (*.zip)|*.zip|All files (*.*)|*.*");
+        Row(1, "Private key file", _key, "PEM key files (*.pem)|*.pem|All files (*.*)|*.*");
+        Row(2, "Key passphrase", _passphrase);
+        Row(3, "Customer request", _request);
+        Row(4, "Identity verified by", _verifiedBy);
+        Row(5, "Output package", _output, "save");
+
+        var inspect = new Button { Content = "Inspect", Width = 140, Height = 30 };
+        inspect.Click += (_, _) => Run(() =>
+            Program.InspectSummary(_zip.Text.Trim()));
+        var decrypt = new Button
+            { Content = "Decrypt", Width = 180, Height = 30,
+              Margin = new Thickness(8, 0, 0, 0) };
+        decrypt.Click += (_, _) => Run(() =>
+        {
+            if (_request.Text.Trim().Length == 0 ||
+                _verifiedBy.Text.Trim().Length == 0)
+                throw new ArgumentException(
+                    "Customer request and identity verifier are required for the audit line.");
+            var result = Program.Decrypt(
+                _zip.Text.Trim(), _key.Text.Trim(), _passphrase.Password,
+                _output.Text.Trim(), _request.Text.Trim(),
+                _verifiedBy.Text.Trim(), "bkpdec-audit.log");
+            _passphrase.Clear();
+            return result;
+        });
+        var buttons = new StackPanel
+            { Orientation = Orientation.Horizontal,
+              Margin = new Thickness(0, 8, 0, 4) };
+        buttons.Children.Add(inspect);
+        buttons.Children.Add(decrypt);
+        Grid.SetRow(buttons, 6);
+        Grid.SetColumnSpan(buttons, 3);
+        grid.Children.Add(buttons);
+
+        var note = new TextBlock
+        {
+            Text = "Developer only. The key is read once and never stored or logged; " +
+                   "decryption writes one restore-ready package, never scattered data.",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = System.Windows.Media.Brushes.Gray,
+            Margin = new Thickness(0, 2, 0, 2)
+        };
+        Grid.SetRow(note, 7);
+        Grid.SetColumnSpan(note, 3);
+        grid.Children.Add(note);
+
+        _status.Margin = new Thickness(0, 6, 0, 0);
+        Grid.SetRow(_status, 8);
+        Grid.SetColumnSpan(_status, 3);
+        grid.Children.Add(_status);
+        Content = grid;
+    }
+
+    private void Run(Func<string> action)
+    {
+        try
+        {
+            _status.Text = action();
+        }
+        catch (Exception ex) when (ex is ArgumentException
+            or InvalidDataException or CryptographicException
+            or NotSupportedException or IOException)
+        {
+            _status.Text = "Refused: " + ex.Message;
+        }
     }
 }

@@ -1588,6 +1588,12 @@
     "message": "The activation request could not be verified.",
     "hint": "Create a new activation request from the License window and send it to your supplier."
   },
+  "LIC-8013": {
+    "code": "LIC-8013",
+    "name": "LicenseCredentialsInvalid",
+    "message": "The email or password does not match this license file.",
+    "hint": "Enter the email this license was issued to and the small password the company issued for it. Repeated wrong attempts lock import for a while."
+  },
   "ONL-8501": {
     "code": "ONL-8501",
     "name": "VerdictSignatureInvalid",

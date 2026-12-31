@@ -157,6 +157,109 @@ namespace ShouTech.App.Services
             return result;
         }
 
+        // ---------- Per-user email + password (owner 2026-12-31) ----------
+        // The simple license creator issues each license to one
+        // person: their email plus the small password the company
+        // issued for that email. Only a PBKDF2-HMAC-SHA256 verifier
+        // (600k iterations, random salt — the same format the
+        // StAct per-user activation file uses) enters the signed,
+        // encrypted payload; the plain password never does, and
+        // never MD5. Import checks email + password against this
+        // verifier before accepting the file, fail-closed.
+
+        public static string NormalizeEmail(string? email)
+            => (email ?? string.Empty).Trim().ToLowerInvariant();
+
+        public static bool IsValidEmail(string? email)
+        {
+            var value = NormalizeEmail(email);
+            if (value.Length is < 3 or > 254 || value.Any(char.IsControl) ||
+                value.Any(char.IsWhiteSpace))
+                return false;
+            var at = value.IndexOf('@');
+            return at > 0 && at == value.LastIndexOf('@') &&
+                   at < value.Length - 3 &&
+                   value[(at + 1)..].Contains('.') &&
+                   !value.StartsWith('.') && !value.EndsWith('.');
+        }
+
+        public static string CreatePasswordVerifier(string password)
+        {
+            var salt = RandomNumberGenerator.GetBytes(16);
+            var hash = Rfc2898DeriveBytes.Pbkdf2(
+                password, salt, 600_000, HashAlgorithmName.SHA256, 32);
+            return $"pbkdf2-sha256$600000${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
+        }
+
+        public static bool CheckPasswordVerifier(string? password, string? verifier)
+        {
+            if (string.IsNullOrEmpty(password) || string.IsNullOrWhiteSpace(verifier))
+                return false;
+            var parts = verifier.Split('$');
+            if (parts.Length != 4 || parts[0] != "pbkdf2-sha256" ||
+                !int.TryParse(parts[1], out var iterations) || iterations < 100_000)
+                return false;
+            try
+            {
+                var salt = Convert.FromBase64String(parts[2]);
+                var expected = Convert.FromBase64String(parts[3]);
+                if (salt.Length < 8 || expected.Length < 16)
+                    return false;
+                var actual = Rfc2898DeriveBytes.Pbkdf2(
+                    password, salt, iterations, HashAlgorithmName.SHA256, expected.Length);
+                return CryptographicOperations.FixedTimeEquals(actual, expected);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Reads the credential binding from a decrypted
+        /// payload. <paramref name="requiresCredentials"/> is true
+        /// when the payload carries an email or a verifier — a
+        /// half-bound payload (one without the other) also counts
+        /// as requiring, and then never matches: fail-closed.</summary>
+        public static bool PayloadCredentials(
+            string payloadJson, out string email, out string verifier)
+        {
+            email = string.Empty;
+            verifier = string.Empty;
+            try
+            {
+                using var doc = JsonDocument.Parse(payloadJson);
+                foreach (var property in doc.RootElement.EnumerateObject())
+                {
+                    if (property.Value.ValueKind != JsonValueKind.String)
+                        continue;
+                    if (string.Equals(property.Name, "userEmail", StringComparison.OrdinalIgnoreCase))
+                        email = NormalizeEmail(property.Value.GetString());
+                    else if (string.Equals(property.Name, "passwordVerifier", StringComparison.OrdinalIgnoreCase))
+                        verifier = property.Value.GetString() ?? string.Empty;
+                }
+            }
+            catch (JsonException)
+            {
+                // Unreadable payload: treat as credential-bound so
+                // import refuses instead of waving it through.
+                return true;
+            }
+            return email.Length > 0 || verifier.Length > 0;
+        }
+
+        /// <summary>True only when the payload is not
+        /// credential-bound, or the entered email and password
+        /// both match the bound verifier.</summary>
+        public static bool CredentialsMatch(
+            string payloadJson, string? email, string? password)
+        {
+            if (!PayloadCredentials(payloadJson, out var boundEmail, out var verifier))
+                return true;
+            return boundEmail.Length > 0 && verifier.Length > 0 &&
+                   string.Equals(NormalizeEmail(email), boundEmail, StringComparison.Ordinal) &&
+                   CheckPasswordVerifier(password, verifier);
+        }
+
         /// <summary>Builds the license payload JSON for a verified
         /// request — bound to the request's fingerprint, scoped to
         /// its requested modules/limits. Field names match the
@@ -169,7 +272,9 @@ namespace ShouTech.App.Services
             DateTime? expiresAtUtc,
             int graceDays,
             string? dongleSerial,
-            bool isDeveloper = false)
+            bool isDeveloper = false,
+            string? userEmail = null,
+            string? passwordVerifier = null)
         {
             EnsureDongleIssuanceSupported(dongleSerial);
             ValidateLimits(request.RequestedMaxUsers, request.RequestedMaxCompanies, request.RequestedMaxDevices);
@@ -190,7 +295,9 @@ namespace ShouTech.App.Services
                 graceDays,
                 isTrial = false,
                 isViewer = false,
-                isDeveloper
+                isDeveloper,
+                userEmail = NormalizeEmail(userEmail),
+                passwordVerifier = passwordVerifier ?? string.Empty
             };
             return JsonSerializer.Serialize(payload, JsonOptions);
         }
@@ -355,7 +462,9 @@ namespace ShouTech.App.Services
             bool isDeveloper = false,
             string bindingMode = "Hardware",
             string? dongleSerial = null,
-            int? maxDevices = null)
+            int? maxDevices = null,
+            string? userEmail = null,
+            string? passwordVerifier = null)
         {
             EnsureDongleIssuanceSupported(dongleSerial, bindingMode);
             ValidateLimits(maxUsers, maxCompanies, maxDevices);
@@ -377,7 +486,9 @@ namespace ShouTech.App.Services
                 graceDays,
                 isTrial = false,
                 isViewer = false,
-                isDeveloper
+                isDeveloper,
+                userEmail = NormalizeEmail(userEmail),
+                passwordVerifier = passwordVerifier ?? string.Empty
             };
             return JsonSerializer.Serialize(payload, JsonOptions);
         }
