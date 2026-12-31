@@ -87,7 +87,7 @@ public sealed class QcInspectWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Quality.InspectView))
         {
-            MessageBox.Show(this, T("Quality.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Quality.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -301,7 +301,7 @@ public sealed class QcInspectWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "QcInspectWin.RefreshAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -330,7 +330,7 @@ public sealed class QcInspectWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "QcInspectWin.OnInspectionSelectedAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -436,7 +436,7 @@ public sealed class QcInspectWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "QcInspectWin.SaveResultsAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -459,14 +459,13 @@ public sealed class QcInspectWin : BaseWin
             var result = await _service.CompleteAsync(CurrentCompanyCode, _current.Id,
                 accepted, rejected, disposition, CurrentUserId,
                 string.IsNullOrWhiteSpace(_completeNotes.Text) ? null : _completeNotes.Text.Trim());
-            MessageBox.Show(this, Tf("Quality.CompletedLine", result.Status, result.AcceptedQty, result.RejectedQty),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, Tf("Quality.CompletedLine", result.Status, result.AcceptedQty, result.RejectedQty), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "QcInspectWin.CompleteAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -498,7 +497,7 @@ public sealed class QcInspectWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "QcInspectWin.CreateOutgoingAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -517,7 +516,7 @@ public sealed class QcInspectWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "QcInspectWin.SetGateModeAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

@@ -154,7 +154,7 @@ public sealed class PurchaseReturnWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PurchaseReturnWin.LoadInvoice");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -296,7 +296,7 @@ public sealed class PurchaseReturnWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PurchaseReturnWin.PostReturn");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

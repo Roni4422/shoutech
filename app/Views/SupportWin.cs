@@ -93,7 +93,7 @@ public sealed class SupportWin : BaseWin, IWindowMode
     {
         if (!AppHost.Permissions.Has(Permission))
         {
-            MessageBox.Show(this, T("Support.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Support.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -194,9 +194,7 @@ public sealed class SupportWin : BaseWin, IWindowMode
             var queued = await MsgSvc.QueueSupportTicketAsync(
                 saved.TicketNo.ToString(CultureInfo.InvariantCulture),
                 ticket.Subject, ticket.Body, ticket.ContactEmail);
-            MessageBox.Show(this,
-                FormatLocalized(T(queued ? "Support.Queued" : "Support.Saved"), saved.TicketNo),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, FormatLocalized(T(queued ? "Support.Queued" : "Support.Saved"), saved.TicketNo), Title);
             _subject.Clear();
             _body.Clear();
             await RefreshAsync();

@@ -323,10 +323,7 @@ namespace ShouTech.App.Views.Modules
                         alert.DueDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)));
                 }
                 RefreshDailyFacts();
-                MessageBox.Show(
-                    string.Join(Environment.NewLine, _installmentAlertLines),
-                    Loc.Get("Installments.DueAlertTitle", "Installment due alert"),
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(null, string.Join(Environment.NewLine, _installmentAlertLines), Loc.Get("Installments.DueAlertTitle", "Installment due alert"));
                 await service.MarkInstallmentAlertsShownAsync(
                     company, alerts.Select(a => a.ScheduleId).ToList(), today)
                     .ConfigureAwait(true);

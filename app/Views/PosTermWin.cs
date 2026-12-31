@@ -400,7 +400,7 @@ public sealed class PosTermWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosTermWin.RefreshList");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -518,7 +518,7 @@ public sealed class PosTermWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosTermWin.LoadRecord.Tasks");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -543,7 +543,7 @@ public sealed class PosTermWin : BaseWin
         {
             if (string.IsNullOrWhiteSpace(_code.Text) || string.IsNullOrWhiteSpace(_nameEn.Text))
             {
-                MessageBox.Show(this, T("PosTerm.CodeRequired"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("PosTerm.CodeRequired"), Title);
                 return;
             }
 
@@ -630,7 +630,7 @@ public sealed class PosTermWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, "PosTermWin.SaveRecord");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -649,7 +649,7 @@ public sealed class PosTermWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosTermWin.DeleteRecord");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

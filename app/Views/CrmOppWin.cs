@@ -106,7 +106,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
     {
         if (!AppHost.Permissions.Has(PermCat.Crm.OppView))
         {
-            MessageBox.Show(this, T("Crm.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Crm.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -410,7 +410,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CrmOppWin.RefreshAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -547,7 +547,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         catch (Exception ex)
         {
             AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, "CrmOppWin.SaveAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -571,7 +571,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         catch (Exception ex)
         {
             AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, "CrmOppWin.MoveStageAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -601,7 +601,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         catch (Exception ex)
         {
             AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, "CrmOppWin.NewQuotationAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -621,7 +621,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         catch (Exception ex)
         {
             AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, "CrmOppWin.LinkDocumentAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -639,7 +639,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CrmOppWin.OpenSelectedDocument");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -658,7 +658,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CrmOppWin.DeleteAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

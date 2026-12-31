@@ -71,7 +71,7 @@ public sealed class CompressInvoicesWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.System.Maintenance))
         {
-            MessageBox.Show(this, T("Compress.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Compress.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -159,9 +159,7 @@ public sealed class CompressInvoicesWin : BaseWin
             if (!DlgSvc.ConfirmDestructive(this, confirm, Title))
                 return;
             var deleted = await _service.CompressDeletedDraftsAsync(CurrentCompanyCode, CurrentUserId);
-            MessageBox.Show(this,
-                FormatLocalized(T("Compress.Done"), deleted),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, FormatLocalized(T("Compress.Done"), deleted), Title);
             await RefreshAsync();
         }
         catch (Exception ex)

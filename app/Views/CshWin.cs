@@ -196,7 +196,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     {
         if (!AppHost.Permissions.Has(PermCat.Vouchers.View))
         {
-            MessageBox.Show(this, T("CashVoucher.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("CashVoucher.PermissionDenied"), Title);
             Close();
         }
     }
@@ -505,8 +505,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         AppHost.Errors.Report(ErrorCodes.NavigationFailed,
             new InvalidOperationException($"No voucher record carries number {typed}."),
             "CshWin.FetchTypedVoucherNumber");
-        MessageBox.Show(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"),
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"));
         return false;
     }
 
@@ -622,12 +621,12 @@ public sealed class CshWin : BaseWin, IWindowMode
     {
         if (_currentJournalId.HasValue)
         {
-            MessageBox.Show(this, T("CashVoucher.AlreadySaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("CashVoucher.AlreadySaved"), Title);
             return;
         }
         if (!AppHost.Permissions.Has(PermCat.Vouchers.Create))
         {
-            MessageBox.Show(this, T("CashVoucher.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("CashVoucher.PermissionDenied"), Title);
             return;
         }
         try
@@ -811,7 +810,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             _btnSave.IsEnabled = false;
             SetReadOnly(true);
             RefreshCalculations();
-            MessageBox.Show(this, $"{T("Vouchers.Saved")}\n{id:D}", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, $"{T("Vouchers.Saved")}\n{id:D}", Title);
             // Save opens the next voucher on the same working date,
             // as if New were pressed after saving (Man 2026-12-26).
             // Posting passes false: it must act on this saved draft.
@@ -828,16 +827,14 @@ public sealed class CshWin : BaseWin, IWindowMode
         if (_isPosted) return;
         if (!AppHost.Permissions.Has(PermCat.Vouchers.Post))
         {
-            MessageBox.Show(this, T("CashVoucher.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("CashVoucher.PermissionDenied"), Title);
             return;
         }
         // ERPNext difference rule: header Amount must equal the sum of lines.
         var diff = HeaderAmount() - LinesTotal();
         if (Math.Abs(diff) > 0.005m)
         {
-            MessageBox.Show(this,
-                $"{T("CashVoucher.AmountMismatch")}: {diff:N2} {_txtCur.Text.Trim()}",
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, $"{T("CashVoucher.AmountMismatch")}: {diff:N2} {_txtCur.Text.Trim()}", Title);
             return;
         }
         try
@@ -863,12 +860,11 @@ public sealed class CshWin : BaseWin, IWindowMode
                 // Phase B 055: Warn-mode budget overruns (see JrnWin).
                 var warningText = string.Join(Environment.NewLine, budgetWarnings.Select(w =>
                     Tf("Budget.WarningLine", w.BudgetName, w.Horizon, w.Overage)));
-                MessageBox.Show(this, warningText, T("Budget.WarningTitle"),
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, warningText, T("Budget.WarningTitle"));
             }
             else
             {
-                MessageBox.Show(this, T("Vouchers.Posted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("Vouchers.Posted"), Title);
             }
         }
         catch (Exception ex)
@@ -882,7 +878,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         if (!_currentJournalId.HasValue || !_isPosted) return;
         if (!AppHost.Permissions.Has(PermCat.Vouchers.Reverse))
         {
-            MessageBox.Show(this, T("CashVoucher.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("CashVoucher.PermissionDenied"), Title);
             return;
         }
         try
@@ -899,7 +895,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             _btnReverse.IsEnabled = false;
             _btnPost.IsEnabled = false;
             RefreshCalculations();
-            MessageBox.Show(this, T("Vouchers.Reversed"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Vouchers.Reversed"), Title);
         }
         catch (Exception ex)
         {
@@ -915,7 +911,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         if (!_currentJournalId.HasValue) return;
         if (!AppHost.Permissions.Has(PermCat.Vouchers.Delete))
         {
-            MessageBox.Show(this, T("CashVoucher.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("CashVoucher.PermissionDenied"), Title);
             return;
         }
         if (!AskConfirm("RecycleBin.ConfirmDeleteJournal")) return;
@@ -923,7 +919,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         {
             DocBinSvc.SoftDeleteJournal(_currentJournalId.Value,
                 string.IsNullOrWhiteSpace(CurrentUserId) ? "system" : CurrentUserId);
-            MessageBox.Show(this, T("RecycleBin.MovedToBin"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("RecycleBin.MovedToBin"), Title);
             ResetVoucher();
         }
         catch (Exception ex)
@@ -965,7 +961,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         if (string.IsNullOrWhiteSpace(documentNumber))
         {
             if (!suppressNotFound)
-                MessageBox.Show(this, T("CashVoucher.DocNoRequired"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("CashVoucher.DocNoRequired"), Title);
             return false;
         }
         try
@@ -1090,7 +1086,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             if (!string.IsNullOrWhiteSpace(info.Hint))
                 body += $"{Environment.NewLine}{Environment.NewLine}{info.Hint}";
             body += $"{Environment.NewLine}{Environment.NewLine}(Error {info.Code})";
-            MessageBox.Show(this, body, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, body, Title);
             return;
         }
 
@@ -1101,8 +1097,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             $"[{definition.Code}] {definition.Name} | {context} | {exception.Message}", exception);
         AppHost.Logging?.LogOperation("WindowPersistence", "DatabaseOperationFailed",
             $"Code={definition.Code}; {context}; Error={exception.Message}");
-        MessageBox.Show(this, $"[{definition.Code}] {exception.Message}", Title,
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, $"[{definition.Code}] {exception.Message}", Title);
     }
 
     // ------------------------------------------------------------------

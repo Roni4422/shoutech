@@ -81,11 +81,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.StartupFailed, ex, "SplWin.xaml.OnLoaded");
-                MessageBox.Show(
-                    $"Unable to open company selection:\n{ex.Message}",
-                    "ShouTech ERP",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(null, $"Unable to open company selection:\n{ex.Message}", "ShouTech ERP");
                 try { WpfApp.Current?.Shutdown(1); } catch (Exception exL76) {
                     AppHost.Errors.Report(ErrorCodes.StartupFailed, exL76, "SplWin.xaml.OnLoaded"); }
                 return;

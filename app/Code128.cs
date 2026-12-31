@@ -519,7 +519,7 @@ namespace ShouTech.App.Common
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "Code128.PrintSchedule");
-                MessageBox.Show(owner, ex.Message, jobTitle, MessageBoxButton.OK, MessageBoxImage.Error);
+                DlgSvc.Error(owner, ex.Message, jobTitle);
                 return false;
             }
             if (result != true) return false;
@@ -537,7 +537,7 @@ namespace ShouTech.App.Common
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "Code128.PrintSchedule");
-                MessageBox.Show(owner, ex.Message, jobTitle, MessageBoxButton.OK, MessageBoxImage.Error);
+                DlgSvc.Error(owner, ex.Message, jobTitle);
                 return false;
             }
         }
@@ -655,12 +655,7 @@ namespace ShouTech.App.Common
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "Code128.Print");
-                MessageBox.Show(
-                    owner,
-                    ex.Message,
-                    jobTitle,
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(owner, ex.Message, jobTitle);
                 return false;
             }
 
@@ -676,12 +671,7 @@ namespace ShouTech.App.Common
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "Code128.Print");
-                MessageBox.Show(
-                    owner,
-                    ex.Message,
-                    jobTitle,
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(owner, ex.Message, jobTitle);
                 return false;
             }
         }
@@ -715,12 +705,7 @@ namespace ShouTech.App.Common
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "Code128.PrintCopies");
-                MessageBox.Show(
-                    owner,
-                    ex.Message,
-                    jobTitle,
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(owner, ex.Message, jobTitle);
                 return false;
             }
 
@@ -736,12 +721,7 @@ namespace ShouTech.App.Common
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "Code128.PrintCopies");
-                MessageBox.Show(
-                    owner,
-                    ex.Message,
-                    jobTitle,
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(owner, ex.Message, jobTitle);
                 return false;
             }
         }

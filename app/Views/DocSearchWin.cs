@@ -503,7 +503,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "DocSearchWin.OpenSelected");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 
@@ -631,7 +631,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             row.Kind != DocSearchService.Kinds.SalesQuotation) return;
         if (!AppHost.Permissions.Has(PermCat.Sales.QuotationConvert))
         {
-            MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("OrderDoc.PermissionDenied"), Title);
             return;
         }
         try
@@ -646,12 +646,12 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             AppHost.Errors.Report(ex.Code, ex, "DocSearchWin.ConvertToOrder");
             var info = AppHost.Errors.Resolve(ex.Code, ex.Args.ToArray());
-            MessageBox.Show(this, $"{info.Message} (Error {info.Code})", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, $"{info.Message} (Error {info.Code})", Title);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "DocSearchWin.ConvertToOrder");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 
@@ -751,7 +751,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             {
                 if (!AppHost.Permissions.Has(PermCat.Sales.OrderConvert))
                 {
-                    MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    DlgSvc.Warning(this, T("OrderDoc.PermissionDenied"), Title);
                     return;
                 }
                 await AppHost.Orders.ReverseSalesChainDocumentAsync(row.DocId, input[0], CurrentUserId);
@@ -768,12 +768,12 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             AppHost.Errors.Report(ex.Code, ex, "DocSearchWin.Reverse");
             var info = AppHost.Errors.Resolve(ex.Code, ex.Args.ToArray());
-            MessageBox.Show(this, $"{info.Message} (Error {info.Code})", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, $"{info.Message} (Error {info.Code})", Title);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "DocSearchWin.Reverse");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 
@@ -820,7 +820,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             row.Kind != DocSearchService.Kinds.SalesQuotation) return;
         if (!AppHost.Permissions.Has(PermCat.Sales.QuotationConvert))
         {
-            MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("OrderDoc.PermissionDenied"), Title);
             return;
         }
         
@@ -833,7 +833,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "DocSearchWin.SetLost");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 

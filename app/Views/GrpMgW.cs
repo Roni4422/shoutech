@@ -256,7 +256,7 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
         var permission = _kind == GroupKind.Party ? PermCat.Customers.Update : PermCat.Representatives.Update;
         if (!AppHost.Permissions.Has(permission))
         {
-            MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MasterCards.PermissionDenied"), Title);
             return;
         }
         try
@@ -299,18 +299,18 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
     {
         if (AppHost.MasterCards is null)
         {
-            MessageBox.Show(this, T("MasterCards.ServiceUnavailable"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MasterCards.ServiceUnavailable"), Title);
             return;
         }
         if (_editingId is null)
         {
-            MessageBox.Show(this, T("Common.SelectRecord"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Common.SelectRecord"), Title);
             return;
         }
         var permission = _kind == GroupKind.Party ? PermCat.Customers.Delete : PermCat.Representatives.Delete;
         if (!AppHost.Permissions.Has(permission))
         {
-            MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MasterCards.PermissionDenied"), Title);
             return;
         }
         

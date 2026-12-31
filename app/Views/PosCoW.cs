@@ -377,7 +377,7 @@ public sealed class PosCheckoutWin : BaseWin
         catch (AppError ex)
         {
             AppHost.Errors.Report(ex.Code, ex, "PosCheckoutWin.AllocateTo");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, T("Common.Error"));
             return;
         }
         var cashAllocated = _allocator.Allocations
@@ -588,7 +588,7 @@ public sealed class PosCheckoutWin : BaseWin
         catch (AppError ex)
         {
             AppHost.Errors.Report(ex.Code, ex, "PosCheckoutWin.CompleteSale");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
             return;
         }
         if (!AskConfirm("POS.ConfirmSale")) return;
@@ -639,7 +639,7 @@ public sealed class PosCheckoutWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, $"PosCheckoutWin.CompleteSale | DocNo={_doc.DocNo}");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
             _complete.IsEnabled = true;
         }
     }

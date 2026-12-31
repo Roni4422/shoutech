@@ -338,7 +338,7 @@ public sealed class BcdGenWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdGenWin.LoadItems");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
         finally
         {
@@ -476,7 +476,7 @@ public sealed class BcdGenWin : BaseWin
             && !string.IsNullOrWhiteSpace(r.Barcode)).ToList();
         if (changed.Count == 0)
         {
-            MessageBox.Show(this, T("Messages.NoData"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Messages.NoData"), Title);
             return;
         }
 
@@ -539,12 +539,7 @@ public sealed class BcdGenWin : BaseWin
             : saved > 0
                 ? MessageBoxImage.Warning
                 : MessageBoxImage.Error;
-        MessageBox.Show(
-            this,
-            _status.Text,
-            Title,
-            MessageBoxButton.OK,
-            outcomeIcon);
+DlgSvc.ShowImage(this, _status.Text, Title, outcomeIcon);
     }
 
     // ------------------------------------------------------------------
@@ -610,8 +605,7 @@ public sealed class BcdGenWin : BaseWin
         var labels = ExpandedLabels();
         if (labels.Count == 0)
         {
-            MessageBox.Show(this, T("Messages.NoData"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Messages.NoData"), Title);
             return;
         }
 
@@ -631,7 +625,7 @@ public sealed class BcdGenWin : BaseWin
         var printable = ExpandedLabels();
         if (printable.Count == 0)
         {
-            MessageBox.Show(this, T("Messages.NoData"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Messages.NoData"), Title);
             return;
         }
 
@@ -667,7 +661,7 @@ public sealed class BcdGenWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdGenWin.PrintGeneratedAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

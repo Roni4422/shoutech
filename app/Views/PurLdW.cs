@@ -60,7 +60,7 @@ public sealed class PurchaseLandedCostWin : BaseWin
     {
         if (AppHost.PurchaseLandedCosts is null || AppHost.JournalStore is null)
         {
-            MessageBox.Show(this, T("PurchaseLandedCost.ServiceUnavailable"), Title);
+            DlgSvc.Info(this, T("PurchaseLandedCost.ServiceUnavailable"), Title);
             Close();
             return;
         }
@@ -69,7 +69,7 @@ public sealed class PurchaseLandedCostWin : BaseWin
             && !AppHost.Permissions.Has("PUR.LANDEDCOST.POST")
             && !AppHost.Permissions.Has("PUR.LANDEDCOST.REVERSE"))
         {
-            MessageBox.Show(this, T("PurchaseLandedCost.PermissionDenied"), Title);
+            DlgSvc.Info(this, T("PurchaseLandedCost.PermissionDenied"), Title);
             Close();
             return;
         }

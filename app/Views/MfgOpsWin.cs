@@ -63,7 +63,7 @@ public sealed class WcWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.WorkCenterView))
         {
-            MessageBox.Show(this, T("MfgOps.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOps.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -243,7 +243,7 @@ public sealed class WcWin : BaseWin
     {
         AppHost.Errors.Report(exception is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed,
             exception, $"WcWin.{operation}");
-        MessageBox.Show(this, exception.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, exception.Message, Title);
     }
 
     private static decimal ParseDecimal(TextBox box)
@@ -331,7 +331,7 @@ public sealed class JobCardWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.JobCardView))
         {
-            MessageBox.Show(this, T("MfgOps.JobPermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOps.JobPermissionDenied"), Title);
             Close();
             return;
         }
@@ -570,7 +570,7 @@ public sealed class JobCardWin : BaseWin
     {
         AppHost.Errors.Report(exception is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed,
             exception, $"JobCardWin.{operation}");
-        MessageBox.Show(this, exception.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, exception.Message, Title);
     }
 
     private static decimal ParseDecimal(TextBox box)

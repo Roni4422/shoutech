@@ -180,7 +180,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
     {
         if (!HasDocPermission("VIEW", ViewPermission))
         {
-            MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("OrderDoc.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -937,7 +937,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             DocBinSvc.SoftDeleteChainDocument(
                 _kind == OrdKind.Sales, _docId.Value, DocKindCode,
                 string.IsNullOrWhiteSpace(CurrentUserId) ? "system" : CurrentUserId);
-            MessageBox.Show(this, T("RecycleBin.MovedToBin"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("RecycleBin.MovedToBin"), Title);
             Close();
         }
         catch (AppError ex)
@@ -2075,7 +2075,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
     // shows the error dialog — this helper takes final text (T(...) results,
     // exception messages) and shows the warning dialog.
     private void ShowWarningMessage(string message)
-        => MessageBox.Show(this, message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        => DlgSvc.Warning(this, message, Title);
 
     // ------------------------------------------------------------- printing
 

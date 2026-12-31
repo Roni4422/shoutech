@@ -71,7 +71,7 @@ public sealed class CrmSvcWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Crm.ServiceView))
         {
-            MessageBox.Show(this, T("Crm.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Crm.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -332,7 +332,7 @@ public sealed class CrmSvcWin : BaseWin
     private void Report(Exception ex, string where)
     {
         AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, where);
-        MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, ex.Message, Title);
     }
 
     private DataGridTextColumn TextCol(string key, string path, double width)

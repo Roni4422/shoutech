@@ -65,7 +65,7 @@ public sealed class HrEosWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Hr.SettlementView))
         {
-            MessageBox.Show(this, T("Hr.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Hr.PermissionDenied"), Title);
             Close();
             return;
         }

@@ -543,16 +543,13 @@ public sealed class SetlWin : BaseWin
                 _saved.ExitDocNo.Length > 0 ? _saved.ExitDocNo : T("Inventory.SettlementNone"));
             RefreshHistory(selectId: _saved.SettlementId);
             RefreshButtonStates();
-            MessageBox.Show(this, _status.Text, T("Application.Success"),
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, _status.Text, T("Application.Success"));
         }
         catch (Exception ex)
         {
             AppHost.Logging?.LogError("InventorySettlement",
                 "[INV-STL-001] Saving the inventory settlement failed.", ex);
-            MessageBox.Show(this,
-                $"{T("Inventory.SettlementFailed")}\n[INV-STL-001] {ex.Message}",
-                T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, $"{T("Inventory.SettlementFailed")}\n[INV-STL-001] {ex.Message}", T("Common.Error"));
         }
     }
 
@@ -585,16 +582,13 @@ public sealed class SetlWin : BaseWin
                 result.ExitDocNo.Length > 0 ? result.ExitDocNo : T("Inventory.SettlementNone"));
             RefreshHistory(selectId: result.SettlementId);
             RefreshButtonStates();
-            MessageBox.Show(this, _status.Text, T("Application.Success"),
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, _status.Text, T("Application.Success"));
         }
         catch (Exception ex)
         {
             AppHost.Logging?.LogError("InventorySettlement",
                 "[INV-STL-002] Reversing the inventory settlement failed.", ex);
-            MessageBox.Show(this,
-                $"{T("Inventory.SettlementFailed")}\n[INV-STL-002] {ex.Message}",
-                T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, $"{T("Inventory.SettlementFailed")}\n[INV-STL-002] {ex.Message}", T("Common.Error"));
         }
     }
 
@@ -684,9 +678,7 @@ public sealed class SetlWin : BaseWin
         {
             AppHost.Logging?.LogError("InventorySettlement",
                 "[INV-STL-003] Loading a saved settlement failed.", ex);
-            MessageBox.Show(this,
-                $"{T("Inventory.SettlementFailed")}\n[INV-STL-003] {ex.Message}",
-                T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, $"{T("Inventory.SettlementFailed")}\n[INV-STL-003] {ex.Message}", T("Common.Error"));
         }
     }
 
@@ -751,8 +743,7 @@ public sealed class SetlWin : BaseWin
     private void ShowWarning(string message)
     {
         AppHost.Logging?.LogError("InventorySettlement", $"[INV-STL-004] {message}");
-        MessageBox.Show(this, $"{message}\n[INV-STL-004]", T("Common.Warning"),
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, $"{message}\n[INV-STL-004]", T("Common.Warning"));
     }
 
     protected override void ApplyLocalizedText()

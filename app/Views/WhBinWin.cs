@@ -61,8 +61,7 @@ public sealed class WhBinWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Inventory.BinView))
         {
-            MessageBox.Show(this, T("WarehouseBins.PermissionDenied"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("WarehouseBins.PermissionDenied"), Title);
             Close();
             return;
         }

@@ -51,7 +51,7 @@ public sealed class PosSyncWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Pos.SyncExecute))
         {
-            MessageBox.Show(this, T("PosSync.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("PosSync.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -151,7 +151,7 @@ public sealed class PosSyncWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSyncWin.RefreshAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -189,14 +189,13 @@ public sealed class PosSyncWin : BaseWin
             var text = Tf("PosSync.Synced", sent);
             if (pulled is { } counts)
                 text += Environment.NewLine + Tf("PosSync.Pulled", counts.Items, counts.Customers);
-            MessageBox.Show(this, text, Title,
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, text, Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSyncWin.SyncNowAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -207,8 +206,7 @@ public sealed class PosSyncWin : BaseWin
             var json = await PosSyncEngine.GetConsolidatedReportJsonAsync();
             if (json is null)
             {
-                MessageBox.Show(this, T("PosSync.NoReceiver"), Title,
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("PosSync.NoReceiver"), Title);
                 return;
             }
             using var document = System.Text.Json.JsonDocument.Parse(json);
@@ -217,14 +215,12 @@ public sealed class PosSyncWin : BaseWin
                 foreach (var row in rows.EnumerateArray())
                     lines.Add(string.Create(CultureInfo.InvariantCulture,
                         $"{Text(row, "docDate")}  {Text(row, "branch")}  {Text(row, "eventKind")}  x{Number(row, "documents")}  {Number(row, "grandTotal")}"));
-            MessageBox.Show(this,
-                lines.Count == 0 ? T("PosSync.NoReceiver") : string.Join(Environment.NewLine, lines),
-                T("PosSync.Report"), MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, lines.Count == 0 ? T("PosSync.NoReceiver") : string.Join(Environment.NewLine, lines), T("PosSync.Report"));
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSyncWin.ReportAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -249,13 +245,13 @@ public sealed class PosSyncWin : BaseWin
             if (row.Status != "FAILED")
                 throw new InvalidOperationException(T("PosSync.SelectFailed"));
             await _service.RetryOutboundMessageAsync(row.Id);
-            MessageBox.Show(this, T("PosSync.Requeued"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("PosSync.Requeued"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSyncWin.RetryAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 }

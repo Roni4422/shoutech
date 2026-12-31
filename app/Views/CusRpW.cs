@@ -134,7 +134,7 @@ public sealed class CustomReportsWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Reporting.CustomView))
         {
-            MessageBox.Show(this, T("CustomReports.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("CustomReports.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -693,7 +693,7 @@ public sealed class CustomReportsWin : BaseWin
             var id = await ReportRepo.SaveReportAsync(def, companyGuid, UserId);
             def.ReportDefID = id;
             _editing = def;
-            MessageBox.Show(this, T("CustomReports.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("CustomReports.Saved"), Title);
             await LoadKeysAsync();
             await RefreshAsync();
         }
@@ -846,8 +846,7 @@ public sealed class CustomReportsWin : BaseWin
             if (_listGrid.SelectedItem is not ReportDefinition selected ||
                 selected.ReportDefID is not int id)
                 throw new InvalidOperationException(T("CustomReports.SelectFirst"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title,
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await ReportRepo.DeleteReportAsync(id, UserId);
             if (_lastRunDef?.ReportDefID == id)

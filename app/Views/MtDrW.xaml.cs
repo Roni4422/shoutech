@@ -367,12 +367,7 @@ private void Reload(long? selectGroupId = null, long? selectItemId = null)
     catch (Exception ex)
     {
         AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatDirWin.Reload");
-        MessageBox.Show(
-            this,
-            T("Inventory.ItemTreeTexts.LoadFailed", "Could not load the item directory."),
-            Title,
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+        DlgSvc.Error(this, T("Inventory.ItemTreeTexts.LoadFailed", "Could not load the item directory."), Title);
     }
 
     ApplyFilter(loadSelection: false);
@@ -836,7 +831,7 @@ private bool RequirePermission(string permission)
     if (AppHost.Permissions.Has(permission))
         return true;
     AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "MatDirWin.RequirePermission");
-    MessageBox.Show(this, T("Inventory.ItemTreeTexts.PermissionDenied", "You do not have permission for this action."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+    DlgSvc.Warning(this, T("Inventory.ItemTreeTexts.PermissionDenied", "You do not have permission for this action."), Title);
     return false;
 }
 
@@ -1046,9 +1041,7 @@ private void Export_Click(object sender, RoutedEventArgs e)
     catch (Exception ex)
     {
         AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatDirWin.Export");
-        MessageBox.Show(this,
-            T("Inventory.ItemTreeTexts.ExportFailed", "The directory could not be exported."),
-            Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, T("Inventory.ItemTreeTexts.ExportFailed", "The directory could not be exported."), Title);
     }
 }
 
@@ -1168,7 +1161,7 @@ private void Print_Click(object sender, RoutedEventArgs e)
   catch (Exception ex)
   {
     AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatDirWin.Print");
-    MessageBox.Show(this, T("Inventory.ItemTreeTexts.PrintFailed", "Printing failed."), Title, MessageBoxButton.OK, MessageBoxImage.Error);
+    DlgSvc.Error(this, T("Inventory.ItemTreeTexts.PrintFailed", "Printing failed."), Title);
   }
 }
 

@@ -59,7 +59,7 @@ public sealed class BnkCard : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Banking.BankView))
         {
-            MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MasterCards.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -74,13 +74,13 @@ public sealed class BnkCard : BaseWin
             var service = AppHost.MasterCards;
             if (service is null)
             {
-                MessageBox.Show(this, T("MasterCards.ServiceUnavailable"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("MasterCards.ServiceUnavailable"), Title);
                 return;
             }
             var bank = await service.GetBankByCodeAsync(CurrentCompanyCode, code);
             if (bank is null)
             {
-                MessageBox.Show(this, T("MasterCards.NotFound"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("MasterCards.NotFound"), Title);
                 return;
             }
             ShowBank(bank);
@@ -221,7 +221,7 @@ public sealed class BnkCard : BaseWin
             };
             await service.SaveBankAsync(CurrentCompanyCode, bank, CurrentUserId);
             _loadedId = bank.Id;
-            MessageBox.Show(this, T("BankCard.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("BankCard.Saved"), Title);
             await RefreshBalanceAsync();
             _ = _nav?.RefreshAsync();
         }
@@ -244,7 +244,7 @@ public sealed class BnkCard : BaseWin
             if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeleteBankAsync(CurrentCompanyCode, _loadedId.Value, CurrentUserId);
-            MessageBox.Show(this, T("MasterCards.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("MasterCards.Deleted"), Title);
             ResetCard();
         }
         catch (Exception ex)

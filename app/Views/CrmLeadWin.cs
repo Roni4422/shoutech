@@ -72,7 +72,7 @@ public sealed class CrmLeadWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Crm.LeadView))
         {
-            MessageBox.Show(this, T("Crm.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Crm.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -208,7 +208,7 @@ public sealed class CrmLeadWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CrmLeadWin.RefreshAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -281,7 +281,7 @@ public sealed class CrmLeadWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, "CrmLeadWin.SaveAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -324,7 +324,7 @@ public sealed class CrmLeadWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, "CrmLeadWin.ConvertAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -343,7 +343,7 @@ public sealed class CrmLeadWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CrmLeadWin.DeleteAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

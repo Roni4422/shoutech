@@ -91,8 +91,7 @@ public sealed class PermTplWin : BaseWin
         if (!AppHost.Permissions.Has(PermCat.System.PermissionTemplatesManage))
         {
             AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "PermTplWin.OnLoaded");
-            MessageBox.Show(this, L("PermTpl.AccessDenied", "You do not have permission to manage permission templates."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, L("PermTpl.AccessDenied", "You do not have permission to manage permission templates."), Title);
             Close();
             return;
         }

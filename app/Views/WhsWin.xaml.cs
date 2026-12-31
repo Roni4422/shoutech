@@ -181,11 +181,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WhsWin.xaml.WhsWin");
-                MessageBox.Show(
-                    T("WhsWin.LoadFailed") + "\n\n" + ex.Message,
-                    T("Common.Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(null, T("WhsWin.LoadFailed") + "\n\n" + ex.Message, T("Common.Error"));
             }
         }
 
@@ -1420,8 +1416,7 @@ namespace ShouTech.App.Views
                             "InventoryCount",
                             $"[INV-CNT-002] Loading stock count rows failed for warehouse {selectedId}.",
                             ex);
-                        MessageBox.Show(dialog, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002] {ex.Message}", T("Common.Error"),
-                            MessageBoxButton.OK, MessageBoxImage.Error);
+                        DlgSvc.Error(dialog, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002] {ex.Message}", T("Common.Error"));
                         changingWarehouse = true;
                         picker.SelectedValue = priorWarehouseId;
                         changingWarehouse = false;
@@ -1744,9 +1739,7 @@ namespace ShouTech.App.Views
                     {
                         AppHost.Logging?.LogError("InventoryCount",
                             "[INV-CNT-002] Reloading stock count rows failed.", ex);
-                        MessageBox.Show(dialog,
-                            $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002] {ex.Message}",
-                            T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+                        DlgSvc.Error(dialog, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002] {ex.Message}", T("Common.Error"));
                     }
                     finally
                     {
@@ -1831,12 +1824,7 @@ namespace ShouTech.App.Views
                 void ShowCountValidation(string message)
                 {
                     AppHost.Logging?.LogError("InventoryCount", $"[INV-CNT-001] {message}");
-                    MessageBox.Show(
-                        dialog,
-                        $"{message}\n[INV-CNT-001]",
-                        T("Common.Warning"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
+                    DlgSvc.Warning(dialog, $"{message}\n[INV-CNT-001]", T("Common.Warning"));
                 }
 
                 post.Click += (_, _) =>
@@ -1923,8 +1911,7 @@ namespace ShouTech.App.Views
                             "InventoryCount",
                             "[INV-CNT-003] Opening the inventory settlement failed.",
                             ex);
-                        MessageBox.Show(dialog, $"{T("Inventory.SettlementFailed")}\n[INV-CNT-003] {ex.Message}", T("Common.Error"),
-                            MessageBoxButton.OK, MessageBoxImage.Error);
+                        DlgSvc.Error(dialog, $"{T("Inventory.SettlementFailed")}\n[INV-CNT-003] {ex.Message}", T("Common.Error"));
                     }
                 };
                 buttons.Children.Add(preview);
@@ -2143,8 +2130,7 @@ namespace ShouTech.App.Views
                     "InventoryCount",
                     "[INV-CNT-002] Opening the stock count window failed.",
                     ex);
-                MessageBox.Show(owner, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002] {ex.Message}", T("Common.Error"),
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                DlgSvc.Error(owner, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002] {ex.Message}", T("Common.Error"));
             }
         }
 
@@ -2637,15 +2623,10 @@ namespace ShouTech.App.Views
                             AppHost.Logging?.LogInfo(
                                 "ItemHistoryMove",
                                 $"[INV-MRG-000] Moved {result.DocumentLines} document lines and {result.Movements} stock movements from item {sourceId} to {targetId} for company '{AppState.CurrentCompanyCode}'.");
-                            MessageBox.Show(
-                                this,
-                                T("Inventory.ItemMoveCompleted").Replace(
+                            DlgSvc.Info(this, T("Inventory.ItemMoveCompleted").Replace(
                                     "{0}",
                                     result.Total.ToString(CultureInfo.InvariantCulture),
-                                    StringComparison.Ordinal),
-                                T("Application.Success"),
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Information);
+                                    StringComparison.Ordinal), T("Application.Success"));
                             DialogResult = true;
                         }
                         catch (StkPost.ItemHistoryMoveException ex)
@@ -2952,12 +2933,7 @@ namespace ShouTech.App.Views
                                 _reason.Text,
                                 lines);
                             AppHost.Logging?.LogInfo("InventoryTransfer", $"[INV-TRF-000] Transfer {documentNo} posted for company '{AppState.CurrentCompanyCode}'.");
-                            MessageBox.Show(
-                                this,
-                                T("Inventory.TransferPosted").Replace("{0}", documentNo, StringComparison.Ordinal),
-                                T("Application.Success"),
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Information);
+                            DlgSvc.Info(this, T("Inventory.TransferPosted").Replace("{0}", documentNo, StringComparison.Ordinal), T("Application.Success"));
                             DialogResult = true;
                         }
                         catch (StkPost.StockTransferException ex)
@@ -2999,12 +2975,7 @@ namespace ShouTech.App.Views
                             "INV-TRF-004" => T("Inventory.TransferInsufficientStock"),
                             _ => T("Inventory.TransferFailed")
                         };
-                        MessageBox.Show(
-                            this,
-                            $"{message}\n[{code}]",
-                            T("Common.Error"),
-                            MessageBoxButton.OK,
-                            MessageBoxImage.Error);
+                        DlgSvc.Error(this, $"{message}\n[{code}]", T("Common.Error"));
                         LogError(code, logMessage ?? "Stock transfer validation failed.", exception);
                     }
 

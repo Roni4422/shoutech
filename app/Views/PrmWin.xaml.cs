@@ -45,9 +45,7 @@ public partial class PrmWin : BaseWin, IWindowMode
         if (!AppHost.Permissions.Has(PermCat.System.PermissionsManage))
         {
             AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "PrmWin.OnLoaded");
-            MessageBox.Show(this,
-                Loc.Get("Permissions.PermissionDenied", "You do not have permission to manage user permissions."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, Loc.Get("Permissions.PermissionDenied", "You do not have permission to manage user permissions."), Title);
             Close();
             return;
         }
@@ -59,9 +57,7 @@ public partial class PrmWin : BaseWin, IWindowMode
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowLoadFailed, ex, "PrmWin.OnLoaded");
-            MessageBox.Show(this,
-                Loc.Get("Permissions.LoadFailed", "Could not load permissions."),
-                "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, Loc.Get("Permissions.LoadFailed", "Could not load permissions."), "ShouTech ERP");
             DialogResult = false;
             Close();
         }
@@ -79,7 +75,7 @@ public partial class PrmWin : BaseWin, IWindowMode
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PrmWin.Save_Click");
-            MessageBox.Show(this, ex.Message, "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, "ShouTech ERP");
         }
         finally { BtnSave.IsEnabled = true; }
     }

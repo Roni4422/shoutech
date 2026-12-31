@@ -77,7 +77,7 @@ public sealed class ProjWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Projects.View))
         {
-            MessageBox.Show(this, T("Projects.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Projects.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -285,7 +285,7 @@ public sealed class ProjWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ProjWin.RefreshAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -323,7 +323,7 @@ public sealed class ProjWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ProjWin.LoadTasksAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
         UpdateStatusBar();
     }
@@ -364,13 +364,13 @@ public sealed class ProjWin : BaseWin
             };
             await _service.SaveAsync(CurrentCompanyCode, project, CurrentUserId);
             _selectedId = project.Id;
-            MessageBox.Show(this, T("Projects.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Projects.Saved"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ProjWin.SaveAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -387,13 +387,13 @@ public sealed class ProjWin : BaseWin
             await _service.DeleteAsync(CurrentCompanyCode, _selectedId.Value, CurrentUserId);
             _selectedId = null;
             ClearEditor();
-            MessageBox.Show(this, T("Projects.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Projects.Deleted"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ProjWin.DeleteAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -422,7 +422,7 @@ public sealed class ProjWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ProjWin.SaveTaskAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -443,7 +443,7 @@ public sealed class ProjWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ProjWin.DeleteTaskAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

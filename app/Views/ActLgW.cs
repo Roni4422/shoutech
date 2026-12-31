@@ -57,7 +57,7 @@ public sealed class ActivityLogWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Audit.View) && !AppHost.Permissions.Has(PermCat.Audit.SecurityEventsView))
         {
-            MessageBox.Show(this, T("ActivityLog.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("ActivityLog.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -129,8 +129,7 @@ public sealed class ActivityLogWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Audit.ChainVerify))
         {
-            MessageBox.Show(this, T("ActivityLog.ChainNoPermission"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("ActivityLog.ChainNoPermission"), Title);
             return;
         }
         try
@@ -171,7 +170,7 @@ public sealed class ActivityLogWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ActivityLogWin.VerifyChain");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -198,7 +197,7 @@ public sealed class ActivityLogWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ActivityLogWin.RefreshAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

@@ -393,14 +393,10 @@ namespace ShouTech.App.ViewModels
                     return true;
 
                 case "Help.About":
-                    MessageBox.Show(
-                        $"{Loc.Get("Application.Title")}\n" +
+                    DlgSvc.Info(null, $"{Loc.Get("Application.Title")}\n" +
                         $"{Loc.Get("Shell.VersionLabel")}\n" +
                         "© 2026 ShouTech Software\n\n" +
-                        $"{Loc.Get("Shell.Tagline")}",
-                        Loc.Get("Help.About"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information);
+                        $"{Loc.Get("Shell.Tagline")}", Loc.Get("Help.About"));
 
                     StatusMessage = StatBarEn.About;
                     return true;
@@ -834,11 +830,7 @@ namespace ShouTech.App.ViewModels
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MainShVM.OpenCompanyWindow");
-                MessageBox.Show(
-                    $"Could not open the companies window: {ex.Message}",
-                    "ShouTech ERP",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(null, $"Could not open the companies window: {ex.Message}", "ShouTech ERP");
             }
         }
 

@@ -149,7 +149,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     {
         if (!AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesView))
         {
-            MessageBox.Show(this, T("Cheques.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Cheques.PermissionDenied"), Title);
             Close();
         }
     }
@@ -424,8 +424,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
                 AppHost.Errors.Report(ErrorCodes.NavigationFailed,
                     new InvalidOperationException($"No cheque batch carries number {typed}."),
                     "ChqWin.FetchTypedBatchNumber");
-                MessageBox.Show(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"),
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"));
                 return false;
             }
             if (_saved && string.Equals(_storedDocNo, typed, StringComparison.OrdinalIgnoreCase))
@@ -577,12 +576,12 @@ public sealed class ChqWin : BaseWin, IWindowMode
     {
         if (_saved)
         {
-            MessageBox.Show(this, T("Cheques.BatchSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Cheques.BatchSaved"), Title);
             return;
         }
         if (!AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage))
         {
-            MessageBox.Show(this, T("Cheques.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Cheques.PermissionDenied"), Title);
             return;
         }
         try
@@ -645,7 +644,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
             RefreshSummary();
             WarnDirty = false;
             _editSnapshot = CaptureEditState();
-            MessageBox.Show(this, T("Cheques.BatchSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Cheques.BatchSaved"), Title);
             // Save opens the next cheque voucher on the same working
             // date, as if New were pressed after saving.
             ResetBatch();
@@ -660,12 +659,12 @@ public sealed class ChqWin : BaseWin, IWindowMode
     {
         if (_grid.SelectedItem is not ChqVm row || !row.EntityId.HasValue)
         {
-            MessageBox.Show(this, T("Cheques.SelectSavedCheque"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Cheques.SelectSavedCheque"), Title);
             return;
         }
         if (!AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage))
         {
-            MessageBox.Show(this, T("Cheques.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Cheques.PermissionDenied"), Title);
             return;
         }
         try
@@ -738,8 +737,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         var context = $"Operation={operation}; Window={GetType().Name}; Company={CurrentCompanyCode}";
         AppHost.Logging?.LogError("WindowPersistence",
             $"[{definition.Code}] {definition.Name} | {context} | {exception.Message}", exception);
-        MessageBox.Show(this, $"[{definition.Code}] {exception.Message}", Title,
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, $"[{definition.Code}] {exception.Message}", Title);
     }
 
     // ------------------------------------------------------------------

@@ -56,7 +56,7 @@ public sealed class CcListWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Accounting.CostCenterView))
         {
-            MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MasterCards.PermissionDenied"), Title);
             Close();
             return;
         }

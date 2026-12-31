@@ -1556,6 +1556,21 @@ public abstract class BaseWin : Window, IUnsavedWork
                 break;
             case ComboBox comboBox:
                 comboBox.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
+                // Issue 40 classification: a combo bound to records
+                // (DisplayMemberPath/SelectedValuePath) is an entity
+                // picker, not a fixed choice — it must search in
+                // place by typing, never force scroll-only picking.
+                // Fixed-choice combos (status/type/format lists of
+                // plain strings) stay non-editable dropdowns.
+                if (!string.IsNullOrEmpty(comboBox.DisplayMemberPath) ||
+                    !string.IsNullOrEmpty(comboBox.SelectedValuePath))
+                {
+                    comboBox.IsEditable = true;
+                    comboBox.IsTextSearchEnabled = true;
+                    if (!string.IsNullOrEmpty(comboBox.DisplayMemberPath))
+                        System.Windows.Controls.TextSearch.SetTextPath(
+                            comboBox, comboBox.DisplayMemberPath);
+                }
                 break;
             case DatePicker datePicker:
                 datePicker.SetResourceReference(StyleProperty, "Win11DatePickerStyle");
@@ -3220,10 +3235,9 @@ public abstract class BaseWin : Window, IUnsavedWork
         {
             () =>
             {
-                // Grid-dominant layout already ran pre-paint in
-                // OnBaseLoaded; repeating it here only made the
-                // window visibly re-settle (Man 2026-12-31:
-                // strength in simplicity, fewer central passes).
+                // ApplyGridDominantLayout already ran pre-paint in
+                // OnBaseLoaded; repeating the full-tree pass here
+                // was pure settle delay (Man 2026-12-31).
                 ApplyFormLabelStyles();
                 ApplyCompactFields();
                 ApplyFieldLabelContract();
@@ -3257,32 +3271,38 @@ public abstract class BaseWin : Window, IUnsavedWork
                 FocusFirstFieldIfUnfocused();
             }
         };
-        var index = 0;
-        void RunSlice()
+        // Man 2026-12-31: windows took 1-2s to settle after
+        // opening. Slicing across Background turns made the
+        // window visibly morph slice by slice (each turn lays
+        // out and renders). The window is already active after
+        // first paint, so run every slice in ONE dispatcher
+        // turn: one layout settle, no visible steps. Each slice
+        // stays individually timed/reported.
+        void RunSlices()
         {
-            if (!IsLoaded || index >= slices.Length)
+            if (!IsLoaded)
                 return;
-            var started = System.Diagnostics.Stopwatch.GetTimestamp();
-            try
+            var settleStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+            for (var index = 0; index < slices.Length; index++)
             {
-                slices[index]();
+                var started = System.Diagnostics.Stopwatch.GetTimestamp();
+                try
+                {
+                    slices[index]();
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(
+                        ErrorCodes.WindowOperationFailed, ex,
+                        GetType().Name + ".OnBaseLoaded.Deferred");
+                }
+                LogOpenTiming($"slice{index}", started);
             }
-            catch (Exception ex)
-            {
-                AppHost.Errors.Report(
-                    ErrorCodes.WindowOperationFailed, ex,
-                    GetType().Name + ".OnBaseLoaded.Deferred");
-            }
-            LogOpenTiming($"slice{index}", started);
-            index++;
-            if (index < slices.Length)
-                Dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.Background,
-                    new Action(RunSlice));
+            LogOpenTiming("settle-total", settleStarted);
         }
         Dispatcher.BeginInvoke(
             System.Windows.Threading.DispatcherPriority.Background,
-            new Action(RunSlice));
+            new Action(RunSlices));
     }
     /// <summary>Places the window exactly over its owner's bounds
     /// (the main window), or over the work area when ownerless.</summary>
@@ -4863,9 +4883,7 @@ public abstract class BaseWin : Window, IUnsavedWork
                 ShowInfo("Common.OperationUnavailable");
                 return;
             }
-            var answer = MessageBox.Show(this, T("Common.ConfirmDelete"),
-                T("Common.Confirm"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            if (answer != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), T("Common.Confirm")))
                 return;
             var item = grid.SelectedItem;
             if (grid.ItemsSource is IList list)

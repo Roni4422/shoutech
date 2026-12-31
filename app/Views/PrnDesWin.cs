@@ -139,8 +139,7 @@ public sealed class PrnDesWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Reporting.DesignerView))
         {
-            MessageBox.Show(this, T("PrnDes.PermissionDenied"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("PrnDes.PermissionDenied"), Title);
             Close();
             return;
         }

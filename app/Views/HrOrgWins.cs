@@ -93,7 +93,7 @@ internal static class HrWinUtil
     public static void ReportError(Window owner, Exception ex, string context)
     {
         AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, context);
-        MessageBox.Show(owner, ex.Message, owner.Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(owner, ex.Message, owner.Title);
     }
 }
 
@@ -140,7 +140,7 @@ public sealed class HrDeptWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Hr.OrgView))
         {
-            MessageBox.Show(this, T("Hr.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Hr.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -328,7 +328,7 @@ public sealed class HrDesigWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Hr.OrgView))
         {
-            MessageBox.Show(this, T("Hr.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Hr.PermissionDenied"), Title);
             Close();
             return;
         }

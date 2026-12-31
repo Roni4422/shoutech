@@ -57,7 +57,7 @@ public sealed class LicenseWin : BaseWin
         // reachable or the gate would strand the user.
         if (AppState.CurrentUser is not null && !AppHost.Permissions.Has(PermCat.Licensing.View))
         {
-            MessageBox.Show(this, T("License.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("License.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -270,12 +270,12 @@ public sealed class LicenseWin : BaseWin
             // Cataloged refusal (e.g. LIC-8007 signature invalid):
             // show the catalog's localized message for the code.
             var info = AppHost.Errors.Resolve(appError.Code);
-            MessageBox.Show(this, info.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, info.Message, Title);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.LicenseCheckFailed, ex, "LicenseWin.ImportLicense");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -399,12 +399,12 @@ public sealed class LicenseWin : BaseWin
         catch (AppError appError)
         {
             var info = AppHost.Errors.Resolve(appError.Code);
-            MessageBox.Show(this, info.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, info.Message, Title);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.ActivationRequestInvalid, ex, "LicenseWin.ActivationRequest");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -447,7 +447,7 @@ public sealed class LicenseWin : BaseWin
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

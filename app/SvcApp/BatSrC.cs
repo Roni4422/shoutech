@@ -107,8 +107,7 @@ public static class BatchSerialCaptureSvc
                     $"Item '{line.ItemCode}' is serial-tracked: the quantity must be a whole number of units.",
                     line.ItemCode);
                 AppHost.Errors.Report(ex.Code, ex, "BatchSerialCaptureSvc.CaptureForPosting");
-                MessageBox.Show(owner, ex.Message, T("Common.Error"),
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                DlgSvc.Error(owner, ex.Message, T("Common.Error"));
                 return null;
             }
 

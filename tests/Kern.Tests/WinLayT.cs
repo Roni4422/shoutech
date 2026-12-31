@@ -348,6 +348,87 @@ public sealed class WinLayT
         Assert.Equal(220, legacy.Value);
     }
 
+    [Fact]
+    public void NoRawMessageBoxOrGridCombo_EntityCombosSearchInPlace()
+    {
+        // Issue 40 (2026-12-31): 652 raw MessageBox.Show calls
+        // bypassed the central DlgSvc shape/theme/RTL/safe-default;
+        // all converted. The only raw MessageBox left is the
+        // pre-shell fatal reporter in App.xaml.cs (root, not app/).
+        var root = FindRepoRoot();
+        var offenders = Directory
+            .EnumerateFiles(Path.Combine(root, "app"), "*.cs",
+                SearchOption.AllDirectories)
+            .Where(f => File.ReadAllText(f).Contains("MessageBox.Show"))
+            .Select(f => Path.GetRelativePath(root, f))
+            .ToArray();
+        Assert.True(offenders.Length == 0,
+            "raw MessageBox.Show bypasses DlgSvc: " +
+            string.Join(", ", offenders));
+
+        // No table is a combo, anywhere.
+        var gridCombos = Directory
+            .EnumerateFiles(Path.Combine(root, "app"), "*.*",
+                SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".cs") || f.EndsWith(".xaml"))
+            .Where(f => File.ReadAllText(f)
+                .Contains("DataGridComboBoxColumn"))
+            .ToArray();
+        Assert.Empty(gridCombos);
+
+        // Entity-bound combos search in place centrally; fixed
+        // choices stay dropdowns (BaseWin.ApplyFieldStyle).
+        var baseWin = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "BaseWin.cs"));
+        Assert.Contains("comboBox.IsEditable = true", baseWin);
+        Assert.Contains("comboBox.IsTextSearchEnabled = true", baseWin);
+        Assert.Contains("DisplayMemberPath", baseWin);
+
+        // Man live 2026-12-31: DatWin open showed generic
+        // navigation error with ribbon still above. Ribbon popup
+        // closes at click entry (all direct paths), DatWin opens
+        // through WindowActivator, error shows code + real cause.
+        var mwin = File.ReadAllText(Path.Combine(
+            root, "app", "Views", "MWin.xaml.cs"));
+        var click = mwin.IndexOf("private void OnRibbonButtonClick(",
+            StringComparison.Ordinal);
+        var close = mwin.IndexOf("CloseShellRibbonPopups();", click,
+            StringComparison.Ordinal);
+        var core = mwin.IndexOf("OnRibbonButtonClickCore(sender, e);",
+            click, StringComparison.Ordinal);
+        Assert.True(click >= 0 && close > click && close < core,
+            "ribbon popup must close before the command runs");
+        Assert.Contains("[{info.Code}] {info.Message}", mwin);
+        Assert.Contains("WindowActivator.Show(window, this)", mwin);
+
+        // Man 2026-12-31: windows settled over 1-2s. Central
+        // slices run in ONE dispatcher turn (one layout settle),
+        // grid-dominant layout is not repeated, settle total is
+        // timed in the log (WindowOpenTiming settle-total).
+        Assert.Contains("void RunSlices()", baseWin);
+        Assert.Contains("settle-total", baseWin);
+        var sliceStart = baseWin.IndexOf("var slices = new Action[]",
+            StringComparison.Ordinal);
+        var sliceEnd = baseWin.IndexOf("void RunSlices()", sliceStart,
+            StringComparison.Ordinal);
+        Assert.True(sliceStart >= 0 && sliceEnd > sliceStart);
+        Assert.DoesNotContain("ApplyGridDominantLayout();",
+            baseWin[sliceStart..sliceEnd]);
+
+        // Man 2026-12-31: window places/sizes recorded in the
+        // database, not lost here and there. WinPref geometry
+        // lives in company user_preferences (per company/user)
+        // or the opaque system DB; legacy prefs.json is
+        // migrate-once, never written.
+        var winPref = File.ReadAllText(Path.Combine(
+            root, "app", "SvcApp", "WinPref.cs"));
+        Assert.Contains("PrefDb.SetCompany", winPref);
+        Assert.Contains("PrefDb.SetGlobal", winPref);
+        Assert.Contains("MigrateLegacyFile", winPref);
+        Assert.DoesNotContain("File.WriteAllText", winPref);
+        Assert.DoesNotContain("Registry", winPref);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

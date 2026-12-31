@@ -340,12 +340,12 @@ public sealed class PeriodCloseWin : BaseWin
         if (!string.IsNullOrWhiteSpace(info.Hint))
             body += $"{Environment.NewLine}{Environment.NewLine}{info.Hint}";
         body += $"{Environment.NewLine}{Environment.NewLine}(Error {info.Code})";
-        MessageBox.Show(this, body, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, body, T("Common.Error"));
     }
 
     private void ReportAndShow(Exception ex, string context)
     {
         AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, context);
-        MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, ex.Message, T("Common.Error"));
     }
 }

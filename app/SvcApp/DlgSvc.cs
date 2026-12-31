@@ -32,6 +32,15 @@ public static class DlgSvc
         => Show(owner, message, title ?? T("Common.Error", "Error"), Kind.Error,
             new[] { ("Common.OK", "OK", Choice.Yes, true) });
 
+    /// <summary>Notice whose severity arrives as a MessageBoxImage
+    /// (computed icons); still the central shape/theme/direction.</summary>
+    public static void ShowImage(Window? owner, string message, string? title, MessageBoxImage image)
+    {
+        if (image == MessageBoxImage.Error) Error(owner, message, title);
+        else if (image == MessageBoxImage.Warning) Warning(owner, message, title);
+        else Info(owner, message, title);
+    }
+
     /// <summary>Non-destructive yes/no question; Yes is the default.</summary>
     public static bool Confirm(Window? owner, string message, string? title = null)
         => Show(owner, message, title ?? T("Common.Confirm", "Confirm"), Kind.Question,

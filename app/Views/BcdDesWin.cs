@@ -757,7 +757,7 @@ public sealed class BcdDesWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdDesWin.PreviewDesignedLabel");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -817,7 +817,7 @@ public sealed class BcdDesWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdDesWin.PrintDesignedLabel");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -1313,13 +1313,12 @@ public sealed class BcdDesWin : BaseWin
             _loadedDesignId = await LabelDesignRepo.SaveAsync(
                 _companyId, design, makeDefault, _loadedDesignId, UserId);
             await RefreshDesignsAsync();
-            MessageBox.Show(this, T("Messages.SaveSuccess"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Messages.SaveSuccess"), Title);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdDesWin.SaveAllAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

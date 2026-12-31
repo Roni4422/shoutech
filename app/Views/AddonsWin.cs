@@ -52,7 +52,7 @@ public sealed class AddonsWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.System.PluginsManage))
         {
-            MessageBox.Show(this, T("Addons.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Addons.PermissionDenied"), Title);
             Close();
             return;
         }

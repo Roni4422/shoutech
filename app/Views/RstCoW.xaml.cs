@@ -81,17 +81,13 @@ namespace ShouTech.App.Views
                 if (_items.Count == 0)
                 {
                     var lang = ShouTech.App.App.CurrentLanguageCode ?? "ar";
-                    MessageBox.Show(
-                        ShouTech.App.Localization.Loc.Get("RestoreCompany.EmptyList", "No deleted companies to restore."),
-                        Title,
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information);
+                    DlgSvc.Info(null, ShouTech.App.Localization.Loc.Get("RestoreCompany.EmptyList", "No deleted companies to restore."), Title);
                 }
             }
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "RestoreCoWin.xaml.ReloadAsync");
-                MessageBox.Show(ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                DlgSvc.Error(null, ex.Message, Title);
             }
         }
 
@@ -103,21 +99,13 @@ namespace ShouTech.App.Views
             if (!AppHost.Permissions.Has(PermCat.Company.Create))
             {
                 AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "RestoreCoWin.xaml.BtnRestore_Click");
-                MessageBox.Show(
-                    ShouTech.App.Localization.Loc.Get("RestoreCompany.PermissionDenied", "You do not have permission to restore a company (ORG.COMPANY.CREATE)."),
-                    Title,
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                DlgSvc.Warning(null, ShouTech.App.Localization.Loc.Get("RestoreCompany.PermissionDenied", "You do not have permission to restore a company (ORG.COMPANY.CREATE)."), Title);
                 return;
             }
 
             if (lstDeleted.SelectedItem is not DeletedCompanyItem item)
             {
-                MessageBox.Show(
-                    ShouTech.App.Localization.Loc.Get("RestoreCompany.SelectCompany", "Please select a company."),
-                    Title,
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                DlgSvc.Warning(null, ShouTech.App.Localization.Loc.Get("RestoreCompany.SelectCompany", "Please select a company."), Title);
                 return;
             }
 
@@ -126,26 +114,18 @@ namespace ShouTech.App.Views
                 var ok = await CoRegSvc.RestoreCompanyAsync(item.Code);
                 if (!ok)
                 {
-                    MessageBox.Show(
-                        ShouTech.App.Localization.Loc.Get("RestoreCompany.RestoreDbFailed", "Could not restore the company from the database."),
-                        Title,
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
+                    DlgSvc.Warning(null, ShouTech.App.Localization.Loc.Get("RestoreCompany.RestoreDbFailed", "Could not restore the company from the database."), Title);
                     return;
                 }
 
-                MessageBox.Show(
-                    FormatLocalized(ShouTech.App.Localization.Loc.Get("RestoreCompany.RestoreOk", "\u201C{0}\u201D was restored and reindexed."), item.DisplayName),
-                    Title,
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                DlgSvc.Info(null, FormatLocalized(ShouTech.App.Localization.Loc.Get("RestoreCompany.RestoreOk", "\u201C{0}\u201D was restored and reindexed."), item.DisplayName), Title);
 
                 await ReloadAsync();
             }
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "RestoreCoWin.xaml.BtnRestore_Click");
-                MessageBox.Show(ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                DlgSvc.Error(null, ex.Message, Title);
             }
         }
 

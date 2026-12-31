@@ -825,7 +825,7 @@ public sealed class LabelDesignSurface : UserControl
         catch (Exception ex)
         {
             AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, nameof(LabelDesignSurface));
-            MessageBox.Show(ex.Message, L("BarcodeDesign.Surface.Image", "Image"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(null, ex.Message, L("BarcodeDesign.Surface.Image", "Image"));
         }
     }
 

@@ -309,3 +309,57 @@ plus the existing multi-part/Arabic-digit facts. Active cell: its
 own border darkens slightly (`BorderStrongBrush`, 1px, padding
 compensated) — no outer frame, no inner editor border, no fill;
 guard `ActiveCellBorderSlightlyDarkerNoExtraFrameNoFill`.
+
+## Issue 40 classification pass (2026-12-31)
+
+Research/comparison first: Microsoft WPF ComboBox guidance
+(IsEditable/TextSearch — editable combo selects by entering a
+string; non-editable limits to the list), Excel (choice lives in
+the cell itself, typed/searched in place, never a floating
+control over the grid), Al-Ameen/Phenix functional reference
+(name search first cell, schedule presentation). ShouTech rule
+from Man: no table anywhere is a combo; search fields search in
+place; fixed choices may be dropdowns.
+
+Classification of the textual census (620 ComboBox hits / 98
+files, 652 MessageBox.Show / 128 files):
+
+- Grid combos: zero `DataGridComboBoxColumn` anywhere — already
+  compliant, now guarded.
+- Entity pickers (bound records: parent/warehouse/class/cost
+  center/currency/...): were non-editable scroll-only dropdowns
+  in several cards — violation of search-in-place. Central fix
+  in `BaseWin.ApplyFieldStyle`: a combo with
+  DisplayMemberPath/SelectedValuePath becomes editable with
+  text search on the display path; fixed-choice string lists
+  (status/type/format/language) stay dropdowns.
+- Raw MessageBox: 652 calls bypassed central `DlgSvc`
+  (Windows 11 shape, theme/Dark, RTL, safe destructive
+  default). All converted: OK notices to Info/Warning/Error,
+  computed icons to `DlgSvc.ShowImage`, YesNo to Confirm,
+  delete confirms to ConfirmDestructive (safe default),
+  OKCancel to ConfirmOkCancel, YesNoCancel to AskYesNoCancel.
+  Only the pre-shell fatal reporter in root `App.xaml.cs`
+  stays raw, by design. Guard:
+  `WinLayT.NoRawMessageBoxOrGridCombo_EntityCombosSearchInPlace`.
+
+Still owed: Man's Windows run — entity combo typing search in
+item/account/class cards, dialog shape/theme/RTL in Arabic and
+Dark, delete-confirm safe default; grids/search/Enter/arrows
+verdict is his. Issue 40 not closed on source guards alone.
+
+## Window settle performance (2026-12-31)
+
+Man: program generally slow, windows need 1-2s to settle.
+Cause family in the central open path: heavy passes were
+deferred in four Background-priority slices, so the window
+visibly morphed slice by slice (layout+render between turns),
+and ApplyGridDominantLayout ran twice (pre-paint and slice 0).
+Fix: slices run in one dispatcher turn after first paint (one
+layout settle), duplicate grid-layout pass removed, per-slice
+and settle-total timing logged (WindowOpenTiming, >=50ms).
+Budget: settle-total should stay under ~300ms on Man's machine;
+the log line per window is the evidence. Guard in WinLayT.
+Windows proof owed: open item card/invoice/report/DatWin and
+feel instant settle; send log.log WindowOpenTiming lines if
+any window still lags.

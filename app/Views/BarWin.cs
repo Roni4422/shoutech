@@ -689,7 +689,7 @@ public sealed class BarWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Logging?.LogError("BarcodeCreate", $"Save barcode to item failed | Code={code}", ex);
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
         }
     }
 
@@ -1167,7 +1167,7 @@ public sealed class BarWin : BaseWin
         var barcode = (_txtBarcode.Text ?? string.Empty).Trim();
         if (barcode.Length == 0)
         {
-            MessageBox.Show(this, T("Messages.InvalidInput"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Messages.InvalidInput"), Title);
             return;
         }
         _ = int.TryParse(_txtCopies.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var copies);
@@ -1353,14 +1353,13 @@ public sealed class BarWin : BaseWin
                     (IReadOnlyDictionary<string, string>?)LabelValues(r))).ToList(),
                 columns: Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12), PreferredPrinter);
             if (printedSchedule)
-                MessageBox.Show(this, T("BarcodeTool.PrintSuccess"), T("BarcodeTool.Print"),
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("BarcodeTool.PrintSuccess"), T("BarcodeTool.Print"));
             return;
         }
         var code = (_txtBarcode.Text ?? string.Empty).Trim();
         if (code.Length == 0)
         {
-            MessageBox.Show(this, T("Messages.InvalidInput"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Messages.InvalidInput"), Title);
             return;
         }
 
@@ -1394,12 +1393,7 @@ public sealed class BarWin : BaseWin
 
         if (printed)
         {
-            MessageBox.Show(
-                this,
-                T("BarcodeTool.PrintSuccess"),
-                T("BarcodeTool.Print"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            DlgSvc.Info(this, T("BarcodeTool.PrintSuccess"), T("BarcodeTool.Print"));
         }
     }
 

@@ -92,7 +92,7 @@ public sealed class PartySearchWin : BaseWin
         };
         if (!hasPartyViewPermission)
         {
-            MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MasterCards.PermissionDenied"), Title);
             Close();
             return;
         }

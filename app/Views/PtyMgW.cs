@@ -57,7 +57,7 @@ public sealed class PartyManagerWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Customers.View))
         {
-            MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MasterCards.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -91,7 +91,7 @@ public sealed class PartyManagerWin : BaseWin
             if (_grid.SelectedItem is PartyRow row)
                 OpenCard(row);
             else
-                MessageBox.Show(this, T("Common.SelectRecord"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("Common.SelectRecord"), Title);
         };
         _deleteButton.Click += async (_, _) => await DeleteAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();

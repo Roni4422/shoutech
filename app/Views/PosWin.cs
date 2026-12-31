@@ -2562,7 +2562,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 catch (Exception ex)
                 {
                     AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.RecallHeldAsync");
-                    MessageBox.Show(dlg, ex.Message, dlg.Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                    DlgSvc.Error(dlg, ex.Message, dlg.Title);
                 }
             };
             buttons.Children.Add(ok); buttons.Children.Add(cancel);

@@ -67,7 +67,7 @@ public sealed class RolloverWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.System.FiscalRollForward))
         {
-            MessageBox.Show(this, T("Rollover.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Rollover.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -142,7 +142,7 @@ public sealed class RolloverWin : BaseWin
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -223,17 +223,16 @@ public sealed class RolloverWin : BaseWin
             }
             // Register only after the new database exists complete.
             await CoLocalStore.SaveCompanyAsync(clone);
-            MessageBox.Show(this, FormatLocalized(
+            DlgSvc.Info(this, FormatLocalized(
                 T("Rollover.DoneNewDb"), result.NewCompanyCode, result.OpeningDate,
                 result.OpeningJournalLines, result.OpeningDebit, result.OpeningCredit,
                 result.OpeningStockDocuments, result.OpeningStockLines,
                 result.StockValue, result.InventoryAccountBalance,
-                result.StockGlDifference),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                result.StockGlDifference), Title);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -244,12 +243,12 @@ public sealed class RolloverWin : BaseWin
             if (_service is null)
                 throw new InvalidOperationException(T("Rollover.ServiceUnavailable"));
             await _service.CreateNextFiscalYearAsync(CurrentCompanyCode, CurrentUserId);
-            MessageBox.Show(this, T("Rollover.Created"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Rollover.Created"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -294,12 +293,12 @@ public sealed class RolloverWin : BaseWin
             if (!DlgSvc.ConfirmDestructive(this, T("Rollover.ConfirmClose"), Title))
                 return;
             await _service.CloseFiscalYearAsync(CurrentCompanyCode, row.Id, CurrentUserId);
-            MessageBox.Show(this, T("Rollover.ClosedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Rollover.ClosedOk"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -319,12 +318,12 @@ public sealed class RolloverWin : BaseWin
             if (string.IsNullOrWhiteSpace(reason))
                 return;
             await _service.ReopenFiscalYearAsync(CurrentCompanyCode, row.Id, CurrentUserId, reason);
-            MessageBox.Show(this, T("Rollover.ReopenedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Rollover.ReopenedOk"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 }

@@ -198,7 +198,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CoaWin.xaml.LoadChart");
-            MessageBox.Show(this, Tf("CoaWin.LoadFailed", ex.Message), T("CoaWin.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, Tf("CoaWin.LoadFailed", ex.Message), T("CoaWin.Title"));
             _allRoots.Clear();
             RebindTree(_allRoots);
         }
@@ -1377,8 +1377,8 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
-    private void ShowInfoMsg(string message) => MessageBox.Show(this, message, "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Information);
-    private void ShowErrorMsg(string message) => MessageBox.Show(this, message, "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Error);
+    private void ShowInfoMsg(string message) => DlgSvc.Info(this, message, "ShouTech ERP");
+    private void ShowErrorMsg(string message) => DlgSvc.Error(this, message, "ShouTech ERP");
 
     private sealed class ImportedAccount
     {

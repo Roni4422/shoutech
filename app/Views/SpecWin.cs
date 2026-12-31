@@ -447,8 +447,7 @@ public sealed class SpecWin : BaseWin
             MatRepo.SaveSpecs(
                 selected.Select(r => r.Id).ToList(), standard, attrs,
                 replaceAttrs: selected.Count == 1);
-            MessageBox.Show(this, T("Specs.Saved"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Specs.Saved"), Title);
             Refresh();
         }
         catch (Exception ex)

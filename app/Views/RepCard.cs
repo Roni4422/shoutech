@@ -68,7 +68,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
     {
         if (!AppHost.Permissions.Has(PermCat.Representatives.View))
         {
-            MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MasterCards.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -84,13 +84,13 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
             var service = AppHost.MasterCards;
             if (service is null)
             {
-                MessageBox.Show(this, T("MasterCards.ServiceUnavailable"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("MasterCards.ServiceUnavailable"), Title);
                 return;
             }
             var rep = await service.GetSalesRepByCodeAsync(CurrentCompanyCode, code);
             if (rep is null)
             {
-                MessageBox.Show(this, T("MasterCards.NotFound"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("MasterCards.NotFound"), Title);
                 return;
             }
             await RefreshGroupsAsync();
@@ -275,7 +275,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
             await service.SaveSalesRepAsync(CurrentCompanyCode, rep, CurrentUserId);
             _loadedId = rep.Id;
             UpdateSummary(rep.TargetAmount, rep.CommissionPct);
-            MessageBox.Show(this, T("SalesRepCard.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("SalesRepCard.Saved"), Title);
             _ = _nav?.RefreshAsync();
         }
         catch (Exception ex)
@@ -297,7 +297,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
             if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeleteSalesRepAsync(CurrentCompanyCode, _loadedId.Value, CurrentUserId);
-            MessageBox.Show(this, T("MasterCards.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("MasterCards.Deleted"), Title);
             ResetCard();
         }
         catch (Exception ex)

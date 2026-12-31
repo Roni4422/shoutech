@@ -60,7 +60,7 @@ public sealed class LoyaltyWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Pos.TerminalView) && !AppHost.Permissions.Has(PermCat.Pos.DiscountManage))
         {
-            MessageBox.Show(this, T("Loyalty.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Loyalty.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -244,7 +244,7 @@ public sealed class LoyaltyWin : BaseWin
             var newBalance = earn
                 ? await _service.EarnPointsAsync(CurrentCompanyCode, party, points, NullIfBlank(_docRef.Text), NullIfBlank(_notes.Text), CurrentUserId)
                 : await _service.RedeemPointsAsync(CurrentCompanyCode, party, points, NullIfBlank(_docRef.Text), NullIfBlank(_notes.Text), CurrentUserId);
-            MessageBox.Show(this, $"{T("Loyalty.Balance")}: {newBalance:0.##}", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, $"{T("Loyalty.Balance")}: {newBalance:0.##}", Title);
             _points.Clear();
             await RefreshAsync();
         }

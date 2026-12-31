@@ -51,7 +51,7 @@ public sealed class ChangePasswordWin : BaseWin
     {
         if (!AppHost.Auth.IsAuthenticated && string.IsNullOrWhiteSpace(CurrentUserId))
         {
-            MessageBox.Show(this, T("ChangePassword.NotSignedIn"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("ChangePassword.NotSignedIn"), Title);
             Close();
             return;
         }
@@ -139,7 +139,7 @@ public sealed class ChangePasswordWin : BaseWin
             if (AppHost.Audit is { } audit)
                 await audit.LogUserActionAsync(username, "PasswordChanged", "User changed their own password.");
             _statusBar.Text = T("ChangePassword.Changed");
-            MessageBox.Show(this, T("ChangePassword.Changed"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("ChangePassword.Changed"), Title);
             Close();
         }
         catch (Exception ex)

@@ -98,7 +98,7 @@ public sealed class DeliveryDeskWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Delivery.OrderView) && !AppHost.Permissions.Has(PermCat.Delivery.DriverManage))
         {
-            MessageBox.Show(this, T("Delivery.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Delivery.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -362,7 +362,7 @@ public sealed class DeliveryDeskWin : BaseWin
             };
             var id = await _service.SaveDeliveryRequestAsync(CurrentCompanyCode, request, CurrentUserId);
             _selectedRequestId = id;
-            MessageBox.Show(this, T("Delivery.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Delivery.Saved"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -477,7 +477,7 @@ public sealed class DeliveryDeskWin : BaseWin
             };
             var id = await _service.SaveDeliveryRequestAsync(CurrentCompanyCode, request, CurrentUserId);
             _selectedRequestId = id;
-            MessageBox.Show(this, T("Delivery.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Delivery.Saved"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -512,8 +512,7 @@ public sealed class DeliveryDeskWin : BaseWin
             {
                 if (await AppHost.Orders.HasPostedSalesInvoiceAsync(deliveryId))
                 {
-                    MessageBox.Show(this, T("Delivery.ReturnedBlockedInvoiced"), Title,
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    DlgSvc.Warning(this, T("Delivery.ReturnedBlockedInvoiced"), Title);
                     return;
                 }
                 
@@ -528,7 +527,7 @@ public sealed class DeliveryDeskWin : BaseWin
         {
             AppHost.Errors.Report(ex.Code, ex, "DeliveryDeskWin.Returned");
             var info = AppHost.Errors.Resolve(ex.Code, ex.Args.ToArray());
-            MessageBox.Show(this, $"{info.Message} (Error {info.Code})", Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, $"{info.Message} (Error {info.Code})", Title);
         }
         catch (Exception ex)
         {
@@ -553,7 +552,7 @@ public sealed class DeliveryDeskWin : BaseWin
             await _service.CloseDriverCashAsync(
                 CurrentCompanyCode, driver, settleDate,
                 ParseDecimal(_collected.Text), ParseDecimal(_fees.Text), CurrentUserId);
-            MessageBox.Show(this, T("Delivery.SettlementClosed"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Delivery.SettlementClosed"), Title);
             _collected.Clear();
             _fees.Clear();
             await RefreshAsync();
@@ -711,7 +710,7 @@ public sealed class DeliveryDeskWin : BaseWin
             {
                 if (string.IsNullOrWhiteSpace(receivedBy.Text))
                 {
-                    MessageBox.Show(dialog, T("Delivery.ReceivedByRequired"), title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    DlgSvc.Warning(dialog, T("Delivery.ReceivedByRequired"), title);
                     return;
                 }
                 dialog.DialogResult = true;
