@@ -3140,6 +3140,7 @@
       "LicenseServerAddressInvalid": "Enter a valid license server address and port.",
       "LicenseServerCredentialsIncomplete": "Enter both the authentication user and password, or leave both empty.",
       "LicenseSetupLabel": "License scope *",
+      "LicenseScopeActivationRequired": "These are connection settings only. They do not activate a network license. Network/server access remains blocked until a vendor-signed grant, client certificate enrollment, and verified seat lease are in place.",
       "LicenseLocalDiscovery": "local license discovery",
       "LicenseSetupTitle": "License setup"
     },
