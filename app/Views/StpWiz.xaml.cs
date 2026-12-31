@@ -1247,6 +1247,12 @@ namespace ShouTech.App.Views
                     summary = $"{summary} — {endpoint}";
             }
             txtLicenseSetupSummary.Text = summary;
+            var networkScope = SelectedLicenseLocation is LicenseLocation.LocalNetwork or LicenseLocation.Server;
+            txtLicenseScopeWarning.Text = networkScope
+                ? W("Messages.LicenseScopeActivationRequired",
+                    "These are connection settings only. They do not activate a network license. Network/server access remains blocked until a vendor-signed grant, client certificate enrollment, and verified seat lease are in place.")
+                : string.Empty;
+            txtLicenseScopeWarning.Visibility = networkScope ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void UpdatePgServerSummary()
