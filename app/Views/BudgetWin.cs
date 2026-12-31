@@ -100,7 +100,7 @@ public sealed class BudgetWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Accounting.BudgetView))
         {
-            MessageBox.Show(this, T("Budget.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Budget.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -336,7 +336,7 @@ public sealed class BudgetWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BudgetWin.RefreshAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -498,7 +498,7 @@ public sealed class BudgetWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BudgetWin.AddLine");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -587,13 +587,13 @@ public sealed class BudgetWin : BaseWin
             };
             await _service.SaveAsync(_companyId, budget, CurrentUserId);
             _selectedId = budget.Id;
-            MessageBox.Show(this, T("Budget.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Budget.Saved"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BudgetWin.SaveAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -610,13 +610,13 @@ public sealed class BudgetWin : BaseWin
             await _service.DeleteAsync(_companyId, _selectedId.Value, CurrentUserId);
             _selectedId = null;
             ClearEditor();
-            MessageBox.Show(this, T("Budget.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Budget.Deleted"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BudgetWin.DeleteAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -626,22 +626,20 @@ public sealed class BudgetWin : BaseWin
         {
             if (_service is null || _companyId == Guid.Empty || !_selectedId.HasValue)
             {
-                MessageBox.Show(this, T("Budget.SelectBudget"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("Budget.SelectBudget"), Title);
                 return;
             }
             if (!AppHost.Permissions.Has(PermCat.Accounting.BudgetActivate))
                 throw new InvalidOperationException(T("Budget.PermissionDenied"));
             await _service.SetStatusAsync(_companyId, _selectedId.Value, status, CurrentUserId);
             _status.SelectedItem = status;
-            MessageBox.Show(this,
-                status == BudgetStatuses.Active ? T("Budget.Activated") : T("Budget.Closed"),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, status == BudgetStatuses.Active ? T("Budget.Activated") : T("Budget.Closed"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BudgetWin.SetStatusAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

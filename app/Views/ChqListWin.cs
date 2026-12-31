@@ -78,7 +78,7 @@ public sealed class ChqListWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesView))
         {
-            MessageBox.Show(this, T("Cheques.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Cheques.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -349,8 +349,7 @@ public sealed class ChqListWin : BaseWin
         var context = $"Operation={operation}; Window={GetType().Name}; Company={CurrentCompanyCode}";
         AppHost.Logging?.LogError("WindowPersistence",
             $"[{definition.Code}] {definition.Name} | {context} | {exception.Message}", exception);
-        MessageBox.Show(this, $"[{definition.Code}] {exception.Message}", Title,
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, $"[{definition.Code}] {exception.Message}", Title);
     }
 
     // ------------------------------------------------------------------

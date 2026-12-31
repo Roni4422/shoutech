@@ -80,7 +80,7 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
     {
         if (!CanView())
         {
-            MessageBox.Show(this, T("Definitions.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Definitions.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -345,7 +345,7 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
                 values["is_active"] = _isActive.IsChecked == true;
             var id = await _service.SaveAsync(_set.Key, CurrentCompanyCode, _selectedId, values, CurrentUserId);
             _selectedId = id;
-            MessageBox.Show(this, T("Definitions.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Definitions.Saved"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -377,7 +377,7 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
             await _service.SoftDeleteAsync(_set.Key, CurrentCompanyCode, _selectedId, CurrentUserId);
             _selectedId = null;
             ClearEditor();
-            MessageBox.Show(this, T("Definitions.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Definitions.Deleted"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)

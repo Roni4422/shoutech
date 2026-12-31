@@ -118,9 +118,7 @@ public static class RibbonNav
             case "Bonds.MonitorVouchers":
                 if (!UsrSession.IsAdministrator)
                 {
-                    MessageBox.Show(owner,
-                        AppHost.Localization.GetString("Reports.VchMon.AdminOnly", "Reports.VchMon.AdminOnly"),
-                        "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    DlgSvc.Warning(owner, AppHost.Localization.GetString("Reports.VchMon.AdminOnly", "Reports.VchMon.AdminOnly"), "ShouTech ERP");
                     return true;
                 }
                 Show(new VchMonWin(), owner); return true;
@@ -333,7 +331,7 @@ public static class RibbonNav
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "RibbonNav.LaunchOnScreenKeyboard");
-            MessageBox.Show(owner, ex.Message, "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(owner, ex.Message, "ShouTech ERP");
         }
     }
 

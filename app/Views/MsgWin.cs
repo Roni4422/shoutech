@@ -193,8 +193,7 @@ public sealed class MsgWin : BaseWin
     {
         if (!MsgSvc.CanView(AppHost.Permissions.Has))
         {
-            MessageBox.Show(this, T("Messaging.PermissionDenied"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Messaging.PermissionDenied"), Title);
             Close();
             return;
         }

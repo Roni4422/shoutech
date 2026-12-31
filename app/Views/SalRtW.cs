@@ -92,7 +92,7 @@ public sealed class SalesReturnWin : BaseWin
         if (AppHost.Permissions.Has(PermCat.Sales.ReturnView)) return;
         var denied = new UnauthorizedAccessException($"Permission {PermCat.Sales.ReturnView} is required to open this window.");
         AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, denied, "SalesReturnWin.OnLoaded");
-        MessageBox.Show(this, T("SalesReturn.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, T("SalesReturn.PermissionDenied"), Title);
         Close();
     }
 
@@ -329,7 +329,7 @@ public sealed class SalesReturnWin : BaseWin
         if (AppHost.Permissions.Has(permission)) return true;
         var denied = new UnauthorizedAccessException($"Permission {permission} is required for {operation}.");
         AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, denied, $"SalesReturnWin.{operation}");
-        MessageBox.Show(this, T("SalesReturn.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, T("SalesReturn.PermissionDenied"), Title);
         return false;
     }
 
@@ -404,7 +404,7 @@ public sealed class SalesReturnWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SalesReturnWin.LoadInvoice");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -449,7 +449,7 @@ public sealed class SalesReturnWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SalesReturnWin.LoadDelivery");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -466,7 +466,7 @@ public sealed class SalesReturnWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SalesReturnWin.PickWalkInParty");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -719,7 +719,7 @@ public sealed class SalesReturnWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SalesReturnWin.RecordInspection");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -748,7 +748,7 @@ public sealed class SalesReturnWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SalesReturnWin.DecideApproval");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -771,17 +771,17 @@ public sealed class SalesReturnWin : BaseWin
             // Post again afterwards completes the posting.
             if (returnDoc.InspectionStatus == "PendingInspection")
             {
-                MessageBox.Show(this, T("SalesReturn.Inspect"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("SalesReturn.Inspect"), Title);
                 return;
             }
             if (returnDoc.ApprovalStatus == "PendingApproval")
             {
-                MessageBox.Show(this, T("SalesReturn.ApprovalPending"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("SalesReturn.ApprovalPending"), Title);
                 return;
             }
             if (returnDoc.ApprovalStatus == "Rejected")
             {
-                MessageBox.Show(this, T("SalesReturn.Rejected"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("SalesReturn.Rejected"), Title);
                 return;
             }
 
@@ -799,7 +799,7 @@ public sealed class SalesReturnWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SalesReturnWin.PostReturn");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

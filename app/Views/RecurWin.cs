@@ -75,7 +75,7 @@ public sealed class RecurWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Sales.RecurringView))
         {
-            MessageBox.Show(this, T("Recur.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Recur.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -297,7 +297,7 @@ public sealed class RecurWin : BaseWin
     private void Report(Exception ex, string context)
     {
         AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, context);
-        MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, ex.Message, Title);
     }
 
     private static Border BottomBar(params Button[] buttons)

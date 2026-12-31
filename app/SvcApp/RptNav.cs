@@ -289,9 +289,7 @@ public static class RptNav
     {
         if (AppHost.Permissions.Has(permission))
             return true;
-        MessageBox.Show(owner,
-            AppServiceHost.Localization.GetString(messageKey) ?? messageKey,
-            "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(owner, AppServiceHost.Localization.GetString(messageKey) ?? messageKey, "ShouTech ERP");
         return false;
     }
 
@@ -403,9 +401,7 @@ public static class RptNav
     {
         if (!AppHost.Permissions.Has(PermCat.Crm.OppView))
         {
-            MessageBox.Show(owner,
-                AppServiceHost.Localization.GetString("Crm.PermissionDenied") ?? "Crm.PermissionDenied",
-                "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(owner, AppServiceHost.Localization.GetString("Crm.PermissionDenied") ?? "Crm.PermissionDenied", "ShouTech ERP");
             return;
         }
         Show(new CrmFunnelWin(), owner);
@@ -417,9 +413,7 @@ public static class RptNav
     {
         if (AppHost.Permissions.Has(PermCat.Sales.ReportsView))
             return true;
-        MessageBox.Show(owner,
-            AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied",
-            "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(owner, AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied", "ShouTech ERP");
         return false;
     }
 
@@ -445,9 +439,7 @@ public static class RptNav
     {
         if (!AppHost.Permissions.Has(PermCat.Sales.OrderView))
         {
-            MessageBox.Show(owner,
-                AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied",
-                "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(owner, AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied", "ShouTech ERP");
             return;
         }
         Show(new SalExceptWin(), owner);
@@ -459,9 +451,7 @@ public static class RptNav
     {
         if (AppHost.Permissions.Has(PermCat.Purchasing.ReportsView))
             return true;
-        MessageBox.Show(owner,
-            AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied",
-            "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(owner, AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied", "ShouTech ERP");
         return false;
     }
 

@@ -335,8 +335,7 @@ public sealed class GrniCloseWin : RptBase
         catch (InvalidOperationException ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "GrniCloseWin.SaveClosingAsync");
-            System.Windows.MessageBox.Show(this, ex.Message, Title,
-                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
             return;
         }
         await RefreshReportAsync();
@@ -363,8 +362,7 @@ public sealed class GrniCloseWin : RptBase
         catch (InvalidOperationException ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "GrniCloseWin.ApproveClosingAsync");
-            System.Windows.MessageBox.Show(this, ex.Message, Title,
-                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
             return;
         }
         await RefreshReportAsync();

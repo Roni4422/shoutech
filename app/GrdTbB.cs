@@ -3488,7 +3488,7 @@ public static class DataGridTableBehavior
                    string.Equals(definition.Severity, "Error", StringComparison.OrdinalIgnoreCase)
             ? MessageBoxImage.Error
             : MessageBoxImage.Warning;
-        MessageBox.Show(owner, message, "Data Operation Error", MessageBoxButton.OK, icon);
+        DlgSvc.ShowImage(owner, message, "Data Operation Error", icon);
     }
 
     private static void Grid_ContextMenuOpening(object sender, ContextMenuEventArgs e)

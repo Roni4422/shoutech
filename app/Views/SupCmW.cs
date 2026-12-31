@@ -61,7 +61,7 @@ public sealed class SupplierQuotationCompareWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Purchasing.OrderView))
         {
-            MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("OrderDoc.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -177,7 +177,7 @@ public sealed class SupplierQuotationCompareWin : BaseWin
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "SupplierQuotationCompareWin.RefreshAsync");
             _status.Text = T("Common.OperationUnavailable");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 
@@ -185,13 +185,12 @@ public sealed class SupplierQuotationCompareWin : BaseWin
     {
         if (_offersGrid.SelectedItem is not SupplierQuotationOffer selected || AppHost.Orders is null)
         {
-            MessageBox.Show(this, T("Purchasing.SupplierQuotationComparison.SelectOffer"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Purchasing.SupplierQuotationComparison.SelectOffer"), Title);
             return;
         }
         if (!AppHost.Permissions.Has(PermCat.Purchasing.OrderCancel))
         {
-            MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("OrderDoc.PermissionDenied"), Title);
             return;
         }
         
@@ -205,7 +204,7 @@ public sealed class SupplierQuotationCompareWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "SupplierQuotationCompareWin.MarkLostAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 
@@ -213,13 +212,12 @@ public sealed class SupplierQuotationCompareWin : BaseWin
     {
         if (_offersGrid.SelectedItem is not SupplierQuotationOffer selected || AppHost.Orders is null)
         {
-            MessageBox.Show(this, T("Purchasing.SupplierQuotationComparison.SelectOffer"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Purchasing.SupplierQuotationComparison.SelectOffer"), Title);
             return;
         }
         if (!AppHost.Permissions.Has(PermCat.Purchasing.OrderConvert))
         {
-            MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("OrderDoc.PermissionDenied"), Title);
             return;
         }
         
@@ -234,15 +232,13 @@ public sealed class SupplierQuotationCompareWin : BaseWin
                 chosen.Length > 0 && chosen.Length < selected.Lines.Count ? chosen : null;
             var result = await AppHost.Orders.CreatePurchaseOrderFromSupplierQuotationAsync(
                 selected.DocId, DateOnly.FromDateTime(AppClock.Today), CurrentUserId, awardedLineNos);
-            MessageBox.Show(this,
-                Tf("Purchasing.SupplierQuotationComparison.AwardCreated", result.PurchaseOrderNo),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, Tf("Purchasing.SupplierQuotationComparison.AwardCreated", result.PurchaseOrderNo), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "SupplierQuotationCompareWin.AwardAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 }

@@ -130,7 +130,7 @@ public sealed class InvDesWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Reporting.DesignerView))
         {
-            MessageBox.Show(this, T("InvDesigner.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("InvDesigner.PermissionDenied"), Title);
             Close();
             return;
         }

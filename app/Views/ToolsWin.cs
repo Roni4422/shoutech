@@ -613,8 +613,7 @@ public sealed class ToolsWin : BaseWin
         if (int.TryParse(box.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value) ||
             int.TryParse(box.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out value))
             return true;
-        MessageBox.Show(this, Tf("ToolsWin.InvalidNumber", T(labelKey)), Title,
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, Tf("ToolsWin.InvalidNumber", T(labelKey)), Title);
         box.Focus();
         return false;
     }
@@ -688,8 +687,7 @@ public sealed class ToolsWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.ToolsBackupActionFailed, ex, "ToolsWin.BackupNow");
-            MessageBox.Show(this, AppHost.Errors.Resolve(ErrorCodes.ToolsBackupActionFailed).Message,
-                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, AppHost.Errors.Resolve(ErrorCodes.ToolsBackupActionFailed).Message, Title);
         }
         finally
         {
@@ -780,19 +778,16 @@ public sealed class ToolsWin : BaseWin
         try
         {
             var result = await PrefReset.ResetCurrentUserAsync(() =>
-                MessageBox.Show(this, T("ToolsWin.ResetSettingsWarning"),
-                    T("ToolsWin.ResetSettingsTitle"), MessageBoxButton.OKCancel,
-                    MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK);
+                DlgSvc.ConfirmWarning(this, T("ToolsWin.ResetSettingsWarning"),
+                    T("ToolsWin.ResetSettingsTitle")));
 
             switch (result.Outcome)
             {
                 case PrefReset.Outcome.ResetFailed:
-                    MessageBox.Show(this, AppHost.Errors.Resolve(ErrorCodes.SettingsResetFailed).Message,
-                        Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                    DlgSvc.Error(this, AppHost.Errors.Resolve(ErrorCodes.SettingsResetFailed).Message, Title);
                     break;
                 case PrefReset.Outcome.RestartFailed:
-                    MessageBox.Show(this, AppHost.Errors.Resolve(ErrorCodes.SettingsResetRestartFailed).Message,
-                        Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                    DlgSvc.Error(this, AppHost.Errors.Resolve(ErrorCodes.SettingsResetRestartFailed).Message, Title);
                     break;
                 case PrefReset.Outcome.Cancelled:
                 case PrefReset.Outcome.RestartStarted:
@@ -802,8 +797,7 @@ public sealed class ToolsWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.SettingsResetFailed, ex, "ToolsWin.ResetSettings");
-            MessageBox.Show(this, AppHost.Errors.Resolve(ErrorCodes.SettingsResetFailed).Message,
-                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, AppHost.Errors.Resolve(ErrorCodes.SettingsResetFailed).Message, Title);
         }
         finally
         {

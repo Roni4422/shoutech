@@ -73,7 +73,7 @@ public sealed class CcCard : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Accounting.CostCenterView))
         {
-            MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MasterCards.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -91,13 +91,13 @@ public sealed class CcCard : BaseWin
             var service = AppHost.MasterCards;
             if (service is null)
             {
-                MessageBox.Show(this, T("MasterCards.ServiceUnavailable"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("MasterCards.ServiceUnavailable"), Title);
                 return;
             }
             var center = await service.GetCostCenterByCodeAsync(CurrentCompanyCode, code);
             if (center is null)
             {
-                MessageBox.Show(this, T("MasterCards.NotFound"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("MasterCards.NotFound"), Title);
                 return;
             }
             await RefreshParentsAsync();
@@ -322,7 +322,7 @@ public sealed class CcCard : BaseWin
             _txtRevenueAccount.Text = center.RevenueAccountCode ?? string.Empty;
             SetEditing(false);
             _txtLevel.Text = center.Level.ToString(CultureInfo.InvariantCulture);
-            MessageBox.Show(this, T("CostCenter.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("CostCenter.Saved"), Title);
             await RefreshParentsAsync();
             await RefreshBalanceAsync();
             _ = _nav?.RefreshAsync();
@@ -346,7 +346,7 @@ public sealed class CcCard : BaseWin
             if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeleteCostCenterAsync(CurrentCompanyCode, _loadedId.Value, CurrentUserId);
-            MessageBox.Show(this, T("MasterCards.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("MasterCards.Deleted"), Title);
             ResetCard();
             await RefreshParentsAsync();
         }

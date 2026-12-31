@@ -108,11 +108,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.ClsWin");
-                MessageBox.Show(
-                    L("InitFailed", "Could not initialize the class card window.") + "\n\n" + ex.Message,
-                    L("Title", "Class Card"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(null, L("InitFailed", "Could not initialize the class card window.") + "\n\n" + ex.Message, L("Title", "Class Card"));
                 return;
             }
 
@@ -1648,9 +1644,7 @@ namespace ShouTech.App.Views
                         text += "\n" + Lf("ErrorCode", "Error code: {0}", errorCode);
                     if (!string.IsNullOrWhiteSpace(detail))
                         text += "\n" + detail;
-                    MessageBox.Show(this, text, L("Title", "Class Card"),
-                        MessageBoxButton.OK,
-                        success ? MessageBoxImage.Information : MessageBoxImage.Error);
+DlgSvc.ShowImage(this, text, L("Title", "Class Card"), success ? MessageBoxImage.Information : MessageBoxImage.Error);
                 }
                 catch (Exception exL1058)
                 {

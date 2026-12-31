@@ -1337,11 +1337,7 @@ namespace ShouTech.App.Views
             {
                 e.Cancel = true;
 
-                MessageBox.Show(
-                    W("Messages.SavingPleaseWait", "Saving company data, please wait a moment."),
-                    "ShouTech ERP",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                DlgSvc.Info(null, W("Messages.SavingPleaseWait", "Saving company data, please wait a moment."), "ShouTech ERP");
 
                 return;
             }
@@ -1583,11 +1579,7 @@ namespace ShouTech.App.Views
                 var request = BuildRequest();
                 if (request.EnableTaxSystem && string.IsNullOrWhiteSpace(request.TaxCountryCode))
                 {
-                    MessageBox.Show(
-                        W("CompanyWizard.TaxCountryRequired", "Choose a supported country name or ISO code before enabling its tax system."),
-                        W("Messages.WarningTitle", "Tax setup required"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
+                    DlgSvc.Warning(null, W("CompanyWizard.TaxCountryRequired", "Choose a supported country name or ISO code before enabling its tax system."), W("Messages.WarningTitle", "Tax setup required"));
                     return;
                 }
 
@@ -1628,11 +1620,7 @@ namespace ShouTech.App.Views
                             result.CompanyCode;
                     }
 
-                    MessageBox.Show(
-                        successText,
-                        W("Messages.SuccessTitle", "Company created"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information);
+                    DlgSvc.Info(null, successText, W("Messages.SuccessTitle", "Company created"));
 
                     _isSaving = false;
                     CompleteWizard();
@@ -1671,15 +1659,11 @@ namespace ShouTech.App.Views
                               ? string.Empty
                               : Environment.NewLine + catalog.Hint)
                         : $"[{errorCode}] {detail}";
-                    MessageBox.Show(
-                        shown +
+                    DlgSvc.Warning(null, shown +
                         Environment.NewLine + Environment.NewLine +
                         W("Messages.LoggedForReview", "The operation was logged for review.") +
                         Environment.NewLine +
-                        $"Window=StpWiz; Operation={op}",
-                        W("Messages.CreateFailedTitle", "Company creation failed"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
+                        $"Window=StpWiz; Operation={op}", W("Messages.CreateFailedTitle", "Company creation failed"));
                 }
             }
             catch (Exception ex)
@@ -1699,13 +1683,9 @@ namespace ShouTech.App.Views
                 var text = string.IsNullOrWhiteSpace(info.Hint)
                     ? $"[{info.Code}] {info.Message}"
                     : $"[{info.Code}] {info.Message}" + Environment.NewLine + info.Hint;
-                MessageBox.Show(
-                    text +
+                DlgSvc.Error(null, text +
                     Environment.NewLine +
-                    $"Window=StpWiz; Operation={op}",
-                    W("Messages.CreateFailedTitle", "Company creation failed"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                    $"Window=StpWiz; Operation={op}", W("Messages.CreateFailedTitle", "Company creation failed"));
             }
             finally
             {
@@ -2194,11 +2174,7 @@ namespace ShouTech.App.Views
             string message,
             Control? controlToFocus = null)
         {
-            MessageBox.Show(
-                message,
-                "ShouTech ERP",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            DlgSvc.Info(null, message, "ShouTech ERP");
 
             controlToFocus?.Focus();
         }

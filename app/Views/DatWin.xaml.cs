@@ -269,9 +269,8 @@ public partial class DatWin : BaseWin, IWindowMode
     {
         if (!IsSupportedImportFile(fileName))
         {
-            MessageBox.Show(L("InvalidExtension",
-                "Choose an Excel file (.xlsx), a PDF (.pdf) or an encrypted ShouTech file (.stei)."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(null, L("InvalidExtension",
+                "Choose an Excel file (.xlsx), a PDF (.pdf) or an encrypted ShouTech file (.stei)."), Title);
             return;
         }
         ImportPathBox.Text = fileName;
@@ -461,25 +460,22 @@ public partial class DatWin : BaseWin, IWindowMode
             await SecurityAuditLog.WriteAsync(
                 GetCurrentCompanyCode(), null, GetCurrentUserName(),
                 SecurityAuditLog.DataImportDenied, "DatWin import | user lacks DATA.IMPORT");
-            MessageBox.Show(L("ImportNotPermitted",
-                "You do not have permission to import data (DATA.IMPORT)."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(null, L("ImportNotPermitted",
+                "You do not have permission to import data (DATA.IMPORT)."), Title);
             return;
         }
         var path = ImportPathBox.Text.Trim();
         if (path.Length == 0)
         {
-            MessageBox.Show(L("NoFile", "Select an import file first."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(null, L("NoFile", "Select an import file first."), Title);
             return;
         }
         var ext = Path.GetExtension(path).ToLowerInvariant();
         var formatExt = ImportFormat switch { "pdf" => ".pdf", "stei" => ".stei", _ => ".xlsx" };
         if (ext != formatExt)
         {
-            MessageBox.Show(L("FormatMismatch",
-                "The attached file does not match the selected import format."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(null, L("FormatMismatch",
+                "The attached file does not match the selected import format."), Title);
             return;
         }
         SetBusy(true);
@@ -490,16 +486,14 @@ public partial class DatWin : BaseWin, IWindowMode
             {
                 if (string.IsNullOrWhiteSpace(PasswordBox.Password))
                 {
-                    MessageBox.Show(L("NoPassword", "Enter the package password."),
-                        Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    DlgSvc.Warning(null, L("NoPassword", "Enter the package password."), Title);
                     return;
                 }
                 await CheckFileAsync();
                 if (!string.Equals(_lastCheckedPath, path, StringComparison.OrdinalIgnoreCase) ||
                     ResultStatusText.Text != L("PreviewReady", "File checked — ready to import"))
                     return;
-                if (MessageBox.Show(ResultTextBox.Text, Title,
-                        MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+                if (!DlgSvc.ConfirmOkCancel(this, ResultTextBox.Text, Title))
                     return;
                 var progress = Progress();
                 SteiResult result;
@@ -533,8 +527,7 @@ public partial class DatWin : BaseWin, IWindowMode
                     : $"{L("ExtraColumns", "Extra columns with a database place")}: {string.Join(", ", preview.ExtraColumns.Take(8))}",
                 preview.SkippedColumns.Count == 0 ? string.Empty
                     : $"{L("SkippedColumns", "Ignored columns")}: {string.Join(", ", preview.SkippedColumns.Take(8))}");
-            if (MessageBox.Show(confirm, Title, MessageBoxButton.OKCancel,
-                    MessageBoxImage.Question) != MessageBoxResult.OK)
+            if (!DlgSvc.ConfirmOkCancel(this, confirm, Title))
                 return;
             var option = SelectedOption!;
             var company = AppState.CurrentCompanyCode ?? string.Empty;
@@ -576,23 +569,20 @@ public partial class DatWin : BaseWin, IWindowMode
             await SecurityAuditLog.WriteAsync(
                 GetCurrentCompanyCode(), null, GetCurrentUserName(),
                 SecurityAuditLog.DataExportDenied, "DatWin export | user lacks DATA.EXPORT");
-            MessageBox.Show(L("ExportNotPermitted",
-                "You do not have permission to export data (DATA.EXPORT)."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(null, L("ExportNotPermitted",
+                "You do not have permission to export data (DATA.EXPORT)."), Title);
             return;
         }
         if (SelectedOption is not { } option)
         {
-            MessageBox.Show(L("SelectDataset", "Select the data to export first."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(null, L("SelectDataset", "Select the data to export first."), Title);
             return;
         }
         var format = ExportFormat;
         if (FullPackageSelected && format != "stei")
         {
-            MessageBox.Show(L("ChooseDatasetForFormat",
-                "The full database package is an encrypted file. For Excel or PDF, select one dataset from the list."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(null, L("ChooseDatasetForFormat",
+                "The full database package is an encrypted file. For Excel or PDF, select one dataset from the list."), Title);
             return;
         }
         var password = PasswordBox.Password;
@@ -601,10 +591,9 @@ public partial class DatWin : BaseWin, IWindowMode
             (password.Length < 8 ||
              !string.Equals(password, PasswordConfirmBox.Password, StringComparison.Ordinal)))
         {
-            MessageBox.Show(password.Length < 8
+            DlgSvc.Warning(null, password.Length < 8
                     ? L("WeakPassword", "Use a package password of at least 8 characters.")
-                    : L("PasswordMismatch", "The package passwords do not match."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    : L("PasswordMismatch", "The package passwords do not match."), Title);
             return;
         }
         SetBusy(true);

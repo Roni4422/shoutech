@@ -65,8 +65,7 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
         _canRelease = AppHost.Permissions.Has(PermCat.Purchasing.MatchOverride);
         if (_service is null || string.IsNullOrWhiteSpace(CurrentCompanyCode))
         {
-            MessageBox.Show(this, T("PurchaseMatch.ServiceUnavailable"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("PurchaseMatch.ServiceUnavailable"), Title);
             Close();
             return;
         }
@@ -75,8 +74,7 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
             !AppHost.Permissions.Has(PermKey.PurchView) &&
             !AppHost.Permissions.Has(PermCat.Purchasing.ReportsView))
         {
-            MessageBox.Show(this, T("PurchaseMatch.PermissionDenied"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("PurchaseMatch.PermissionDenied"), Title);
             Close();
             return;
         }

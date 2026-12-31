@@ -1814,7 +1814,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "InvoiceWin.FetchTypedDocumentNumber");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
             return false;
         }
     }
@@ -3443,7 +3443,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.PartyName = string.Empty;
             if (_doc.PaymentMethod == InvPaymentMethod.Credit)
                 _txtPartyAccount.Clear();
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
             return;
         }
         if (found is null)
@@ -3501,7 +3501,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             catch (Exception ex) when (ex is InvalidOperationException || ex is ShouTech.Domain.AppError)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.ApplyPartyByCode");
-                MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, ex.Message, Title);
             }
         }
     }
@@ -3722,7 +3722,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.PrintWithDesignAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -4121,7 +4121,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.SubmitApproval");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
         }
     }
 
@@ -4138,7 +4138,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.ApproveDocument");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
         }
     }
 
@@ -4158,7 +4158,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.RejectDocument");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
         }
     }
 
@@ -4172,7 +4172,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (!string.IsNullOrWhiteSpace(info.Hint))
             body += $"{Environment.NewLine}{Environment.NewLine}{info.Hint}";
         body += $"{Environment.NewLine}{Environment.NewLine}(Error {info.Code})";
-        MessageBox.Show(this, body, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, body, T("Common.Error"));
     }
 
     /// <summary>
@@ -4194,12 +4194,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     {
         if (_doc.Kind is not (InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn or InvDocKind.SalesInvoice) || LoadedDocumentId is not long documentId)
         {
-            MessageBox.Show(this, T("OrderDoc.SaveFirst"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("OrderDoc.SaveFirst"), Title);
             return;
         }
         if (AppHost.PurchaseAttachments is null || AppHost.JournalStore is null)
         {
-            MessageBox.Show(this, T("PurchaseAttachments.MissingService"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("PurchaseAttachments.MissingService"), Title);
             return;
         }
         try
@@ -4216,7 +4216,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 
@@ -4256,11 +4256,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.OpenVoucher");
-            MessageBox.Show(this,
-                Tf("Invoice.VoucherOpenFailed", "Could not open the journal voucher.") + " " + ex.Message,
-                Tf("Common.Error", "Error"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            DlgSvc.Warning(this, Tf("Invoice.VoucherOpenFailed", "Could not open the journal voucher.") + " " + ex.Message, Tf("Common.Error", "Error"));
         }
     }
 
@@ -4304,11 +4300,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.OpenOriginal");
-            MessageBox.Show(this,
-                Tf("Invoice.OriginalOpenFailed", "Could not open the original invoice.") + " " + ex.Message,
-                Tf("Common.Error", "Error"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            DlgSvc.Warning(this, Tf("Invoice.OriginalOpenFailed", "Could not open the original invoice.") + " " + ex.Message, Tf("Common.Error", "Error"));
         }
     }
 
@@ -4349,7 +4341,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.NavigateDocuments");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
         }
     }
 
@@ -4509,7 +4501,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (allowed) return true;
         var denied = new UnauthorizedAccessException($"Permission {generic} is required for {operation}.");
         AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, denied, $"InvoiceWin.{operation}");
-        MessageBox.Show(this, T("Invoice.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, T("Invoice.PermissionDenied"), Title);
         return false;
     }
 
@@ -4526,7 +4518,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             return;
         var denied = new UnauthorizedAccessException($"Permission {generic} is required to open this document.");
         AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, denied, "InvoiceWin.ViewGate");
-        MessageBox.Show(this, T("Invoice.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, T("Invoice.PermissionDenied"), Title);
         Close();
     }
 
@@ -4638,7 +4630,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.SaveDraft");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
         }
     }
 
@@ -4765,7 +4757,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             if (!string.IsNullOrWhiteSpace(info.Hint))
                 body += $"{Environment.NewLine}{Environment.NewLine}{info.Hint}";
             body += $"{Environment.NewLine}{Environment.NewLine}(Error {info.Code})";
-            MessageBox.Show(this, body, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, body, T("Common.Error"));
         }
         catch (StkPost.StockTransferException ex)
         {
@@ -4778,12 +4770,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 "INV-TRF-002" => "Inventory.TransferFailed",
                 _ => "Inventory.TransferInvalid"
             };
-            MessageBox.Show(this, $"{Tf(key, ex.Message)}\n[{ex.ErrorCode}]", T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, $"{Tf(key, ex.Message)}\n[{ex.ErrorCode}]", T("Common.Error"));
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.PostDoc");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
         }
     }
 
@@ -4838,7 +4830,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.ReverseCurrentDocument");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
         }
     }
 
@@ -4864,12 +4856,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             AppHost.Errors.Report(ex.Code, ex, "InvoiceWin.DeleteCurrentDocument");
             var info = AppHost.Errors.Resolve(ex.Code, ex.Args.ToArray());
-            MessageBox.Show(this, $"{info.Message} (Error {info.Code})", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, $"{info.Message} (Error {info.Code})", Title);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.DeleteCurrentDocument");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
         }
     }
 

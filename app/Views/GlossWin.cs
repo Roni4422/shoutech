@@ -69,8 +69,7 @@ public sealed class GlossaryWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Help.View))
         {
-            MessageBox.Show(this, T("Help.PermissionDenied"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Help.PermissionDenied"), Title);
             Close();
         }
     }

@@ -130,11 +130,7 @@ namespace ShouTech.App.Services
                 snapshot.FailureCode ?? ErrorCodes.LicenseNotFound,
                 exhausted,
                 "LicenseGate.EnsureAccess");
-            MessageBox.Show(
-                FailureMessage(snapshot, entitlements.EvaluateTrial(), canStartTrial: false),
-                "ShouTech ERP",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            DlgSvc.Warning(null, FailureMessage(snapshot, entitlements.EvaluateTrial(), canStartTrial: false), "ShouTech ERP");
             return false;
         }
 

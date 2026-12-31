@@ -76,7 +76,7 @@ public sealed class CrmCampaignWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Crm.CampaignView))
         {
-            MessageBox.Show(this, T("Campaign.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Campaign.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -298,7 +298,7 @@ public sealed class CrmCampaignWin : BaseWin
     private void Report(Exception ex, string context)
     {
         AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, context);
-        MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, ex.Message, Title);
     }
 
     private static void ConfigureGrid(DataGrid grid) => F2Ui.ConfigureGrid(grid);

@@ -428,8 +428,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
         AppHost.Errors.Report(ErrorCodes.NavigationFailed,
             new InvalidOperationException($"No journal record carries number {typed}."),
             "JrnWin.FetchTypedJournalNumber");
-        MessageBox.Show(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"),
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"));
         return false;
     }
 
@@ -573,8 +572,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
         if (string.IsNullOrWhiteSpace(documentNumber))
         {
             if (!suppressNotFound)
-                MessageBox.Show(this, T("Vouchers.EntryNumberRequired"), T("Common.Warning"),
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("Vouchers.EntryNumberRequired"), T("Common.Warning"));
             return false;
         }
 
@@ -664,12 +662,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
             _editSnapshot = CaptureEditState();
             if (showSuccess)
             {
-                MessageBox.Show(
-                    this,
-                    FormatLocalized(T("Vouchers.EntryLoaded"), snapshot.Status, snapshot.Id.ToString("D")),
-                    T("Vouchers.EntryLoadedTitle"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                DlgSvc.Info(this, FormatLocalized(T("Vouchers.EntryLoaded"), snapshot.Status, snapshot.Id.ToString("D")), T("Vouchers.EntryLoadedTitle"));
             }
             return true;
         }
@@ -723,12 +716,12 @@ public sealed class JrnWin : BaseWin, IWindowMode
                     ? ShouTech.App.Services.PermCat.Accounting.JournalUpdate
                     : ShouTech.App.Services.PermCat.Accounting.JournalCreate))
         {
-            MessageBox.Show(this, T("Vouchers.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Vouchers.PermissionDenied"), Title);
             return;
         }
         if (_currentJournalId.HasValue && !_loadedDraft)
         {
-            MessageBox.Show(this, T("Vouchers.EntryAlreadySaved"), T("Vouchers.Saved"), MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Vouchers.EntryAlreadySaved"), T("Vouchers.Saved"));
             return;
         }
 
@@ -822,7 +815,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
                 _btnPost.IsEnabled = true;
                 _btnReverse.IsEnabled = false;
                 SetVoucherReadOnly(true);
-                MessageBox.Show(this, FormatLocalized(T("Vouchers.EntryDraftUpdated"), _currentJournalId.Value.ToString("D")), T("Vouchers.Saved"), MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, FormatLocalized(T("Vouchers.EntryDraftUpdated"), _currentJournalId.Value.ToString("D")), T("Vouchers.Saved"));
                 if (openNewAfterSave) ResetVoucher();
                 return;
             }
@@ -852,7 +845,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
             _btnPost.IsEnabled = true;
             _btnReverse.IsEnabled = false;
             SetVoucherReadOnly(true);
-            MessageBox.Show(this, FormatLocalized(T("Vouchers.EntryDraftSaved"), id.ToString("D")), T("Vouchers.Saved"), MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, FormatLocalized(T("Vouchers.EntryDraftSaved"), id.ToString("D")), T("Vouchers.Saved"));
             // Save opens the next voucher on the same working date,
             // as if New were pressed after saving (Man 2026-12-26).
             // Posting passes false: it must act on this saved draft.
@@ -873,7 +866,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
         if (!ShouTech.App.Services.AppHost.Permissions.Has(
                 ShouTech.App.Services.PermCat.Accounting.JournalPost))
         {
-            MessageBox.Show(this, T("Vouchers.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Vouchers.PermissionDenied"), Title);
             return;
         }
 
@@ -908,13 +901,11 @@ public sealed class JrnWin : BaseWin, IWindowMode
                 // is the budget_control_events row the guard wrote).
                 var warningText = string.Join(Environment.NewLine, budgetWarnings.Select(w =>
                     Tf("Budget.WarningLine", w.BudgetName, w.Horizon, w.Overage)));
-                MessageBox.Show(this,
-                    T("Vouchers.EntryPosted") + Environment.NewLine + Environment.NewLine + warningText,
-                    T("Budget.WarningTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("Vouchers.EntryPosted") + Environment.NewLine + Environment.NewLine + warningText, T("Budget.WarningTitle"));
             }
             else
             {
-                MessageBox.Show(this, T("Vouchers.EntryPosted"), T("Vouchers.Posted"), MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("Vouchers.EntryPosted"), T("Vouchers.Posted"));
             }
         }
         catch (Exception ex)
@@ -936,7 +927,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
         if (!ShouTech.App.Services.AppHost.Permissions.Has(
                 ShouTech.App.Services.PermCat.Accounting.JournalReverse))
         {
-            MessageBox.Show(this, T("Vouchers.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Vouchers.PermissionDenied"), Title);
             return;
         }
         if (!AskConfirm("RecycleBin.ConfirmDeleteJournal"))
@@ -1009,7 +1000,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
             if (!string.IsNullOrWhiteSpace(info.Hint))
                 body += $"{Environment.NewLine}{Environment.NewLine}{info.Hint}";
             body += $"{Environment.NewLine}{Environment.NewLine}(Error {info.Code})";
-            MessageBox.Show(this, body, T("Vouchers.SaveFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, body, T("Vouchers.SaveFailedTitle"));
             return;
         }
 
@@ -1024,12 +1015,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
             "WindowPersistence",
             "DatabaseOperationFailed",
             $"Code={definition.Code}; {context}; Error={exception.Message}");
-        MessageBox.Show(
-            this,
-            FormatLocalized(T("Vouchers.SaveFailedMsg"), definition.Code, exception.Message),
-            T("Vouchers.SaveFailedTitle"),
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+        DlgSvc.Error(this, FormatLocalized(T("Vouchers.SaveFailedMsg"), definition.Code, exception.Message), T("Vouchers.SaveFailedTitle"));
     }
 
     protected override void ApplyLocalizedText()

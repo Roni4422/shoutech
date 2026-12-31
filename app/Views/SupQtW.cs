@@ -86,7 +86,7 @@ public sealed class SupplierQuotationEntryWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Purchasing.OrderCreate))
         {
-            MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("OrderDoc.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -126,7 +126,7 @@ public sealed class SupplierQuotationEntryWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "SupplierQuotationEntryWin.OnLoaded");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
             Close();
         }
     }
@@ -217,7 +217,7 @@ public sealed class SupplierQuotationEntryWin : BaseWin
         if (_quotationId is not long documentId || AppHost.JournalStore is null
             || AppHost.PurchaseAttachments is null)
         {
-            MessageBox.Show(this, T("PurchaseAttachments.MissingService"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("PurchaseAttachments.MissingService"), Title);
             return;
         }
         try
@@ -228,7 +228,7 @@ public sealed class SupplierQuotationEntryWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SupplierQuotationEntryWin.OpenAttachments");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 
@@ -254,18 +254,18 @@ public sealed class SupplierQuotationEntryWin : BaseWin
             !decimal.TryParse(_exchangeRate.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var exchangeRate) ||
             exchangeRate <= 0m || _lines.Count == 0 || _lines.Any(x => x.UnitPrice < 0m || x.DiscountPct is < 0m or > 100m || x.TaxRate is < 0m or > 100m))
         {
-            MessageBox.Show(this, T("Purchasing.SupplierQuotationEntry.InvalidInput"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Purchasing.SupplierQuotationEntry.InvalidInput"), Title);
             return;
         }
         if (_quotationDate.SelectedDate is not { } quoteDate || _validTill.SelectedDate is not { } expiry || expiry.Date < quoteDate.Date)
         {
-            MessageBox.Show(this, T("Purchasing.SupplierQuotationEntry.InvalidDates"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Purchasing.SupplierQuotationEntry.InvalidDates"), Title);
             return;
         }
         var currency = _currency.Text.Trim().ToUpperInvariant();
         if (currency.Length != 3)
         {
-            MessageBox.Show(this, T("Purchasing.SupplierQuotationEntry.InvalidCurrency"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Purchasing.SupplierQuotationEntry.InvalidCurrency"), Title);
             return;
         }
 
@@ -290,14 +290,12 @@ public sealed class SupplierQuotationEntryWin : BaseWin
             _attachments.IsEnabled = true;
             _savePost.IsEnabled = false;
             _status.Text = Tf("Purchasing.SupplierQuotationEntry.Created", result.QuotationNo);
-            MessageBox.Show(this,
-                Tf("Purchasing.SupplierQuotationEntry.Created", result.QuotationNo),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, Tf("Purchasing.SupplierQuotationEntry.Created", result.QuotationNo), Title);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "SupplierQuotationEntryWin.SaveAndPostAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
         finally
         {

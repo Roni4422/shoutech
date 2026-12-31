@@ -63,7 +63,7 @@ public sealed class QcAlertWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Quality.AlertView))
         {
-            MessageBox.Show(this, T("Quality.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Quality.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -189,7 +189,7 @@ public sealed class QcAlertWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "QcAlertWin.RefreshAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -227,7 +227,7 @@ public sealed class QcAlertWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "QcAlertWin.SaveAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

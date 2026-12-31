@@ -83,7 +83,7 @@ public sealed class TaxReportWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Accounting.TaxReportView))
         {
-            MessageBox.Show(this, T("TaxReport.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("TaxReport.PermissionDenied"), Title);
             Close();
             return;
         }

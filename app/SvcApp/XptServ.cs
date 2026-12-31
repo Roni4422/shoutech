@@ -547,7 +547,7 @@ public static class XptServ
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "XptServ.Print");
-            MessageBox.Show(owner, ex.Message, model.Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(owner, ex.Message, model.Title);
         }
     }
 
@@ -619,7 +619,7 @@ public static class XptServ
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "XptServ.Preview");
-            MessageBox.Show(owner, ex.Message, model.Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(owner, ex.Message, model.Title);
         }
     }
 
@@ -783,17 +783,13 @@ public static class XptServ
         var loc = app?.Localization;
         var text = string.Format(CultureInfo.CurrentCulture,
             loc?.GetString("Export.Success") ?? "Exported: {0}", path);
-        MessageBox.Show(owner, text, loc?.GetString("Common.Info") ?? string.Empty,
-            MessageBoxButton.OK, MessageBoxImage.Information);
+        DlgSvc.Info(owner, text, loc?.GetString("Common.Info") ?? string.Empty);
     }
 
     private static void NotifyFailure(Window owner, Exception exception)
     {
         var app = System.Windows.Application.Current as App;
         var loc = app?.Localization;
-        MessageBox.Show(owner,
-            $"{loc?.GetString("Export.Failed") ?? "Export failed."}{Environment.NewLine}{Environment.NewLine}{exception.Message}",
-            loc?.GetString("Common.Error") ?? string.Empty,
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(owner, $"{loc?.GetString("Export.Failed") ?? "Export failed."}{Environment.NewLine}{Environment.NewLine}{exception.Message}", loc?.GetString("Common.Error") ?? string.Empty);
     }
 }

@@ -71,8 +71,7 @@ public sealed class GroupOfferWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Sales.PromotionManage))
         {
-            MessageBox.Show(this, T("GroupPromotions.PermissionDenied"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("GroupPromotions.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -337,9 +336,7 @@ public sealed class GroupOfferWin : BaseWin
     {
         if (_grid.SelectedItem is not GroupPromotionRepo.PromotionRec selected)
             return;
-        var answer = MessageBox.Show(this, T("GroupPromotions.ArchiveConfirm"),
-            Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (answer != MessageBoxResult.Yes)
+        if (!DlgSvc.ConfirmWarning(this, T("GroupPromotions.ArchiveConfirm"), Title))
             return;
         try
         {

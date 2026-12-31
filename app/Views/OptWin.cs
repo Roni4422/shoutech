@@ -883,8 +883,7 @@ public sealed class OptWin : BaseWin
             if (!DateOnly.TryParseExact(lockText, "yyyy-MM-dd", CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out var parsed))
             {
-                MessageBox.Show(this, Tf("Options.InvalidNumber", T("Options.OpsLockDate")), Title,
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, Tf("Options.InvalidNumber", T("Options.OpsLockDate")), Title);
                 _txtOpsLockDate.Focus();
                 return false;
             }
@@ -894,32 +893,28 @@ public sealed class OptWin : BaseWin
             return false;
         if (!TryInt(_txtDefDueDays, "Options.DefaultDueDays", out var dueDays) || dueDays < 0)
         {
-            MessageBox.Show(this, Tf("Options.InvalidNumber", T("Options.DefaultDueDays")), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, Tf("Options.InvalidNumber", T("Options.DefaultDueDays")), Title);
             _txtDefDueDays.Focus();
             return false;
         }
         if (!TryDecimal(_txtScrapAllowancePct, "Options.ScrapAllowancePct", out var scrapPct)
             || scrapPct is < 0 or > 100)
         {
-            MessageBox.Show(this, Tf("Options.InvalidNumber", T("Options.ScrapAllowancePct")), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, Tf("Options.InvalidNumber", T("Options.ScrapAllowancePct")), Title);
             _txtScrapAllowancePct.Focus();
             return false;
         }
         if (!TryInt(_txtDocRetentionDays, "Options.DocRetentionDays", out var retentionDays)
             || retentionDays < 0)
         {
-            MessageBox.Show(this, Tf("Options.InvalidNumber", T("Options.DocRetentionDays")), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, Tf("Options.InvalidNumber", T("Options.DocRetentionDays")), Title);
             _txtDocRetentionDays.Focus();
             return false;
         }
         if (!TryInt(_txtDocArchiveAfterDays, "Options.DocArchiveAfterDays", out var archiveAfterDays)
             || archiveAfterDays < 0)
         {
-            MessageBox.Show(this, Tf("Options.InvalidNumber", T("Options.DocArchiveAfterDays")), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, Tf("Options.InvalidNumber", T("Options.DocArchiveAfterDays")), Title);
             _txtDocArchiveAfterDays.Focus();
             return false;
         }
@@ -956,8 +951,7 @@ public sealed class OptWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.SaveCompanyOptions");
-            MessageBox.Show(this, T("Options.CompanySaveFailed"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, T("Options.CompanySaveFailed"), Title);
             return false;
         }
         return true;
@@ -984,7 +978,7 @@ public sealed class OptWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.LoadApproval");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -1007,13 +1001,13 @@ public sealed class OptWin : BaseWin
         catch (AppError ex)
         {
             AppHost.Errors.Report(ex.Code, ex, "OptWin.SaveApprovalAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
             return false;
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.SaveApprovalAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
             return false;
         }
     }
@@ -1051,7 +1045,7 @@ public sealed class OptWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.LoadPos");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -1109,13 +1103,13 @@ public sealed class OptWin : BaseWin
         catch (AppError ex)
         {
             AppHost.Errors.Report(ex.Code, ex, "OptWin.SavePosAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
             return false;
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.SavePosAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
             return false;
         }
     }
@@ -1125,8 +1119,7 @@ public sealed class OptWin : BaseWin
         if (decimal.TryParse(box.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out value) ||
             decimal.TryParse(box.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out value))
             return true;
-        MessageBox.Show(this, Tf("Options.InvalidNumber", T(labelKey)), Title,
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, Tf("Options.InvalidNumber", T(labelKey)), Title);
         box.Focus();
         return false;
     }
@@ -1181,8 +1174,7 @@ public sealed class OptWin : BaseWin
         if (country.Length == 0)
         {
             if (!enabled && loaded is null) return true;
-            MessageBox.Show(this, T("Options.TaxCountryRequired"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Options.TaxCountryRequired"), Title);
             return false;
         }
         try
@@ -1194,7 +1186,7 @@ public sealed class OptWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.SaveTaxes");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
             return false;
         }
     }
@@ -1261,12 +1253,12 @@ public sealed class OptWin : BaseWin
         {
             AppHost.Errors.Report(ex.Code, ex, "OptWin.FiscalDeactivate");
             var info = AppHost.Errors.Resolve(ex.Code, ex.Args.ToArray());
-            MessageBox.Show(this, info.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, info.Message, T("Common.Error"));
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.FiscalDeactivate");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
         }
         finally
         {
@@ -1348,8 +1340,7 @@ public sealed class OptWin : BaseWin
             var bytes = System.IO.File.ReadAllBytes(dlg.FileName);
             if (bytes.Length > 2 * 1024 * 1024)
             {
-                MessageBox.Show(this, T("Options.PrintLogoTooLarge"), Title,
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("Options.PrintLogoTooLarge"), Title);
                 return;
             }
             var ext = System.IO.Path.GetExtension(dlg.FileName).ToLowerInvariant();
@@ -1361,8 +1352,7 @@ public sealed class OptWin : BaseWin
             };
             if (_logoStagedMedia is null)
             {
-                MessageBox.Show(this, T("Options.PrintLogoInvalid"), Title,
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("Options.PrintLogoInvalid"), Title);
                 return;
             }
             _logoStaged = bytes;
@@ -1372,7 +1362,7 @@ public sealed class OptWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.PickLogo");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -1410,7 +1400,7 @@ public sealed class OptWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.SavePrinting");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
             return false;
         }
     }
@@ -1519,8 +1509,7 @@ public sealed class OptWin : BaseWin
                 return BcdTplSvc.Save(null, false, actor);
             if (!TryBuildBarcodeTemplate(out var template))
             {
-                MessageBox.Show(this, T("Options.BcdInvalid"), Title,
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("Options.BcdInvalid"), Title);
                 ShowSection(_barcodeSection);
                 return false;
             }
@@ -1529,7 +1518,7 @@ public sealed class OptWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.SaveBarcode");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
             return false;
         }
     }
@@ -1581,7 +1570,7 @@ public sealed class OptWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.PrintTestPage");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -1652,13 +1641,13 @@ public sealed class OptWin : BaseWin
         {
             AppHost.Errors.Report(ex.Code, ex, "OptWin.SaveNumbering");
             var info = AppHost.Errors.Resolve(ex.Code, ex.Args.ToArray());
-            MessageBox.Show(this, info.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, info.Message, Title);
             return false;
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.SaveNumbering");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
             return false;
         }
     }
@@ -2144,7 +2133,7 @@ public sealed class OptWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.Save");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
             return;
         }
 
@@ -2194,8 +2183,7 @@ public sealed class OptWin : BaseWin
         if (int.TryParse(box.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value) ||
             int.TryParse(box.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out value))
             return true;
-        MessageBox.Show(this, Tf("Options.InvalidNumber", T(labelKey)), Title,
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, Tf("Options.InvalidNumber", T(labelKey)), Title);
         box.Focus();
         return false;
     }

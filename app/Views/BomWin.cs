@@ -87,7 +87,7 @@ public sealed class BomWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.BomView))
         {
-            MessageBox.Show(this, T("Bom.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Bom.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -504,7 +504,7 @@ public sealed class BomWin : BaseWin
     {
         AppHost.Errors.Report(exception is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed,
             exception, $"BomWin.{operation}");
-        MessageBox.Show(this, exception.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, exception.Message, Title);
     }
 
     private static decimal ParseDecimal(TextBox box)

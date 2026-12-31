@@ -114,7 +114,7 @@ public sealed class MfgWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.OrderView))
         {
-            MessageBox.Show(this, T("MfgOrders.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOrders.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -173,8 +173,7 @@ public sealed class MfgWin : BaseWin
             AppHost.Errors.Report(ErrorCodes.NavigationFailed,
                 new InvalidOperationException($"No manufacturing order carries number {typed}."),
                 "MfgWin.FetchTypedOrderNumber");
-            MessageBox.Show(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"),
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"));
             return false;
         }
         if (_currentId.HasValue && docNo == _storedDocNo)
@@ -205,7 +204,7 @@ public sealed class MfgWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "MfgWin.NavigateOrders");
-            MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, T("Common.Error"));
         }
     }
 
@@ -624,7 +623,7 @@ public sealed class MfgWin : BaseWin
     {
         if (!AppHost.Permissions.Has(_currentId.HasValue ? PermCat.Manufacturing.OrderUpdate : PermCat.Manufacturing.OrderCreate))
         {
-            MessageBox.Show(this, T("MfgOrders.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOrders.PermissionDenied"), Title);
             return;
         }
         try
@@ -645,7 +644,7 @@ public sealed class MfgWin : BaseWin
             CalculateCost();
             WarnDirty = false;
             _editSnapshot = CaptureEditState();
-            MessageBox.Show(this, T("MfgOrder.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("MfgOrder.Saved"), Title);
         }
         catch (Exception ex)
         {
@@ -657,7 +656,7 @@ public sealed class MfgWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.ProductionPost))
         {
-            MessageBox.Show(this, T("MfgOrders.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOrders.PermissionDenied"), Title);
             return;
         }
         try
@@ -674,7 +673,7 @@ public sealed class MfgWin : BaseWin
             _status = MfgOrderStatuses.Posted;
             RefreshStageButtons();
             CalculateCost();
-            MessageBox.Show(this, T("MfgOrder.Posted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("MfgOrder.Posted"), Title);
         }
         catch (Exception ex)
         {
@@ -687,7 +686,7 @@ public sealed class MfgWin : BaseWin
         if (!_currentId.HasValue) return;
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.OrderCancel))
         {
-            MessageBox.Show(this, T("MfgOrders.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOrders.PermissionDenied"), Title);
             return;
         }
         if (!AskConfirm("MfgOrders.ConfirmCancel")) return;
@@ -786,7 +785,7 @@ public sealed class MfgWin : BaseWin
                 _txtStdCost.Text = bom.StandardUnitCost.ToString("0.00", CultureInfo.InvariantCulture);
             }
             CalculateCost();
-            MessageBox.Show(this, Tf("MfgOrder.BomFetched", explosion.Requirements.Count), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, Tf("MfgOrder.BomFetched", explosion.Requirements.Count), Title);
         }
         catch (Exception ex)
         {
@@ -799,7 +798,7 @@ public sealed class MfgWin : BaseWin
         if (!_currentId.HasValue) return;
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.OrderUpdate))
         {
-            MessageBox.Show(this, T("MfgOrders.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOrders.PermissionDenied"), Title);
             return;
         }
         try
@@ -809,7 +808,7 @@ public sealed class MfgWin : BaseWin
             await service.ConfirmAsync(CurrentCompanyCode, _currentId.Value, CurrentUserId);
             _status = MfgOrderStatuses.Confirmed;
             RefreshStageButtons();
-            MessageBox.Show(this, T("MfgOrder.Confirmed"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("MfgOrder.Confirmed"), Title);
         }
         catch (Exception ex)
         {
@@ -822,7 +821,7 @@ public sealed class MfgWin : BaseWin
         if (!_currentId.HasValue) return;
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.ProductionPost))
         {
-            MessageBox.Show(this, T("MfgOrders.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOrders.PermissionDenied"), Title);
             return;
         }
         try
@@ -841,7 +840,7 @@ public sealed class MfgWin : BaseWin
             _status = result.Status;
             RefreshStageButtons();
             LoadOrder(_storedDocNo);
-            MessageBox.Show(this, Tf("MfgOrder.IssuedLine", result.Amount), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, Tf("MfgOrder.IssuedLine", result.Amount), Title);
         }
         catch (Exception ex)
         {
@@ -855,7 +854,7 @@ public sealed class MfgWin : BaseWin
         if (!_currentId.HasValue) return;
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.ProductionPost))
         {
-            MessageBox.Show(this, T("MfgOrders.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOrders.PermissionDenied"), Title);
             return;
         }
         try
@@ -874,7 +873,7 @@ public sealed class MfgWin : BaseWin
             _status = result.Status;
             RefreshStageButtons();
             LoadOrder(_storedDocNo);
-            MessageBox.Show(this, Tf("MfgOrder.ReturnedLine", result.Amount), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, Tf("MfgOrder.ReturnedLine", result.Amount), Title);
         }
         catch (Exception ex)
         {
@@ -887,7 +886,7 @@ public sealed class MfgWin : BaseWin
         if (!_currentId.HasValue) return;
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.ProductionPost))
         {
-            MessageBox.Show(this, T("MfgOrders.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOrders.PermissionDenied"), Title);
             return;
         }
         try
@@ -909,7 +908,7 @@ public sealed class MfgWin : BaseWin
             _status = result.Status;
             RefreshStageButtons();
             LoadOrder(_storedDocNo);
-            MessageBox.Show(this, Tf("MfgOrder.FinishedLine", result.Amount), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, Tf("MfgOrder.FinishedLine", result.Amount), Title);
         }
         catch (Exception ex)
         {
@@ -922,7 +921,7 @@ public sealed class MfgWin : BaseWin
         if (!_currentId.HasValue) return;
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.ProductionPost))
         {
-            MessageBox.Show(this, T("MfgOrders.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOrders.PermissionDenied"), Title);
             return;
         }
         if (!AskConfirm("MfgOrder.ConfirmClose")) return;
@@ -933,7 +932,7 @@ public sealed class MfgWin : BaseWin
             var result = await service.CloseAsync(CurrentCompanyCode, _currentId.Value, CurrentUserId);
             _status = result.Status;
             RefreshStageButtons();
-            MessageBox.Show(this, Tf("MfgOrder.ClosedLine", result.Amount), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, Tf("MfgOrder.ClosedLine", result.Amount), Title);
         }
         catch (Exception ex)
         {
@@ -948,8 +947,7 @@ public sealed class MfgWin : BaseWin
         var context = $"Operation={operation}; Window={GetType().Name}; Company={CurrentCompanyCode}";
         AppHost.Logging?.LogError("WindowPersistence",
             $"[{definition.Code}] {definition.Name} | {context} | {exception.Message}", exception);
-        MessageBox.Show(this, $"[{definition.Code}] {exception.Message}", Title,
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, $"[{definition.Code}] {exception.Message}", Title);
     }
 
     // ------------------------------------------------------------------

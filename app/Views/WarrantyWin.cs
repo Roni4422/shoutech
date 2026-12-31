@@ -117,7 +117,7 @@ public sealed class WarrantyWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Sales.WarrantyView))
         {
-            MessageBox.Show(this, T("Warranty.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Warranty.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -700,7 +700,7 @@ public sealed class WarrantyWin : BaseWin
     private void Report(Exception ex, string context)
     {
         AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, context);
-        MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, ex.Message, Title);
     }
 
     private void AddActionField(Panel panel, string key, Control control, double width)

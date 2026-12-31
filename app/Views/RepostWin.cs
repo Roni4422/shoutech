@@ -56,7 +56,7 @@ public sealed class RepostWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Sales.InvoiceRepost))
         {
-            MessageBox.Show(this, T("Repost.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Repost.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -177,7 +177,7 @@ public sealed class RepostWin : BaseWin
                 await _service.ApplyMfgRepostAsync(CurrentCompanyCode, _loaded, CurrentUserId);
             else
                 await _service.ApplyRepostAsync(CurrentCompanyCode, EntityTag, _loaded, CurrentUserId);
-            MessageBox.Show(this, T("Repost.Applied"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Repost.Applied"), Title);
             await LoadAsync();
         }
         catch (Exception ex)

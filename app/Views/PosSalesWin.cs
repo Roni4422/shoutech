@@ -75,7 +75,7 @@ public sealed class PosSalesWin : BaseWin
         if (!AppHost.Permissions.HasDoc(PermCat.Documents.PosView, PermCat.Pos.ReportsView))
         {
             AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "PosSalesWin.OnLoaded");
-            MessageBox.Show(this, T("Permissions.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Permissions.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -224,7 +224,7 @@ public sealed class PosSalesWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSalesWin.ShowActivityAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -260,7 +260,7 @@ public sealed class PosSalesWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSalesWin.RefreshSessionsAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -290,7 +290,7 @@ public sealed class PosSalesWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSalesWin.RefreshSalesAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
         await Task.CompletedTask;
     }
@@ -301,7 +301,7 @@ public sealed class PosSalesWin : BaseWin
         {
             if (_grid.SelectedItem is not SaleRow row)
             {
-                MessageBox.Show(this, T("PosSales.SelectSale"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("PosSales.SelectSale"), Title);
                 return;
             }
             var session = SelectedSession;
@@ -319,7 +319,7 @@ public sealed class PosSalesWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSalesWin.ReprintSelected");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -327,7 +327,7 @@ public sealed class PosSalesWin : BaseWin
     {
         if (_grid.SelectedItem is not SaleRow row || row.Kind != "POS")
         {
-            MessageBox.Show(this, T("PosSales.SelectSale"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("PosSales.SelectSale"), Title);
             return;
         }
         var session = SelectedSession;
@@ -339,12 +339,12 @@ public sealed class PosSalesWin : BaseWin
     {
         if (_grid.SelectedItem is not SaleRow row)
         {
-            MessageBox.Show(this, T("PosSales.SelectSale"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("PosSales.SelectSale"), Title);
             return;
         }
         if (!AppHost.Permissions.Has(PermCat.Pos.InvoiceCorrect))
         {
-            MessageBox.Show(this, T("Permissions.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Permissions.PermissionDenied"), Title);
             return;
         }
         if (string.Equals(row.Status, "Draft", StringComparison.OrdinalIgnoreCase))

@@ -132,7 +132,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
     {
         if (!AppHost.Permissions.Has(PermCat.Customers.View))
         {
-            MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MasterCards.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -148,14 +148,14 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             var service = AppHost.MasterCards;
             if (service is null)
             {
-                MessageBox.Show(this, T("MasterCards.ServiceUnavailable"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, T("MasterCards.ServiceUnavailable"), Title);
                 return;
             }
             PartyKind = kind;
             var party = await service.GetPartyByCodeAsync(CurrentCompanyCode, PartyKind, code);
             if (party is null)
             {
-                MessageBox.Show(this, T("MasterCards.NotFound"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("MasterCards.NotFound"), Title);
                 return;
             }
             await RefreshGroupsAsync();
@@ -210,10 +210,9 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         {
             if (_editing)
             {
-                var answer = MessageBox.Show(this, T("Common.Save") + "?",
-                    Title, MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-                if (answer == MessageBoxResult.Cancel) return;
-                if (answer == MessageBoxResult.Yes) await SaveAsync();
+                var answer = DlgSvc.AskYesNoCancel(this, T("Common.Save") + "?", Title);
+                if (answer == DlgSvc.Choice.Cancel) return;
+                if (answer == DlgSvc.Choice.Yes) await SaveAsync();
             }
             Close();
         };
@@ -710,7 +709,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
                 _txtEmail.Text = refreshed.Email ?? string.Empty;
                 _txtAddress.Text = refreshed.Address ?? string.Empty;
             }
-            MessageBox.Show(this, T("CustCard.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("CustCard.Saved"), Title);
             await RefreshBalanceAsync();
             _ = _nav?.RefreshAsync();
         }
@@ -733,7 +732,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeletePartyAsync(CurrentCompanyCode, _loadedId.Value, PartyKind, _loadedCode, CurrentUserId);
-            MessageBox.Show(this, T("CustCard.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("CustCard.Deleted"), Title);
             ResetCard();
         }
         catch (Exception ex)
@@ -749,12 +748,12 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
     {
         if (_loadedId is not Guid partyId)
         {
-            MessageBox.Show(this, T("OrderDoc.SaveFirst"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("OrderDoc.SaveFirst"), Title);
             return;
         }
         if (AppHost.PurchaseAttachments is null || AppHost.JournalStore is null)
         {
-            MessageBox.Show(this, T("PurchaseAttachments.MissingService"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("PurchaseAttachments.MissingService"), Title);
             return;
         }
         try
@@ -766,7 +765,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ShouTech.Domain.ErrorCodes.WindowOperationFailed, ex, "CstCard.OpenAttachments");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 
@@ -824,7 +823,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             var amount = ParseDecimal(amountBox.Text);
             var date = DateOnly.FromDateTime(datePicker.SelectedDate ?? AppClock.Today);
             await service.PostPartyOpeningBalanceAsync(CurrentCompanyCode, PartyKind, party.Code, amount, date, party.DefaultCurrency, CurrentUserId);
-            MessageBox.Show(this, T("CustCard.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("CustCard.Saved"), Title);
             ShowParty(party);
             var refreshed = await service.GetPartyByCodeAsync(CurrentCompanyCode, PartyKind, party.Code);
             if (refreshed is not null)

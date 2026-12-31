@@ -995,9 +995,7 @@ public partial class SerWin : BaseWin
         {
             if (!MatRepo.RenameSerial(serial.SerialId, input.Text))
             {
-                MessageBox.Show(this,
-                    Loc.Get("Inventory.SerialEditDuplicate", "That serial number is empty or already used for this item."),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, Loc.Get("Inventory.SerialEditDuplicate", "That serial number is empty or already used for this item."), Title);
                 return;
             }
             LoadSerialEditor();

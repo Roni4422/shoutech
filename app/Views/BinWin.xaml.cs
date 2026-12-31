@@ -132,7 +132,7 @@ public partial class BinWin : BaseWin
             _allItems = Array.Empty<RecycleBinItem>();
             ItemsGrid.ItemsSource = Array.Empty<RecycleBinItem>();
             StatusText.Text = Loc.Get("RecycleBin.LoadFailed", "Failed to load the recycle bin.");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
         finally
         {
@@ -241,8 +241,7 @@ public partial class BinWin : BaseWin
         var selected = GetSelectedItems();
         if (selected.Count == 0)
         {
-            MessageBox.Show(this, Loc.Get("RecycleBin.SelectToRestore", "Select one or more rows to restore."), Title,
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, Loc.Get("RecycleBin.SelectToRestore", "Select one or more rows to restore."), Title);
             return;
         }
 
@@ -255,24 +254,20 @@ public partial class BinWin : BaseWin
 
             if (failed == 0)
             {
-                MessageBox.Show(this,
-                    FormatLocalized(Loc.Get("RecycleBin.Restored", "Restored {0:N0} item(s)."), restored),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, FormatLocalized(Loc.Get("RecycleBin.Restored", "Restored {0:N0} item(s)."), restored), Title);
             }
             else
             {
                 var firstError = results.FirstOrDefault(result => !result.Succeeded)?.ErrorMessage;
-                MessageBox.Show(this,
-                    FormatLocalized(
+                DlgSvc.Warning(this, FormatLocalized(
                         Loc.Get("RecycleBin.RestoredPartial", "Restored {0:N0} item(s). {1:N0} failed.{2}{3}"),
-                        restored, failed, Environment.NewLine, firstError ?? string.Empty),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        restored, failed, Environment.NewLine, firstError ?? string.Empty), Title);
             }
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BinWin.xaml.Restore_Click");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
         finally
         {
@@ -290,17 +285,14 @@ public partial class BinWin : BaseWin
         if (!AppHost.Permissions.Has(PermCat.System.Admin))
         {
             AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "BinWin.xaml.Purge_Click");
-            MessageBox.Show(this,
-                Loc.Get("RecycleBin.PermissionDenied", "You do not have permission to permanently delete items. This action requires an administrator (SYS.ADMIN)."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, Loc.Get("RecycleBin.PermissionDenied", "You do not have permission to permanently delete items. This action requires an administrator (SYS.ADMIN)."), Title);
             return;
         }
 
         var selected = GetSelectedItems();
         if (selected.Count == 0)
         {
-            MessageBox.Show(this, Loc.Get("RecycleBin.SelectToPurge", "Select one or more rows to delete permanently."), Title,
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, Loc.Get("RecycleBin.SelectToPurge", "Select one or more rows to delete permanently."), Title);
             return;
         }
 
@@ -328,23 +320,19 @@ public partial class BinWin : BaseWin
 
             if (failed == 0)
             {
-                MessageBox.Show(this,
-                    FormatLocalized(Loc.Get("RecycleBin.Purged", "Permanently deleted {0:N0} item(s)."), purged),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, FormatLocalized(Loc.Get("RecycleBin.Purged", "Permanently deleted {0:N0} item(s)."), purged), Title);
             }
             else
             {
-                MessageBox.Show(this,
-                    FormatLocalized(
+                DlgSvc.Warning(this, FormatLocalized(
                         Loc.Get("RecycleBin.PurgedPartial", "Permanently deleted {0:N0} item(s). {1:N0} failed.{2}{3}"),
-                        purged, failed, Environment.NewLine, firstError ?? string.Empty),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        purged, failed, Environment.NewLine, firstError ?? string.Empty), Title);
             }
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BinWin.xaml.Purge_Click");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
         finally
         {

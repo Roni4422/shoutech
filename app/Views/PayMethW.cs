@@ -82,7 +82,7 @@ public sealed class PayMethWin : BaseWin
     {
         if (!CanManage() && !AppHost.Permissions.Has("VCH.VOUCHER.VIEW"))
         {
-            MessageBox.Show(this, T("Definitions.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Definitions.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -306,7 +306,7 @@ public sealed class PayMethWin : BaseWin
     {
         if (_grid.SelectedItem is not Row)
         {
-            MessageBox.Show(this, T("Common.SelectRecord"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Common.SelectRecord"), Title);
             return;
         }
         OnRowSelected();
@@ -374,7 +374,7 @@ public sealed class PayMethWin : BaseWin
             };
             _selectedId = await _service.SaveAsync(
                 DefSets.PaymentMethods, CurrentCompanyCode, _selectedId, values, CurrentUserId);
-            MessageBox.Show(this, T("Definitions.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Definitions.Saved"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -400,7 +400,7 @@ public sealed class PayMethWin : BaseWin
             await _service.SoftDeleteAsync(DefSets.PaymentMethods, CurrentCompanyCode, row.Source.Id, CurrentUserId);
             _selectedId = null;
             ClearEditor();
-            MessageBox.Show(this, T("Definitions.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Definitions.Deleted"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)

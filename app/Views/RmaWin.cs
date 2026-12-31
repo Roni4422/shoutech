@@ -100,7 +100,7 @@ public sealed class RmaWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Sales.ReturnView))
         {
-            MessageBox.Show(this, T("Rma.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Rma.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -386,7 +386,7 @@ public sealed class RmaWin : BaseWin
     private void Report(Exception ex, string context)
     {
         AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, context);
-        MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, ex.Message, Title);
     }
 
     private static void ConfigureGrid(DataGrid grid) => F2Ui.ConfigureGrid(grid);

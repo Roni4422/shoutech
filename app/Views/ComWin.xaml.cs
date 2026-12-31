@@ -274,11 +274,7 @@ namespace ShouTech.App.Views
             {
                 AppHost.Errors.Report(ErrorCodes.CompanyLoadFailed, ex, "ComWin.LoadCompaniesAsync");
 
-                MessageBox.Show(
-                    $"{Loc.Get("CompanySelection.LoadErrorMessage", "Failed to load companies")}:\n{ex.Message}",
-                    Loc.Get("Application.Error", "Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(null, $"{Loc.Get("CompanySelection.LoadErrorMessage", "Failed to load companies")}:\n{ex.Message}", Loc.Get("Application.Error", "Error"));
 
                 if (_mode == ComWinMode.Startup)
                 {
@@ -575,11 +571,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, ex, "ComWin.xaml.BtnMgmtOpen_Click");
-                MessageBox.Show(
-                    ex.Message,
-                    Loc.Get("CompanySelection.OpenFailed", "Unable to open company"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(null, ex.Message, Loc.Get("CompanySelection.OpenFailed", "Unable to open company"));
             }
         }
 
@@ -914,10 +906,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, ex, "ComWin.xaml.EnterEditModeAsync");
-                MessageBox.Show(ex.Message,
-                    Loc.Get("Common.Error", "Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(null, ex.Message, Loc.Get("Common.Error", "Error"));
             }
         }
 
@@ -1073,10 +1062,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, ex, "ComWin.xaml.BtnEditSave_Click");
-                MessageBox.Show(ex.Message,
-                    Loc.Get("Common.Error", "Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(null, ex.Message, Loc.Get("Common.Error", "Error"));
             }
             finally
             {
@@ -1127,10 +1113,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, ex, "ComWin.xaml.BtnDeleteFromIndex_Click");
-                MessageBox.Show(ex.Message,
-                    Loc.Get("Common.Delete", "Delete"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(null, ex.Message, Loc.Get("Common.Delete", "Delete"));
             }
         }
 
@@ -1142,21 +1125,15 @@ namespace ShouTech.App.Views
             if (!AppHost.Permissions.Has(PermCat.Company.Delete))
             {
                 AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "ComWin.xaml.BtnDeleteFully_Click");
-                MessageBox.Show(
-                    Loc.Get("CompanyManagement.PermissionDenied", "You do not have permission to permanently delete a company (ORG.COMPANY.DELETE)."),
-                    Loc.Get("CompanyManagement.PermanentDeleteTitle", "Permanent Delete"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                DlgSvc.Warning(null, Loc.Get("CompanyManagement.PermissionDenied", "You do not have permission to permanently delete a company (ORG.COMPANY.DELETE)."), Loc.Get("CompanyManagement.PermanentDeleteTitle", "Permanent Delete"));
                 return;
             }
 
-            var confirm = MessageBox.Show(
+            var confirm = DlgSvc.ConfirmDestructive(null,
                 Loc.Get("CompanyManagement.ConfirmPermanentDelete",
                     "The selected company will be permanently deleted. This cannot be undone. Continue?"),
-                Loc.Get("CompanyManagement.PermanentDeleteTitle", "Permanent Delete"),
-                MessageBoxButton.OKCancel,
-                MessageBoxImage.Warning);
-            if (confirm != MessageBoxResult.OK)
+                Loc.Get("CompanyManagement.PermanentDeleteTitle", "Permanent Delete"));
+            if (!confirm)
                 return;
 
             try
@@ -1172,10 +1149,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, ex, "ComWin.xaml.BtnDeleteFully_Click");
-                MessageBox.Show(ex.Message,
-                    Loc.Get("CompanyManagement.PermanentDeleteTitle", "Permanent Delete"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(null, ex.Message, Loc.Get("CompanyManagement.PermanentDeleteTitle", "Permanent Delete"));
             }
         }
 
@@ -1191,10 +1165,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, ex, "ComWin.xaml.BtnMgmtReindex_Click");
-                MessageBox.Show(ex.Message,
-                    Loc.Get("CompanyManagement.Reindex", "Reindex"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(null, ex.Message, Loc.Get("CompanyManagement.Reindex", "Reindex"));
             }
             finally
             {
@@ -1218,11 +1189,7 @@ namespace ShouTech.App.Views
         {
             if (SelectedCompany == null)
             {
-                MessageBox.Show(
-                    Loc.Get("CompanySelection.SelectCompanyFirst", "Select a company first."),
-                    Loc.Get("Application.Warning", "Warning"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                DlgSvc.Warning(null, Loc.Get("CompanySelection.SelectCompanyFirst", "Select a company first."), Loc.Get("Application.Warning", "Warning"));
                 return;
             }
 
@@ -1274,11 +1241,7 @@ namespace ShouTech.App.Views
                 var detail = ex is AppError appError
                     ? FormatCatalogError(appError)
                     : ex.Message;
-                MessageBox.Show(
-                    $"{Loc.Get("CompanySelection.OpenLoginFailed", "Failed to open login")}:\n{detail}",
-                    Loc.Get("Application.Error", "Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(null, $"{Loc.Get("CompanySelection.OpenLoginFailed", "Failed to open login")}:\n{detail}", Loc.Get("Application.Error", "Error"));
             }
         }
 
@@ -1369,11 +1332,7 @@ namespace ShouTech.App.Views
 
         private static void ShowNotice(string english)
         {
-            MessageBox.Show(
-                english,
-                Loc.Get("Common.Notice", "Notice"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            DlgSvc.Info(null, english, Loc.Get("Common.Notice", "Notice"));
         }
 
         protected virtual void OnPropertyChanged([CallerMemberName] string? name = null)

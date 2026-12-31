@@ -48,7 +48,7 @@ public sealed class MfgListWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.OrderView))
         {
-            MessageBox.Show(this, T("MfgOrders.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOrders.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -165,7 +165,7 @@ public sealed class MfgListWin : BaseWin
     {
         if (_grid.SelectedItem is not MfgOrder order)
         {
-            MessageBox.Show(this, T("MfgOrders.SelectOrder"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgOrders.SelectOrder"), Title);
             return;
         }
         var win = new MfgWin { Owner = this };

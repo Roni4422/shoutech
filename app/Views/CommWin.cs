@@ -111,7 +111,7 @@ public sealed class CommWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Sales.CommissionView))
         {
-            MessageBox.Show(this, T("Comm.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Comm.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -615,7 +615,7 @@ public sealed class CommWin : BaseWin
     private void Report(Exception ex, string context)
     {
         AppHost.Errors.Report(ex is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed, ex, context);
-        MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, ex.Message, Title);
     }
 
     private static Border BottomBar(params Button[] buttons)

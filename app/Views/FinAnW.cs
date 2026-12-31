@@ -83,8 +83,7 @@ public sealed class FinancialAnalysisWin : BaseWin
     {
         if (!Allowed)
         {
-            MessageBox.Show(this, T("FinAnalysis.PermissionDenied"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("FinAnalysis.PermissionDenied"), Title);
             Close();
             return;
         }

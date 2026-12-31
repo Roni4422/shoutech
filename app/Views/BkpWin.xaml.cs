@@ -156,9 +156,7 @@ public partial class BkpWin : BaseWin
         if (!AppHost.Permissions.Has(PermCat.Backup.Create))
         {
             AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "BkpWin.Create_Click");
-            MessageBox.Show(this,
-                L("PermissionDenied", "You do not have permission to perform this backup operation (BACKUP.CREATE)."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, L("PermissionDenied", "You do not have permission to perform this backup operation (BACKUP.CREATE)."), Title);
             return;
         }
 
@@ -264,13 +262,9 @@ public partial class BkpWin : BaseWin
                 $"Create SUCCESS. Company={CompanyCode}; " +
                 $"File={Path.GetFileName(createdPath)}");
 
-            MessageBox.Show(
-                L(
+            DlgSvc.Info(null, L(
                     "CreateSuccess",
-                    "Backup completed successfully"),
-                Title,
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                    "Backup completed successfully"), Title);
 
             txtNotes.Text = string.Empty;
 
@@ -297,17 +291,13 @@ public partial class BkpWin : BaseWin
                 "; Reason=" +
                 (errorMessage ?? "unknown"));
 
-            MessageBox.Show(
-                Lf(
+            DlgSvc.Error(null, Lf(
                     "CreateFailed",
                     "Backup failed.\n\n{0}",
                     errorMessage ??
                     L(
                         "UnknownError",
-                        "Unknown error.")),
-                Title,
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+                        "Unknown error.")), Title);
         }
 
         // Window returns to a fresh state with a live index
@@ -342,19 +332,13 @@ public partial class BkpWin : BaseWin
         if (!AppHost.Permissions.Has(PermCat.Backup.Verify))
         {
             AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "BkpWin.Drill_Click");
-            MessageBox.Show(this,
-                L("PermissionDenied", "You do not have permission to perform this backup operation (BACKUP.VERIFY)."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, L("PermissionDenied", "You do not have permission to perform this backup operation (BACKUP.VERIFY)."), Title);
             return;
         }
 
         if (lstBackups.SelectedItem is not BkpRow row)
         {
-            MessageBox.Show(
-                L("SelectBackup", "Please select a backup from the list."),
-                Title,
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            DlgSvc.Warning(null, L("SelectBackup", "Please select a backup from the list."), Title);
             return;
         }
 
@@ -392,21 +376,17 @@ public partial class BkpWin : BaseWin
                 LogBackup($"Restore drill PASSED. File={row.FileName}; {result.Restored}; " +
                           $"matchesSource={result.RestoredMatchesSource}; tempCleanedUp={result.TempCleanedUp}");
                 txtStatus.Text = L("DrillSuccess", "Restore test passed.");
-                MessageBox.Show(this,
-                    Lf("DrillSuccessBody",
+                DlgSvc.Info(this, Lf("DrillSuccessBody",
                         "Restore test passed.\n\nThe backup was restored into a temporary database, passed integrity checks, and its totals match the backup.\n\n{0}",
-                        details),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                        details), Title);
             }
             else
             {
                 LogBackup($"Restore drill FAILED. File={row.FileName}; {result.Message}");
                 txtStatus.Text = L("DrillFailed", "Restore test failed.");
-                MessageBox.Show(this,
-                    Lf("DrillFailedBody",
+                DlgSvc.Error(this, Lf("DrillFailedBody",
                         "Restore test failed.\n\n{0}\n\nDo not rely on this backup. Current company data was not changed.",
-                        result.Message),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                        result.Message), Title);
             }
         }
         catch (Exception ex)
@@ -414,11 +394,9 @@ public partial class BkpWin : BaseWin
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BkpWin.xaml.Drill_Click");
             LogBackupError("Restore drill failed.", ex);
             txtStatus.Text = L("DrillFailed", "Restore test failed.");
-            MessageBox.Show(this,
-                Lf("DrillFailedBody",
+            DlgSvc.Error(this, Lf("DrillFailedBody",
                     "Restore test failed.\n\n{0}\n\nDo not rely on this backup. Current company data was not changed.",
-                    ex.Message),
-                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                    ex.Message), Title);
         }
         finally
         {
@@ -434,19 +412,13 @@ public partial class BkpWin : BaseWin
         if (!AppHost.Permissions.Has(PermCat.Backup.Restore))
         {
             AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "BkpWin.Restore_Click");
-            MessageBox.Show(this,
-                L("PermissionDenied", "You do not have permission to perform this backup operation (BACKUP.RESTORE)."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, L("PermissionDenied", "You do not have permission to perform this backup operation (BACKUP.RESTORE)."), Title);
             return;
         }
 
         if (lstBackups.SelectedItem is not BkpRow row)
         {
-            MessageBox.Show(
-                L("SelectBackup", "Please select a backup from the list."),
-                Title,
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            DlgSvc.Warning(null, L("SelectBackup", "Please select a backup from the list."), Title);
             return;
         }
 
@@ -531,22 +503,14 @@ public partial class BkpWin : BaseWin
         if (succeeded)
         {
             LogBackup($"Restore SUCCESS. Company={CompanyCode}; File={row.FileName} — opening login.");
-            MessageBox.Show(
-                L("RestoreSuccess", "Restore completed successfully.\n\nThe login window will open for the restored company."),
-                Title,
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            DlgSvc.Info(null, L("RestoreSuccess", "Restore completed successfully.\n\nThe login window will open for the restored company."), Title);
 
             OpenLoginAfterRestore();
             return;
         }
 
         LogBackup("Restore FAILED. Company=" + CompanyCode + "; File=" + row.FileName + "; Reason=" + (errorMessage ?? "unknown"));
-        MessageBox.Show(
-            Lf("RestoreFailed", "Restore failed.\n\n{0}\n\nCurrent company data was not replaced.", errorMessage ?? L("UnknownError", "Unknown error.")),
-            Title,
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+        DlgSvc.Error(null, Lf("RestoreFailed", "Restore failed.\n\n{0}\n\nCurrent company data was not replaced.", errorMessage ?? L("UnknownError", "Unknown error.")), Title);
 
         AppHost.Logging.LogOperation("Restore", "RECOVERY_MODE", "Main shell remains open and frozen; restore window stays available for diagnostics.");
         // Keep this window open after failure so the user can inspect the
@@ -773,7 +737,7 @@ public partial class BkpWin : BaseWin
         {
             AppHost.Logging.LogOperation("Restore", "LOGIN_HANDOFF_FAILED", ex.Message);
             AppHost.Logging.LogError("BkpWin", "Failed to open login after restore.", ex);
-            MessageBox.Show(ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(null, ex.Message, Title);
         }
     }
 
@@ -789,9 +753,7 @@ public partial class BkpWin : BaseWin
         if (AppHost.Permissions.Has(PermCat.Backup.Restore))
             return true;
         AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "BkpWin.RecoveryKey");
-        MessageBox.Show(this,
-            L("PermissionDenied", "You do not have permission to perform this backup operation (BACKUP.RESTORE)."),
-            Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, L("PermissionDenied", "You do not have permission to perform this backup operation (BACKUP.RESTORE)."), Title);
         return false;
     }
 
@@ -818,19 +780,15 @@ public partial class BkpWin : BaseWin
                 return;
             BackupKeyProvider.ExportRecoveryKey(dialog.FileName, password);
             LogBackup($"Recovery key exported. Fingerprint={BackupKeyProvider.KeyFingerprint()}");
-            MessageBox.Show(this,
-                Lf("RecoveryExported",
+            DlgSvc.Info(this, Lf("RecoveryExported",
                     "Backup recovery key exported. Key fingerprint: {0}.",
-                    BackupKeyProvider.KeyFingerprint()),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                    BackupKeyProvider.KeyFingerprint()), Title);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.BackupRecoveryKeyInvalid, ex,
                 "BkpWin.ExportKey_Click");
-            MessageBox.Show(this,
-                Lf("RecoveryFailed", "Recovery key operation failed.\n\n{0}", ex.Message),
-                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, Lf("RecoveryFailed", "Recovery key operation failed.\n\n{0}", ex.Message), Title);
         }
     }
 
@@ -869,19 +827,15 @@ public partial class BkpWin : BaseWin
             if (!imported)
                 return;
             LogBackup($"Recovery key imported. Fingerprint={BackupKeyProvider.KeyFingerprint()}");
-            MessageBox.Show(this,
-                Lf("RecoveryImported",
+            DlgSvc.Info(this, Lf("RecoveryImported",
                     "Backup recovery key imported. Key fingerprint: {0}.",
-                    BackupKeyProvider.KeyFingerprint()),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                    BackupKeyProvider.KeyFingerprint()), Title);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.BackupRecoveryKeyInvalid, ex,
                 "BkpWin.ImportKey_Click");
-            MessageBox.Show(this,
-                Lf("RecoveryFailed", "Recovery key operation failed.\n\n{0}", ex.Message),
-                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, Lf("RecoveryFailed", "Recovery key operation failed.\n\n{0}", ex.Message), Title);
         }
     }
 
@@ -944,17 +898,13 @@ public partial class BkpWin : BaseWin
         var password = passwordBox.Password;
         if (confirm && password.Length < BackupKeyStore.MinRecoveryPasswordLength)
         {
-            MessageBox.Show(this,
-                L("RecoveryPasswordTooShort",
-                    "The recovery password must be at least 8 characters."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, L("RecoveryPasswordTooShort",
+                    "The recovery password must be at least 8 characters."), Title);
             return null;
         }
         if (confirm && password != confirmBox.Password)
         {
-            MessageBox.Show(this,
-                L("RecoveryPasswordMismatch", "The recovery passwords do not match."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, L("RecoveryPasswordMismatch", "The recovery passwords do not match."), Title);
             return null;
         }
         return password;
@@ -978,7 +928,7 @@ public partial class BkpWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Logging.LogError("BkpWin", "Failed to open backup directory.", ex);
-            MessageBox.Show(ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(null, ex.Message, Title);
         }
     }
 

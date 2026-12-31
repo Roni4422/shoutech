@@ -104,7 +104,7 @@ public sealed class BankRecWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Banking.ReconciliationView))
         {
-            MessageBox.Show(this, T("BankRec.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("BankRec.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -378,7 +378,7 @@ public sealed class BankRecWin : BaseWin
             statement.OpeningBalance = opening;
             statement.ClosingBalance = closing;
             await _service!.SaveBankStatementAsync(CurrentCompanyCode, statement, CurrentUserId, executeAuthorized: true);
-            MessageBox.Show(this, T("BankRec.StatementSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("BankRec.StatementSaved"), Title);
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("SaveStatement", ex); }
@@ -470,7 +470,7 @@ public sealed class BankRecWin : BaseWin
             if (_statement is null)
                 throw new InvalidOperationException(T("BankRec.StatementRequired"));
             await _service!.CloseBankStatementAsync(CurrentCompanyCode, _statement.Id, CurrentUserId, executeAuthorized: true);
-            MessageBox.Show(this, T("BankRec.StatementSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("BankRec.StatementSaved"), Title);
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("CloseStatement", ex); }
@@ -491,7 +491,7 @@ public sealed class BankRecWin : BaseWin
             if (input is null) return;
             await _service.ReopenBankStatementAsync(CurrentCompanyCode, _statement.Id, CurrentUserId,
                 input[0], reopenAuthorized: true);
-            MessageBox.Show(this, T("BankRec.StatementSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("BankRec.StatementSaved"), Title);
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("ReopenStatement", ex); }
@@ -519,7 +519,7 @@ public sealed class BankRecWin : BaseWin
             if (marks.Count == 0)
                 throw new InvalidOperationException(T("BankRec.NothingToMark"));
             await _service!.SaveBankMarksAsync(CurrentCompanyCode, marks, CurrentUserId, executeAuthorized: true);
-            MessageBox.Show(this, T("BankRec.Marked"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("BankRec.Marked"), Title);
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Mark", ex); }
@@ -534,7 +534,7 @@ public sealed class BankRecWin : BaseWin
             if (keys.Count == 0)
                 throw new InvalidOperationException(T("BankRec.NothingToUnmark"));
             await _service!.UnmarkBankLinesAsync(CurrentCompanyCode, keys, CurrentUserId, executeAuthorized: true);
-            MessageBox.Show(this, T("BankRec.Unmarked"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("BankRec.Unmarked"), Title);
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Unmark", ex); }
@@ -562,11 +562,9 @@ public sealed class BankRecWin : BaseWin
             };
             if (preview.ShowDialog() == true)
             {
-                MessageBox.Show(this,
-                    T("BankRec.ImportDone")
+                DlgSvc.Info(this, T("BankRec.ImportDone")
                         .Replace("{0}", (preview.Result?.ImportedLines ?? 0).ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal)
-                        .Replace("{1}", (preview.Result?.DuplicateLines ?? 0).ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                        .Replace("{1}", (preview.Result?.DuplicateLines ?? 0).ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal), Title);
                 await RefreshAsync();
             }
         }
@@ -598,7 +596,7 @@ public sealed class BankRecWin : BaseWin
             }
             _statementGrid.Items.Refresh();
             if (suggestions.Count == 0)
-                MessageBox.Show(this, T("BankRec.NoSuggestions"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("BankRec.NoSuggestions"), Title);
         }
         catch (Exception ex) { ReportFailure("SuggestMatches", ex); }
     }
@@ -618,9 +616,7 @@ public sealed class BankRecWin : BaseWin
             if (selected.Count == 0)
                 throw new InvalidOperationException(T("BankRec.NoSuggestions"));
             var (matched, _) = await _service!.ConfirmBankMatchesAsync(CurrentCompanyCode, _statement.Id, selected, CurrentUserId, executeAuthorized: true);
-            MessageBox.Show(this,
-                T("BankRec.MatchesConfirmed").Replace("{0}", matched.ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("BankRec.MatchesConfirmed").Replace("{0}", matched.ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal), Title);
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("ConfirmMatches", ex); }
@@ -636,8 +632,7 @@ public sealed class BankRecWin : BaseWin
         var context = $"Operation={operation}; Window={GetType().Name}; Company={CurrentCompanyCode}";
         AppHost.Logging?.LogError("WindowPersistence",
             $"[{definition.Code}] {definition.Name} | {context} | {exception.Message}", exception);
-        MessageBox.Show(this, $"[{definition.Code}] {exception.Message}", Title,
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, $"[{definition.Code}] {exception.Message}", Title);
     }
     private static class PromptDialog
     {
@@ -891,7 +886,6 @@ public sealed class BankImportWin : BaseWin
         var context = $"Operation={operation}; Window={GetType().Name}; Company={_companyCode}";
         AppHost.Logging?.LogError("WindowPersistence",
             $"[{definition.Code}] {definition.Name} | {context} | {exception.Message}", exception);
-        MessageBox.Show(this, $"[{definition.Code}] {exception.Message}", Title,
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, $"[{definition.Code}] {exception.Message}", Title);
     }
 }

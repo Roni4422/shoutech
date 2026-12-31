@@ -170,7 +170,7 @@ public sealed class TaxSetupWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Accounting.TaxView))
         {
-            MessageBox.Show(this, T("TaxSetup.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("TaxSetup.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -351,7 +351,7 @@ public sealed class TaxSetupWin : BaseWin
             if (settings is null || !settings.Enabled || string.Equals(settings.CountryCode, selectedCode, StringComparison.OrdinalIgnoreCase))
                 return;
             _country.SelectedValue = settings.CountryCode;
-            MessageBox.Show(this, T("TaxSetup.ChangeJurisdictionUseAction"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("TaxSetup.ChangeJurisdictionUseAction"), Title);
         };
 
         Content = root;
@@ -456,7 +456,7 @@ public sealed class TaxSetupWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "TaxSetupWin.DeleteRule");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -594,7 +594,7 @@ public sealed class TaxSetupWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Accounting.TaxManage))
         {
-            MessageBox.Show(this, T("TaxSetup.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("TaxSetup.PermissionDenied"), Title);
             return;
         }
 
@@ -610,7 +610,7 @@ public sealed class TaxSetupWin : BaseWin
 
         if (_country.SelectedValue is not string countryCode || string.IsNullOrWhiteSpace(countryCode))
         {
-            MessageBox.Show(this, T("TaxSetup.SelectCountry"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("TaxSetup.SelectCountry"), Title);
             return;
         }
 
@@ -708,7 +708,7 @@ public sealed class TaxSetupWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "TaxSetupWin.SaveRule");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -923,7 +923,7 @@ public sealed class TaxSetupWin : BaseWin
         {
             if (_pgCountry.SelectedValue is not string country || string.IsNullOrWhiteSpace(country))
             {
-                MessageBox.Show(this, T("TaxProg.SelectCountryPack"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("TaxProg.SelectCountryPack"), Title);
                 return;
             }
             var programCode = TaxSvc.ApplyCountryPack(country);
@@ -941,7 +941,7 @@ public sealed class TaxSetupWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSetupWin.AddCountryPack");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 
@@ -968,7 +968,7 @@ public sealed class TaxSetupWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSetupWin.SaveProgram");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 }

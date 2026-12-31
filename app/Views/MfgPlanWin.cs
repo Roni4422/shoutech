@@ -69,7 +69,7 @@ public sealed class MfgPlanWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Manufacturing.PlanningView))
         {
-            MessageBox.Show(this, T("MfgPlan.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("MfgPlan.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -341,7 +341,7 @@ public sealed class MfgPlanWin : BaseWin
     {
         AppHost.Errors.Report(exception is AppError appError ? appError.Code : ErrorCodes.WindowOperationFailed,
             exception, $"MfgPlanWin.{operation}");
-        MessageBox.Show(this, exception.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, exception.Message, Title);
     }
 
     private static void ConfigureGrid(DataGrid grid) => F2Ui.ConfigureGrid(grid);

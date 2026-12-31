@@ -880,8 +880,7 @@ public sealed class SalesDeliveryWin : BaseWin
     }
 
     private void ShowWarningMessage(string message)
-        => MessageBox.Show(this, message, T("Common.Warning"),
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+        => DlgSvc.Warning(this, message, T("Common.Warning"));
 
     private void UpdateState()
     {

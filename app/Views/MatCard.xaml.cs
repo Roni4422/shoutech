@@ -552,13 +552,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.MatCard");
-            MessageBox.Show(
-                "Failed to load item data:\n" +
+            DlgSvc.Error(null, "Failed to load item data:\n" +
                 ex.GetType().Name + ": " + ex.Message +
-                (ex.InnerException != null ? "\n" + ex.InnerException.Message : ""),
-                "Item Card",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+                (ex.InnerException != null ? "\n" + ex.InnerException.Message : ""), "Item Card");
 
             try
             {
@@ -687,9 +683,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.RefreshNewItemCodePreview");
             TxtCode.Clear();
-            MessageBox.Show(this,
-                L("MatCard.ErrNumberGeneration", "A new item number could not be generated. Check the company database and numbering configuration, then try again."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, L("MatCard.ErrNumberGeneration", "A new item number could not be generated. Check the company database and numbering configuration, then try again."), Title);
         }
     }
 
@@ -1333,7 +1327,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.GroupSearch_Click");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -1465,9 +1459,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.LoadCurrent");
-            MessageBox.Show(this,
-                "Unable to load item:\n" + ex.Message,
-                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, "Unable to load item:\n" + ex.Message, Title);
             ClearForm();
             SetEditMode(false);
         }
@@ -2385,9 +2377,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             TxtCode.Clear();
             SetEditMode(false);
             UpdateNav();
-            MessageBox.Show(this,
-                L("MatCard.ErrNumberGeneration", "A new item number could not be generated. Check the company database and numbering configuration, then try again."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, L("MatCard.ErrNumberGeneration", "A new item number could not be generated. Check the company database and numbering configuration, then try again."), Title);
             return;
         }
         TxtCode.IsReadOnly = false;
@@ -2424,9 +2414,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var classCode = GetComboKey(CmbClass)?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(classCode))
         {
-            MessageBox.Show(this,
-                L("MatCard.RenumberNoClass", "Assign a parent class first, then renumber according to it."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, L("MatCard.RenumberNoClass", "Assign a parent class first, then renumber according to it."), Title);
             return;
         }
         if (!_isEditing)
@@ -2442,9 +2430,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             if (MatRepo.CodeFollowsClassScheme(current, classCode))
             {
                 if (explainWhenNotNeeded)
-                    MessageBox.Show(this,
-                        L("MatCard.RenumberNotNeeded", "The item number already follows its parent class."),
-                        Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                    DlgSvc.Info(this, L("MatCard.RenumberNotNeeded", "The item number already follows its parent class."), Title);
                 return;
             }
             if (current.Length == 0)
@@ -2475,9 +2461,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
                 "MatCard.xaml.OfferRenumberPerClass");
-            MessageBox.Show(this,
-                L("MatCard.ErrNumberGeneration", "A new item number could not be generated. Check the company database and numbering configuration, then try again."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, L("MatCard.ErrNumberGeneration", "A new item number could not be generated. Check the company database and numbering configuration, then try again."), Title);
         }
     }
 
@@ -2603,9 +2587,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (string.IsNullOrWhiteSpace(TxtCode.Text) ||
             string.IsNullOrWhiteSpace(TxtName.Text))
         {
-            MessageBox.Show(this,
-                L("MatCard.ErrRequired", "Code and name are required."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, L("MatCard.ErrRequired", "Code and name are required."), Title);
             return;
         }
 
@@ -2623,7 +2605,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 && !decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out _)
                 && !decimal.TryParse(text, NumberStyles.Any, CultureInfo.CurrentCulture, out _))
             {
-                MessageBox.Show(this, L("MatCard.ErrInvalidNumber", "Enter a valid number."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, L("MatCard.ErrInvalidNumber", "Enter a valid number."), Title);
                 box.Focus();
                 return;
             }
@@ -2633,7 +2615,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var text = box.Text?.Trim();
             if (!string.IsNullOrEmpty(text) && !int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
             {
-                MessageBox.Show(this, L("MatCard.ErrInvalidNumber", "Enter a valid number."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, L("MatCard.ErrInvalidNumber", "Enter a valid number."), Title);
                 box.Focus();
                 return;
             }
@@ -2645,9 +2627,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
             if (MatUnitRow.ValidateUnits(_units.Where(u => u.HasContent).ToList()) is { } unitError)
             {
-                MessageBox.Show(this,
-                    L(unitError, "At least one unit with name and equivalent is required."),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, L(unitError, "At least one unit with name and equivalent is required."), Title);
                 DgUnits.Focus();
                 return;
             }
@@ -2679,14 +2659,12 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 _units.Count > 0)
                 _units[0].Barcode = nextBarcode;
 
-            MessageBox.Show(this,
-                L("MatCard.Saved", "Saved successfully."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, L("MatCard.Saved", "Saved successfully."), Title);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.Save_Click");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -2698,9 +2676,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             && DgAttributes.CommitEdit(DataGridEditingUnit.Row, true))
             return true;
 
-        MessageBox.Show(this,
-            L("MatCard.ErrGridValidation", "Please correct the invalid table values before saving."),
-            Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, L("MatCard.ErrGridValidation", "Please correct the invalid table values before saving."), Title);
         return false;
     }
 
@@ -2720,7 +2696,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 && !decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out _)
                 && !decimal.TryParse(text, NumberStyles.Any, CultureInfo.CurrentCulture, out _))
             {
-                MessageBox.Show(this, L("MatCard.ErrInvalidNumber", "Enter a valid number."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, L("MatCard.ErrInvalidNumber", "Enter a valid number."), Title);
                 box.Focus();
                 return;
             }
@@ -2730,7 +2706,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var text = box.Text?.Trim();
             if (!string.IsNullOrEmpty(text) && !int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
             {
-                MessageBox.Show(this, L("MatCard.ErrInvalidNumber", "Enter a valid number."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, L("MatCard.ErrInvalidNumber", "Enter a valid number."), Title);
                 box.Focus();
                 return;
             }
@@ -2754,7 +2730,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             ItemExcelExchange.Export(dialog.FileName, record);
         }
         catch (Exception ex) {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.ExcelExport_Click"); MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error); }
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.ExcelExport_Click"); DlgSvc.Error(this, ex.Message, Title); }
     }
 
     private void ExcelImport_Click(object sender, RoutedEventArgs e)
@@ -2773,7 +2749,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var imported = ItemExcelExchange.Import(dialog.FileName);
             if (imported == null)
             {
-                MessageBox.Show(this, "The workbook does not contain a valid ShouTech Item Card map.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, "The workbook does not contain a valid ShouTech Item Card map.", Title);
                 return;
             }
 
@@ -2796,14 +2772,12 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             UpdateNav();
             UpdateStatusBar();
 
-            MessageBox.Show(this,
-                _isNew
+            DlgSvc.Info(this, _isNew
                     ? "Item imported into the form. Review it and click Save to create the item."
-                    : "Item imported into the form. Review the changes and click Save to update the item.",
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                    : "Item imported into the form. Review the changes and click Save to update the item.", Title);
         }
         catch (Exception ex) {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.ExcelImport_Click"); MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error); }
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.ExcelImport_Click"); DlgSvc.Error(this, ex.Message, Title); }
     }
 
     private void Delete_Click(object sender, RoutedEventArgs e)
@@ -2824,7 +2798,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.Delete_Click");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -3068,8 +3042,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             if (new FileInfo(dialog.FileName).Length > 5 * 1024 * 1024)
             {
-                MessageBox.Show(this, L("MatCard.ImageTooLarge", "The image is larger than 5 MB."),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, L("MatCard.ImageTooLarge", "The image is larger than 5 MB."), Title);
                 return;
             }
             var bytes = File.ReadAllBytes(dialog.FileName);
@@ -3151,9 +3124,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         if (string.IsNullOrWhiteSpace(code))
         {
-            MessageBox.Show(this,
-                L("MatCard.NoBarcode", "No barcode or code available to print."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, L("MatCard.NoBarcode", "No barcode or code available to print."), Title);
             return;
         }
 
@@ -3171,9 +3142,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         if (printed)
         {
-            MessageBox.Show(this,
-                L("MatCard.BarcodePrinted", "The barcode label was sent to the printer."),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, L("MatCard.BarcodePrinted", "The barcode label was sent to the printer."), Title);
         }
     }
 

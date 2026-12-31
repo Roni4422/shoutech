@@ -294,7 +294,7 @@ public sealed class PerfBudgetT
         // Attempts-exhausted license gate states the reason visibly.
         Assert.Contains("Attempts exhausted", File.ReadAllText(
             Path.Combine(root, "app", "SvcApp", "LicenseGate.cs")));
-        Assert.Contains("MessageBox.Show(", gate);
+        Assert.Contains("DlgSvc.", gate);
         Assert.Contains("Window? owner", gate);
     }
 

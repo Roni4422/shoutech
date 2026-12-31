@@ -73,7 +73,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Purchasing.OrderCreate))
         {
-            MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("OrderDoc.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -260,7 +260,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
             _loadedReceiptNo = string.Empty;
             _loadedSupplierName = string.Empty;
             _status.Text = T("Common.OperationUnavailable");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
         finally
         {
@@ -273,7 +273,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
     {
         if (documentId is not long id || AppHost.PurchaseAttachments is null)
         {
-            MessageBox.Show(this, T("PurchaseAttachments.MissingService"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("PurchaseAttachments.MissingService"), Title);
             return;
         }
         try
@@ -283,7 +283,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PurchaseReceiptReturnWin.OpenAttachments");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
     }
 
@@ -319,16 +319,14 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
             _lines.Clear();
             _post.IsEnabled = false;
             _status.Text = Tf("Purchasing.ReceiptReturn.Created", result.ReturnDocNo);
-            MessageBox.Show(this,
-                Tf("Purchasing.ReceiptReturn.Created", result.ReturnDocNo),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, Tf("Purchasing.ReceiptReturn.Created", result.ReturnDocNo), Title);
             _reason.Clear();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PurchaseReceiptReturnWin.PostReturnAsync");
             _status.Text = T("Common.OperationUnavailable");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
         }
         finally
         {
@@ -372,14 +370,14 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
             _loadedSupplierName = string.Empty;
             _reason.Clear();
             _status.Text = Tf("Purchasing.ReceiptReturn.Reversed", docNo);
-            MessageBox.Show(this, _status.Text, Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, _status.Text, Title);
         }
         catch (AppError ex)
         {
             AppHost.Errors.Report(ex.Code, ex, "PurchaseReceiptReturnWin.ReverseAsync");
             var info = AppHost.Errors.Resolve(ex.Code, ex.Args.ToArray());
             _status.Text = info.Message;
-            MessageBox.Show(this, $"{info.Message} (Error {info.Code})", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, $"{info.Message} (Error {info.Code})", Title);
             _reverseReceipt.IsEnabled = _receiptId is not null;
             _reverseReturn.IsEnabled = _returnId is not null;
             _post.IsEnabled = _receiptId is not null && _lines.Any(x => x.ReturnableQty > 0m);
@@ -388,7 +386,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PurchaseReceiptReturnWin.ReverseAsync");
             _status.Text = T("Common.OperationUnavailable");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, ex.Message, Title);
             _reverseReceipt.IsEnabled = _receiptId is not null;
             _reverseReturn.IsEnabled = _returnId is not null;
             _post.IsEnabled = _receiptId is not null && _lines.Any(x => x.ReturnableQty > 0m);

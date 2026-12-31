@@ -59,7 +59,7 @@ public sealed class UpdatesWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Updates.Check))
         {
-            MessageBox.Show(this, T("Updates.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Updates.PermissionDenied"), Title);
             Close();
             return;
         }

@@ -93,7 +93,7 @@ public sealed class PurchaseAttachmentsWin : BaseWin, IWindowMode
 
     private async Task RefreshAsync()
     {
-        var service=AppHost.PurchaseAttachments;if(service is null){MessageBox.Show(this,T("PurchaseAttachments.MissingService"),Title);return;}
+        var service=AppHost.PurchaseAttachments;if(service is null){DlgSvc.Info(this, T("PurchaseAttachments.MissingService"), Title);return;}
         try{_rows.Clear();var items=IsPurchase?await service.ListAsync(_companyId,_documentId):await service.ListForOwnerAsync(_companyId,_ownerKind,_ownerRef);foreach(var a in items){_rows.Add(new(a.Id,a.OriginalName,$"{a.ByteLength/1024d:N1} KB",a.UploadedBy,a.UploadedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)));}}
         catch(Exception ex){ReportWindowError(ex, MessageBoxImage.Warning);}
     }
@@ -107,14 +107,14 @@ public sealed class PurchaseAttachmentsWin : BaseWin, IWindowMode
     }
     private async Task OpenAsync()
     {
-        if(_grid.SelectedItem is not AttachmentRow row){MessageBox.Show(this,T("PurchaseAttachments.NoSelection"),Title);return;}
+        if(_grid.SelectedItem is not AttachmentRow row){DlgSvc.Info(this, T("PurchaseAttachments.NoSelection"), Title);return;}
         var service=AppHost.PurchaseAttachments;if(service is null)return;
         try{await using var source=await service.OpenReadAsync(_companyId,row.Id,_actor);var ext=Path.GetExtension(row.Name);var path=Path.Combine(ShouTech.App.Configuration.AppPaths.Data,$"att-{Guid.NewGuid():N}{ext}");await using(var target=File.Create(path))await source.CopyToAsync(target);Process.Start(new ProcessStartInfo(path){UseShellExecute=true});}
         catch(Exception ex){ReportWindowError(ex, MessageBoxImage.Warning);}
     }
     private async Task DeleteAsync()
     {
-        if(_grid.SelectedItem is not AttachmentRow row){MessageBox.Show(this,T("PurchaseAttachments.NoSelection"),Title);return;}
+        if(_grid.SelectedItem is not AttachmentRow row){DlgSvc.Info(this, T("PurchaseAttachments.NoSelection"), Title);return;}
         if(!DlgSvc.ConfirmDestructive(this, T("PurchaseAttachments.ConfirmDelete"), Title))return;
         var service=AppHost.PurchaseAttachments;if(service is null)return;
         try{await service.DeleteAsync(_companyId,row.Id,_actor);await RefreshAsync();}

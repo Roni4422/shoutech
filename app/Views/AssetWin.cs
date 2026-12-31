@@ -94,7 +94,7 @@ public sealed class AssetWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Assets.View))
         {
-            MessageBox.Show(this, T("Assets.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Assets.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -338,7 +338,7 @@ public sealed class AssetWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.RefreshAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -409,13 +409,13 @@ public sealed class AssetWin : BaseWin
             };
             await _service.SaveAsync(CurrentCompanyCode, asset, CurrentUserId);
             _selectedId = asset.Id;
-            MessageBox.Show(this, T("Assets.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Assets.Saved"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.SaveAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -433,15 +433,13 @@ public sealed class AssetWin : BaseWin
                 throw new InvalidOperationException(T("Assets.PermissionDenied"));
             var journalNo = await _service.PostDepreciationAsync(
                 CurrentCompanyCode, _selectedId.Value, DateOnly.FromDateTime(AppClock.Today), CurrentUserId);
-            MessageBox.Show(this,
-                journalNo is null ? T("Assets.DepreciationNone") : T("Assets.DepreciationPosted").Replace("{0}", journalNo, StringComparison.Ordinal),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, journalNo is null ? T("Assets.DepreciationNone") : T("Assets.DepreciationPosted").Replace("{0}", journalNo, StringComparison.Ordinal), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.PostDepreciationAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -463,15 +461,13 @@ public sealed class AssetWin : BaseWin
                 return;
             var journalNo = await _service.ReverseDepreciationAsync(
                 CurrentCompanyCode, _selectedId.Value, reason, CurrentUserId);
-            MessageBox.Show(this,
-                T("Assets.DepreciationReversed").Replace("{0}", journalNo, StringComparison.Ordinal),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Assets.DepreciationReversed").Replace("{0}", journalNo, StringComparison.Ordinal), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.ReverseDepreciationAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -488,15 +484,13 @@ public sealed class AssetWin : BaseWin
                 throw new InvalidOperationException(T("Assets.PermissionDenied"));
             var journalNo = await _service.PostAcquisitionAsync(
                 CurrentCompanyCode, _selectedId.Value, _acquisitionAccount.Text.Trim(), CurrentUserId);
-            MessageBox.Show(this,
-                T("Assets.AcquisitionPosted").Replace("{0}", journalNo, StringComparison.Ordinal),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Assets.AcquisitionPosted").Replace("{0}", journalNo, StringComparison.Ordinal), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.PostAcquisitionAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -511,21 +505,18 @@ public sealed class AssetWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Assets.Post))
                 throw new InvalidOperationException(T("Assets.PermissionDenied"));
-            if (MessageBox.Show(this, T("Assets.DisposeConfirm"), Title,
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (!DlgSvc.Confirm(this, T("Assets.DisposeConfirm"), Title))
                 return;
             var journalNo = await _service.DisposeAsync(
                 CurrentCompanyCode, _selectedId.Value, DateOnly.FromDateTime(AppClock.Today),
                 ParseDecimal(_disposalProceeds.Text), _disposalAccount.Text.Trim(), CurrentUserId);
-            MessageBox.Show(this,
-                T("Assets.DisposalPosted").Replace("{0}", journalNo, StringComparison.Ordinal),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Assets.DisposalPosted").Replace("{0}", journalNo, StringComparison.Ordinal), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.DisposeAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -547,15 +538,13 @@ public sealed class AssetWin : BaseWin
             var journalNo = asset?.DisposalJournalId is not null
                 ? await _service.ReverseDisposalAsync(CurrentCompanyCode, _selectedId.Value, reason, CurrentUserId)
                 : await _service.ReverseAcquisitionAsync(CurrentCompanyCode, _selectedId.Value, reason, CurrentUserId);
-            MessageBox.Show(this,
-                T("Assets.PostingReversed").Replace("{0}", journalNo, StringComparison.Ordinal),
-                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Assets.PostingReversed").Replace("{0}", journalNo, StringComparison.Ordinal), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.ReversePostingAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -606,13 +595,13 @@ public sealed class AssetWin : BaseWin
             await _service.DeleteAsync(CurrentCompanyCode, _selectedId.Value, CurrentUserId);
             _selectedId = null;
             ClearEditor();
-            MessageBox.Show(this, T("Assets.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Assets.Deleted"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.DeleteAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 

@@ -116,7 +116,7 @@ public sealed class InstallmentsWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Vouchers.InstallmentView) && !AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage))
         {
-            MessageBox.Show(this, T("Installments.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Installments.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -530,7 +530,7 @@ public sealed class InstallmentsWin : BaseWin
         var matches = await _service.SearchInstallmentPartiesAsync(CurrentCompanyCode, type, _partyName.Text.Trim());
         if (matches.Count == 0)
         {
-            MessageBox.Show(this, T("Installments.PartyNotFound"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Installments.PartyNotFound"), Title);
             return;
         }
         var match = matches[0];
@@ -593,7 +593,7 @@ public sealed class InstallmentsWin : BaseWin
                 _createButton.Tag = "Common.Save";
                 _createButton.Content = T("Common.Save");
             }
-            MessageBox.Show(this, T("Installments.Created"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Installments.Created"), Title);
             await RefreshAsync();
             await LoadScheduleAsync();
         }
@@ -669,7 +669,7 @@ public sealed class InstallmentsWin : BaseWin
             _collectKey = null;
             _collectFingerprint = null;
             var updated = result.Row;
-            MessageBox.Show(this, $"{T("Installments.TrackedMarked")} · {updated.PaidAmount:0.##} / {updated.Amount:0.##} · {updated.Status}", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, $"{T("Installments.TrackedMarked")} · {updated.PaidAmount:0.##} / {updated.Amount:0.##} · {updated.Status}", Title);
             await RefreshAsync();
             await LoadScheduleAsync();
         }
@@ -728,7 +728,7 @@ public sealed class InstallmentsWin : BaseWin
                 CurrentCompanyCode, latest.Id,
                 DateOnly.FromDateTime(AppClock.Today),
                 "Reversed from Installments window", CurrentUserId);
-            MessageBox.Show(this, T("Installments.CollectionReversed"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Installments.CollectionReversed"), Title);
             await RefreshAsync();
             await LoadScheduleAsync();
         }

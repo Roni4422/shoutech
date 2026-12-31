@@ -114,7 +114,7 @@ public sealed class PayRecWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Accounting.PaymentReconciliationView))
         {
-            MessageBox.Show(this, T("PaymentReconciliation.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("PaymentReconciliation.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -314,7 +314,7 @@ public sealed class PayRecWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PayRecWin.RefreshAsync");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -406,7 +406,7 @@ public sealed class PayRecWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PayRecWin.SuggestAllocations");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, ex.Message, Title);
         }
     }
 
@@ -482,7 +482,7 @@ public sealed class PayRecWin : BaseWin
             {
                 _allocateButton.IsEnabled = true;
             }
-            MessageBox.Show(this, T("PaymentReconciliation.AllocatedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("PaymentReconciliation.AllocatedOk"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -514,7 +514,7 @@ public sealed class PayRecWin : BaseWin
             {
                 _unallocateButton.IsEnabled = true;
             }
-            MessageBox.Show(this, T("PaymentReconciliation.UnallocatedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("PaymentReconciliation.UnallocatedOk"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -556,13 +556,13 @@ public sealed class PayRecWin : BaseWin
             var account = _refundAccount.Text.Trim();
             if (string.IsNullOrWhiteSpace(account))
                 throw new InvalidOperationException(T("PaymentReconciliation.RefundAccount"));
-            var confirm = MessageBox.Show(this,
+            var confirm = DlgSvc.Confirm(this,
                 Tf(isSupplier
                         ? "PaymentReconciliation.RefundSupplierConfirm"
                         : "PaymentReconciliation.RefundConfirm",
                     amount.ToString("N2", CultureInfo.CurrentCulture), pay.DocNo ?? string.Empty, account),
-                Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.Yes)
+                Title);
+            if (!confirm)
                 return;
             _refundButton.IsEnabled = false;
             try
@@ -583,9 +583,9 @@ public sealed class PayRecWin : BaseWin
             {
                 _refundButton.IsEnabled = true;
             }
-            MessageBox.Show(this, T(isSupplier
+            DlgSvc.Info(this, T(isSupplier
                 ? "PaymentReconciliation.RefundedSupplierOk"
-                : "PaymentReconciliation.RefundedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                : "PaymentReconciliation.RefundedOk"), Title);
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -606,11 +606,11 @@ public sealed class PayRecWin : BaseWin
             if (!string.IsNullOrWhiteSpace(info.Hint))
                 body += $"{Environment.NewLine}{Environment.NewLine}{info.Hint}";
             body += $"{Environment.NewLine}{Environment.NewLine}(Error {info.Code})";
-            MessageBox.Show(this, body, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            DlgSvc.Error(this, body, Title);
             return;
         }
         AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, $"PayRecWin.{operation}");
-        MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        DlgSvc.Error(this, ex.Message, Title);
     }
 
     private void UpdateStatusBar()

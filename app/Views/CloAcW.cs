@@ -2077,7 +2077,7 @@ public sealed class BranchCardWin : BaseWin
                 V("Bank"), V("Receivable"), V("Payable"), V("Revenue"), V("Expense"),
                 V("City"), V("Country"), V("Phone"), _active.IsChecked == true, null);
             await RptQuery.SaveBranchCardAsync(card, CurrentUserId, CancellationToken.None);
-            MessageBox.Show(this, T("Reports.Branch.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Reports.Branch.Saved"), Title);
             SetEditing(false);
             await ReloadAsync();
         }
@@ -2090,12 +2090,12 @@ public sealed class BranchCardWin : BaseWin
         {
             if (string.IsNullOrWhiteSpace(_id))
             {
-                MessageBox.Show(this, T("Reports.Branch.Select"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, T("Reports.Branch.Select"), Title);
                 return;
             }
             if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title)) return;
             await RptQuery.DeleteBranchCardAsync(_id, CurrentUserId, CancellationToken.None);
-            MessageBox.Show(this, T("Reports.Branch.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            DlgSvc.Info(this, T("Reports.Branch.Deleted"), Title);
             await ReloadAsync();
         }
         catch (Exception ex) { ReportWindowError(ex); }

@@ -65,8 +65,7 @@ public sealed class MaintenanceWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.System.Maintenance))
         {
-            MessageBox.Show(this, T("Maintenance.PermissionDenied"), Title,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("Maintenance.PermissionDenied"), Title);
             Close();
             return;
         }
@@ -372,8 +371,7 @@ public sealed class MaintenanceWin : BaseWin
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MaintenanceWin.Backup");
                 _statusBar.Text = T("Maintenance.BackupFailed");
-                MessageBox.Show(this, Tf("Maintenance.BackupFailedDetails", ex.Message),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                DlgSvc.Error(this, Tf("Maintenance.BackupFailedDetails", ex.Message), Title);
                 _runButton.IsEnabled = true;
                 return;
             }
@@ -444,8 +442,7 @@ public sealed class MaintenanceWin : BaseWin
                 {
                     AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, reportError, "MaintenanceWin.SaveReport");
                     _statusBar.Text = T("Maintenance.ReportSaveFailed");
-                    MessageBox.Show(this, Tf("Maintenance.ReportSaveFailed", reportError.Message),
-                        Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                    DlgSvc.Error(this, Tf("Maintenance.ReportSaveFailed", reportError.Message), Title);
                 }
             }
         }

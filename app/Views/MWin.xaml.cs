@@ -210,12 +210,7 @@ namespace ShouTech.App.Views
                     "Application.StartupFailed",
                     "The application could not start: {0}")
                     .Replace("{0}", ex.Message, StringComparison.Ordinal);
-                MessageBox.Show(
-                    this,
-                    message,
-                    Loc.Get("Application.Error", "Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(this, message, Loc.Get("Application.Error", "Error"));
             }
         }
 
@@ -1258,7 +1253,7 @@ namespace ShouTech.App.Views
                 if (noticeModule is not null)
                 {
                     var info = AppHost.Errors.Resolve(ErrorCodes.ModuleNotLicensed);
-                    MessageBox.Show(this, info.Message, Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                    DlgSvc.Info(this, info.Message, Title);
                 }
 
                 // Quick routes whose ribbon counterparts are
@@ -1355,12 +1350,7 @@ namespace ShouTech.App.Views
             {
                 _recycleBinOpen = false;
                 AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.xaml.OnRecycleBinClick");
-                MessageBox.Show(
-                    this,
-                    ex.Message,
-                    "Recycle Bin",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(this, ex.Message, "Recycle Bin");
             }
         }
 
@@ -1600,8 +1590,7 @@ namespace ShouTech.App.Views
             var exe = System.IO.Path.Combine(AppContext.BaseDirectory, tool.ExeName);
             if (!System.IO.File.Exists(exe))
             {
-                MessageBox.Show(this, tool.ExeName, Title,
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                DlgSvc.Warning(this, tool.ExeName, Title);
                 return;
             }
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
@@ -1619,6 +1608,11 @@ namespace ShouTech.App.Views
             // Router guard: a window constructor / router failure must
             // surface as the cataloged navigation error, never as an
             // unhandled crash that takes the shell down with it.
+            // Man 2026-12-31: the ribbon dropdown stayed above
+            // the opened window (DatWin photo). Close it before
+            // ANY command path runs — direct-Show paths in this
+            // handler bypass WindowActivator's own close.
+            ShouTech.App.Services.WindowActivator.CloseShellRibbonPopups();
             try
             {
                 OnRibbonButtonClickCore(sender, e);
@@ -1630,12 +1624,10 @@ namespace ShouTech.App.Views
                     ex,
                     "MWin.xaml.OnRibbonButtonClick");
                 var info = AppHost.Errors.Resolve(ErrorCodes.NavigationFailed);
-                MessageBox.Show(
-                    this,
-                    info.Message,
-                    Title,
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                // Numbered localized message WITH the real cause,
+                // never the generic sentence alone (CO-3015 rule).
+                DlgSvc.Error(this,
+                    $"[{info.Code}] {info.Message}\n{ex.Message}", Title);
             }
         }
 
@@ -1672,9 +1664,7 @@ namespace ShouTech.App.Views
             if (ShouTech.Tools.DemoPolicy.IsDemoActive() &&
                 !ShouTech.Tools.DemoPolicy.WindowAllowed(LocProps.GetKey(button) ?? ""))
             {
-                MessageBox.Show(this,
-                    Loc.Get("License.DemoBadge", "DEMO - 50 entries or invoices"),
-                    Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, Loc.Get("License.DemoBadge", "DEMO - 50 entries or invoices"), Title);
                 return;
             }
 
@@ -1685,7 +1675,7 @@ namespace ShouTech.App.Views
             if (noticeModule is not null)
             {
                 var info = AppHost.Errors.Resolve(ErrorCodes.ModuleNotLicensed);
-                MessageBox.Show(this, info.Message, Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                DlgSvc.Info(this, info.Message, Title);
             }
 
             // View > Information > Info window
@@ -2508,13 +2498,8 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.xaml.OpenItemCard");
-                MessageBox.Show(
-                    this,
-                    "Couldn't Open Items card:\n" +
-                    ex.Message,
-                    "ShouTech ERP",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(this, "Couldn't Open Items card:\n" +
+                    ex.Message, "ShouTech ERP");
             }
         }
 
@@ -2554,12 +2539,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.xaml.OpenClassCard");
-                MessageBox.Show(
-                    this,
-                    ex.Message,
-                    Title,
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                DlgSvc.Error(this, ex.Message, Title);
             }
         }
 
@@ -2699,8 +2679,7 @@ namespace ShouTech.App.Views
                 ActivateMainWindow();
             };
 
-            window.Show();
-            window.Activate();
+            ShouTech.App.Services.WindowActivator.Show(window, this);
         }
 
         private void OpenChartOfAccounts()
@@ -2810,11 +2789,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.xaml.SwitchLanguage");
-                MessageBox.Show(
-                    $"Could not switch language: {ex.Message}",
-                    "ShouTech ERP",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                DlgSvc.Warning(null, $"Could not switch language: {ex.Message}", "ShouTech ERP");
             }
         }
 
