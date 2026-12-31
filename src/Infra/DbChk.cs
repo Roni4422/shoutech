@@ -1321,6 +1321,11 @@ public static class DbConv
             @"\(?\s*([+-]?\d+(?:\.\d+)?)\s*\)?\s*::(?:numeric|integer|bigint|real|double precision)\b",
             "$1",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"('(?:''|[^'])*')\s*::(?:character varying|varchar|text|boolean|uuid|numeric|integer|bigint|real|double precision)\b",
+            "$1",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         var parts = System.Text.RegularExpressions.Regex.Split(normalized, "('(?:''|[^'])*')");
         for (var i = 0; i < parts.Length; i += 2)
