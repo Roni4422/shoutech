@@ -323,6 +323,69 @@ CheckTrue("reversal creates a compensating document", reversalId > 0 && reversal
 Check("reversal restores stock", 105m, Stock(42));
 Check("reversal restores receivable", 325m, GlNet("1201"));
 
+// ---------------- homed header facts + invoice-type guards (mig 222)
+// Print counter increments on every real print; UUID minted at
+// first save and stable on reload.
+Check("print counter first print", 1m, InvRepo.RegisterPrint(sale.DocId, InvDocKind.SalesInvoice));
+Check("print counter second print", 2m, InvRepo.RegisterPrint(sale.DocId, InvDocKind.SalesInvoice));
+var saleReloaded = InvRepo.Load(sale.DocId, InvDocKind.SalesInvoice);
+CheckTrue("document UUID minted and persisted",
+    saleReloaded is not null && Guid.TryParse(saleReloaded.DocUuid, out _),
+    saleReloaded?.DocUuid ?? "null");
+Check("print count persisted", 2m, saleReloaded?.PrintCount ?? -1);
+
+// Insurance + named tax in the document total, draft only (no GL):
+// 2x50 = 100, tax 5% = 5, insurance 7, extra 3, discount 10 -> 105.
+var taxed = new InvDoc
+{
+    Kind = InvDocKind.SalesInvoice,
+    DocNo = InvRepo.NextDocNo(InvDocKind.SalesInvoice),
+    DocDate = new DateTime(2026, 3, 10),
+    PartyId = 7, PartyCode = "CUST-1", PartyName = "Customer One",
+    WarehouseId = 1, CurrencyCode = "SAR",
+    PaymentMethod = InvPaymentMethod.Credit,
+    InsuranceAmount = 7m, LinesExtraAmount = 3m, LinesDiscountAmount = 10m,
+    Lines = new List<InvLine>
+    {
+        new() { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 2m,
+            UnitPrice = 50m, WarehouseId = 1, TaxCode = "VAT", TaxRate = 5m }
+    }
+};
+Check("invoice value with insurance+tax+extra-discount", 105m, taxed.InvoiceValue);
+var statement = taxed.TaxStatement();
+CheckTrue("tax statement names the tax once", statement.Count == 1 && statement[0].Code == "VAT");
+Check("tax statement base", 100m, statement.Count == 1 ? statement[0].TaxableBase : -1m);
+Check("tax statement amount", 5m, statement.Count == 1 ? statement[0].Amount : -1m);
+InvRepo.SaveDraft(taxed);
+var taxedReloaded = InvRepo.Load(taxed.DocId, InvDocKind.SalesInvoice);
+Check("insurance persisted on draft", 7m, taxedReloaded?.InsuranceAmount ?? -1m);
+CheckTrue("draft UUID minted at first save",
+    taxedReloaded is not null && Guid.TryParse(taxedReloaded.DocUuid, out _));
+Check("unposted draft moves no receivable", 325m, GlNet("1201"));
+
+// Behavioral invoice types: stock-only kinds carry no tax, and a
+// commercial total must be > 0. Both refusals move nothing.
+Exception? stockTaxRefused = null;
+try
+{
+    PostDoc(InvDocKind.StockIn, new[]
+    {
+        new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m,
+            UnitPrice = 10m, WarehouseId = 1, TaxCode = "VAT", TaxRate = 5m }
+    }, partyId: 0, partyCode: "", partyName: "");
+}
+catch (Exception ex) { stockTaxRefused = ex; }
+CheckTrue("stock entry with tax refused", stockTaxRefused is not null,
+    "posted without refusal");
+Check("refused stock entry moved no stock", 105m, Stock(42));
+
+Exception? zeroTotalRefused = null;
+try { PostDoc(InvDocKind.SalesInvoice, new[] { Line(43, "SVC-43", 1m, 0m) }); }
+catch (Exception ex) { zeroTotalRefused = ex; }
+CheckTrue("zero-total commercial invoice refused", zeroTotalRefused is not null,
+    "posted without refusal");
+Check("refused zero invoice moved no receivable", 325m, GlNet("1201"));
+
 // ------------------------------------------------- tie-outs before close
 Check("trial balance: total debit - credit = 0", 0m, Scalar(
     $"SELECT COALESCE(SUM(l.debit)-SUM(l.credit),0) FROM journal_entry_lines l " +
@@ -372,9 +435,9 @@ var trial = new TrialStore(
 CheckTrue("trial not started until started",
     trial.Evaluate(createIfMissing: false).State == TrialState.NotStarted);
 var started = trial.Evaluate(createIfMissing: true);
-CheckTrue("trial starts active with 15 days",
-    started.State == TrialState.Active && started.DaysRemaining == 15,
-    $"{started.State}/{started.DaysRemaining}");
+CheckTrue("demo starts active with 50 documents",
+    started.State == TrialState.Active && started.DocumentsRemaining == 50,
+    $"{started.State}/{started.DocumentsRemaining}");
 
 // ------------------------------------------------ upgrade: re-run migrator
 var journalsPreUpgrade = JournalCount();
