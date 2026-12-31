@@ -195,12 +195,12 @@ public static class WithholdingTax
         if (partyId is not long supplierId) return 0m;
         if (!PartyLedger.ColumnExists(connection, transaction, prov, "purchase_documents", "withholding_base"))
             return 0m;
-        // Provider-correct boolean (PostgreSQL is_deleted is a real
-        // boolean; "= 0" errors there), returns net against the
-        // cumulative base (their stored base is negative), and a
-        // future-dated invoice in the same year never counts toward
-        // an earlier invoice's threshold.
-        var notDeleted = prov == "PostgreSQL" ? "is_deleted = false" : "is_deleted = 0";
+        // purchase_documents.is_deleted is INTEGER on both providers
+        // (RecRp/OpsRp contract). Returns net against the cumulative
+        // base (their stored base is negative), and a future-dated
+        // invoice in the same year never counts toward an earlier
+        // invoice's threshold.
+        const string notDeleted = "is_deleted = 0";
         var yearStart = new DateOnly(docDate.Year, 1, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         using var cmd = Cmd(connection, transaction, $"""
             SELECT COALESCE(SUM(withholding_base), 0)
@@ -240,7 +240,7 @@ public static class WithholdingTax
         decimal alreadyAmount = 0m, alreadyBase = 0m;
         if (PartyLedger.ColumnExists(connection, transaction, prov, "purchase_documents", "original_doc_id"))
         {
-            var notDeleted = prov == "PostgreSQL" ? "is_deleted = false" : "is_deleted = 0";
+            const string notDeleted = "is_deleted = 0";
             using var cmd = Cmd(connection, transaction, $"""
                 SELECT COALESCE(SUM(-withholding_amount), 0), COALESCE(SUM(-withholding_base), 0)
                 FROM purchase_documents

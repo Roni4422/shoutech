@@ -1088,25 +1088,6 @@ public sealed class DefinitionRepository : IDefinitionRepository
         }
     }
 
-    /// <summary>Closed-period guard for installment state changes
-    /// (2026-12-31): a tracking mark or its reversal dated inside a
-    /// closed fiscal period would rewrite as-of schedule reports
-    /// for a locked period, so it refuses like a posting. Where no
-    /// fiscal schema/period covers the date the guard stays silent
-    /// (EnsureOpenPeriodForDate contract).</summary>
-    private async Task EnsureInstallmentPeriodOpenAsync(
-        DbConnection connection, DbTransaction transaction,
-        string companyId, DateOnly date, CancellationToken cancellationToken)
-    {
-        if (!PartyLedger.TableExists(connection, transaction, _provider, "companies")
-            || !PartyLedger.TableExists(connection, transaction, _provider, "fiscal_periods"))
-            return;
-        var companyGuid = await ResolveCompanyGuidAsync(
-            connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
-        GlPosting.EnsureOpenPeriodForDate(
-            connection, transaction, _provider, companyGuid, date);
-    }
-
     /// <summary>
     /// Marks one INDEPENDENT schedule row as tracked-paid in ONE
     /// transaction (Man 2026-12-30): a Tracking collection row and the
@@ -1204,8 +1185,11 @@ public sealed class DefinitionRepository : IDefinitionRepository
             if (!string.Equals(planStatus, InstallmentStatuses.Active, StringComparison.Ordinal))
                 throw new InvalidOperationException(
                     $"Installment plan is '{planStatus}' and cannot be collected.");
-            await EnsureInstallmentPeriodOpenAsync(
-                connection, transaction, companyId, paidDate, cancellationToken).ConfigureAwait(false);
+            // No closed-period guard here: a tracking mark posts no
+            // journal/ledger (Man 2026-12-30 tracking-only mode), so a
+            // closed accounting period does not block it. Advanced
+            // voucher posting into a closed period is refused by the
+            // journal engine itself.
             if (row.Status == ScheduleStatuses.Paid)
                 throw new InvalidOperationException("This installment is already fully paid.");
             var newPaid = row.PaidAmount + amount;
@@ -1416,9 +1400,9 @@ public sealed class DefinitionRepository : IDefinitionRepository
             if (reversalDate < paidDate)
                 throw new InvalidOperationException("The reversal date cannot precede the collection date.");
 
-            if (collectionKind != InstallmentCollectionKinds.Legacy || journalEntryId == Guid.Empty)
-                await EnsureInstallmentPeriodOpenAsync(
-                    connection, transaction, companyId, reversalDate, cancellationToken).ConfigureAwait(false);
+            // Tracking-mark reversal is likewise non-accounting; only
+            // a Legacy collection that really posted a journal is
+            // period-guarded below, with its compensating entry.
             if (collectionKind == InstallmentCollectionKinds.Legacy && journalEntryId != Guid.Empty)
             {
                 var companyGuid = await ResolveCompanyGuidAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
