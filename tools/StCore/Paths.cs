@@ -65,9 +65,12 @@ public static class ToolState
     public static void Write(string path, string text)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllBytes(path, StCont.Encrypt(
+        // Atomic replace so a crash cannot truncate the container.
+        var tmp = path + ".tmp";
+        File.WriteAllBytes(tmp, StCont.Encrypt(
             System.Text.Encoding.UTF8.GetBytes(text),
             StCont.KindLocalState));
+        File.Move(tmp, path, overwrite: true);
     }
 }
 
