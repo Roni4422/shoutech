@@ -19,7 +19,11 @@
          text on the window background: no fields, cards or boxes.
          DashVw.ApplyClockSide sets both physical sides on load and
          on every language change; the clock panel itself stays
-         LTR (PreserveLtr) so digits never mirror. -->
+         LTR (PreserveLtr) so digits never mirror. Owner
+         2026-12-31: the clock is fixed a little below the
+         EXPANDED ribbon (constant render offset in DashVw), so
+         opening/hiding a ribbon menu never moves it and the
+         opened menu never covers it. -->
     <ScrollViewer x:Name="DashboardScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                   FlowDirection="LeftToRight" Padding="18,16,18,12">
         <Grid VerticalAlignment="Top">

@@ -15,6 +15,18 @@ by the owner; there is no fixed canvas, so the layout follows window
 size. Text inside the daily-information block follows the active
 RTL/LTR direction.
 
+Owner correction 2026-12-31 (video): the clock must not jump when a
+ribbon menu opens or hides. Microsoft's minimized-ribbon pattern puts
+tab contents in a drop-down overlay (`Ribbon.IsMinimized` /
+`IsDropDownOpen`, Microsoft Learn), so the drop-down itself never
+reflows content; the jump came from ShouTech shifting the clock down
+on open and back on close. The clock now sits permanently a little
+below the expanded ribbon (fixed clearance in `DashVw`, raised only
+if a taller menu is measured, never lowered on close), so the opened
+menu never covers it and its position is independent of ribbon
+visibility in all four languages, on resize/maximize, with the
+engraved line under the ribbon unchanged.
+
 Each of the six digits is built from two clipped halves of one
 full-height glyph, hinged at the middle (the modern split-flap
 pattern, adapted as ShouTech's own WPF construction). On a change

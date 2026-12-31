@@ -28,6 +28,16 @@ namespace ShouTech.App.Views.Modules
             public override string ToString() => Display;
         }
 
+        // Owner correction 2026-12-31 (video): the clock is fixed
+        // a little below the EXPANDED ribbon, so opening or hiding
+        // a ribbon menu never moves it. 88px of render offset plus
+        // the dashboard's 16px top padding puts the clock top just
+        // below the opened drop-down (~100px); MWin may only raise
+        // this clearance if a taller menu is ever measured, never
+        // lower it back on close.
+        internal const double ClockRibbonClearance = 88;
+        private double _clockRibbonOffset = ClockRibbonClearance;
+
         private readonly (string Key, CheckBox Control)[] _factFilters;
         private readonly DispatcherTimer _clockTimer;
         private bool _initializingFactFilters;
@@ -70,6 +80,8 @@ namespace ShouTech.App.Views.Modules
             LangDirSv.SetPreserveLtr(ClockPanel, true);
             BuildFlipClock();
             ApplyClockSide();
+            ClockPanel.RenderTransform =
+                new TranslateTransform(0, _clockRibbonOffset);
             _factFilters =
             [
                 ("Finance", FactFinanceCheck), ("Markets", FactMarketsCheck),
@@ -145,19 +157,23 @@ namespace ShouTech.App.Views.Modules
         }
 
         /// <summary>
-        /// Owner rule 2026-12-10: an opened ribbon menu must not
-        /// cover the clock. While the minimized ribbon drop-down is
-        /// open, MWin shifts only the clock below that drop-down
-        /// (a render transform, so layout, the clock's side and
-        /// the daily-information panel do not move); closing the
-        /// menu restores the clock to its designed place directly
-        /// under the ribbon bar.
+        /// Owner rules 2026-12-10 + 2026-12-31: an opened ribbon
+        /// menu must not cover the clock, and the clock must never
+        /// jump when a menu opens or hides. The clock therefore
+        /// sits permanently below the expanded ribbon (render
+        /// transform, so layout, the clock's side and the
+        /// daily-information panel never move). MWin reports the
+        /// measured drop-down clearance on open; it is applied
+        /// only when larger than the current clearance, so hiding
+        /// the menu (or a shorter menu) never moves the clock up.
         /// </summary>
-        public void SetRibbonDropDownOffset(double offset)
+        public void EnsureClockBelowRibbon(double clearance)
         {
-            ClockPanel.RenderTransform = offset > 0.5
-                ? new TranslateTransform(0, offset)
-                : null;
+            if (clearance <= _clockRibbonOffset)
+                return;
+            _clockRibbonOffset = clearance;
+            ClockPanel.RenderTransform =
+                new TranslateTransform(0, _clockRibbonOffset);
         }
 
         private void RefreshLocalizedContent()

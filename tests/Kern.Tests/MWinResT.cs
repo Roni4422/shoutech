@@ -56,26 +56,37 @@ public sealed class MWinResT
                 Assert.Equal(4d, border.Padding.Left);
                 Assert.Equal(4d, border.Padding.Right);
 
-                // Opened ribbon menu must not cover the clock:
-                // only the clock shifts below it; daily
-                // information and the clock side do not move.
+                // Owner 2026-12-31: the clock is fixed a little
+                // below the expanded ribbon. Its offset exists
+                // before any menu opens, a shorter menu or hiding
+                // the menu never moves it up, and only a taller
+                // measured menu may raise the clearance. Daily
+                // information and the clock side never move.
                 var dashboard = new DashVw();
                 var clock = Assert.IsType<StackPanel>(dashboard.FindName("ClockPanel"));
                 var facts = Assert.IsType<StackPanel>(dashboard.FindName("FactsPanel"));
                 var clockSide = clock.HorizontalAlignment;
                 var factsSide = facts.HorizontalAlignment;
-                dashboard.SetRibbonDropDownOffset(80);
-                var transform = Assert.IsType<TranslateTransform>(clock.RenderTransform);
-                Assert.Equal(80d, transform.Y);
+                var initial = Assert.IsType<TranslateTransform>(clock.RenderTransform);
+                Assert.Equal(DashVw.ClockRibbonClearance, initial.Y);
+                Assert.True(initial.Y > 0);
+                dashboard.EnsureClockBelowRibbon(80);
+                Assert.Equal(DashVw.ClockRibbonClearance,
+                    Assert.IsType<TranslateTransform>(clock.RenderTransform).Y);
+                dashboard.EnsureClockBelowRibbon(120);
+                Assert.Equal(120d,
+                    Assert.IsType<TranslateTransform>(clock.RenderTransform).Y);
+                // Hiding the ribbon menu reports no clearance;
+                // the clock must stay exactly where it was.
+                dashboard.EnsureClockBelowRibbon(0);
+                Assert.Equal(120d,
+                    Assert.IsType<TranslateTransform>(clock.RenderTransform).Y);
                 // WPF coerces a null RenderTransform to Identity;
                 // the daily-information panel must stay unshifted.
                 Assert.True(facts.RenderTransform is null ||
                     facts.RenderTransform.Value.IsIdentity);
                 Assert.Equal(clockSide, clock.HorizontalAlignment);
                 Assert.Equal(factsSide, facts.HorizontalAlignment);
-                dashboard.SetRibbonDropDownOffset(0);
-                Assert.True(clock.RenderTransform is null ||
-                    clock.RenderTransform.Value.IsIdentity);
             }
             catch (Exception ex)
             {
