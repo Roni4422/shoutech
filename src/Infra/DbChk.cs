@@ -100,8 +100,8 @@ public static class DbConv
                 var identityDefaultsEquivalent = string.Equals(left.IdentityMode, "BY DEFAULT", StringComparison.OrdinalIgnoreCase)
                     && string.Equals(right.IdentityMode, "BY DEFAULT", StringComparison.OrdinalIgnoreCase);
                 if (!identityDefaultsEquivalent && !string.Equals(
-                    NormalizeDefaultExpression(left.DefaultExpression, left.TypeFamily),
-                    NormalizeDefaultExpression(right.DefaultExpression, right.TypeFamily),
+                    NormalizeDefaultExpressionForComparison(left.DefaultExpression, left.TypeFamily, right.TypeFamily),
+                    NormalizeDefaultExpressionForComparison(right.DefaultExpression, right.TypeFamily, left.TypeFamily),
                     StringComparison.OrdinalIgnoreCase))
                     schemaIssues.Add($"Column '{table}.{column}' has different default expressions.");
 
@@ -995,7 +995,8 @@ public static class DbConv
                     continue;
                 }
                 var timingValue = System.Text.RegularExpressions.Regex.Replace(timing.Value, @"\s+", " ").ToLowerInvariant();
-                result.Add(string.Join("|", table.ToLowerInvariant(), timingValue, "row", action.Groups[1].Value.ToLowerInvariant()));
+                result.AddRange(BuildTriggerShapeSignatures(
+                    table, timingValue, "row", action.Groups[1].Value));
             }
             return result.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
         }
@@ -1032,11 +1033,8 @@ public static class DbConv
                     reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
                 if (enabled is not ("O" or "A"))
                     schemaIssues.Add($"PostgreSQL trigger on '{table}' is not enabled for normal sessions.");
-                result.Add(string.Join("|",
-                    table.ToLowerInvariant(),
-                    reader.GetString(1).ToLowerInvariant(),
-                    rowLevel ? "row" : "statement",
-                    reader.GetString(3).ToLowerInvariant()));
+                result.AddRange(BuildTriggerShapeSignatures(
+                    table, reader.GetString(1), rowLevel ? "row" : "statement", reader.GetString(3)));
             }
         }
         return result.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
@@ -1444,6 +1442,32 @@ public static class DbConv
             builder.Append(char.ToLowerInvariant(current));
         }
         return builder.ToString().Trim();
+    }
+
+    internal static string NormalizeDefaultExpressionForComparison(
+        string value, string typeFamily, string otherTypeFamily)
+    {
+        var left = typeFamily?.Trim().ToLowerInvariant() ?? string.Empty;
+        var right = otherTypeFamily?.Trim().ToLowerInvariant() ?? string.Empty;
+        var comparisonType = (left, right) is ("integer", "boolean") or ("boolean", "integer")
+            ? "boolean"
+            : left;
+        return NormalizeDefaultExpression(value, comparisonType);
+    }
+
+    internal static IReadOnlyList<string> BuildTriggerShapeSignatures(
+        string table, string timing, string rowLevel, string events)
+    {
+        var normalizedTable = table.Trim().ToLowerInvariant();
+        var normalizedTiming = System.Text.RegularExpressions.Regex.Replace(
+            timing.Trim(), @"\\s+", " ").ToLowerInvariant();
+        var normalizedRowLevel = rowLevel.Trim().ToLowerInvariant();
+        return events.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(value => value.ToLowerInvariant())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
+            .Select(value => string.Join("|", normalizedTable, normalizedTiming, normalizedRowLevel, value))
+            .ToArray();
     }
 
     private static string NormalizeDefaultExpression(string value, string typeFamily)
