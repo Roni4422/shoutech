@@ -286,7 +286,12 @@ public sealed class PgServerDetailsWin : BaseWin
         Grid.SetRow(buttons, _licenseOnly ? 4 : 7);
         root.Children.Add(buttons);
 
-        Content = root;
+        Content = new ScrollViewer
+        {
+            Content = root,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
         Loaded += (_, _) =>
         {
             if (_licenseOnly)
