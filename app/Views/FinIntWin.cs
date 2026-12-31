@@ -88,12 +88,7 @@ public sealed class FinIntWin : BaseWin
     {
         if (!AppHost.Permissions.Has(PermCat.Accounting.FinancialAnalysisView))
         {
-            MessageBox.Show(
-                this,
-                T("FinAnalysis.PermissionDenied"),
-                Title,
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            DlgSvc.Warning(this, T("FinAnalysis.PermissionDenied"), Title);
             Close();
             return;
         }
