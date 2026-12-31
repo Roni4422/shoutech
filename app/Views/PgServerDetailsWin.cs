@@ -621,35 +621,17 @@ public sealed class PgServerDetailsWin : BaseWin
         string hostValue, string addressValue, string portValue,
         out string host, out string address, out int port)
     {
-        host = NormalizeHost(hostValue);
-        address = NormalizeHost(addressValue);
+        host = string.Empty;
+        address = string.Empty;
         port = 443;
 
         if (!string.IsNullOrWhiteSpace(portValue) &&
             !int.TryParse(portValue.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out port))
             return false;
 
-        if (port is < 1 or > 65535 || !IsValidHost(host))
-            return false;
-
-        if (address.Length == 0)
-            address = host;
-
-        return IsValidHost(address);
+        return LicenseConnectionSettingsStore.TryNormalizeNetworkEndpoint(
+            hostValue, addressValue, port, out host, out address);
     }
-
-    private static string NormalizeHost(string value)
-    {
-        var host = (value ?? string.Empty).Trim();
-        return host.Length > 2 && host[0] == '[' && host[^1] == ']'
-            ? host[1..^1]
-            : host;
-    }
-
-    private static bool IsValidHost(string value)
-        => !string.IsNullOrWhiteSpace(value)
-           && !value.Any(char.IsWhiteSpace)
-           && Uri.CheckHostName(value) != UriHostNameType.Unknown;
 
     internal static bool TryParseLicenseServerAddress(string value, out string host, out int port)
     {
