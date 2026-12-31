@@ -19,6 +19,18 @@ public sealed class DbIndexPredicateNormalizationT
         Assert.Equal(Normalize(sqlitePredicate), Normalize(postgresPredicate));
     }
 
+    [Theory]
+    [InlineData("entry_kind IN ('PosEarn','PosRedeem')", "entry_kind = ANY (ARRAY['PosEarn'::text, 'PosRedeem'::text])")]
+    [InlineData("is_deleted = 0", "is_deleted::text = ANY (ARRAY['0'::text, 'false'::text])")]
+    [InlineData("lead_id IS NOT NULL AND is_deleted = 0", "(lead_id IS NOT NULL) AND (is_deleted = FALSE)")]
+    [InlineData("withholding_amount > 0", "withholding_amount > (0)::numeric")]
+    [InlineData("lower(trim(reference_no)) <> ''", "lower(trim(both from reference_no)) <> ''")]
+    public void Equivalent_postgresql_predicate_forms_normalize_to_the_same_signature(
+        string sqlitePredicate, string postgresPredicate)
+    {
+        Assert.Equal(Normalize(sqlitePredicate), Normalize(postgresPredicate));
+    }
+
     [Fact]
     public void Different_boolean_values_remain_distinct()
     {
