@@ -637,10 +637,12 @@ public sealed class LabelDesignSurface : UserControl
         "EXPIRY_DATE" => AppClock.Today.AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "PRODUCTION_DATE" => AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "ITEMS_GROUP" => "Promotion group",
-        "COMPANY_NAME" => "Company",
+        // Live company identity, never a hardcoded name/currency:
+        // the designer preview must follow the open company.
+        "COMPANY_NAME" => AppState.CurrentCompanyDisplayName,
         "COMPANY_ADDRESS" => "Company address",
         "COMPANY_PHONE" => "0000 0000",
-        "CURRENCY" => "KWD",
+        "CURRENCY" => CoCcy.Code(),
         "TAX_RATE" => "0%",
         "BRANCH" => "Main branch",
         "PRINT_DATE" => AppClock.LocalNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
