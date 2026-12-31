@@ -1189,7 +1189,7 @@ public abstract class BaseWin : Window
 
         try
         {
-            var language = ShellContext.LanguageCode;
+            var language = ShellContext.GetLanguageCode(this) ?? App.CurrentLanguageCode;
             var pending = new Stack<(DependencyObject Node, bool InsideDataGrid)>();
             var seen = new HashSet<DependencyObject>();
             pending.Push((this, false));
