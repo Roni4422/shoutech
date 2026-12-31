@@ -137,6 +137,26 @@ public class BatchSerialEngineTests
     }
 
     [Fact]
+    public async Task SerialNormalizedDuplicate_DatabaseRefusesCaseVariant()
+    {
+        // Migration 223: lookup identity is trim+upper, so the database
+        // unique index must refuse 'sn-x' beside live 'SN-X' even when
+        // the insert bypasses the service lookup (concurrent receipt).
+        using var db = await SeededAsync();
+        SeedItem(db, 63, hasSerial: true);
+        Apply(db, Req(63, "2026-01-01", "PUR", "P-1", qtyIn: 1m, receiptCost: 50m,
+            serials: new[] { new SerialSelection("SN-X") }));
+        using var cmd = db.Connection.CreateCommand();
+        cmd.Transaction = db.Tx;
+        cmd.CommandText = """
+            INSERT INTO stock_serials (company_id, item_id, serial_no, status)
+            VALUES (@c, 63, ' sn-x ', 'InStock')
+            """;
+        cmd.Parameters.AddWithValue("@c", CompanyCode);
+        Assert.Throws<SqliteException>(() => cmd.ExecuteNonQuery());
+    }
+
+    [Fact]
     public async Task SalesReturn_ReEntersOriginalBatch()
     {
         using var db = await SeededAsync();

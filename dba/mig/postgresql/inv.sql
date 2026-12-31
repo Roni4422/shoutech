@@ -1025,3 +1025,12 @@ ALTER TABLE item_attributes ADD COLUMN IF NOT EXISTS attr_unit TEXT NOT NULL DEF
 ALTER TABLE item_attributes ADD COLUMN IF NOT EXISTS attr_type TEXT NOT NULL DEFAULT 'Text';
 ALTER TABLE item_attributes ADD COLUMN IF NOT EXISTS is_required BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE item_attributes ADD COLUMN IF NOT EXISTS allowed_values TEXT NOT NULL DEFAULT '';
+-- @shoutech-migration 223_serial_normalized_unique.sql A84657D709FAC7C9B283FDD1E146AD1A137CA5CA1243EA0734C40C479AD63A7C A84657D709FAC7C9B283FDD1E146AD1A137CA5CA1243EA0734C40C479AD63A7C A84657D709FAC7C9B283FDD1E146AD1A137CA5CA1243EA0734C40C479AD63A7C A84657D709FAC7C9B283FDD1E146AD1A137CA5CA1243EA0734C40C479AD63A7C
+-- 223 - Serial identity is normalized (trim + upper) in lookup; the
+-- database must enforce the same identity so concurrent receipts of
+-- 'abc' and 'ABC' cannot create two live rows for one physical unit.
+-- Existing normalized duplicates fail this migration loudly; nothing
+-- is silently deleted.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_stock_serials_normalized
+    ON stock_serials (company_id, item_id, UPPER(TRIM(serial_no)))
+    WHERE is_deleted = FALSE;
