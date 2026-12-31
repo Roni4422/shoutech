@@ -799,6 +799,8 @@ public sealed class InstallmentsWin : BaseWin
         var linkedPlan = selected is not null
             && string.Equals(selected.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase);
         SetFieldVisibility("Installments.InvoiceNumber", _sourceInvoicePanel, linked || (_selectedPlanId is null && _modeToggle.IsChecked == true));
+        _sourceInvoiceNumber.IsReadOnly = _sourceInvoiceLocked || _selectedPlanId is not null;
+        _sourceInvoiceNumber.IsEnabled = linked && _canManage && _selectedPlanId is null && !_sourceInvoiceLocked;
         _selectInvoiceButton.IsEnabled = linked && _canManage && _selectedPlanId is null && !_sourceInvoiceLocked;
         SetFieldVisibility("Installments.PaymentDate", _manualPaymentDate, independentPlan);
         SetFieldVisibility("Installments.PaymentReference", _manualPaymentReference, independentPlan);
