@@ -1330,7 +1330,7 @@ public static class DbConv
                 "$1=true");
             parts[i] = System.Text.RegularExpressions.Regex.Replace(
                 parts[i],
-                @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\b(?!\s*(?:::=|=|<>|!=|<|>|is\b))",
+                @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\b(?!\s*(?::|=|<>|!=|<|>|is\b))",
                 "$1=true");
             parts[i] = System.Text.RegularExpressions.Regex.Replace(
                 parts[i],
@@ -1393,7 +1393,7 @@ public static class DbConv
                 var containsAtomicPredicate =
                     System.Text.RegularExpressions.Regex.IsMatch(
                         inner,
-                        @"(?:=|<>|!=|<=|>=|<|>|\bis\s+(?:not\s+)?null\b|\bis\s+(?:not\s+)?(?:true|false)\b|\b(?:like|between|in)\b)",
+                        @"(?:=|<>|!=|<=|>=|<|>|\bis(?:not)?null\b|\bis(?:not)?(?:true|false)\b|\b(?:like|between|in)\b)",
                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
                 if (!wrapsWholeExpression &&
