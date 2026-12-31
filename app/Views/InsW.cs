@@ -688,8 +688,12 @@ public sealed class InstallmentsWin : BaseWin
 
             PrepareFromInvoice(document);
             var existing = _plans.FirstOrDefault(item =>
-                string.Equals(item.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
-                && item.SourceDocId == document.DocId);
+                (string.Equals(item.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+                    && item.SourceDocId == document.DocId)
+                || (string.Equals(item.Mode, InstallmentModes.LegacyUnlinked, StringComparison.OrdinalIgnoreCase)
+                    && item.SourceDocId is null
+                    && string.Equals(item.PartyCode, document.PartyCode, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(item.DocRef, document.DocNo, StringComparison.OrdinalIgnoreCase)));
             if (existing is not null)
             {
                 _grid.SelectedItem = existing;
