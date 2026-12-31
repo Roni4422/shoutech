@@ -46,9 +46,9 @@ public sealed class PgServerDetailsWin : BaseWin
     private readonly TextBlock _status = new();
     private readonly Button _test = new();
     private readonly Button _save = new();
-    private readonly CheckBox _licenseThisDevice = new();
-    private readonly CheckBox _licenseLocalNetwork = new();
-    private readonly CheckBox _licenseServer = new();
+    private readonly RadioButton _licenseThisDevice = new();
+    private readonly RadioButton _licenseLocalNetwork = new();
+    private readonly RadioButton _licenseServer = new();
     private readonly TextBox _licenseNetworkName = new();
     private readonly PasswordBox _licenseNetworkPassword = new();
     private readonly TextBox _licenseServerAddress = new();
@@ -277,29 +277,13 @@ public sealed class PgServerDetailsWin : BaseWin
         };
     }
 
-    private void ConfigureLicenseChoice(CheckBox control, string key, string fallback, LicenseLocation location)
+    private void ConfigureLicenseChoice(RadioButton control, string key, string fallback, LicenseLocation location)
     {
+        control.GroupName = "LicenseLocation";
         control.Content = W(key, fallback);
         control.Margin = new Thickness(0, 0, 18, 4);
         control.VerticalAlignment = VerticalAlignment.Center;
-        control.Checked += (_, _) =>
-        {
-            if (!control.IsChecked.GetValueOrDefault())
-                return;
-
-            if (!ReferenceEquals(control, _licenseThisDevice)) _licenseThisDevice.IsChecked = false;
-            if (!ReferenceEquals(control, _licenseLocalNetwork)) _licenseLocalNetwork.IsChecked = false;
-            if (!ReferenceEquals(control, _licenseServer)) _licenseServer.IsChecked = false;
-            UpdateLicenseFieldsVisibility();
-        };
-        control.Unchecked += (_, _) =>
-        {
-            if (_licenseThisDevice.IsChecked != true &&
-                _licenseLocalNetwork.IsChecked != true &&
-                _licenseServer.IsChecked != true)
-                control.IsChecked = true;
-            UpdateLicenseFieldsVisibility();
-        };
+        control.Checked += (_, _) => UpdateLicenseFieldsVisibility();
         control.Tag = location;
     }
 
