@@ -70,7 +70,7 @@ public sealed class MsFormT
     public void Dialog_MirrorsDirectionAndAnnounces()
     {
         var text = Read("app", "SvcApp", "DlgSvc.cs");
-        Assert.Contains("FlowDirection = owner?.FlowDirection", text);
+        Assert.Contains("FlowDirection = resolvedOwner?.FlowDirection", text);
         Assert.Contains("AutomationLiveSetting.Assertive", text);
         Assert.Contains("AutomationProperties.SetName(glyph, string.Empty)", text);
     }

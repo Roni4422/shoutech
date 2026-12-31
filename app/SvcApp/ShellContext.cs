@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
 using ShouTech.App.Configuration;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Services;
 
@@ -391,7 +392,7 @@ public static class ShellContext
     /// date/decimal formats, and database identity).
     /// </summary>
     private static string? _lastSyncKey;
-    private static DateTime _lastSyncUtc;
+    private static long _lastSyncMs;
 
     public static void SyncAllInternalWindowsWithMainWindow(Window? mainWindow = null)
     {
@@ -410,12 +411,12 @@ public static class ShellContext
         // theme, accent, company, user) changes the key.
         var syncKey = string.Join("|",
             LanguageCode, ThemeName, AccentKey, CompanyCode, CurrentUserId);
-        var nowUtc = DateTime.UtcNow;
+        var nowMs = AppClock.MonotonicMs;
         if (syncKey == _lastSyncKey &&
-            nowUtc - _lastSyncUtc < TimeSpan.FromSeconds(2))
+            nowMs - _lastSyncMs < 2000)
             return;
         _lastSyncKey = syncKey;
-        _lastSyncUtc = nowUtc;
+        _lastSyncMs = nowMs;
 
         var primary = mainWindow ?? app.MainWindow;
         if (primary is not null)
