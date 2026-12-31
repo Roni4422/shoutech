@@ -129,3 +129,30 @@ Field-by-field (Phenix field → ShouTech before → action):
 **Ours ahead (recorded)**: warehouse binding, bank/card account,
 cash drawer, printer name, price level, permitted users — none
 visible on the Phenix tab. Migration 124 carries the new columns.
+
+## POS gaps treatment 2026-12-31 (agent 3/10)
+
+Research/comparison first (functional reference only): customer
+displays split into command-driven pole/VFD (serial/USB text,
+cannot render Arabic names reliably) and HDMI second monitor
+(OS extended desktop, full itemized cart); drawer usually hangs
+off the receipt printer (RJ11/RJ12) and opens by ESC/POS kick
+`ESC p m t1 t2`, pin/command variants exist; Odoo/ERPNext POS
+show each tax by name/rate on screen and receipt, grouped, not
+one unnamed lump. Sources: dcapos.com/what-is-a-customer-display,
+creekpos.com/manual/devices, poskio.com/en/pos-hardware-setup,
+Odoo POS tax-breakdown documentation.
+
+Chosen for ShouTech (Man's second-screen vs alphanumeric choice
+still open, so code side only): keep the second-monitor window,
+auto-place it on the non-primary screen when Windows reports an
+extended desktop, show subtotal/bill discount/each named tax
+(code, rate, base, amount) and posted total + change; cashier
+totals show the same named breakdown from one grouping
+(`PosTaxBreakdown`, expected-number test). Drawer kicks (no-sale
+command and automatic cash-sale kick) now record `DrawerOpened`
+in the POS activity audit with success/failure, and a failed
+cash-sale kick stays visible instead of being swallowed.
+Remaining proof: Man's Windows run with a real second monitor,
+receipt printer + drawer (pin variant), and Arabic display;
+pole/VFD protocol support awaits his hardware choice.

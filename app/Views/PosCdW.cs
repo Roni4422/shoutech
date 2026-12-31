@@ -52,6 +52,25 @@ public sealed class PosCdW : BaseWin
 
     protected override void ApplyLocalizedText() { }
 
+    /// <summary>Places the display on the non-primary monitor
+    /// when Windows reports an extended desktop (second screen
+    /// right or left of the till), instead of opening over the
+    /// cashier and relying on a manual drag. Single-screen tills
+    /// keep the default position; the cashier may still drag it
+    /// afterwards and later updates never reposition it.</summary>
+    public void PlaceOnCustomerScreen()
+    {
+        var virtualLeft = SystemParameters.VirtualScreenLeft;
+        var virtualWidth = SystemParameters.VirtualScreenWidth;
+        var primaryWidth = SystemParameters.PrimaryScreenWidth;
+        if (virtualWidth <= primaryWidth + 1) return;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = virtualLeft < -1
+            ? virtualLeft + 40
+            : primaryWidth + 40;
+        Top = 40;
+    }
+
     public void ShowCart(string welcome, string lines, string total)
     {
         _welcome.Text = welcome;

@@ -66,12 +66,52 @@ public static class PosActivityTypes
     public const string SessionClosed = "SessionClosed";
     public const string SessionReopened = "SessionReopened";
     public const string DrawerMovement = "DrawerMovement";
+    /// <summary>Physical drawer kick (no-sale command or the
+    /// automatic kick after a cash sale), recorded with its
+    /// success/failure so an opened drawer is never invisible
+    /// in the audit history. Free-text event_type: no migration.</summary>
+    public const string DrawerOpened = "DrawerOpened";
     public static readonly IReadOnlyList<string> All = new[]
     {
         LineVoid, PriceChange, QuantityChange, UnitChange, DiscountChange,
         SaleCleared, SalePosted, SessionOpened, SessionClosed,
-        SessionReopened, DrawerMovement
+        SessionReopened, DrawerMovement, DrawerOpened
     };
+}
+
+/// <summary>One named tax in a POS cart breakdown: the tax's own
+/// code/rate/mode with the taxable base and amount summed over
+/// every cart line carrying it. Cashier screen, customer display
+/// and receipt all render this same grouping, so the customer
+/// never sees a single unnamed "Tax" lump (plan 11.23).</summary>
+public sealed record PosTaxLine(
+    string Code, decimal Rate, string CalculationMode,
+    decimal Base, decimal Amount);
+
+/// <summary>Groups cart tax amounts by tax identity
+/// (code + rate + inclusive/exclusive mode). Lines without tax
+/// (rate 0 and amount 0) never produce a phantom tax row; the
+/// grouped amounts sum exactly to the cart tax total.</summary>
+public static class PosTaxBreakdown
+{
+    public static IReadOnlyList<PosTaxLine> Group(
+        IEnumerable<(string Code, decimal Rate, string Mode,
+            decimal Base, decimal Amount)> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        return lines
+            .Where(l => l.Rate != 0m || l.Amount != 0m)
+            .GroupBy(l => (Code: (l.Code ?? string.Empty).Trim(),
+                l.Rate,
+                Mode: string.IsNullOrWhiteSpace(l.Mode)
+                    ? "Exclusive" : l.Mode.Trim()))
+            .Select(g => new PosTaxLine(
+                g.Key.Code, g.Key.Rate, g.Key.Mode,
+                g.Sum(l => l.Base), g.Sum(l => l.Amount)))
+            .OrderBy(l => l.Code, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(l => l.Rate)
+            .ToList();
+    }
 }
 
 /// <summary>One append-only POS activity audit row (migration 220).</summary>

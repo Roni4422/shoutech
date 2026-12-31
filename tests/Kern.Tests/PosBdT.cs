@@ -1771,6 +1771,28 @@ public class PosBuildTests
         Assert.False(PosStandaloneRoute.IsPosOnly(false, null));
     }
 
+    [Fact]
+    public void TaxBreakdown_GroupsByNamedTaxAndSumsToCartTax()
+    {
+        // Two VAT lines (100 + 50 base at 5% exclusive = 7.50)
+        // and one excise line (200 base at 10% inclusive = 20),
+        // plus an untaxed line that must not invent a tax row.
+        var grouped = PosTaxBreakdown.Group(new[]
+        {
+            ("VAT", 5m, "Exclusive", 100m, 5m),
+            ("VAT", 5m, "Exclusive", 50m, 2.50m),
+            ("EXC", 10m, "Inclusive", 200m, 20m),
+            ("", 0m, "Exclusive", 80m, 0m)
+        });
+        Assert.Equal(2, grouped.Count);
+        var vat = grouped.Single(t => t.Code == "VAT");
+        Assert.Equal(150m, vat.Base);
+        Assert.Equal(7.50m, vat.Amount);
+        Assert.Equal(27.50m, grouped.Sum(t => t.Amount));
+        Assert.Contains(PosActivityTypes.DrawerOpened,
+            PosActivityTypes.All);
+    }
+
     private static void PointAppAt(string sqlitePath)
     {
         var settings = AppCfgSvc.Current;
