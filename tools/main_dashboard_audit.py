@@ -272,7 +272,8 @@ mwin_code = (ROOT / "app" / "Views" / "MWin.xaml.cs").read_text(encoding="utf-8"
 check("opened ribbon menu does not cover clock, daily information unmoved",
       "Ribbon.IsDropDownOpenProperty" in mwin_code
       and "OnRibbonDropDownChanged" in mwin_code
-      and "SetRibbonDropDownOffset" in code
+      and "EnsureClockBelowRibbon" in code
+      and "ClockRibbonClearance" in code
       and "ClockPanel.RenderTransform" in code
       and "FactsPanel.RenderTransform" not in code)
 localization = (ROOT / "app" / "SvcApp" / "Localization.cs").read_text(encoding="utf-8")

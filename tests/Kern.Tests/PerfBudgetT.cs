@@ -397,7 +397,7 @@ public sealed class PerfBudgetT
             Path.Combine(root, "app", "SvcApp", "SchMig.cs")));
         Assert.Contains("Schema already current", schmig);
         var probe = schmig.IndexOf("ReadAppliedAsync(connection, cancellationToken)", StringComparison.Ordinal);
-        var ddl = schmig.IndexOf("EnsureHistoryTableAsync(connection, migrations, cancellationToken)", StringComparison.Ordinal);
+        var ddl = schmig.IndexOf("EnsureHistoryTableAsync(connection, normalized, migrations, cancellationToken)", StringComparison.Ordinal);
         Assert.True(probe >= 0 && ddl > probe,
             "Ledger read (fast probe) must precede history-table DDL.");
 
