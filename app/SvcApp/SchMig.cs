@@ -96,9 +96,39 @@ public static class SchemaMigrator
         // Migrations/seed must run so an existing company can open
         // read-only under an expired license (slice E allowlist).
         using var system = WriteGate.SystemScope("schema migration");
-        return await ApplyAllCoreAsync(provider, connectionString, cancellationToken)
-            .ConfigureAwait(false);
+        // A transient schema lock (Man 2026-12-31: login-open
+        // showed raw "database schema is locked" after 1-2 minutes,
+        // then login proceeded anyway) must never surface as a
+        // false failure: clear pooled connections that may hold
+        // the schema, retry silently a bounded number of times,
+        // and only then report the numbered locked-company code.
+        for (var attempt = 1; ; attempt++)
+        {
+            var result = await ApplyAllCoreAsync(provider, connectionString, cancellationToken)
+                .ConfigureAwait(false);
+            if (result.Success || !IsLockedResult(result))
+                return result;
+            if (attempt >= 6)
+                return new MigrationResult
+                {
+                    Success = false,
+                    Provider = result.Provider,
+                    ErrorCode = ErrorCodes.CompanyDatabaseLocked,
+                    Message = "Company database is locked by another connection or copy of ShouTech."
+                };
+            try { SqliteConnection.ClearAllPools(); }
+            catch (Exception poolEx)
+            {
+                AppHost.Errors.Report(ErrorCodes.MigrationFailed, poolEx,
+                    "SchMig.ApplyAllAsync.ClearPools");
+            }
+            await Task.Delay(250 * attempt, cancellationToken).ConfigureAwait(false);
+        }
     }
+
+    private static bool IsLockedResult(MigrationResult result)
+        => result.Message.Contains("locked", StringComparison.OrdinalIgnoreCase)
+           || result.Message.Contains("busy", StringComparison.OrdinalIgnoreCase);
 
     private static async Task<MigrationResult> ApplyAllCoreAsync(
         string provider,
@@ -178,9 +208,17 @@ public static class SchemaMigrator
 
             await using var connection = CreateConnection(normalized, connectionString);
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            if (normalized == "sqlite")
+            {
+                // Bounded wait for a competing writer instead of
+                // the multi-minute default stall Man saw.
+                await using var pragma = connection.CreateCommand();
+                pragma.CommandText = "PRAGMA busy_timeout = 5000;";
+                await pragma.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
             await using var migrationLock = await MigrationLock.AcquireAsync(
                 normalized, connectionString, connection, cancellationToken).ConfigureAwait(false);
-            await EnsureHistoryTableAsync(connection, migrations, cancellationToken).ConfigureAwait(false);
+            await EnsureHistoryTableAsync(connection, normalized, migrations, cancellationToken).ConfigureAwait(false);
 
             var applied = await ReadAppliedAsync(connection, cancellationToken).ConfigureAwait(false);
             var unknownApplied = MigrationBundleReader.UnknownAppliedIds(migrations, applied.Keys);
@@ -336,6 +374,7 @@ public static class SchemaMigrator
 
     private static async Task EnsureHistoryTableAsync(
         DbConnection connection,
+        string provider,
         IReadOnlyList<MigrationBundleReader.Migration> migrations,
         CancellationToken cancellationToken)
     {
@@ -343,6 +382,30 @@ public static class SchemaMigrator
         // the provider-specific bootstrap SQL under dba/mig. Keep this runner
         // aligned with the standalone SqlMigrator so desktop startup and
         // administrative migration runs cannot drift.
+        // CREATE TABLE IF NOT EXISTS is still DDL and takes a
+        // schema lock even when nothing is pending: on login-open
+        // of a fully migrated company it produced the false
+        // "database schema is locked" failure (Man 2026-12-31).
+        // Only run it when the ledger is actually missing.
+        if (provider == "sqlite")
+        await using (var probe = connection.CreateCommand())
+        {
+            probe.CommandText =
+                "SELECT COUNT(1) FROM sqlite_master WHERE type='table' AND name='schema_migrations'";
+            try
+            {
+                var existing = Convert.ToInt64(
+                    await probe.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    System.Globalization.CultureInfo.InvariantCulture);
+                if (existing > 0)
+                    return;
+            }
+            catch (Exception probeEx) when (probeEx is not OperationCanceledException)
+            {
+                AppHost.Errors.Report(ErrorCodes.MigrationFailed, probeEx,
+                    "SchMig.EnsureHistoryTable.Probe");
+            }
+        }
         var history = MigrationBundleReader.FindHistory(migrations);
         await using var command = connection.CreateCommand();
         command.CommandText = history.Sql;

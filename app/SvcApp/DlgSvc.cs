@@ -103,16 +103,17 @@ public static class DlgSvc
     public static string? PromptText(Window? owner, string title, string label)
     {
         var box = new TextBox { Margin = new Thickness(0, 0, 0, 8), MinWidth = 320 };
+        var resolvedOwner = ResolveOwner(owner);
         var window = new Window
         {
             Title = title,
-            Owner = owner is { IsVisible: true } ? owner : null,
+            Owner = resolvedOwner,
             // Man 2026-12-30: centred on the screen, not on the owner.
             WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ResizeMode = ResizeMode.NoResize,
             ShowInTaskbar = false,
             SizeToContent = SizeToContent.WidthAndHeight,
-            FlowDirection = owner?.FlowDirection ?? FlowDirection.LeftToRight
+            FlowDirection = resolvedOwner?.FlowDirection ?? FlowDirection.LeftToRight
         };
         AutomationProperties.SetName(window, title);
         window.SetResourceReference(Control.BackgroundProperty, "DialogSurfaceBrush");
@@ -129,8 +130,36 @@ public static class DlgSvc
         buttons.Children.Add(cancel);
         panel.Children.Add(buttons);
         window.Content = panel;
-        window.Loaded += (_, _) => box.Focus();
+        window.Loaded += (_, _) => { window.Activate(); box.Focus(); };
         return window.ShowDialog() == true ? box.Text.Trim() : null;
+    }
+
+    /// <summary>Owner for a modal dialog: the caller's window when
+    /// visible, otherwise the active visible window. An ownerless
+    /// ShowDialog disables every other window yet can land BEHIND
+    /// the window that opened it (Man 2026-12-31: company-created
+    /// message behind the wizard, wizard frozen and unclosable).
+    /// An owned window can never be covered by its owner, so every
+    /// central dialog resolves a real owner here.</summary>
+    private static Window? ResolveOwner(Window? owner)
+    {
+        if (owner is { IsVisible: true })
+            return owner;
+        var app = System.Windows.Application.Current;
+        if (app is null)
+            return null;
+        Window? fallback = null;
+        foreach (Window window in app.Windows)
+        {
+            if (!window.IsVisible)
+                continue;
+            if (window.IsActive)
+                return window;
+            fallback ??= window;
+        }
+        return app.MainWindow is { IsVisible: true }
+            ? app.MainWindow
+            : fallback;
     }
 
     private static string T(string key, string fallback)
@@ -154,10 +183,11 @@ public static class DlgSvc
         var result = buttons[^1].Result;
         try
         {
+            var resolvedOwner = ResolveOwner(owner);
             var window = new Window
             {
                 Title = title,
-                Owner = owner is { IsVisible: true } ? owner : null,
+                Owner = resolvedOwner,
                 WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false,
@@ -166,7 +196,7 @@ public static class DlgSvc
                 MaxWidth = 600,
                 // Dialog follows the owner's language direction
                 // (RTL Arabic mirrors buttons/glyph like Win11).
-                FlowDirection = owner?.FlowDirection ?? FlowDirection.LeftToRight
+                FlowDirection = resolvedOwner?.FlowDirection ?? FlowDirection.LeftToRight
             };
             AutomationProperties.SetName(window, title);
             window.SetResourceReference(Control.BackgroundProperty, "DialogSurfaceBrush");
@@ -251,7 +281,7 @@ public static class DlgSvc
             window.Content = root;
 
             VisuId.ApplyWindow(window);
-            window.Loaded += (_, _) => defaultButton?.Focus();
+            window.Loaded += (_, _) => { window.Activate(); defaultButton?.Focus(); };
             window.PreviewKeyDown += (_, e) =>
             {
                 if (e.Key == Key.Escape)

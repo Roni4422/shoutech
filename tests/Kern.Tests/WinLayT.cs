@@ -215,6 +215,58 @@ public sealed class WinLayT
     }
 
     [Fact]
+    public void CompanyCreationNeverFreezesWizardOrHidesMessageBehindIt()
+    {
+        // Man 2026-12-31 live defect: Create company froze the
+        // wizard unmovable/unclosable and the success message went
+        // behind it. Root causes pinned here: ownerless modal
+        // dialogs (ShowDialog disables all windows, ownerless can
+        // land behind) and creation's synchronous prefix running
+        // on the UI thread with no progress.
+        var root = FindRepoRoot();
+        var dlg = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "DlgSvc.cs"));
+        Assert.Contains("ResolveOwner(owner)", dlg);
+        Assert.Contains("window.IsActive", dlg);
+        Assert.DoesNotContain("Owner = owner is { IsVisible: true } ? owner : null", dlg);
+
+        var wiz = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "StpWiz.xaml.cs"));
+        Assert.Contains("Task.Run(", wiz);
+        Assert.Contains("CreateAsync(request, stageProgress)", wiz);
+        Assert.DoesNotContain("DlgSvc.Info(null", wiz);
+        Assert.DoesNotContain("DlgSvc.Warning(null", wiz);
+        Assert.DoesNotContain("DlgSvc.Error(null", wiz);
+        Assert.Contains("btnCancel.IsEnabled = !_isSaving", wiz);
+
+        var xaml = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "StpWiz.xaml"));
+        Assert.Contains("creationProgress", xaml);
+        Assert.Contains("barCreation", xaml);
+
+        var company = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "Company.cs"));
+        Assert.Contains("IProgress<string>? progress", company);
+        Assert.Contains("stage={stage} elapsedMs=", company);
+
+        // Schema-lock family (Man 2026-12-31 19:42): login-open
+        // of a fully migrated company must not run history DDL,
+        // transient locks retry silently with pools cleared and
+        // bounded busy timeout, and raw SQLite text never reaches
+        // the user.
+        var schMig = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "SchMig.cs"));
+        Assert.Contains("PRAGMA busy_timeout = 5000", schMig);
+        Assert.Contains("ClearAllPools", schMig);
+        Assert.Contains("ErrorCodes.CompanyDatabaseLocked", schMig);
+        Assert.Contains("name='schema_migrations'", schMig);
+
+        var comWin = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "ComWin.xaml.cs"));
+        Assert.DoesNotContain(": ex.Message;", comWin);
+    }
+
+    [Fact]
     public void NoWorkWindowIsOpenedModal()
     {
         // Work windows that were ShowDialog before 2026-12-30 and

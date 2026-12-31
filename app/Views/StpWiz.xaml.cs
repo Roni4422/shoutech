@@ -971,6 +971,7 @@ namespace ShouTech.App.Views
 
             btnNext.IsEnabled = !_isSaving;
             btnFinish.IsEnabled = !_isSaving;
+            btnCancel.IsEnabled = !_isSaving;
 
             // Step map after removing welcome page and merging fiscal into currency:
             // 1 = company identity, 2 = currency/formats/fiscal, 3 = admin, 4 = storage
@@ -1335,10 +1336,16 @@ namespace ShouTech.App.Views
         {
             if (_isSaving)
             {
+                // Creation is at its atomic commit stage: closing
+                // is refused, but never silently and never with a
+                // modal that can hide behind this window. The
+                // reason stays visible in the progress area and
+                // the window remains movable while work runs off
+                // the UI thread.
                 e.Cancel = true;
-
-                DlgSvc.Info(null, W("Messages.SavingPleaseWait", "Saving company data, please wait a moment."), "ShouTech ERP");
-
+                txtCreationStage.Text =
+                    W("Messages.SavingPleaseWait", "Saving company data, please wait a moment.");
+                Activate();
                 return;
             }
 
@@ -1579,7 +1586,7 @@ namespace ShouTech.App.Views
                 var request = BuildRequest();
                 if (request.EnableTaxSystem && string.IsNullOrWhiteSpace(request.TaxCountryCode))
                 {
-                    DlgSvc.Warning(null, W("CompanyWizard.TaxCountryRequired", "Choose a supported country name or ISO code before enabling its tax system."), W("Messages.WarningTitle", "Tax setup required"));
+                    DlgSvc.Warning(this, W("CompanyWizard.TaxCountryRequired", "Choose a supported country name or ISO code before enabling its tax system."), W("Messages.WarningTitle", "Tax setup required"));
                     return;
                 }
 
@@ -1588,9 +1595,28 @@ namespace ShouTech.App.Views
                     $"Starting company creation: " +
                     $"{request.CompanyNameAr}");
 
-                var result =
-                    await AppHost.CompanyCreation
-                        .CreateAsync(request);
+                // Creation (encryption key, 226 migrations,
+                // seeding, registry) runs off the UI thread: its
+                // synchronous prefix otherwise freezes the wizard
+                // unmovable and unclosable. Stage reports marshal
+                // back through Progress<T> created on this thread.
+                var stageProgress = new Progress<string>(stage =>
+                {
+                    txtCreationStage.Text = stage switch
+                    {
+                        "database" => W("CompanyWizard.Creating.Database", "Creating the encrypted company database..."),
+                        "seed" => W("CompanyWizard.Creating.Seed", "Seeding accounts, warehouse and administrator..."),
+                        "register" => W("CompanyWizard.Creating.Register", "Registering the company..."),
+                        _ => W("CompanyWizard.Creating.Prepare", "Preparing company creation...")
+                    };
+                });
+                var creationWatch = System.Diagnostics.Stopwatch.StartNew();
+                var result = await Task.Run(
+                    () => AppHost.CompanyCreation.CreateAsync(request, stageProgress));
+                creationWatch.Stop();
+                AppHost.Logging.LogInfo(
+                    "CompanyCreation",
+                    $"CreateCompany elapsedMs={creationWatch.ElapsedMilliseconds}; Success={result.Success}; Window=StpWiz");
 
                 if (result.Success)
                 {
@@ -1620,7 +1646,7 @@ namespace ShouTech.App.Views
                             result.CompanyCode;
                     }
 
-                    DlgSvc.Info(null, successText, W("Messages.SuccessTitle", "Company created"));
+                    DlgSvc.Info(this, successText, W("Messages.SuccessTitle", "Company created"));
 
                     _isSaving = false;
                     CompleteWizard();
@@ -1659,7 +1685,7 @@ namespace ShouTech.App.Views
                               ? string.Empty
                               : Environment.NewLine + catalog.Hint)
                         : $"[{errorCode}] {detail}";
-                    DlgSvc.Warning(null, shown +
+                    DlgSvc.Warning(this, shown +
                         Environment.NewLine + Environment.NewLine +
                         W("Messages.LoggedForReview", "The operation was logged for review.") +
                         Environment.NewLine +
@@ -1683,7 +1709,7 @@ namespace ShouTech.App.Views
                 var text = string.IsNullOrWhiteSpace(info.Hint)
                     ? $"[{info.Code}] {info.Message}"
                     : $"[{info.Code}] {info.Message}" + Environment.NewLine + info.Hint;
-                DlgSvc.Error(null, text +
+                DlgSvc.Error(this, text +
                     Environment.NewLine +
                     $"Window=StpWiz; Operation={op}", W("Messages.CreateFailedTitle", "Company creation failed"));
             }
@@ -2058,6 +2084,14 @@ namespace ShouTech.App.Views
                     ? statusMessage
                     : W("Buttons.Finish", "Finish");
 
+            creationProgress.Visibility =
+                isBusy ? Visibility.Visible : Visibility.Collapsed;
+            if (isBusy && string.IsNullOrWhiteSpace(txtCreationStage.Text))
+                txtCreationStage.Text =
+                    W("CompanyWizard.Creating.Prepare", "Preparing company creation...");
+            if (!isBusy)
+                txtCreationStage.Text = string.Empty;
+
             UpdateStepUi();
         }
 
@@ -2170,11 +2204,11 @@ namespace ShouTech.App.Views
         /// Shows a non-threatening validation message and focuses
         /// the related control when provided.
         /// </summary>
-        private static void ShowSoftWarning(
+        private void ShowSoftWarning(
             string message,
             Control? controlToFocus = null)
         {
-            DlgSvc.Info(null, message, "ShouTech ERP");
+            DlgSvc.Info(this, message, "ShouTech ERP");
 
             controlToFocus?.Focus();
         }

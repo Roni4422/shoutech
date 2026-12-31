@@ -3930,6 +3930,12 @@
     "ScheduleStatus": "Schedule: {0} item(s), {1} label(s) to print"
   },
   "CompanyWizard": {
+    "Creating": {
+      "Prepare": "Preparing company creation...",
+      "Database": "Creating the encrypted company database...",
+      "Seed": "Seeding accounts, warehouse and administrator...",
+      "Register": "Registering the company..."
+    },
     "Title": {
       "NewCompany": "New company — ShouTech ERP",
       "Setup": "Company setup — ShouTech ERP"
