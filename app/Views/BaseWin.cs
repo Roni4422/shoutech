@@ -1909,7 +1909,7 @@ public abstract class BaseWin : Window
             foreach (var column in starColumns)
             {
                 var share = remainingWidth * Math.Max(0.1, column.Width.Value) / totalWeight;
-                var designed = GridFillMinimums.GetOrCreateValue(column).DesignedMinWidth;
+                var designed = GridFillMinimums.GetValue(column, static _ => new GridFillMinState()).DesignedMinWidth;
                 column.MinWidth = ResolveGridFillMinWidth(designed, share);
             }
         }
