@@ -718,16 +718,23 @@ namespace ShouTech.App
 
             void ApplyUi()
             {
+                // ONE pass per concern. LanguageChanged subscribers
+                // already relocalize (UiLoczr, coalesced), re-mirror
+                // internal windows (ShellContext sync, deduplicated)
+                // and refresh the main window; the former extra
+                // SenseAndFlipAllOpenWindows full-tree walk and the
+                // AlignmentCommanded re-sync here multiplied the
+                // same work until the window froze (live report
+                // 2026-12-31: any non-English switch froze the
+                // program). Direction is set once on each window
+                // root and inherited — the Microsoft WPF pattern —
+                // never forced per control.
                 try { LangDirSv.ApplyToAllWindows(langCode); } catch (Exception exL250) {
                     AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL250, "App.xaml.SetApplicationLanguage"); }
-                try { LangDirSv.SenseAndFlipAllOpenWindows("App.SetApplicationLanguage"); } catch (Exception exSense) {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exSense, "App.xaml.SetApplicationLanguage.Sense"); }
                 try { UiLoczr.ScheduleApplyToAllWindows(); } catch (Exception exL251) {
                     AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL251, "App.xaml.SetApplicationLanguage"); }
                 try { ShellContext.SyncAllInternalWindowsWithMainWindow(); } catch (Exception exSync) {
                     AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exSync, "App.xaml.SetApplicationLanguage.Sync"); }
-                try { AlignmentCommanded?.Invoke(null, EventArgs.Empty); } catch (Exception exEvt) {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exEvt, "App.xaml.SetApplicationLanguage.Event"); }
             }
 
             try

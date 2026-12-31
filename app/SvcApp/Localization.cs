@@ -838,12 +838,14 @@ public static class LangDirSv
             if (!_availableLanguages.Contains(normalized))
                 return;
 
-            if (normalized == _currentLanguage)
-            {
-                LanguageChanged?.Invoke(this, EventArgs.Empty);
+            // Re-selecting the active language must be a no-op.
+            // Raising LanguageChanged here re-ran every subscriber's
+            // full-window relocalize/re-layout passes for zero
+            // change (live freeze report 2026-12-31).
+            if (normalized == _currentLanguage && _resourcesLoaded)
                 return;
-            }
 
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             _currentLanguage = normalized;
             LoadResources();
             
@@ -862,6 +864,17 @@ public static class LangDirSv
             }
 
             LanguageChanged?.Invoke(this, EventArgs.Empty);
+            try
+            {
+                AppHost.Logging?.LogLifecycle(
+                    "LANG-SWITCH",
+                    $"Lang={normalized}; Keys={_resources.Count}; " +
+                    $"ElapsedMs={stopwatch.ElapsedMilliseconds}");
+            }
+            catch (Exception exLog)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exLog, "Localization.SetLanguage.Log");
+            }
         }
 
         public string GetCurrentLanguage() => _currentLanguage;
@@ -892,7 +905,17 @@ public static class LangDirSv
                 if (!string.Equals(languageCode, LangDirSv.DefaultLanguageCode, StringComparison.OrdinalIgnoreCase))
                 {
                     EnsureLanguageFile(languageCode);
-                    foreach (var pair in LoadLanguageResources(languageCode))
+                    // Cache the parsed overlay like English: switching
+                    // back and forth must not re-read/re-parse the
+                    // catalog file on the UI thread every time. A
+                    // missing catalog caches empty and every key
+                    // falls back to English above — never a hang.
+                    if (!_languageResources.TryGetValue(languageCode, out var overlay))
+                    {
+                        overlay = LoadLanguageResources(languageCode);
+                        _languageResources[languageCode] = overlay;
+                    }
+                    foreach (var pair in overlay)
                         merged[pair.Key] = pair.Value;
                 }
 

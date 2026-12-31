@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 using ShouTech.App.Services;
 using System.Windows;
 using Xunit;
@@ -107,6 +108,55 @@ public sealed class LanguageDirectionTests
         Assert.DoesNotContain(
             1234567890.5m.ToString("N1", culture),
             c => c is >= '\u0660' and <= '\u0669' or >= '\u06F0' and <= '\u06F9');
+    }
+
+    // Live freeze 2026-12-31: switching to any non-English
+    // language froze the whole program. Guards: all four
+    // catalogs ship, re-selecting the active language raises
+    // no LanguageChanged (no full-window relayout storm), and
+    // a real switch raises it exactly once.
+    [Fact]
+    public void AllFourLanguageCatalogsShip()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null &&
+               !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        foreach (var file in new[] { "Ar.json", "En.json", "Fr.json", "Tr.json" })
+        {
+            var path = Path.Combine(dir!.FullName, "app", "Resources", "Lang", file);
+            Assert.True(File.Exists(path), $"Missing language catalog {file}");
+            Assert.True(new FileInfo(path).Length > 100_000,
+                $"Language catalog {file} is suspiciously small");
+        }
+    }
+
+    [Fact]
+    public void ReselectingActiveLanguageRaisesNoChangeEvent()
+    {
+        var loc = new LocSvc();
+        var raised = 0;
+        loc.LanguageChanged += (_, _) => raised++;
+
+        loc.SetLanguage("en");
+        var afterFirst = raised;
+        loc.SetLanguage("en");
+        Assert.Equal(afterFirst, raised);
+
+        loc.SetLanguage("fr");
+        Assert.Equal(afterFirst + 1, raised);
+        Assert.Equal("fr", loc.GetCurrentLanguage());
+        loc.SetLanguage("fr");
+        Assert.Equal(afterFirst + 1, raised);
+
+        loc.SetLanguage("ar");
+        Assert.Equal(afterFirst + 2, raised);
+        Assert.Equal(FlowDirection.RightToLeft,
+            LangDirSv.GetFlowDirection(loc.GetCurrentLanguage()));
+        loc.SetLanguage("tr");
+        Assert.Equal(FlowDirection.LeftToRight,
+            LangDirSv.GetFlowDirection(loc.GetCurrentLanguage()));
     }
 
     [Fact]

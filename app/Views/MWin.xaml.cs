@@ -2794,24 +2794,31 @@ namespace ShouTech.App.Views
                 if (string.IsNullOrWhiteSpace(code))
                     return;
 
-                // Apply language safely
-                // (culture + resources + deferred UI).
+                // Ribbon picker is the exact live freeze entry
+                // point (2026-12-31): close the ribbon dropdown
+                // before the relocalize/re-mirror pass so the open
+                // popup does not re-measure through the switch,
+                // then apply, and persist off the UI thread — the
+                // preference save writes two databases and must
+                // never hold the window behind a locked schema.
+                ShouTech.App.Services.WindowActivator.CloseShellRibbonPopups();
                 App.SetApplicationLanguage(code);
 
-                try
+                System.Threading.Tasks.Task.Run(() =>
                 {
-                    var pref = UsrPref.Load();
-
-                    pref.Lang = code;
-                    pref.LangSet = true;
-
-                    pref.Save();
-                }
-                catch (Exception exL1743)
-                {
-                    AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, exL1743, "MWin.xaml.SwitchLanguage");
-                    // Preference saving is non-critical.
-                }
+                    try
+                    {
+                        var pref = UsrPref.Load();
+                        pref.Lang = code;
+                        pref.LangSet = true;
+                        pref.Save();
+                    }
+                    catch (Exception exL1743)
+                    {
+                        AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, exL1743, "MWin.xaml.SwitchLanguage");
+                        // Preference saving is non-critical.
+                    }
+                });
 
                 // Refresh menu headers on this window
                 // after deferred culture switch.

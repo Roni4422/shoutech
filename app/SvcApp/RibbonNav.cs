@@ -312,11 +312,26 @@ public static class RibbonNav
     {
         try
         {
-            var pref = UsrPref.Load();
-            pref.Lang = code;
-            pref.LangSet = true;
-            pref.Save();
+            // Apply first, persist off the UI thread: the
+            // preference save writes two databases (system +
+            // company mirror) and must never hold the window
+            // hostage behind a locked schema (live freeze
+            // report 2026-12-31).
             App.SetApplicationLanguage(code);
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    var pref = UsrPref.Load();
+                    pref.Lang = code;
+                    pref.LangSet = true;
+                    pref.Save();
+                }
+                catch (Exception exSave)
+                {
+                    AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, exSave, "RibbonNav.SwitchLanguage.Save");
+                }
+            });
         }
         catch (Exception ex)
         {
