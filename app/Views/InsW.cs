@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using ShouTech.App.Interaction;
+using ShouTech.App.Reporting.Invoices;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Domain.Entities;
@@ -43,7 +44,7 @@ public sealed class InstallmentsWin : BaseWin
     private readonly TextBox _notes = new();
     private readonly System.Windows.Controls.Primitives.ToggleButton _modeToggle = new();
     private readonly TextBlock _modeLabel = new();
-    private readonly TextBox _sourceInvoiceNumber = new() { IsReadOnly = true };
+    private readonly TextBox _sourceInvoiceNumber = new();
     private readonly Button _selectInvoiceButton = new();
     private readonly StackPanel _sourceInvoicePanel = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
     private readonly DatePicker _manualPaymentDate = new();
