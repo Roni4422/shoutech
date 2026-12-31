@@ -1884,14 +1884,14 @@ public abstract class BaseWin : Window
                     : 120;
                 var designedMin = Math.Max(fillColumn.MinWidth,
                     Math.Clamp(declaredWidth, 120, 180));
-                GridFillMinimums.GetOrCreateValue(fillColumn).DesignedMinWidth = designedMin;
+                GridFillMinimums.GetValue(fillColumn, static _ => new GridFillMinState()).DesignedMinWidth = designedMin;
                 fillColumn.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
                 starColumns.Add(fillColumn);
             }
 
             foreach (var column in starColumns)
             {
-                var state = GridFillMinimums.GetOrCreateValue(column);
+                var state = GridFillMinimums.GetValue(column, static _ => new GridFillMinState());
                 if (state.DesignedMinWidth <= 0)
                     state.DesignedMinWidth = Math.Max(column.MinWidth, 120);
             }
