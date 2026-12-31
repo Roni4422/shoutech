@@ -2160,15 +2160,38 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     SavedLocally = false
                 };
 
-            if (licenseScope == "LocalNetwork" && string.IsNullOrWhiteSpace(request.LicenseNetworkName))
-                return new CoCreateResult
-                {
-                    Success = false,
-                    Message = "A ShouTech license service name is required for local-network licensing.",
-                    CompanyCode = string.Empty,
-                    SavedToDatabase = false,
-                    SavedLocally = false
-                };
+            var licenseNetworkHost = string.Empty;
+            var licenseNetworkAddress = string.Empty;
+            var licenseNetworkPort = 443;
+            if (licenseScope == "LocalNetwork")
+            {
+                if (string.IsNullOrWhiteSpace(request.LicenseNetworkName))
+                    return new CoCreateResult
+                    {
+                        Success = false,
+                        Message = "A ShouTech license service name is required for local-network licensing.",
+                        CompanyCode = string.Empty,
+                        SavedToDatabase = false,
+                        SavedLocally = false
+                    };
+
+                if (!LicenseConnectionSettingsStore.TryNormalizeNetworkEndpoint(
+                        request.LicenseNetworkHost,
+                        request.LicenseNetworkAddress,
+                        request.LicenseNetworkPort,
+                        out licenseNetworkHost,
+                        out licenseNetworkAddress))
+                    return new CoCreateResult
+                    {
+                        Success = false,
+                        Message = "A valid local license service DNS host, optional connection address, and port are required.",
+                        CompanyCode = string.Empty,
+                        SavedToDatabase = false,
+                        SavedLocally = false
+                    };
+
+                licenseNetworkPort = request.LicenseNetworkPort;
+            }
 
             if (licenseScope == "Server")
             {
@@ -2408,9 +2431,9 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 PgPasswordProtected = pgProtected,
                 LicenseScope = licenseScope,
                 LicenseNetworkName = licenseScope == "LocalNetwork" ? request.LicenseNetworkName?.Trim() ?? string.Empty : string.Empty,
-                LicenseNetworkHost = licenseScope == "LocalNetwork" ? request.LicenseNetworkHost?.Trim() ?? string.Empty : string.Empty,
-                LicenseNetworkAddress = licenseScope == "LocalNetwork" ? request.LicenseNetworkAddress?.Trim() ?? string.Empty : string.Empty,
-                LicenseNetworkPort = licenseScope == "LocalNetwork" && request.LicenseNetworkPort is >= 1 and <= 65535 ? request.LicenseNetworkPort : 443,
+                LicenseNetworkHost = licenseScope == "LocalNetwork" ? licenseNetworkHost : string.Empty,
+                LicenseNetworkAddress = licenseScope == "LocalNetwork" ? licenseNetworkAddress : string.Empty,
+                LicenseNetworkPort = licenseScope == "LocalNetwork" ? licenseNetworkPort : 443,
                 LicenseNetworkPasswordProtected = licenseScope == "LocalNetwork" ? licenseNetworkPasswordProtected : string.Empty,
                 LicenseServerHost = licenseScope == "Server" ? request.LicenseServerHost?.Trim() ?? string.Empty : string.Empty,
                 LicenseServerPort = licenseScope == "Server" ? request.LicenseServerPort : 443,
