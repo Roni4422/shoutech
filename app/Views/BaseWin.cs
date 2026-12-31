@@ -3220,7 +3220,10 @@ public abstract class BaseWin : Window, IUnsavedWork
         {
             () =>
             {
-                ApplyGridDominantLayout();
+                // Grid-dominant layout already ran pre-paint in
+                // OnBaseLoaded; repeating it here only made the
+                // window visibly re-settle (Man 2026-12-31:
+                // strength in simplicity, fewer central passes).
                 ApplyFormLabelStyles();
                 ApplyCompactFields();
                 ApplyFieldLabelContract();
@@ -3228,9 +3231,9 @@ public abstract class BaseWin : Window, IUnsavedWork
                 UiScaleSvc.ApplyWindow(this);
                 ApplyScheduleTint();
             },
-            () => AttachGridSearch(this),
             () =>
             {
+                AttachGridSearch(this);
                 ApplyAutomationNames(this);
                 // Contextual search in EVERY window: designated
                 // lookup fields (customer/item/account/...) that

@@ -77,11 +77,14 @@ public sealed class WhInvT
     public void NeverFreezesOffThreadCancellablePaged()
     {
         var win = StkBal();
-        Assert.Contains("LoadOffUiThread => true", win);
+        // Off-thread load is the RptBase default now; no
+        // per-window override needed (simplification 2026-12-31).
+        Assert.DoesNotContain("LoadOffUiThread", win);
         Assert.Contains("PrepareFiltersAsync", win);
         var rpt = Read("app", "Views", "RptBase.cs");
         Assert.Contains("_refreshCts?.Cancel();", rpt);
-        Assert.Contains("Task.Run(() => LoadDataAsync(filters, cts.Token), cts.Token)", rpt);
+        Assert.Contains("await _loadGate.WaitAsync(cts.Token);", rpt);
+        Assert.Contains("ApplyCommonFilters(", rpt);
         Assert.Contains("EnableRowVirtualization = true", rpt);
         Assert.Contains("EnableColumnVirtualization = true", rpt);
         var query = Read("app", "SvcApp", "Rpt.cs");

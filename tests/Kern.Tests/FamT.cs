@@ -446,9 +446,10 @@ public sealed class FamT
         Assert.Contains("_print.IsEnabled = false;", rpt);
         Assert.Contains("_preview.IsEnabled = true;", rpt);
         Assert.Contains("_print.IsEnabled = true;", rpt);
-        // LoadOffUiThread default documented, not flipped blindly.
-        Assert.Contains("protected virtual bool LoadOffUiThread => false;", rpt);
-        Assert.Contains("inspection does NOT", rpt);
+        // LoadOffUiThread default on since 2026-12-31, serialized
+        // by the load gate so superseded loads cannot race.
+        Assert.Contains("protected virtual bool LoadOffUiThread => true;", rpt);
+        Assert.Contains("_loadGate", rpt);
     }
 
     [Fact]
