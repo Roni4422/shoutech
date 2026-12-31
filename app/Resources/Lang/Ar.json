@@ -5314,6 +5314,7 @@
   },
   "FinAnalysis": {
     "Title": "التحليل المالي",
+    "QaydExport": "تصدير قيد XBRL (الكويت)",
     "PermissionDenied": "ليس لديك صلاحية لعرض التحليل المالي.",
     "From": "من",
     "To": "إلى",

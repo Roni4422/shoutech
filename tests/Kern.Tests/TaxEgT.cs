@@ -290,6 +290,7 @@ public sealed class TaxEngineTests
         Assert.Contains("ifrs-full:Assets", result.Xml);
         Assert.Contains("iso4217:KWD", result.Xml);
         Assert.Contains(">200.000</ifrs-full:ProfitLoss>", result.Xml);
+        Assert.Contains(">300.000</ifrs-full:Expenses>", result.Xml);
         System.Xml.Linq.XDocument.Parse(result.Xml);
     }
 

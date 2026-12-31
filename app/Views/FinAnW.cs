@@ -175,16 +175,20 @@ public sealed class FinancialAnalysisWin : BaseWin
             if (Allowed) XptServ.ExportExcel(this, BuildExportModel());
         };
         var csv = new MenuItem();
+        var qayd = new MenuItem();
+        qayd.Click += async (_, _) => await ExportQaydAsync();
         csv.Click += (_, _) =>
         {
             if (Allowed) XptServ.ExportCsv(this, BuildExportModel());
         };
         menu.Items.Add(excel);
         menu.Items.Add(csv);
+        menu.Items.Add(qayd);
         menu.Opened += (_, _) =>
         {
             excel.Header = T("Export.Excel");
             csv.Header = T("Export.Csv");
+            qayd.Header = T("FinAnalysis.QaydExport");
         };
         _grid.ContextMenu = menu;
         content.Children.Add(_grid);
@@ -261,6 +265,34 @@ public sealed class FinancialAnalysisWin : BaseWin
         {
             ReportWindowError(ex);
         }
+    }
+
+    private async Task ExportQaydAsync()
+    {
+        if (!Allowed) return;
+        try
+        {
+            var from = _from.SelectedDate ?? new DateTime(AppClock.Today.Year, 1, 1);
+            var to = _to.SelectedDate ?? AppClock.Today;
+            if (to.Date < from.Date) (from, to) = (to, from);
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            var result = await RptQuery.QaydExportAsync(from, to, cts.Token);
+            if (result.Issues.Count > 0)
+            {
+                MessageBox.Show(this, string.Join("\n", result.Issues),
+                    T("FinAnalysis.QaydExport"), MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "XBRL (*.xbrl)|*.xbrl|XML (*.xml)|*.xml",
+                FileName = $"qayd-{to:yyyy}.xbrl"
+            };
+            if (dialog.ShowDialog(this) == true)
+                await System.IO.File.WriteAllTextAsync(dialog.FileName, result.Xml);
+        }
+        catch (Exception ex) { ReportWindowError(ex); }
     }
 
     private string ScopeText()
