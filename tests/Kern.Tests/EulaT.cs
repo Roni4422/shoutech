@@ -124,6 +124,40 @@ public sealed class EulaTests
     }
 
     [Fact]
+    public void Installer_DataLayoutAndUninstallContract()
+    {
+        var iss = ReadRepo("pkg", "ShouTech.iss");
+        // Owner layout 2026-12-30: %LOCALAPPDATA%\ShouTech holds
+        // exactly Data and Backups. The installer must never again
+        // describe the retired ERP\Database/Settings layout.
+        Assert.DoesNotContain(@"ShouTech\ERP\Database", iss,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(@"ShouTech\ERP\Settings", iss,
+            StringComparison.Ordinal);
+        Assert.Contains(@"ShouTech\Data\<Company>\<Company>.db", iss,
+            StringComparison.Ordinal);
+        Assert.Contains(@"ShouTech\Backups", iss, StringComparison.Ordinal);
+        // Double-confirmed data deletion removes company folders
+        // and Backups but never files directly in Data: those are
+        // the opaque activation/demo containers the EULA declares
+        // remain, so uninstall cannot reset the demo.
+        Assert.Contains("DeleteCompanyFolders", iss, StringComparison.Ordinal);
+        Assert.Contains(@"ShouTech\Backups'), True, True, True)", iss,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            @"DelTree(ExpandConstant('{localappdata}\\ShouTech\\Data')",
+            iss, StringComparison.Ordinal);
+        // Tool icons/verbs exist once, localized, and only when the
+        // tool was actually installed: no unconditional English
+        // duplicates pointing at a deselected tools component.
+        Assert.DoesNotContain("{group}\\Contact company", iss,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("ShouTechContact", iss, StringComparison.Ordinal);
+        Assert.Contains("Check: ToolInstalled('StAct.exe')", iss,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Installer_GuidanceContractPresent()
     {
         var iss = ReadRepo("pkg", "ShouTech.iss");

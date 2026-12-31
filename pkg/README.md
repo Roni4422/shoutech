@@ -5,7 +5,7 @@
 ShouTech is distributed directly to customers as a Windows desktop ERP:
 offline-first, no Windows services, no COM or driver registration, and
 company data stored per Windows user under
-`%LOCALAPPDATA%\ShouTech\ERP` (see `AppPaths`), outside the install
+`%LOCALAPPDATA%\ShouTech` with exactly `Data` and `Backups` (see `AppPaths`), outside the install
 folder. The installer must therefore:
 
 - install per-machine into Program Files with Start-menu/desktop shortcuts;
@@ -54,16 +54,13 @@ changes it. The installer offers an unchecked post-install step,
 **Activate bundled PostgreSQL (ShouTech employees only)**, which runs
 the app with `--vendor-activate-postgres`; the installing employee
 enters the password there, and it is stored only as a DPAPI-protected
-blob under `%LOCALAPPDATA%\ShouTech\ERP\Settings`. Without that
+opaque encrypted container under `%LOCALAPPDATA%\ShouTech\Data`. Without that
 activation the wizard's **PostgreSQL (bundled)** choice refuses with
 CO-3012 and tells the customer employees must activate it first. The
-per-user folder holds exactly three folders — `Settings` (user
-preferences, machine information, user information, and other info
-files), `Database`, and `Backups` — and the setup wizard initializes
-the bundled server under `Database\pgsql-data`, the safe place that
-also holds company SQLite files, with the Settings and Database
-folder ACLs hardened to the current user, SYSTEM, and
-Administrators. It starts the server when a bundled company opens
+per-user folder holds exactly two folders — `Data` (one folder per company holding `<Company>.db`, plus opaque
+encrypted containers; only the company database and `log.log` are
+readable-named) and `Backups` — and the bundled server cluster
+lives under its owner company's folder in `Data`. It starts the server when a bundled company opens
 and stops it when the user switches to a SQLite company. An external PostgreSQL
 server remains choosable in the wizard; that choice connects to a
 server the customer already runs, so it asks for that server's
@@ -217,7 +214,7 @@ The language chosen in the first window is recorded for the
 program so it opens in that language. The installer runs elevated
 and may be running as a different administrator than the end
 user, so it must not write the end user's
-`%LOCALAPPDATA%\ShouTech\ERP\Settings\userprefs.json` directly
+the end user's preferences in `%LOCALAPPDATA%\ShouTech\Data` directly
 (wrong profile, wrong owner, and merging JSON in the installer
 could corrupt existing preferences). Instead, after a successful
 installation (`ssPostInstall`, so a cancelled or rolled-back
@@ -228,7 +225,7 @@ in `UsrPref.Load`: only when the user has not already chosen a
 language in the program (`LangSet` is false) it sets
 `Lang`/`LangSet` and saves the existing per-user preferences, so
 each Windows user gets the installer language recorded in their
-own `userprefs.json`, and an upgrade or repair can never change
+own preferences (in the database), and an upgrade or repair can never change
 an existing user's chosen language. The seed file is removed on
 uninstall. Silent installs record the `/LANG=` language the same
 way.
@@ -242,7 +239,11 @@ installation, and `/DIR=`, `/GROUP=`, `/TASKS=desktopicon`, and
 uninstall never deletes company data. Interactive uninstall asks
 in the installed language, defaults to **No** (keep the data),
 and requires a second confirmation before deleting the current
-user's `%LOCALAPPDATA%\ShouTech\ERP`.
+user's company folders under `%LOCALAPPDATA%\ShouTech\Data` and
+the `Backups` folder. Files directly in `Data` — the opaque
+activation/demo record containers the EULA declares remain after
+uninstall — are never deleted by uninstall, so deleting company
+data cannot reset the demo.
 
 ## Stage 17 modern style and standalone tools
 
@@ -256,7 +257,7 @@ when staged: the build script publishes each tool project that
 exists, and Start-menu shortcuts, Explorer right-click verbs, and
 finished-page activation/contact options are created only when the
 tool exe was actually installed. A data/backup folders page shows
-the fixed per-user Database/Backups/Settings paths (shown, not
+the fixed per-user Data/Backups paths (shown, not
 selectable: AppPaths is fixed and Setup runs elevated). The EULA
 demo is 50 journal vouchers or invoices (replacing the old trial),
 with the signed activation/demo record declared to remain after
@@ -281,7 +282,7 @@ On a Windows machine with the .NET 10 SDK and Inno Setup 6 installed:
    database guidance, Start-menu folder, shortcuts, ready summary,
    installing progress bar with stage labels, finished quick
    start), then confirm the program opens in the installer
-   language (recorded in the user's `userprefs.json` as
+   language (recorded in the user's preferences as
    `Lang`/`LangSet`) before company selection and sign-in.
    Repeat with a French or Turkish setup and confirm the license
    page states the agreement is in English with Arabic following,
@@ -308,15 +309,19 @@ On a Windows machine with the .NET 10 SDK and Inno Setup 6 installed:
 7. Uninstall test: uninstall and answer **No** to the data question;
    reinstall and confirm the company data survived. Repeat answering
    **Yes** twice (second confirmation) and confirm
-   `%LOCALAPPDATA%\ShouTech\ERP` is gone. Repeat with a silent
+   the company folders under `%LOCALAPPDATA%\ShouTech\Data` and the
+   `Backups` folder are gone, while the opaque activation/demo
+   containers directly in `Data` remain and a reinstall does not
+   re-grant the demo. Repeat with a silent
    uninstall (`/VERYSILENT`) and confirm company data is kept.
    Confirm a silent install without `/ACCEPTEULA` is refused and
    with `/ACCEPTEULA` succeeds.
-8. Trial/license test: on an unlicensed install, confirm the
-   unlicensed message appears after the splash with **License** and
-   **Continue to trial**; start the trial, confirm the trial days
-   show in the main window, then import a valid license file and
-   confirm the program opens licensed. Confirm the publish output
+8. Demo/license test: on an unactivated install, confirm demo
+   mode (display only, 50 journal vouchers or invoices, most
+   windows disabled) with the demo badge in the main window;
+   there is no 15-day/100-voucher trial. Then activate by
+   email/password or import a valid signed activation file and
+   confirm the program opens fully licensed with data preserved. Confirm the publish output
    and installer contain no `dev` folder, no `LicenseCreator`, and
    no `developer-license.dat` (delete `dev/` before publishing).
 9. Bundled PostgreSQL test: during installation check **Activate
@@ -328,9 +333,9 @@ On a Windows machine with the .NET 10 SDK and Inno Setup 6 installed:
    bundled server stops. Repeat without activation and confirm the
    wizard refuses with CO-3012. Confirm `pgsql` in the install
    folder contains the PostgreSQL license file, that
-   `%LOCALAPPDATA%\ShouTech\ERP` holds only `Settings`, `Database`,
-   and `Backups`, and that the `Settings` and `Database` folder
-   ACLs allow only the current user, SYSTEM, and Administrators.
+   `%LOCALAPPDATA%\ShouTech` holds only `Data` and `Backups`, and
+   that in `Data` only the company database and `log.log` are
+   readable-named (everything else opaque encrypted containers).
 
 ## EULA and device identity
 
