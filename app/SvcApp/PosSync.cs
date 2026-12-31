@@ -135,30 +135,64 @@ public static class PosSyncEngine
         var key = string.IsNullOrWhiteSpace(doc.PosIdempotencyKey)
             ? $"{eventKind}-{doc.DocNo}"
             : doc.PosIdempotencyKey.Trim();
+        // Cross-country contract (Man 2026-12-31): the document
+        // carries its own facts frozen at posting — UTC instant,
+        // branch business date + branch time zone, branch
+        // country/tax, document currency + amount, company base
+        // currency + the document's dated exchange rate + base
+        // amount, and its branch numbering series. The receiver
+        // stores them verbatim and never rewrites date, currency
+        // or rate to centre-local values, so a sale at 23:30 in
+        // one country keeps that country's date even when the
+        // centre is already on the next day, and consolidation
+        // sums base amounts only. Rate is the document's frozen
+        // ExchangeRate (dated at the document), never revalued
+        // on sync; period close follows the branch business date.
+        var (branchCode, branchCountry) = LookupBranch(doc.BranchName);
+        var rate = doc.ExchangeRate > 0m ? doc.ExchangeRate : 1m;
+        var baseCurrency = CoCcy.Code();
+        var postedUtc = AppClock.TryParseUtc(doc.PostedAt, out var parsedPosted)
+            ? AppClock.FormatUtc(parsedPosted)
+            : AppClock.FormatUtc(AppClock.UtcNowOffset);
         var payload = JsonSerializer.Serialize(new
         {
             schemaVersion = 1,
             eventKind,
             idempotencyKey = key,
             company = AppState.CurrentCompanyCode,
+            branchCode,
             branchName = doc.BranchName,
+            branchCountry,
+            branchTimeZone = AppClock.BusinessZoneId,
+            taxProgramCode = doc.TaxProgramCode,
+            taxCode = doc.TaxCode,
+            taxAmount = doc.PostingTaxAmount,
             warehouseId = doc.WarehouseId,
             warehouseName = doc.WarehouseName,
             deviceId = AppHost.DeviceInfo?.Current.DeviceId,
             originalDocNo = doc.OriginalDocNo,
             postedBy = doc.PostedBy,
             postedAt = doc.PostedAt,
+            postedAtUtc = postedUtc,
             docNo = doc.DocNo,
+            docSeries = DocSeries(doc.DocNo),
             docKind = doc.KindCode,
             docDate = doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            businessDate = doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             partyCode = doc.PartyCode,
             currency = doc.CurrencyCode,
-            grandTotal = doc.GrandTotal,
+            grandTotal = doc.PostingTotal,
             paidAmount = doc.PaidAmount,
+            baseCurrency = baseCurrency.Length > 0 ? baseCurrency : doc.CurrencyCode,
+            exchangeRate = rate,
+            baseGrandTotal = BaseAmount(doc.PostingTotal, rate),
+            basePaidAmount = BaseAmount(doc.PaidAmount, rate),
+            baseTaxAmount = BaseAmount(doc.PostingTaxAmount, rate),
             lines = doc.Lines.ConvertAll(l => new
             {
                 lineNo = l.LineNo, itemCode = l.ItemCode,
-                qty = l.Qty, unitPrice = l.UnitPrice, taxRate = l.TaxRate
+                qty = l.Qty, unitPrice = l.UnitPrice,
+                taxCode = l.TaxCode, taxRate = l.TaxRate
             })
         });
         using var connection = Open();
@@ -183,6 +217,59 @@ public static class PosSyncEngine
         Add(command, "@body", payload);
         Add(command, "@key", key);
         command.ExecuteNonQuery();
+    }
+
+    /// <summary>Base-currency amount at the document's frozen
+    /// dated rate. Pure: sync never revalues at a later rate.</summary>
+    public static decimal BaseAmount(decimal amount, decimal rate) =>
+        decimal.Round(amount * (rate > 0m ? rate : 1m), 4,
+            MidpointRounding.AwayFromZero);
+
+    /// <summary>Numbering series of a branch document number:
+    /// the non-numeric prefix (POS-, KW1-POS-), so branches in
+    /// different countries keep distinct series at the centre
+    /// even when their counters overlap. Pure.</summary>
+    public static string DocSeries(string? docNo)
+    {
+        var text = (docNo ?? string.Empty).Trim();
+        var end = text.Length;
+        while (end > 0 && char.IsDigit(text[end - 1])) end--;
+        return end > 0 ? text[..end] : text;
+    }
+
+    /// <summary>Branch code/country for the payload stamp, looked
+    /// up by the document's branch name/code in this branch's own
+    /// database. Empty when unmatched — the stamp is then blank,
+    /// never invented from the centre's country.</summary>
+    private static (string Code, string Country) LookupBranch(string? branchName)
+    {
+        if (string.IsNullOrWhiteSpace(branchName)) return (string.Empty, string.Empty);
+        try
+        {
+            using var connection = Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT code, COALESCE(country, '') FROM branches
+                WHERE company_id IN (@company,
+                        (SELECT company_id FROM companies WHERE company_code = @company))
+                  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                  AND (code = @name OR name_en = @name OR name_ar = @name)
+                LIMIT 1
+                """;
+            Add(command, "@company", AppState.CurrentCompanyCode);
+            Add(command, "@name", branchName.Trim());
+            using var reader = command.ExecuteReader();
+            return reader.Read()
+                ? (Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
+                   Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty)
+                : (string.Empty, string.Empty);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(
+                ErrorCodes.NonFatalInternalFailure, ex, "PosSyncEngine.LookupBranch");
+            return (string.Empty, string.Empty);
+        }
     }
 
     /// <summary>Crash-gap reconciliation: EnqueuePosted runs after the

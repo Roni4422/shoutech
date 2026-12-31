@@ -204,6 +204,36 @@ public sealed class PosSyncT
         Assert.Contains("pageSize + 1", receiver);
     }
 
+    [Fact]
+    public void CrossCountryFactsFrozenAtDocument()
+    {
+        // Man 2026-12-31: branches in two countries differ in
+        // currency, time and sometimes date. Base amount uses the
+        // document's frozen dated rate (100 SAR at 0.082 = 8.2 KWD),
+        // never a sync-time revaluation; series keeps branch
+        // numbering distinct when counters overlap.
+        Assert.Equal(8.2m, PosSyncEngine.BaseAmount(100m, 0.082m));
+        Assert.Equal(100m, PosSyncEngine.BaseAmount(100m, 0m));
+        Assert.Equal("KW1-POS-", PosSyncEngine.DocSeries("KW1-POS-000123"));
+        Assert.Equal("SA1-POS-", PosSyncEngine.DocSeries("SA1-POS-000123"));
+        var root = FindRepoRoot();
+        var engine = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "PosSync.cs"));
+        foreach (var field in new[]
+        {
+            "postedAtUtc", "businessDate", "branchTimeZone",
+            "branchCountry", "taxProgramCode", "baseCurrency",
+            "exchangeRate", "baseGrandTotal", "docSeries"
+        })
+            Assert.Contains(field, engine);
+        var receiver = File.ReadAllText(Path.Combine(root, "svc", "SyncApi.cs"));
+        Assert.Contains("base_grand_total", receiver);
+        Assert.Contains("GROUP BY branch_name, doc_date, event_kind, currency", receiver);
+        Assert.Contains("ADD COLUMN IF NOT EXISTS", receiver);
+        var contract = File.ReadAllText(Path.Combine(root, "docs", "POS_SYNC_RECEIVER.md"));
+        Assert.Contains("two countries", contract);
+        Assert.Contains("never revalued on sync", contract);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
