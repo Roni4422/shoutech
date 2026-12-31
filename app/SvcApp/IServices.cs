@@ -93,7 +93,7 @@ namespace ShouTech.App.Services
 
     public interface ICoCreateSvc
     {
-        Task<CoCreateResult> CreateAsync(NewCoReq request);
+        Task<CoCreateResult> CreateAsync(NewCoReq request, IProgress<string>? progress = null);
     }
 
     public interface ISessionManager

@@ -2954,8 +2954,18 @@ public sealed class CoCreateSvc : ICoCreateSvc
             return AppPaths.CompanyDbPath(request.CompanyNameAr, code, taken);
         }
 
-        public async Task<CoCreateResult> CreateAsync(NewCoReq request)
+        public async Task<CoCreateResult> CreateAsync(
+            NewCoReq request, IProgress<string>? progress = null)
         {
+            var stageWatch = System.Diagnostics.Stopwatch.StartNew();
+            void Stage(string stage)
+            {
+                AppHost.Logging.LogInfo(
+                    "CoCreateSvc",
+                    $"CreateCompany stage={stage} elapsedMs={stageWatch.ElapsedMilliseconds}");
+                progress?.Report(stage);
+            }
+            Stage("prepare");
             WriteGate.EnsureWrite();
             // Phase 4: the administrator password is a credential set-point —
             // enforce the configured enterprise password policy before hashing.
@@ -3148,6 +3158,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 }
             }
 
+            Stage("database");
             var migration = await SchemaMigrator.ApplyAllAsync(provider, migrateCs);
             if (!migration.Success)
             {
@@ -3311,6 +3322,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
             bool savedToDb;
             try
             {
+                Stage("seed");
                 savedToDb = await TrySaveToDatabaseAsync(record, request, template);
             }
             catch (Exception saveEx)
@@ -3354,6 +3366,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
             var savedLocally = false;
             try
             {
+                Stage("register");
                 await CoLocalStore.SaveCompanyAsync(record);
                 savedLocally = true;
 

@@ -1238,9 +1238,13 @@ namespace ShouTech.App.Views
                 AppHost.Errors.Report(
                     (ex as AppError)?.Code ?? ErrorCodes.CompanyOpenFailed,
                     ex, "ComWin.xaml.ContinueToLoginAsync");
+                // Raw exception text (e.g. SQLite schema-locked)
+                // stays in the log; the user sees the numbered
+                // localized catalog message only.
                 var detail = ex is AppError appError
                     ? FormatCatalogError(appError)
-                    : ex.Message;
+                    : FormatCatalogError(new AppError(
+                        ErrorCodes.CompanyOpenFailed, ex.Message));
                 DlgSvc.Error(null, $"{Loc.Get("CompanySelection.OpenLoginFailed", "Failed to open login")}:\n{detail}", Loc.Get("Application.Error", "Error"));
             }
         }

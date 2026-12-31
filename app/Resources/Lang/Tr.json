@@ -3368,6 +3368,12 @@
     "CtxFitColumns": "Sütunları sığdır"
   },
   "CompanyWizard": {
+    "Creating": {
+      "Prepare": "Şirket oluşturma hazırlanıyor...",
+      "Database": "Şifreli şirket veritabanı oluşturuluyor...",
+      "Seed": "Hesaplar, depo ve yönetici hazırlanıyor...",
+      "Register": "Şirket kaydediliyor..."
+    },
     "Title": {
       "NewCompany": "Yeni şirket — ShouTech ERP",
       "Setup": "Şirket kurulumu — ShouTech ERP"

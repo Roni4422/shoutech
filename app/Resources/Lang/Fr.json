@@ -3368,6 +3368,12 @@
     "CtxFitColumns": "Ajuster les colonnes"
   },
   "CompanyWizard": {
+    "Creating": {
+      "Prepare": "Préparation de la création de la société...",
+      "Database": "Création de la base de données chiffrée de la société...",
+      "Seed": "Initialisation des comptes, de l'entrepôt et de l'administrateur...",
+      "Register": "Enregistrement de la société..."
+    },
     "Title": {
       "NewCompany": "Nouvelle société — ShouTech ERP",
       "Setup": "Configuration de la société — ShouTech ERP"

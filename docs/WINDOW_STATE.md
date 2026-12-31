@@ -82,3 +82,20 @@ panes/tabs/sort, no schema version, no defaults layer, no reset.
 WINSTATE: build 0/0; migrator through 120 idempotent; 4 audits 0;
 Errors parity PASS; P2pHarness 39/39; W1Harness 36/36 — ALL-GREEN.
 Runtime proof (multi-monitor restore, DPI) is Windows-owed.
+
+## Modal dialog ownership + long-operation progress (2026-12-31)
+
+Man live defect: company-creation wizard froze unmovable and
+unclosable, success message behind it. Research: Microsoft WPF
+docs — ShowDialog disables all other windows and does not itself
+create an owner relationship; Window.Owner is what guarantees an
+owned window is never covered by its owner. Al-Ameen/Phenix
+company creation shows progress and a front result notice.
+Fix: DlgSvc resolves a real owner centrally (caller's visible
+window, else the active visible window) for every dialog, so the
+53 null-owner call sites can no longer hide behind their window;
+company creation runs off the UI thread (Task.Run) with stage
+progress (prepare/database/seed/register) in the wizard and
+per-stage timing in the log; closing during the atomic commit is
+refused with the reason visible in the progress area, never a
+hidden modal. Windows retest owed.
