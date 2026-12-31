@@ -32,6 +32,25 @@ public sealed class DbSchemaNormalizationT
             leftNormalized, rightNormalized, StringComparison.OrdinalIgnoreCase));
     }
 
+    [Theory]
+    [InlineData("is_deleted IN (0, 1)", "integer", "boolean", true)]
+    [InlineData("is_deleted IN (0, 2)", "integer", "boolean", false)]
+    [InlineData("is_deleted IN (0, 1)", "integer", "integer", false)]
+    [InlineData("is_deleted IN (0, 1)", "text", "boolean", false)]
+    [InlineData("amount IN (0, 1)", "integer", "boolean", true)]
+    public void SQLite_boolean_domain_checks_are_omitted_only_for_native_boolean_columns(
+        string expression, string sourceType, string targetType, bool expected)
+    {
+        var method = typeof(DbConv).GetMethod(
+            "IsBooleanDomainCheck",
+            BindingFlags.NonPublic | BindingFlags.Static);
+
+        Assert.NotNull(method);
+        var actual = Assert.IsType<bool>(
+            method!.Invoke(null, new object[] { expression, sourceType, targetType }));
+        Assert.Equal(expected, actual);
+    }
+
     [Fact]
     public void Combined_postgresql_trigger_events_match_separate_sqlite_triggers()
     {
