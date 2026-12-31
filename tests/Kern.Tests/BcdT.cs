@@ -855,7 +855,7 @@ namespace Kern.Tests
         {
             var elements = new List<LabelDesignElement>
             {
-                new() { Kind = "TEXT", Text = "Price includes VAT" },
+                new() { Kind = "TEXT", Text = "Total includes VAT" },
                 new() { Kind = "FIELD", FieldKey = "PRICE", Text = "" },
                 new() { Kind = "TEXT", Text = "vat number" },
                 new() { Kind = "IMAGE", Text = "data:image/png;base64,VAT" }
@@ -871,7 +871,7 @@ namespace Kern.Tests
             // Replace-all rewrites TEXT elements only: the PRICE cube
             // and the image payload stay byte-identical.
             Assert.Equal(2, LabelDesign.ReplaceAllText(elements, "vat", "tax"));
-            Assert.Equal("Price includes tax", elements[0].Text);
+            Assert.Equal("Total includes tax", elements[0].Text);
             Assert.Equal("PRICE", elements[1].FieldKey);
             Assert.Equal("tax number", elements[2].Text);
             Assert.Equal("data:image/png;base64,VAT", elements[3].Text);
