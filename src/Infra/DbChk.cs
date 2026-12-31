@@ -1256,10 +1256,21 @@ public static class DbConv
             string.Join(",", terms),
             predicate.Length > 0 ? "partial:" + predicate : "full");
 
-    private static string NormalizeIndexTerm(string value)
+    internal static string NormalizeIndexTerm(string value)
     {
+        var normalized = NormalizeIndexSqlTokens(value);
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"('(?:''|[^'])*')::(?:character varying|varchar|text|uuid)\b",
+            "$1",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"\btrim\s*\(\s*both\s+from\s+",
+            "trim(",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         var parts = System.Text.RegularExpressions.Regex.Split(
-            NormalizeIndexSqlTokens(value), "('(?:''|[^'])*')");
+            normalized, "('(?:''|[^'])*')");
         for (var i = 0; i < parts.Length; i += 2)
             parts[i] = System.Text.RegularExpressions.Regex.Replace(parts[i], @"\s+", string.Empty);
         return string.Concat(parts);
