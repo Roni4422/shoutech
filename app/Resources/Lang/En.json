@@ -5172,6 +5172,7 @@
   },
   "FinAnalysis": {
     "Title": "Financial Analysis",
+    "QaydExport": "Export Qayd XBRL (Kuwait)",
     "PermissionDenied": "You do not have permission to view financial analysis.",
     "From": "From",
     "To": "To",

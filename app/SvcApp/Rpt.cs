@@ -8693,6 +8693,36 @@ public static class RptQuery
         connection.Open();
         return connection;
     }
+
+    /// <summary>Qayd XBRL export for the current company: refuses
+    /// non-Kuwait companies and missing commercial registration
+    /// instead of emitting an unfileable instance. Qayd is a
+    /// commerce filing, separate from tax (Ultimate 11.3/11.11).</summary>
+    public static async Task<QaydXbrl.Result> QaydExportAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+    {
+        var rows = await QueryAsync("""
+            SELECT COALESCE(commercial_registration,'') AS Cr,
+                   COALESCE(currency_code,'KWD') AS Cur,
+                   COALESCE(country,'') AS Country
+            FROM companies WHERE company_code = $company;
+            """, ct, ("$company", Company));
+        var row = rows.FirstOrDefault();
+        string Get(string k) => row is not null && row.TryGetValue(k, out var v)
+            ? Convert.ToString(v, CultureInfo.InvariantCulture) ?? "" : "";
+        var issues = new List<string>();
+        if (!string.Equals(Get("Country").Trim(), "KW", StringComparison.OrdinalIgnoreCase)
+            && !Get("Country").Contains("Kuwait", StringComparison.OrdinalIgnoreCase)
+            && !Get("Country").Contains("الكويت", StringComparison.Ordinal))
+            issues.Add("Qayd filing applies to Kuwait companies only.");
+        if (string.IsNullOrWhiteSpace(Get("Cr")))
+            issues.Add("Commercial registration is missing on the company card.");
+        if (issues.Count > 0)
+            return new QaydXbrl.Result(string.Empty, issues);
+        var bs = await BalanceSheetAsync(to, ct);
+        var income = await IncomeStatementAsync(from, to, ct);
+        return QaydXbrl.Build(Get("Cr"), Get("Cur"), from, to, bs, income);
+    }
 }
 
 /// <summary>
@@ -8747,10 +8777,16 @@ public static class QaydXbrl
             issues.Add("No income-statement rows were supplied.");
 
         var currency = currencyCode.Trim().ToUpperInvariant();
+        // ISO 4217 minor units: KWD/BHD/OMR carry three decimals,
+        // the other Gulf currencies two. Hardcoding 3 misstated
+        // every non-KWD filing total.
+        var decimals = currency is "KWD" or "BHD" or "OMR" ? 3 : 2;
+        if (assets < 0 || liabilities < 0)
+            issues.Add("Negative assets or liabilities cannot be filed; check account types and posted signs.");
         var entity = System.Security.SecurityElement.Escape(commercialRegistration.Trim());
         string Fact(string concept, string context, decimal value) =>
-            $"  <ifrs-full:{concept} contextRef=\"{context}\" unitRef=\"u-{currency}\" decimals=\"3\">" +
-            value.ToString("0.000", CultureInfo.InvariantCulture) +
+            $"  <ifrs-full:{concept} contextRef=\"{context}\" unitRef=\"u-{currency}\" decimals=\"{decimals}\">" +
+            value.ToString("F" + decimals, CultureInfo.InvariantCulture) +
             $"</ifrs-full:{concept}>";
 
         var xml = string.Join("\n",
@@ -8777,6 +8813,7 @@ public static class QaydXbrl
             Fact("Equity", "ctx-instant", equity),
             Fact("EquityAndLiabilities", "ctx-instant", liabilities + equity),
             Fact("Revenue", "ctx-duration", revenue),
+            Fact("Expenses", "ctx-duration", expenses),
             Fact("ProfitLoss", "ctx-duration", profit),
             "</xbrl>",
             string.Empty);

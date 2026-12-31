@@ -5163,6 +5163,7 @@
   },
   "FinAnalysis": {
     "Title": "Finansal Analiz",
+    "QaydExport": "Qayd XBRL dışa aktar (Kuveyt)",
     "PermissionDenied": "Finansal analizi görüntüleme yetkiniz yok.",
     "From": "Başlangıç",
     "To": "Bitiş",

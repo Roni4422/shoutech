@@ -5163,6 +5163,7 @@
   },
   "FinAnalysis": {
     "Title": "Analyse financière",
+    "QaydExport": "Exporter Qayd XBRL (Koweït)",
     "PermissionDenied": "Vous n'avez pas l'autorisation de consulter l'analyse financière.",
     "From": "Du",
     "To": "Au",

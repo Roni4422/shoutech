@@ -51,3 +51,7 @@ Tax is disabled unless the user explicitly opts in during company setup or an au
 - European Union: [European Commission — VAT rates](https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive/vat-rates_en) and [country-specific VAT information](https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive/vat-rates/country-specific-information-vat_en).
 
 Source register entries are research starting points, not legal sign-off. Each tax pack requires dated source review before release.
+
+## Gulf/Qayd re-verification 2026-12-31 (agent 8/10)
+
+Official-source check: SA VAT 15% (ZATCA, Fatoora waves), AE VAT 5% + corporate 0%/9% above AED 375,000 (FTA), BH VAT 10% (NBR), OM VAT 5% (OTA, Fawtara 2027), KW/QA no VAT in force; Kuwait Qayd XBRL filing optional 2026, mandatory 2027-01-01 (MoCI), separate from tax, no Saudi zakat/ZATCA for Kuwait. Catalog rates in TaxEngine match; no rate auto-changed. Gap closed: QaydXbrl had no caller — now RptQuery.QaydExportAsync (Kuwait-only + commercial-registration guard) wired to Financial Analysis grid context menu, Expenses fact added, currency decimals by ISO 4217. Remaining external: official Qayd taxonomy validation/portal receipt, Gulf portal connectors, Windows/printer proof.
