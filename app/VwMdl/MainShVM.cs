@@ -680,7 +680,12 @@ namespace ShouTech.App.ViewModels
                 }
             };
 
-            wizard.Show();
+            // Modal, like the ComWin/SplWin launch sites: company
+            // creation is an exclusive window, and the wizard's
+            // success path sets DialogResult, which throws on a
+            // modeless Show() window (Man 2026-12-31: CO-3015
+            // after a successful creation).
+            wizard.ShowDialog();
         }
 
         #endregion
