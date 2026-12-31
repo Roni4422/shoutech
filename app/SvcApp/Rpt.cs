@@ -433,15 +433,18 @@ public static class FinClass
             && HasRole(r, IndustrialRoles));
         var financeTax = SumMove(r => Type(r) == "EXPENSE"
             && HasRole(r, FinanceTaxRoles));
+        // Direct labor / industrial accounts are operating cost
+        // here by their RESIDUAL movement: when manufacturing
+        // capitalizes them into WIP/COGS the transfer credit
+        // already reduced the movement, so including the residue
+        // never double-counts — while excluding it (the old rule)
+        // silently dropped uncapitalized production cost from
+        // net income, which then disagreed with the GL earnings
+        // movement (revenue - expenses) in the balance sheet.
         var operating = SumMove(r => Type(r) == "EXPENSE"
             && !HasRole(r, CogsRoles) && !HasRole(r, PurchaseRoles)
-            && !HasRole(r, DirectLaborRoles)
-            && !HasRole(r, IndustrialRoles)
             && !HasRole(r, FinanceTaxRoles));
         var gross = sales - costOfSales;
-        // Same net-profit formula as the final P&L: direct labor and
-        // industrial cost reach profit through production cost /
-        // COGS, never a second time as operating expense.
         var net = gross + otherIncome - operating - financeTax;
 
         return new FinAgg(
@@ -6368,58 +6371,59 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashFlowSectionsAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
-        // Indirect approximation (documented method): every posted
-        // journal line that touches a CASH/BANK-role account is
-        // classified by the first non-cash counterpart line's stable
-        // classification — EQUITY or non-current LIABILITY (role /
-        // system_role) is Financing, non-current ASSET is Investing,
-        // everything else (revenue, expense, receivables, payables,
-        // inventory) is Operating. No code prefixes, no name
-        // guesses (issue 39): 23x/11x families and cash/bank/box
-        // name matching are gone.
+        // Exact counterpart allocation: for every posted entry
+        // that touches a CASH/BANK-role account, each non-cash
+        // counterpart line contributes the NEGATIVE of its signed
+        // amount to its section — EQUITY or non-current LIABILITY
+        // (role / system_role) is Financing, non-current ASSET is
+        // Investing, everything else is Operating. A balanced
+        // entry makes the sections sum to the cash movement
+        // exactly, including multi-counterpart entries (buy a
+        // fixed asset 1000 with cash 600 + loan 400: Investing
+        // -1000, Financing +400, net -600). The previous rule
+        // classified the whole cash line by the FIRST counterpart
+        // line, so section totals depended on line order. Pure
+        // cash<->bank transfers have no non-cash counterpart and
+        // correctly contribute nothing. No code prefixes, no
+        // name guesses (issue 39).
         DocSchema.Ensure();
-        var sql = PgBoolFix($"""
+        var sql = PgBoolFix("""
             SELECT CASE
-                     WHEN cp.Type = 'EQUITY' THEN 'Financing'
-                     WHEN cp.Type = 'LIABILITY' AND cp.NonCurrent = 1
+                     WHEN a.account_type = 'EQUITY' THEN 'Financing'
+                     WHEN a.account_type = 'LIABILITY' AND (
+                            COALESCE(a.account_role, '') IN
+                                ('LONG_TERM_LIABILITY', 'LEASE_LIABILITY',
+                                 'NON_CURRENT_LIABILITY')
+                            OR COALESCE(NULLIF(a.system_role, ''),
+                                        p.system_role, '') =
+                                'SYSTEM_CLASS_NON_CURRENT_LIABILITY')
                          THEN 'Financing'
-                     WHEN cp.Type = 'ASSET' AND cp.NonCurrent = 1
+                     WHEN a.account_type = 'ASSET' AND (
+                            COALESCE(a.account_role, '') IN
+                                ('FIXED_ASSETS', 'ACCUMULATED_DEPRECIATION')
+                            OR COALESCE(NULLIF(a.system_role, ''),
+                                        p.system_role, '') =
+                                'SYSTEM_CLASS_NON_CURRENT_ASSET')
                          THEN 'Investing'
                      ELSE 'Operating' END AS Section,
-                   COALESCE(SUM(COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)), 0) AS Amount
+                   COALESCE(SUM(-(COALESCE(l.base_debit, l.debit)
+                                  - COALESCE(l.base_credit, l.credit))), 0) AS Amount
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            LEFT JOIN (
-                SELECT l2.journal_entry_id AS EntryId,
-                       (SELECT a2.account_type FROM journal_entry_lines lx
-                        INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
-                        INNER JOIN chart_of_accounts a2 ON a2.account_id = lx.account_id AND a2.company_id = jx.company_id
-                        WHERE lx.journal_entry_id = l2.journal_entry_id
-                          AND COALESCE(a2.account_role, '') NOT IN ('CASH', 'BANK')
-                        ORDER BY lx.line_number LIMIT 1) AS Type,
-                       (SELECT CASE WHEN COALESCE(a2.account_role, '') IN
-                                ('FIXED_ASSETS', 'ACCUMULATED_DEPRECIATION',
-                                 'LONG_TERM_LIABILITY', 'LEASE_LIABILITY',
-                                 'NON_CURRENT_LIABILITY')
-                            OR COALESCE(NULLIF(a2.system_role, ''),
-                                        p2.system_role, '') IN
-                                ('SYSTEM_CLASS_NON_CURRENT_ASSET',
-                                 'SYSTEM_CLASS_NON_CURRENT_LIABILITY')
-                            THEN 1 ELSE 0 END
-                        FROM journal_entry_lines lx
-                        INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
-                        INNER JOIN chart_of_accounts a2 ON a2.account_id = lx.account_id AND a2.company_id = jx.company_id
-                        LEFT JOIN chart_of_accounts p2 ON p2.account_id = a2.parent_account_id
-                        WHERE lx.journal_entry_id = l2.journal_entry_id
-                          AND COALESCE(a2.account_role, '') NOT IN ('CASH', 'BANK')
-                        ORDER BY lx.line_number LIMIT 1) AS NonCurrent
-                FROM journal_entry_lines l2 GROUP BY l2.journal_entry_id
-            ) cp ON cp.EntryId = j.journal_entry_id
-            WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-              AND {CashAccountSql}
+            LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
+            WHERE co.company_code = $company AND j.status IN (1, 2)
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+              AND COALESCE(a.account_role, '') NOT IN ('CASH', 'BANK')
               AND j.entry_date >= $from AND j.entry_date <= $to
+              AND EXISTS (
+                    SELECT 1 FROM journal_entry_lines lc
+                    INNER JOIN chart_of_accounts ac
+                        ON ac.account_id = lc.account_id
+                       AND ac.company_id = j.company_id
+                    WHERE lc.journal_entry_id = j.journal_entry_id
+                      AND COALESCE(ac.account_role, '') IN ('CASH', 'BANK'))
             GROUP BY Section
             ORDER BY Section;
             """);

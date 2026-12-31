@@ -94,3 +94,37 @@ figures, so comparison and balance check stay honest.
 Windows click-through in Arabic and English (start window,
 levels, T/list, drill), printing, Kern.Tests execution and a
 live PostgreSQL pass. Linux build/CI is not Windows proof.
+
+## 2026-12-31 gap pass (agent 10/10, research first)
+
+Compared again with ERPNext (balance sheet provisional profit,
+drill to GL, periodicity comparison —
+https://docs.frappe.io/erpnext/balance-sheet) and Odoo reporting
+(comparison periods, analytic/journal filters, drill-down —
+https://www.odoo.com/documentation/20.0/applications/finance/accounting/reporting.html).
+Two internal defects found and fixed:
+
+- Net profit dropped uncapitalized direct-labor/industrial
+  cost: both the final P&L and FinClass.Aggregate excluded
+  those roles from operating expenses on the assumption they
+  reach profit through COGS, but no capitalization posting
+  credits them, so net income disagreed with the GL earnings
+  movement. Residual movement is now included (a future
+  capitalization credit reduces it naturally, never double
+  counts). Expected-number test: net 3200 = earnings cum.
+- Cash-flow sections classified the whole cash line by the
+  FIRST counterpart line, so multi-counterpart entries
+  (asset 1000 = cash 600 + loan 400) landed in one section by
+  line order. Now every non-cash counterpart contributes the
+  negative of its signed amount to its section
+  (Investing -1000, Financing +400, net -600), pure
+  cash/bank transfers contribute nothing, previous-period
+  beginning balance is real (was 0), and a balance-check row
+  reports section net minus cash-position movement.
+
+Still owed: Windows click-through, printing, live PostgreSQL,
+Kern.Tests execution in CI. Remaining known gaps: ratios use
+closing (not average) balances; cash-flow scope filters
+(branch/cost center/currency/status) not yet on CashFlowWin;
+periodicity columns (month/quarter) not yet in final
+statements.
