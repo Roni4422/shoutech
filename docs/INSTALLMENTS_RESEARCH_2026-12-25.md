@@ -145,3 +145,29 @@ merely because an invoice is credit.
   the designer/scheduled reports; installment datasets in the full
   company export package only; advanced schedule lines on the
   invoice print; four languages.
+
+## Closure audit — 2026-12-31 (issue 37 residuals)
+
+Comparison re-checked before code (functional reference only, own
+identity): ERPNext payment reconciliation allocates the smaller of
+payment and invoice outstanding, an allocation cannot exceed either,
+partial allocation leaves the rest unallocated, and unreconcile
+restores balances (https://docs.frappe.io/erpnext/payment-reconciliation).
+Odoo partial payment keeps the remainder open and applies excess to
+later due dates only as an explicit payment difference. Al-Ameen's
+due reminder is a user-set lead checked daily (source above); no
+authoritative public Phenix installment page exists, so no Phenix
+claim is made. Chosen ShouTech contract, stricter where Man directed
+it: a voucher opened from an advanced schedule row is rejected whole
+when it exceeds the plan obligation OR the source invoice remaining
+(never clipped with the excess parked unallocated), while an external
+voucher may overpay the invoice with only the plan part reflecting.
+A missing/completed/cancelled plan or a schedule row that is not in
+the plan rejects an advanced voucher instead of posting unreflected.
+Service permission context is fail-closed: no session predicate, no
+installment read or write. Source reversal/return is blocked by any
+non-cancelled advanced plan, completed included, until its voucher
+collections are reversed and the plan deleted. Tracking marks and
+their reversal respect a closed fiscal period; a foreign-currency
+reflection with no document rate uses the strict dated master rate
+on/before the paid date and fails closed without one.

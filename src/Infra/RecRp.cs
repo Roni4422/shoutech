@@ -1038,7 +1038,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 companyId.Trim(), allocationIdForJournal.ToString("D"), docTable, docId,
                 settledDoc + discountAmount, paymentLedgerId, paymentJournalId,
                 paymentDocKind, null, paymentDate, documentCurrency.Trim(),
-                paymentRate > 0 ? paymentRate : 1m, userId, "ExternalVoucher");
+                paymentRate, userId, "ExternalVoucher");
 
             // W8: the unified document event, inside the same transaction
             // (company keyed by the resolved Guid, like the chain events).

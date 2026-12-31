@@ -118,6 +118,21 @@ public sealed class UltS3T
             Assert.Empty(await viewOnly.ListInstallmentsAsync(Company));
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 viewOnly.DeleteInstallmentAsync(Company, "x", "tester"));
+
+            // Fail-closed (2026-12-31): no session predicate at all
+            // refuses every installment door, alerts/source/search
+            // included — a forgotten context is not authority.
+            var noContext = new DefinitionService(repo);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                noContext.ListInstallmentsAsync(Company));
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                noContext.ListInstallmentDueAlertsAsync(Company, new DateOnly(2026, 3, 1)));
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                noContext.GetInstallmentSourceAsync(Company, "SALES", 1));
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                noContext.SearchInstallmentPartiesAsync(Company, "Customer", "x"));
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                noPerm.ListInstallmentDueAlertsAsync(Company, new DateOnly(2026, 3, 1)));
         }
         finally { cleanup(); }
     }
@@ -199,6 +214,82 @@ public sealed class UltS3T
     }
 
     [Fact]
+    public async Task Installments_AdvancedVoucher_NoPlanOrWrongRow_Rejected_DatedFxStored()
+    {
+        var (cs, cleanup) = MigratedDb();
+        try
+        {
+            await using var connection = new SqliteConnection(cs);
+            await connection.OpenAsync();
+            await using (var seed = connection.CreateCommand())
+            {
+                seed.CommandText = """
+                    INSERT INTO installments
+                        (id, company_id, party_code, total_amount, down_payment,
+                         installment_count, start_date, status, mode,
+                         source_doc_table, source_doc_kind, source_doc_id,
+                         down_payment_covered, currency_code)
+                    VALUES ('plan-fx', $company, '501', 1000, 0, 1, '2026-03-01',
+                            'Active', 'Advanced', 'SALES', 'SAL', 7002, 1, 'USD');
+                    INSERT INTO installment_schedule
+                        (id, company_id, installment_id, seq, due_date, amount, paid_amount, status)
+                    VALUES ('row-fx', $company, 'plan-fx', 1, '2026-03-01', 1000, 0, 'Due');
+                    INSERT INTO currency_rates (id, company_id, currency_code, rate_date, rate)
+                    VALUES ('rate-1', $company, 'USD', '2026-02-01', 0.30),
+                           ('rate-2', $company, 'USD', '2026-04-01', 0.99);
+                    """;
+                seed.Parameters.AddWithValue("$company", Company);
+                await seed.ExecuteNonQueryAsync();
+            }
+
+            // No active plan for the invoice: an advanced voucher
+            // must reject, never post unreflected.
+            await using (var tx = await connection.BeginTransactionAsync())
+            {
+                Assert.Throws<InvalidOperationException>(() =>
+                    PartyLedger.ReflectInstallmentAllocation(
+                        connection, tx, "SQLite", Company, "alloc-noplan",
+                        "SALES", 7999, 100m, null, null, "RCV", "RCV-9",
+                        new DateOnly(2026, 3, 2), "USD", 0m, "tester",
+                        "AdvancedVoucher", "row-fx"));
+                await tx.RollbackAsync();
+            }
+            // A schedule row that is not in the plan rejects too.
+            await using (var tx = await connection.BeginTransactionAsync())
+            {
+                Assert.Throws<InvalidOperationException>(() =>
+                    PartyLedger.ReflectInstallmentAllocation(
+                        connection, tx, "SQLite", Company, "alloc-wrongrow",
+                        "SALES", 7002, 100m, null, null, "RCV", "RCV-10",
+                        new DateOnly(2026, 3, 2), "USD", 0m, "tester",
+                        "AdvancedVoucher", "row-other"));
+                await tx.RollbackAsync();
+            }
+            // No document rate: the strict dated master rate on or
+            // before the paid date (0.30), never the future 0.99
+            // and never a silent 1.
+            await using (var tx = await connection.BeginTransactionAsync())
+            {
+                var reflected = PartyLedger.ReflectInstallmentAllocation(
+                    connection, tx, "SQLite", Company, "alloc-fx",
+                    "SALES", 7002, 400m, null, null, "RCV", "RCV-11",
+                    new DateOnly(2026, 3, 2), "USD", 0m, "tester",
+                    "AdvancedVoucher", "row-fx");
+                Assert.Equal(400m, reflected);
+                await tx.CommitAsync();
+            }
+            await using (var check = connection.CreateCommand())
+            {
+                check.CommandText =
+                    "SELECT exchange_rate FROM installment_collections WHERE company_id = $company AND payment_allocation_id = 'alloc-fx'";
+                check.Parameters.AddWithValue("$company", Company);
+                Assert.Equal(0.30m, Convert.ToDecimal(await check.ExecuteScalarAsync()));
+            }
+        }
+        finally { cleanup(); }
+    }
+
+    [Fact]
     public void SourceGuards_ResetLeak_UnitShortcut_UnsignedSender_PlanGuard()
     {
         var root = RepoRoot();
@@ -221,6 +312,8 @@ public sealed class UltS3T
 
         var invRepo = File.ReadAllText(Path.Combine(root, "app/SvcApp/InvRepo.cs"));
         Assert.Contains("GuardAdvancedInstallmentPlan(", invRepo);
+        // Completed advanced plans block source reversal too.
+        Assert.Contains("status <> 'Cancelled'", invRepo);
         Assert.True(CountOccurrences(invRepo, "GuardAdvancedInstallmentPlan(") >= 3);
     }
 

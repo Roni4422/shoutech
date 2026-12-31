@@ -717,7 +717,7 @@ public class DefinitionServiceTests
             // Two terminals collect the full row at the same time with
             // different keys: exactly one may post.
             var other = new DefinitionService(
-                new DefinitionRepository("SQLite", connectionString));
+                new DefinitionRepository("SQLite", connectionString), _ => true);
             var attempts = await Task.WhenAll(
                 AttemptAsync(() => service.CollectInstallmentAsync(
                     Company, schedule[0].Id, 300m, new DateOnly(2026, 2, 1), "131", "tester",
@@ -1045,7 +1045,7 @@ public class DefinitionServiceTests
             await seed.ExecuteNonQueryAsync();
         }
         var service = new DefinitionService(
-            new DefinitionRepository("PostgreSQL", connectionString!));
+            new DefinitionRepository("PostgreSQL", connectionString!), _ => true);
         var planId = await service.CreateInstallmentAsync(company, new InstallmentPlan
         {
             PartyCode = "501", TotalAmount = 600m, InstallmentCount = 2,
@@ -1643,7 +1643,7 @@ public class DefinitionServiceTests
             await seed.ExecuteNonQueryAsync();
         }
         var repository = new DefinitionRepository("SQLite", connectionString);
-        var service = new DefinitionService(repository);
+        var service = new DefinitionService(repository, _ => true);
         Action cleanup = () =>
         {
             SqliteConnection.ClearAllPools();
