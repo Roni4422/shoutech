@@ -43,6 +43,9 @@ public sealed class InstallmentsWin : BaseWin
     private readonly TextBox _notes = new();
     private readonly System.Windows.Controls.Primitives.ToggleButton _modeToggle = new();
     private readonly TextBlock _modeLabel = new();
+    private readonly TextBox _sourceInvoiceNumber = new() { IsReadOnly = true };
+    private readonly Button _selectInvoiceButton = new();
+    private readonly StackPanel _sourceInvoicePanel = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
     private readonly DatePicker _manualPaymentDate = new();
     private readonly TextBox _manualPaymentReference = new();
     private readonly TextBox _manualPaymentNotes = new();
@@ -103,7 +106,10 @@ public sealed class InstallmentsWin : BaseWin
         _sourceDocTable = "SALES";
         _sourceDocId = document.DocId;
         _sourceDocKind = document.KindCode;
+        if (document.RemainingAmount <= 0.005m)
+            throw new InvalidOperationException(T("Installments.InvoiceNoBalance"));
         _sourceDocNo = document.DocNo;
+        _sourceInvoiceNumber.Text = document.DocNo;
         _party.Text = document.PartyCode;
         _docRef.Text = document.DocNo;
         _currency.Text = document.CurrencyCode;
@@ -189,6 +195,7 @@ public sealed class InstallmentsWin : BaseWin
         _createButton.Click += async (_, _) => await CreateAsync();
         _modeToggle.Checked += (_, _) => UpdateModeVisuals();
         _modeToggle.Unchecked += (_, _) => UpdateModeVisuals();
+        _selectInvoiceButton.Click += async (_, _) => await SelectInvoiceByNumberAsync();
         _deleteButton.Click += async (_, _) => await DeleteAsync();
         _manualPaymentHistoryButton.Click += async (_, _) => await ShowManualPaymentHistoryAsync();
         _collectButton.Click += async (_, _) => await CollectSelectedAsync();
@@ -289,6 +296,13 @@ public sealed class InstallmentsWin : BaseWin
         AddFormField(_labels, editor, 6, 0, "Installments.Count", _count);
         AddFormField(_labels, editor, 7, 0, "Installments.StartDate", _startDate);
         AddFormField(_labels, editor, 8, 0, "Installments.Notes", _notes);
+        _sourceInvoiceNumber.MinWidth = 120;
+        _sourceInvoiceNumber.Height = 28;
+        StyleButton(_selectInvoiceButton, "Installments.SelectInvoice");
+        _selectInvoiceButton.Margin = new Thickness(8, 0, 0, 0);
+        _sourceInvoicePanel.Children.Add(_sourceInvoiceNumber);
+        _sourceInvoicePanel.Children.Add(_selectInvoiceButton);
+        AddFormField(_labels, editor, 9, 0, "Installments.InvoiceNumber", _sourceInvoicePanel);
         _currency.MaxLength = 3;
         _currency.ToolTip = T("Installments.CurrencyHelp");
         _startDate.SelectedDate = DateTime.Today;
@@ -504,6 +518,7 @@ public sealed class InstallmentsWin : BaseWin
         _sourceDocId = plan.SourceDocId;
         _sourceDocKind = plan.SourceDocKind;
         _sourceDocNo = plan.SourceDocNo;
+        _sourceInvoiceNumber.Text = plan.SourceDocNo ?? string.Empty;
         _sourceInvoiceLocked = plan.SourceDocId is > 0;
         _modeToggle.IsChecked = string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase);
         _modeToggle.IsEnabled = false;
@@ -652,6 +667,45 @@ public sealed class InstallmentsWin : BaseWin
         _ = CollectSelectedAsync();
     }
 
+    private async Task SelectInvoiceByNumberAsync()
+    {
+        try
+        {
+            if (!_canManage || _selectedPlanId is not null || _sourceInvoiceLocked)
+                return;
+            if (_modeToggle.IsChecked != true)
+                throw new InvalidOperationException(T("Installments.ModeHelp"));
+            var number = _sourceInvoiceNumber.Text.Trim();
+            if (number.Length == 0)
+                throw new InvalidOperationException(T("Installments.InvoiceNumberRequired"));
+
+            var document = await Task.Run(() =>
+                InvRepo.LoadByNumber(number, InvDocKind.SalesInvoice)
+                ?? InvRepo.LoadByNumber(number, InvDocKind.PosSale));
+            if (document is null)
+                throw new InvalidOperationException(T("Installments.InvoiceNotFound"));
+
+            PrepareFromInvoice(document);
+            var existing = _plans.FirstOrDefault(item =>
+                string.Equals(item.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+                && item.SourceDocId == document.DocId);
+            if (existing is not null)
+            {
+                _grid.SelectedItem = existing;
+                MessageBox.Show(this, T("Installments.InvoicePlanExists"), Title,
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            UpdateModeVisuals();
+            _createButton.IsEnabled = _canManage;
+        }
+        catch (Exception ex)
+        {
+            ReportWindowError(ex, MessageBoxImage.Warning);
+        }
+    }
+
     private async Task CreateAsync()
     {
         try
@@ -739,6 +793,8 @@ public sealed class InstallmentsWin : BaseWin
             && string.Equals(selected.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase);
         var linkedPlan = selected is not null
             && string.Equals(selected.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase);
+        SetFieldVisibility("Installments.InvoiceNumber", _sourceInvoicePanel, linked || (_selectedPlanId is null && _modeToggle.IsChecked == true));
+        _selectInvoiceButton.IsEnabled = linked && _canManage && _selectedPlanId is null && !_sourceInvoiceLocked;
         SetFieldVisibility("Installments.PaymentDate", _manualPaymentDate, independentPlan);
         SetFieldVisibility("Installments.PaymentReference", _manualPaymentReference, independentPlan);
         SetFieldVisibility("Installments.PaymentNotes", _manualPaymentNotes, independentPlan);
@@ -983,6 +1039,7 @@ public sealed class InstallmentsWin : BaseWin
         _sourceDocId = null;
         _sourceDocKind = null;
         _sourceDocNo = null;
+        _sourceInvoiceNumber.Clear();
         _createButton.IsEnabled = _canManage;
         _newButton.IsEnabled = _canManage;
         _modeToggle.IsChecked = false;
