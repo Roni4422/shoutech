@@ -157,7 +157,7 @@ namespace ShouTech.App.Services
 
         // RSA-4096 release verification key (public half only).
         // Custody: the matching private key is vendor-held offline
-        // item (generated with dev/LicenseCreator genkey); it
+        // item (generated with dev/LicenseCreator.exe genkey); it
         // is never in this repository and never ships. This embedded
         // key was rotated once during development (2026-11-24)
         // before any license had been issued against the first pair,

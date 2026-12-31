@@ -7,8 +7,14 @@ program to customers.** The customer installer must never contain
 
 ## Contents
 
-- `LicenseCreator/` — the small vendor program that creates
-  encrypted, signed license files.
+- `LicenseCreator.exe` — the small vendor program that creates
+  encrypted, signed license files, kept as ONE executable file
+  only. By the owner's order (2026-12-31) the source files that
+  produced it were deleted from the project; the source is
+  recoverable only from git history before that commit. The
+  private key is never embedded in the executable. It is not
+  yet Windows-tested: run it, issue a license with the vendor
+  key, and import that license into ShouTech to prove it.
 - `developer-license.dat` — the developer license file recognized
   by developer builds. Treat it as a secret: anyone holding it has
   a developer license. Replace it with a file issued from the
@@ -29,14 +35,6 @@ with `genkey`, `issue`, and `verify`; `issue` takes `--email` and
 reads the password from `SHOUTECH_ISSUE_PASSWORD` or a masked
 prompt, never from an argument. Developer licenses stay unbound.
 
-## Build the license creator
-
-From the repository root on Windows:
-
-```powershell
-dotnet build dev\LicenseCreator\LicenseCreator.csproj -c Release
-```
-
 ## Create a license file
 
 Keep the vendor private key outside this repository, for example in
@@ -45,25 +43,25 @@ an offline vendor folder. Never put the private key in `dev/`.
 From a customer activation request:
 
 ```powershell
-dotnet run --project dev\LicenseCreator -c Release -- issue --key C:\VendorKeys\shoutech-vendor-license-private.pem --request activation-request.streq --out license.dat --modules ACC,INV,SALES,PURCH,POS --max-users 10 --max-companies 1 --expires 2027-12-31
+.\dev\LicenseCreator.exe issue --key C:\VendorKeys\shoutech-vendor-license-private.pem --request activation-request.streq --out license.dat --modules ACC,INV,SALES,PURCH,POS --max-users 10 --max-companies 1 --expires 2027-12-31
 ```
 
 With typed device information instead of a request file:
 
 ```powershell
-dotnet run --project dev\LicenseCreator -c Release -- issue --key C:\VendorKeys\shoutech-vendor-license-private.pem --company "Customer Company" --device-info "customer workstation" --out license.dat --modules all --max-users 10 --max-companies 1 --expires 2027-12-31
+.\dev\LicenseCreator.exe issue --key C:\VendorKeys\shoutech-vendor-license-private.pem --company "Customer Company" --device-info "customer workstation" --out license.dat --modules all --max-users 10 --max-companies 1 --expires 2027-12-31
 ```
 
 Developer license:
 
 ```powershell
-dotnet run --project dev\LicenseCreator -c Release -- issue --key C:\VendorKeys\shoutech-vendor-license-private.pem --company "ShouTech Developer" --device-info "ShouTech developer workstation" --out dev\developer-license.dat --modules all --max-users 100 --max-companies 100 --expires 2035-12-31 --developer --force
+.\dev\LicenseCreator.exe issue --key C:\VendorKeys\shoutech-vendor-license-private.pem --company "ShouTech Developer" --device-info "ShouTech developer workstation" --out dev\developer-license.dat --modules all --max-users 100 --max-companies 100 --expires 2035-12-31 --developer --force
 ```
 
 Verify a license file:
 
 ```powershell
-dotnet run --project dev\LicenseCreator -c Release -- verify --pub C:\VendorKeys\shoutech-vendor-license-public.pem --file license.dat
+.\dev\LicenseCreator.exe verify --pub C:\VendorKeys\shoutech-vendor-license-public.pem --file license.dat
 ```
 
 Each issuance appends `issuance-audit.jsonl` beside the output file

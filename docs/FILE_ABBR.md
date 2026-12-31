@@ -399,11 +399,11 @@ Only physical test file paths were shortened; test classes and test method names
 
 ## Compact developer license tool paths
 
-- `dev/LicCr/` — shortened from `dev/LicenseCreator/`.
-- `dev/LicCr/LicCr.csproj` — project file; assembly and namespace remain `LicenseCreator`.
-- `dev/LicCr/CrApp.xaml` and `CrApp.xaml.cs` — paired application definition.
-- `dev/LicCr/MainW.xaml` and `MainW.xaml.cs` — paired main window files.
-- The project now links `app/SvcApp/ActCor.cs`; no runtime type or license contract was renamed.
+- `dev/LicenseCreator.exe` — the license creator as ONE executable
+  file only. By the owner's order (2026-12-31) its source files
+  (formerly `dev/LicCr/`, 7 files) were deleted from the project;
+  the source is recoverable only from git history before that
+  commit. Developer-only; never in the customer installer.
 
 
 ## Compact WPF view pairs and report engine

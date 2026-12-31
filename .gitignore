@@ -72,6 +72,8 @@ errors.txt
 # --- Binaries (built artifacts) ---
 *.dll
 *.exe
+# Developer-only license creator: single executable kept by owner's order (2026-12-31)
+!/dev/LicenseCreator.exe
 *.pdb
 *.so
 *.dylib

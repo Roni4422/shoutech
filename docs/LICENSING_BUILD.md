@@ -92,9 +92,17 @@ and `docs/TELEMETRY_BACKUP_STUDY.md` (feat/telemetry-backup).
   legacy items. Proven dead by LicHarness (legacy artifacts are
   purged, no snapshot files are created, and the mock records zero
   requests of any kind while the retired methods run).
-- **Vendor tooling** (`dev/LicenseCreator`): small offline
+- **Vendor tooling** (`dev/LicenseCreator.exe`): small offline
   genkey / issue / verify program for creating encrypted license
-  files. It lives in `dev/` with `dev/developer-license.dat`;
+  files, kept as ONE executable file only. By the owner's order
+  (2026-12-31) the source files that produced it (formerly
+  `dev/LicCr/`) were deleted from the project; the source is
+  recoverable only from git history before that commit. The
+  private key is never embedded in the executable. The exe was
+  published single-file self-contained win-x64 and is NOT yet
+  Windows-tested — the owner must run it, issue a license with
+  his key, and import it into ShouTech to prove it. It lives in
+  `dev/` with `dev/developer-license.dat`;
   delete the whole `dev/` folder before publishing to customers.
   The installer build fails closed if `dev/`, `LicenseCreator`,
   or `developer-license.dat` reaches the publish output. The release keypair was generated
@@ -285,7 +293,7 @@ Windows machine the same legs run unchanged.
 `src/App/Services/JournalService.cs`,
 `docs/ERROR_CATALOG.md`, `docs/legal/EULA_TEMPLATE.md`,
 `docs/LICENSING_BUILD.md`,
-`dev/{LicenseCreator,developer-license.dat}`,
+`dev/{LicenseCreator.exe,developer-license.dat}`,
 `tools/{LicHarness,verify_devmode_fence.py}`,
 `tests/Kern.Tests/LicensingTests.cs`.
 Deleted: `cod/app/src/Services/License.cs`.
@@ -310,7 +318,7 @@ the offline licence-file makers and small licensor tools surveyed
 2026-12-31) converge on one simple form — signing key, buyer
 identity, terms, issue — and verification inside the product at
 import/startup, never a server requirement. ShouTech follows that
-shape with its own identity: `dev/LicCr` is one simple window
+shape with its own identity: `dev/LicenseCreator.exe` is one simple window
 (key file, user email, small company-issued password, company,
 device/request, modules, limits, expiry, Create/Verify). Only a
 PBKDF2-HMAC-SHA256 verifier (600k iterations, random salt, the

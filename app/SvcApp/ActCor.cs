@@ -9,11 +9,11 @@
 // modules/limits, app version, trial/installation id — signed
 // with the per-installation key. The vendor issues the signed
 // activation (license) file from that request
-// (dev/LicenseCreator issue --request); the customer imports
+// (dev/LicenseCreator.exe issue --request); the customer imports
 // it in LicenseWin, where signature + fingerprint are verified
 // before anything applies (the existing import path).
 //
-// This file is BCL-only on purpose: dev/LicenseCreator links it
+// This file is BCL-only on purpose: the license creator executable was built linking it
 // so the vendor tool and the product share one request/issue
 // core — a request means the same thing on both sides.
 // ========================================================================

@@ -52,7 +52,7 @@ The vendor issuer currently exposes these named presets. A package is only a con
 | PRO-MFG | PRO + MFG | Professional bundle with manufacturing |
 | ENTERPRISE | All currently known module keys | Full suite |
 
-The issuer also supports custom module selections (--modules) and therefore custom customer bundles. A package and an explicit module list cannot be combined in one issuance. Use `LicenseCreator list-packages` to inspect the presets and `LicenseCreator issue --package BASIC ...` to issue a bundle.
+The issuer also supports custom module selections (--modules) and therefore custom customer bundles. A package and an explicit module list cannot be combined in one issuance. Use `dev\LicenseCreator.exe list-packages` to inspect the presets and `dev\LicenseCreator.exe issue --package BASIC ...` to issue a bundle.
 
 Commercial prices, discounts, renewals, upgrade proration and sales quotations are intentionally not embedded in the executable or signed module list. They belong in the vendor's commercial catalog/CRM and must be added as a separate management workflow. Adding an add-on later means issuing a replacement signed license with the union of existing and newly purchased module keys; never silently remove previously purchased modules during an upgrade.
 

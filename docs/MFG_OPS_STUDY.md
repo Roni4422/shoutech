@@ -6,7 +6,7 @@ first, then choose the best; formula = POWER like Al-Ameen (simple strong
 windows), COMPLETE like Phenix (more options/tools/fields), FLEXIBLE like
 Sahli Soft (report/output flexibility). Branch `feat/upgrade-next` from
 `reduce` `070f483b`. Scope boundary: InvoiceWin, OptWin/ToolsWin,
-`dev/LicenseCreator`, and the pending branches (print dialog, invoice second
+`dev/LicenseCreator.exe`, and the pending branches (print dialog, invoice second
 schedule, password-identifies-user, financial charts, trial message) are not
 touched.
 
