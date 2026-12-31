@@ -2727,6 +2727,7 @@
       "LicenseServerAddressInvalid": "Saisissez une adresse et un port de serveur de licences valides.",
       "LicenseServerCredentialsIncomplete": "Saisissez l'utilisateur et le mot de passe ensemble, ou laissez les deux vides.",
       "LicenseSetupLabel": "Portée de la licence *",
+      "LicenseScopeActivationRequired": "Ces paramètres configurent uniquement la connexion. Ils n'activent pas une licence réseau. L'accès réseau/serveur reste bloqué jusqu'à l'émission d'une licence signée par l'éditeur, à l'inscription du certificat client et à la validation d'un siège.",
       "LicenseLocalDiscovery": "recherche locale de licence",
       "LicenseSetupTitle": "Configuration de la licence"
     },
