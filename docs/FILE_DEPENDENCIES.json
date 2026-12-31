@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f1b160bd1bf38690a1a4fd6b241d43120c5f7227",
+  "generated_from_commit": "bd2d91fa8bde6f8554eae2ba15cb78d744aca5a3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3425,10 +3425,10 @@
     },
     {
       "path": "app/Views/StpWiz.xaml.cs",
-      "bytes": 79781,
-      "lines": 2244,
-      "sha256": "9d69662915c20775d93305992f7d864ebde7416e15e3d2b1636a92a2534d9650",
-      "git_blob": "bb40e81ead9fcaea7b1a173e5dc22bcf58235e8d",
+      "bytes": 81306,
+      "lines": 2277,
+      "sha256": "109e9b47436e7517f4bd0813ef0923d1bd31e0016c33fd9a75f60372dc2747ca",
+      "git_blob": "6b7bfb2750cc5acc37eb0cb753331e2db13313de",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Defines the available chart of accounts templates."
@@ -3595,10 +3595,10 @@
     },
     {
       "path": "app/VwMdl/MainShVM.cs",
-      "bytes": 25514,
-      "lines": 839,
-      "sha256": "bb129d1e172085ce54dd5f7507e1b0d306d79b3a09ed89ab9414ff0925a913ae",
-      "git_blob": "9cf891d2b148506fbac33dc7ac22062a89deeac2",
+      "bytes": 25830,
+      "lines": 844,
+      "sha256": "85afb1ee0395991de973fe0b4bd457e0930eae72b9497cfa0c2b0d1292624500",
+      "git_blob": "b20397e6939c818dcb4d1183750ae2d93fd1cee8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Main shell ViewModel — orchestrates navigation, visual identity, status bar, localization, and system actions."
@@ -4465,10 +4465,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 892902,
-      "lines": 20525,
-      "sha256": "90a428e233d279f3c1d1b5d1d16ad3db3c85acfba5fab475c6362f280007a0ae",
-      "git_blob": "16f2edc3f6f1baff415f4ea04a28fcefb5eaa01d",
+      "bytes": 893036,
+      "lines": 20529,
+      "sha256": "8f38df37c7250ae388554c0e0e40bc7c94be4d5f3aa844444391fb5c96551ce5",
+      "git_blob": "883f183b790b7dd051ccf73d5f95c13db710f20e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,18 +4477,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "7900d43023a7e3017a0147981929b00c9ffbea899f58664dbf90dcde90473dd5",
-      "git_blob": "8681673f1a938f85893c8e9199099595323fca0b",
+      "sha256": "ec0e4465c25033c962332a439df2b08a6d05c33b8cf9330643d5da9510f7b72f",
+      "git_blob": "f303c5bc3ae6aee27ac3033b073603162b47ad8b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 314598,
+      "bytes": 314599,
       "lines": 1167,
-      "sha256": "cd17e73178f915c3109afc9d1ae3d5b821f76f34dc29bbfc93bb7ef3d0d0606b",
-      "git_blob": "28fae426b348f85a9c37de550cd5543f7d514364",
+      "sha256": "12237ece3f1f0fef2eba705f2df4281a8186ced0b5814ed627129bb6836c3bc1",
+      "git_blob": "53769cb672a878623bb94a57e6bbd022890e1839",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497627,
       "lines": 16113,
-      "sha256": "0bbfe7ab4a4b98e4b0eb1a3920b51e1e718bebada500ac097138fcbd0ff48b4c",
-      "git_blob": "76c9b59d67cf527a66d3d353082b7ada8d6a8e98",
+      "sha256": "b3a0e25bc1ca3318f4cc9e27886284f7175d409ffc905c259f8137d97459353b",
+      "git_blob": "e979da71f697c4d9cf457b375a2be3a1535f0cd6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9175,10 +9175,10 @@
     },
     {
       "path": "tests/Kern.Tests/WinLayT.cs",
-      "bytes": 22727,
-      "lines": 493,
-      "sha256": "2d7e30dd2e12c96f81d63b0845155206411d09282985a9418f86aa92d7b7d1e6",
-      "git_blob": "b1e19ccd249a372cea5e2df8818664cc4d44e1fe",
+      "bytes": 23466,
+      "lines": 506,
+      "sha256": "9d93bd7567d350cb710bf2557588c2093431c8c93284a6be9330442008480ef9",
+      "git_blob": "173172a6473b1df924d88c484e02235c4cec06fc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window layout/opening contract (Man 2026-12-30): * top/bottom sections shrink to their fields; in invoices and vouchers (every grid work window) the table is the largest section at open and takes all remaining height; * every window opens i"
