@@ -1285,10 +1285,116 @@ public static class DbConv
                 parts[i],
                 @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\b(?!\s*(?:=|<>|!=|<|>|is\b))",
                 "$1=true");
+            parts[i] = System.Text.RegularExpressions.Regex.Replace(
+                parts[i],
+                @"::(?:character varying|varchar|text|boolean|uuid)\b(?!\s*\[)",
+                string.Empty);
         }
+
         for (var i = 0; i < parts.Length; i += 2)
             parts[i] = System.Text.RegularExpressions.Regex.Replace(parts[i], @"\s+", string.Empty);
-        return string.Concat(parts);
+
+        return RemoveRedundantPredicateParentheses(string.Concat(parts));
+    }
+
+    private static string RemoveRedundantPredicateParentheses(string value)
+    {
+        var normalized = value;
+        var changed = true;
+        while (changed)
+        {
+            changed = false;
+            for (var open = 0; open < normalized.Length; open++)
+            {
+                if (normalized[open] != '(')
+                    continue;
+
+                var close = FindMatchingParenthesis(normalized, open);
+                if (close <= open)
+                    continue;
+
+                var inner = normalized[(open + 1)..close];
+                var prefixEnd = open - 1;
+                while (prefixEnd >= 0 && char.IsWhiteSpace(normalized[prefixEnd]))
+                    prefixEnd--;
+                var suffixStart = close + 1;
+                while (suffixStart < normalized.Length && char.IsWhiteSpace(normalized[suffixStart]))
+                    suffixStart++;
+
+                var wrapsWholeExpression = prefixEnd < 0 && suffixStart >= normalized.Length;
+                var prefixToken = ReadTrailingSqlToken(normalized, prefixEnd);
+                var isFunctionCall = prefixToken.Length > 0 &&
+                    !prefixToken.Equals("and", StringComparison.OrdinalIgnoreCase) &&
+                    !prefixToken.Equals("or", StringComparison.OrdinalIgnoreCase) &&
+                    !prefixToken.Equals("not", StringComparison.OrdinalIgnoreCase) &&
+                    !prefixToken.Equals("in", StringComparison.OrdinalIgnoreCase) &&
+                    !prefixToken.Equals("is", StringComparison.OrdinalIgnoreCase) &&
+                    !prefixToken.Equals("where", StringComparison.OrdinalIgnoreCase) &&
+                    !prefixToken.Equals("any", StringComparison.OrdinalIgnoreCase) &&
+                    !prefixToken.Equals("all", StringComparison.OrdinalIgnoreCase) &&
+                    !prefixToken.Equals("exists", StringComparison.OrdinalIgnoreCase);
+
+                var containsLogicalOperator =
+                    System.Text.RegularExpressions.Regex.IsMatch(
+                        inner, @"\b(?:and|or)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                var containsAtomicPredicate =
+                    System.Text.RegularExpressions.Regex.IsMatch(
+                        inner,
+                        @"(?:=|<>|!=|<=|>=|<|>|\bis\s+(?:not\s+)?null\b|\bis\s+(?:not\s+)?(?:true|false)\b|\b(?:like|between|in)\b)",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                if (!wrapsWholeExpression &&
+                    (isFunctionCall || containsLogicalOperator || !containsAtomicPredicate))
+                    continue;
+
+                normalized = normalized[..open] + inner + normalized[(close + 1)..];
+                changed = true;
+                break;
+            }
+        }
+
+        return normalized;
+    }
+
+    private static int FindMatchingParenthesis(string value, int open)
+    {
+        var depth = 0;
+        var inString = false;
+        for (var index = open; index < value.Length; index++)
+        {
+            var current = value[index];
+            if (current == '\'')
+            {
+                if (inString && index + 1 < value.Length && value[index + 1] == '\'')
+                {
+                    index++;
+                    continue;
+                }
+                inString = !inString;
+                continue;
+            }
+
+            if (inString)
+                continue;
+            if (current == '(')
+                depth++;
+            else if (current == ')' && --depth == 0)
+                return index;
+        }
+
+        return -1;
+    }
+
+    private static string ReadTrailingSqlToken(string value, int end)
+    {
+        if (end < 0)
+            return string.Empty;
+
+        var start = end;
+        while (start >= 0 &&
+               (char.IsLetterOrDigit(value[start]) || value[start] == '_'))
+            start--;
+        return value[(start + 1)..(end + 1)];
     }
 
     private static string NormalizeIndexSqlTokens(string value)
