@@ -81,7 +81,7 @@ public partial class MainWindow : Window
             OutputBox.Text = dialog.FileName;
     }
 
-    private string RunCli(string[] args)
+    private string RunCli(string[] args, string? password = null)
     {
         var originalOut = Console.Out;
         var originalError = Console.Error;
@@ -90,7 +90,7 @@ public partial class MainWindow : Window
         Console.SetError(writer);
         try
         {
-            Cli.Run(args);
+            Cli.Run(args, password);
         }
         finally
         {
@@ -111,8 +111,13 @@ public partial class MainWindow : Window
             StatusBox.Text = "ERROR: key file, company or a verified activation request, and output file are required. Nothing issued.";
             return;
         }
+        if (!ActivationCore.IsValidEmail(EmailBox.Text) || PasswordBox.Password.Length < 4)
+        {
+            StatusBox.Text = "ERROR: the user's email and small password (at least 4 characters) are required. Nothing issued.";
+            return;
+        }
 
-        var bindingMode = (BindingBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "Dongle";
+        var bindingMode = (BindingBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "Hardware";
         if (bindingMode.Equals("Dongle", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(DongleBox.Text))
         {
             StatusBox.Text = "Enter the serial number printed on the customer's dongle. Nothing issued.";
@@ -132,7 +137,8 @@ public partial class MainWindow : Window
             "--max-users", UsersBox.Text.Trim(),
             "--max-companies", CompaniesBox.Text.Trim(),
             "--expires", expires, "--out", output, "--force",
-            "--binding-mode", (BindingBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "Dongle"
+            "--binding-mode", (BindingBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "Hardware",
+            "--email", EmailBox.Text.Trim()
         };
         if (company.Length > 0)
         {
@@ -168,7 +174,8 @@ public partial class MainWindow : Window
             args.Add("--device-info");
             args.Add(DeviceBox.Text.Trim());
         }
-        StatusBox.Text = RunCli(args.ToArray());
+        StatusBox.Text = RunCli(args.ToArray(), PasswordBox.Password);
+        PasswordBox.Clear();
     }
 
     private void VerifyLicense(object sender, RoutedEventArgs e)

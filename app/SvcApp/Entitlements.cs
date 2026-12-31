@@ -289,6 +289,13 @@ namespace ShouTech.App.Services
         public bool IsTrial { get; set; }
         public bool IsViewer { get; set; }
         public bool IsDeveloper { get; set; }
+        /// <summary>Per-user binding (owner 2026-12-31): the
+        /// person's email and the PBKDF2 verifier of the small
+        /// password the company issued for that email. The plain
+        /// password is never in the file; import checks both
+        /// before accepting. Empty on developer/legacy files.</summary>
+        public string UserEmail { get; set; } = string.Empty;
+        public string PasswordVerifier { get; set; } = string.Empty;
     }
 
     /// <summary>On-disk / on-wire envelope: the payload JSON exactly
@@ -1312,6 +1319,15 @@ namespace ShouTech.App.Services
         /// verify — the previous license is left untouched.</summary>
         Task<EntitlementSnapshot> ImportLicenseFileAsync(string sourcePath, CancellationToken ct = default);
 
+        /// <summary>Import with the per-user email + small
+        /// password. A credential-bound license is accepted only
+        /// when both match its verifier (LIC-8013 otherwise,
+        /// attempts limited with lockout); an unbound legacy or
+        /// developer file imports as before.</summary>
+        Task<EntitlementSnapshot> ImportLicenseFileAsync(
+            string sourcePath, string? email, string? password,
+            CancellationToken ct = default);
+
         /// <summary>Applies (or clears, with null) the demo overlay
         /// from a verified signed server verdict — the check-in
         /// layer's enforcement seam (study §7.4). The overlay only
@@ -1329,6 +1345,65 @@ namespace ShouTech.App.Services
         Task<EntitlementSnapshot> StartTrialAsync(CancellationToken ct = default);
 
         long DemoDocumentsRemaining { get; }
+    }
+
+    /// <summary>Limited license-import credential attempts with
+    /// escalating lockout (5 failures → 15 minutes, doubling),
+    /// persisted as counts only in an opaque Data container so
+    /// restarting does not reset it. No email or password is
+    /// ever written here.</summary>
+    internal static class ImportAttemptLimiter
+    {
+        private const int MaxAttempts = 5;
+        private static string FilePath => Path.Combine(AppPaths.Data, "acta.stc");
+
+        private static (int Failures, DateTime LockedUntilUtc) Load()
+        {
+            try
+            {
+                if (!File.Exists(FilePath))
+                    return (0, DateTime.MinValue);
+                using var doc = JsonDocument.Parse(File.ReadAllText(FilePath));
+                var failures = doc.RootElement.TryGetProperty("f", out var f) ? f.GetInt32() : 0;
+                var until = doc.RootElement.TryGetProperty("u", out var u) &&
+                            DateTime.TryParse(u.GetString(),
+                                System.Globalization.CultureInfo.InvariantCulture,
+                                System.Globalization.DateTimeStyles.AdjustToUniversal,
+                                out var parsed)
+                    ? parsed : DateTime.MinValue;
+                return (failures, until);
+            }
+            catch (Exception ex) when (ex is JsonException or IOException)
+            {
+                return (0, DateTime.MinValue);
+            }
+        }
+
+        private static void Save(int failures, DateTime lockedUntilUtc)
+        {
+            Directory.CreateDirectory(AppPaths.Data);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(new
+            {
+                f = failures,
+                u = lockedUntilUtc.ToString("O",
+                    System.Globalization.CultureInfo.InvariantCulture)
+            }));
+        }
+
+        public static bool IsLocked(DateTime nowUtc)
+            => nowUtc < Load().LockedUntilUtc;
+
+        public static void RecordFailure(DateTime nowUtc)
+        {
+            var (failures, _) = Load();
+            failures++;
+            var until = failures >= MaxAttempts
+                ? nowUtc.AddMinutes(15 * Math.Pow(2, failures / MaxAttempts - 1))
+                : DateTime.MinValue;
+            Save(failures, until);
+        }
+
+        public static void RecordSuccess() => Save(0, DateTime.MinValue);
     }
 
     public sealed class EntitlementService : IEntitlementService
@@ -1597,7 +1672,12 @@ namespace ShouTech.App.Services
             EntitlementsChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        public async Task<EntitlementSnapshot> ImportLicenseFileAsync(string sourcePath, CancellationToken ct = default)
+        public Task<EntitlementSnapshot> ImportLicenseFileAsync(string sourcePath, CancellationToken ct = default)
+            => ImportLicenseFileAsync(sourcePath, null, null, ct);
+
+        public async Task<EntitlementSnapshot> ImportLicenseFileAsync(
+            string sourcePath, string? email, string? password,
+            CancellationToken ct = default)
         {
             string json;
             try
@@ -1616,6 +1696,42 @@ namespace ShouTech.App.Services
                 throw new AppError(
                     ErrorCodes.LicenseSignatureInvalid,
                     "The license file signature is invalid.");
+            }
+
+            // Per-user email + password gate (owner 2026-12-31):
+            // checked on the verified, decrypted payload BEFORE
+            // the file may replace the current license. Missing
+            // or wrong credentials refuse fail-closed; repeated
+            // failures lock import for a growing interval, the
+            // same limit the StAct tool applies.
+            string? payloadJson;
+            using (var vendor = RSA.Create())
+            {
+                vendor.ImportFromPem(VendorKey.ResolvePublicKeyPem());
+                payloadJson = ActivationCore.TryOpenEncrypted(json, vendor, out _);
+            }
+            if (payloadJson is null)
+            {
+                throw new AppError(
+                    ErrorCodes.LicenseSignatureInvalid,
+                    "The license file signature is invalid.");
+            }
+            if (ActivationCore.PayloadCredentials(payloadJson, out _, out _))
+            {
+                if (ImportAttemptLimiter.IsLocked(AppClock.UtcNow))
+                    throw new AppError(
+                        ErrorCodes.LicenseCredentialsInvalid,
+                        "Too many wrong email/password attempts. Wait, then try again.");
+                if (!ActivationCore.CredentialsMatch(payloadJson, email, password))
+                {
+                    ImportAttemptLimiter.RecordFailure(AppClock.UtcNow);
+                    Audit(SecurityAuditLog.LicenseBlocked,
+                        $"import;code={ErrorCodes.LicenseCredentialsInvalid}");
+                    throw new AppError(
+                        ErrorCodes.LicenseCredentialsInvalid,
+                        "The email or password does not match this license file.");
+                }
+                ImportAttemptLimiter.RecordSuccess();
             }
 
             var target = LicenseFileProvider.PrimaryPath;
@@ -1671,6 +1787,7 @@ namespace ShouTech.App.Services
             ErrorCodes.LicenseSignatureInvalid => "The license file signature is invalid.",
             ErrorCodes.TrialExpired => "Demo limit reached (50 entries or invoices). Activate the program to continue.",
             ErrorCodes.TrialTampered => "The trial record could not be verified.",
+            ErrorCodes.LicenseCredentialsInvalid => "The email or password does not match this license file.",
             _ => "This operation is not allowed while the program is in view-only mode."
         };
 

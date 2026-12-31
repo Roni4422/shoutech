@@ -1588,6 +1588,12 @@
     "message": "Etkinleştirme isteği doğrulanamadı.",
     "hint": "Lisans penceresinden yeni bir etkinleştirme isteği oluşturup tedarikçinize gönderin."
   },
+  "LIC-8013": {
+    "code": "LIC-8013",
+    "name": "LicenseCredentialsInvalid",
+    "message": "E-posta veya parola bu lisans dosyasıyla eşleşmiyor.",
+    "hint": "Lisansın verildiği e-postayı ve şirketin verdiği küçük parolayı girin. Tekrarlanan yanlış denemeler içe aktarmayı bir süre kilitler."
+  },
   "ONL-8501": {
     "code": "ONL-8501",
     "name": "VerdictSignatureInvalid",

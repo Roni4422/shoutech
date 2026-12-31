@@ -299,3 +299,28 @@ No migration numbers were taken; nothing to renumber.
 - The vendor License Creator verifies the request signature before preloading company, modules and limits. The issuance CLI verifies the request again before creating a vendor-signed license.
 - The customer imports the signed license through the existing verification path. A request alone never activates modules.
 - Direct payment, live pricing, quote approval and order management are not included in this offline request flow.
+
+
+## Simple vendor tools (owner 2026-12-31)
+
+Research/comparison, briefly: mature offline issuers (signed-token
+license files verified by an embedded public key; single-purpose
+keygen windows where the vendor alone holds the private key, e.g.
+the offline licence-file makers and small licensor tools surveyed
+2026-12-31) converge on one simple form — signing key, buyer
+identity, terms, issue — and verification inside the product at
+import/startup, never a server requirement. ShouTech follows that
+shape with its own identity: `dev/LicCr` is one simple window
+(key file, user email, small company-issued password, company,
+device/request, modules, limits, expiry, Create/Verify). Only a
+PBKDF2-HMAC-SHA256 verifier (600k iterations, random salt, the
+StAct format) enters the signed encrypted payload; import in
+LicenseWin asks email + password and refuses fail-closed with
+LIC-8013 and a persisted attempt lockout (5 failures, 15 minutes
+doubling), the same limit as StAct. `dev/BkpDec` is likewise one
+simple window (ZIP, private key file, Inspect shows
+company/email/date after manifest verification, Decrypt writes
+one restore-ready package + audit line) sharing the CLI logic.
+Both stay developer-only under `dev/`; the installer build fails
+closed if either leaks into the customer package (guard test
+`Installer_DeveloperToolsNeverShip`).

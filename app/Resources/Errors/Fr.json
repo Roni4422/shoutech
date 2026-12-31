@@ -1588,6 +1588,12 @@
     "message": "La demande d'activation n'a pas pu être vérifiée.",
     "hint": "Créez une nouvelle demande d'activation depuis la fenêtre Licence et envoyez-la à votre fournisseur."
   },
+  "LIC-8013": {
+    "code": "LIC-8013",
+    "name": "LicenseCredentialsInvalid",
+    "message": "L'e-mail ou le mot de passe ne correspond pas à ce fichier de licence.",
+    "hint": "Saisissez l'e-mail auquel cette licence a été émise et le petit mot de passe émis par la société. Des essais erronés répétés verrouillent l'import un moment."
+  },
   "ONL-8501": {
     "code": "ONL-8501",
     "name": "VerdictSignatureInvalid",

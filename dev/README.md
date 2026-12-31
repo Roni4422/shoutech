@@ -16,7 +16,18 @@ program to customers.** The customer installer must never contain
 
 ## Use the license creator
 
-Double-click `LicenseCreator.exe`: a window opens. Choose the vendor private key file, fill the company and device fields, then press **Create license**. The same window can verify a license file. Command-line use still works with `genkey`, `issue`, and `verify` arguments.
+Double-click `LicenseCreator.exe`: a simple window opens — vendor
+private key file, **user email**, **user password** (the small
+password the company issued for that email), company, device or
+activation request, modules, limits, expiry — then press **Create
+license**. Only a PBKDF2 verifier of the password enters the
+license, never the password itself; importing the license in the
+program asks for the same email and password and refuses
+(LIC-8013, attempts limited) when they do not match. The same
+window can verify a license file. Command-line use still works
+with `genkey`, `issue`, and `verify`; `issue` takes `--email` and
+reads the password from `SHOUTECH_ISSUE_PASSWORD` or a masked
+prompt, never from an argument. Developer licenses stay unbound.
 
 ## Build the license creator
 
@@ -78,6 +89,13 @@ an audit line with the customer request id and identity verifier.
 It must never enter the customer installer or shortcuts; the
 installer build fails closed if `BkpDec*` leaks into publish
 output. No private key ever lives in this repository.
+
+Double-click `BkpDec.exe`: a simple window opens — choose the
+backup ZIP, choose the private key file, **Inspect** shows the
+company, email and date from the verified manifest, fill the
+customer request and identity verifier, press **Decrypt** to get
+one restore-ready package plus an audit line. Command-line use
+still works:
 
 ```powershell
 dotnet run --project dev\BkpDec -c Release -- --zip copy.zip --key C:\VendorKeys\vendor-backup-private.pem --out restore.stb --request REQ-123 --verified-by "Owner name"

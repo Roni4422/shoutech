@@ -649,6 +649,50 @@ public sealed class LicensingTests : IDisposable
     }
 
     // ---------------------------------------------------------------
+
+    [Fact]
+    public void License_PerUserEmailPassword_VerifierOnly_FailClosed()
+    {
+        // Owner 2026-12-31: simple issuance bound to the user's
+        // email + small company password; only a PBKDF2 verifier
+        // enters the payload, never the plain password.
+        var verifier = ActivationCore.CreatePasswordVerifier("small-pass-1");
+        Assert.StartsWith("pbkdf2-sha256$600000$", verifier, StringComparison.Ordinal);
+        var payloadJson = ActivationCore.BuildLicensePayloadJsonDirect(
+            "LIC-TEST-USER", "Test Customer", "Core",
+            new List<string> { "ACC" }, 5, 1,
+            DateTime.UtcNow, DateTime.UtcNow.AddYears(1), 14,
+            Hashes(RawA), userEmail: "User@Example.com",
+            passwordVerifier: verifier);
+        Assert.DoesNotContain("small-pass-1", payloadJson, StringComparison.Ordinal);
+        Assert.True(ActivationCore.PayloadCredentials(payloadJson, out var email, out _));
+        Assert.Equal("user@example.com", email);
+        Assert.True(ActivationCore.CredentialsMatch(
+            payloadJson, " user@example.com ", "small-pass-1"));
+        Assert.False(ActivationCore.CredentialsMatch(
+            payloadJson, "other@example.com", "small-pass-1"));
+        Assert.False(ActivationCore.CredentialsMatch(
+            payloadJson, "user@example.com", "wrong-pass"));
+        Assert.False(ActivationCore.CredentialsMatch(payloadJson, null, null));
+        // Half-bound payload (email without verifier) never matches.
+        var half = ActivationCore.BuildLicensePayloadJsonDirect(
+            "LIC-TEST-HALF", "Test Customer", "Core",
+            new List<string> { "ACC" }, 5, 1,
+            DateTime.UtcNow, DateTime.UtcNow.AddYears(1), 14,
+            Hashes(RawA), userEmail: "user@example.com");
+        Assert.False(ActivationCore.CredentialsMatch(
+            half, "user@example.com", "small-pass-1"));
+        // Unbound legacy/developer payload needs no credentials.
+        var unbound = ActivationCore.BuildLicensePayloadJsonDirect(
+            "LIC-TEST-LEGACY", "Test Customer", "Core",
+            new List<string> { "ACC" }, 5, 1,
+            DateTime.UtcNow, DateTime.UtcNow.AddYears(1), 14,
+            Hashes(RawA), isDeveloper: true, bindingMode: "Legacy");
+        Assert.True(ActivationCore.CredentialsMatch(unbound, null, null));
+        Assert.False(ActivationCore.IsValidEmail("not-an-email"));
+        Assert.True(ActivationCore.IsValidEmail("user@example.com"));
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

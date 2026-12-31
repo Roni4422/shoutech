@@ -123,6 +123,23 @@ public sealed class EulaTests
                 StringComparison.Ordinal);
     }
 
+
+    [Fact]
+    public void Installer_DeveloperToolsNeverShip()
+    {
+        // Owner 2026-12-31: the simple license creator and data
+        // decryptor are developer-only; the installer build fails
+        // closed if either leaks into the customer package.
+        var script = ReadRepo("pkg", "build-installer.ps1");
+        foreach (var forbidden in new[]
+                 { "'dev'", "'developer-license.dat'", "'LicenseCreator'",
+                   "'BkpDec'", "'BkpDec.exe'" })
+            Assert.Contains(forbidden, script, StringComparison.Ordinal);
+        var iss = ReadRepo("pkg", "ShouTech.iss");
+        Assert.DoesNotContain("BkpDec", iss, StringComparison.Ordinal);
+        Assert.DoesNotContain("LicenseCreator", iss, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Installer_DataLayoutAndUninstallContract()
     {

@@ -255,6 +255,7 @@ public static class ErrorCodes
     public const string TrialExpired = "LIC-8010";
     public const string TrialTampered = "LIC-8011";
     public const string ActivationRequestInvalid = "LIC-8012";
+    public const string LicenseCredentialsInvalid = "LIC-8013";
     public const string VerdictSignatureInvalid = "ONL-8501";
     public const string VerdictReplayIgnored = "ONL-8502";
     public const string UploadHashMismatch = "ONL-8503";

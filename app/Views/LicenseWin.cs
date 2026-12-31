@@ -244,10 +244,18 @@ public sealed class LicenseWin : BaseWin
             if (dialog.ShowDialog(this) != true)
                 return;
 
+            // Per-user license (owner 2026-12-31): ask for the
+            // email and small password it was issued to. The
+            // service checks them against the file's verifier
+            // before accepting; cancelling imports nothing.
+            if (!AskCredentials(out var email, out var password))
+                return;
+
             _renewButton.IsEnabled = false;
             try
             {
-                await AppHost.Entitlements.ImportLicenseFileAsync(dialog.FileName);
+                await AppHost.Entitlements.ImportLicenseFileAsync(
+                    dialog.FileName, email, password);
             }
             finally
             {
@@ -269,6 +277,60 @@ public sealed class LicenseWin : BaseWin
             AppHost.Errors.Report(ErrorCodes.LicenseCheckFailed, ex, "LicenseWin.ImportLicense");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    /// <summary>Small modal asking the license owner's email
+    /// and the small password the company issued for it. Both
+    /// may be left empty for an unbound legacy/developer file;
+    /// a credential-bound file then refuses in the service.</summary>
+    private bool AskCredentials(out string email, out string password)
+    {
+        email = string.Empty;
+        password = string.Empty;
+        var emailBox = new TextBox { Margin = new Thickness(0, 2, 0, 8) };
+        var passwordBox = new PasswordBox { Margin = new Thickness(0, 2, 0, 8) };
+        var ok = new Button { Content = T("Common.Ok"), MinWidth = 90, IsDefault = true };
+        var cancel = new Button
+        {
+            Content = T("Common.Cancel"), MinWidth = 90,
+            Margin = new Thickness(8, 0, 0, 0), IsCancel = true
+        };
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        var panel = new StackPanel { Margin = new Thickness(14) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = T("License.CredentialsHint"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 10)
+        });
+        panel.Children.Add(new TextBlock { Text = T("License.Email") });
+        panel.Children.Add(emailBox);
+        panel.Children.Add(new TextBlock { Text = T("License.Password") });
+        panel.Children.Add(passwordBox);
+        panel.Children.Add(buttons);
+        var dialog = new Window
+        {
+            Title = T("License.CredentialsTitle"),
+            Owner = this,
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = panel
+        };
+        ok.Click += (_, _) => dialog.DialogResult = true;
+        if (dialog.ShowDialog() != true)
+            return false;
+        email = emailBox.Text.Trim();
+        password = passwordBox.Password;
+        passwordBox.Clear();
+        return true;
     }
 
     /// <summary>Activation-file flow beside the dongle: build the

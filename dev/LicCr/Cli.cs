@@ -8,6 +8,9 @@
 //         (--package <code> | --modules <csv|all>) --expires <yyyy-MM-dd>
 //         (--request <file.streq> | --device-info <text> |
 //          --fingerprint <hashes.json>)
+//         --email <user email>   (password: SHOUTECH_ISSUE_PASSWORD
+//         environment variable or masked prompt; never an argument,
+//         never stored — only its PBKDF2 verifier enters the file)
 //         [--max-users N] [--max-companies N] [--grace-days N]
 //         [--edition NAME] [--license-id ID] [--developer]
 //         [--audit <file>] [--force]
@@ -55,6 +58,18 @@ internal static class Cli
             ["PRO-MFG"] = new[] { "ACC", "INV", "SALES", "PURCH", "CRM", "ADV_RPT", "MULTI_CUR", "MFG" },
             ["ENTERPRISE"] = new[] { "ACC", "INV", "SALES", "PURCH", "CRM", "HR", "MFG", "POS", "AI", "ADV_RPT", "MULTI_CUR", "WL" }
         };
+    /// <summary>GUI entry: the password comes from the window's
+    /// password box in memory only — never an argument, never
+    /// logged, never written anywhere except as a verifier.</summary>
+    public static int Run(string[] args, string? passwordOverride)
+    {
+        _passwordOverride = passwordOverride;
+        try { return Run(args); }
+        finally { _passwordOverride = null; }
+    }
+
+    private static string? _passwordOverride;
+
     public static int Run(string[] args)
     {
         if (args.Length == 0)
@@ -302,7 +317,7 @@ private static int Issue(string[] argv)
     {
         "key", "out", "company", "modules", "package", "max-users", "max-companies", "expires",
         "grace-days", "edition", "license-id", "request", "device-info", "fingerprint",
-        "installation-id", "audit", "binding-mode", "dongle-serial"
+        "installation-id", "audit", "binding-mode", "dongle-serial", "email"
     };
     var options = Options(argv, flags, valued);
     var keyPath = Need(options, "key");
@@ -438,10 +453,33 @@ private static int Issue(string[] argv)
     if (File.Exists(outPath) && !options.ContainsKey("force"))
         throw new InvalidOperationException("Output license file already exists; refusing to overwrite without --force. Nothing issued.");
 
+    // Per-user binding (owner 2026-12-31): every customer license
+    // is issued to one person's email with the small password the
+    // company issued for that email. Only the PBKDF2 verifier
+    // enters the file. Developer licenses stay unbound.
+    var userEmail = ActivationCore.NormalizeEmail(options.GetValueOrDefault("email"));
+    string? passwordVerifier = null;
+    if (!isDeveloper)
+    {
+        if (!ActivationCore.IsValidEmail(userEmail))
+            throw new InvalidOperationException("--email must be the user's valid email. Nothing issued.");
+        var password = _passwordOverride
+            ?? Environment.GetEnvironmentVariable("SHOUTECH_ISSUE_PASSWORD")
+            ?? PromptPassword();
+        if (password is null || password.Length < 4 || password.Length > 128)
+            throw new InvalidOperationException("The user's small password (4-128 characters) is required. Nothing issued.");
+        passwordVerifier = ActivationCore.CreatePasswordVerifier(password);
+    }
+    else if (userEmail.Length > 0)
+    {
+        throw new InvalidOperationException("--email is not used for developer licenses. Nothing issued.");
+    }
+
     var issuedAt = DateTime.UtcNow;
     var payloadJson = ActivationCore.BuildLicensePayloadJsonDirect(
         licenseId, company, edition, modules, maxUsers, maxCompanies,
-        issuedAt, expires, graceDays, fingerprint, isDeveloper, bindingMode, dongleSerial);
+        issuedAt, expires, graceDays, fingerprint, isDeveloper, bindingMode, dongleSerial,
+        userEmail: userEmail, passwordVerifier: passwordVerifier);
 
     string envelope;
     string keyFingerprint;
@@ -483,6 +521,7 @@ private static int Issue(string[] argv)
             expiresAtUtc = expires,
             graceDays,
             isDeveloper,
+            userEmail,
             bindingMode,
             dongleBound = bindingMode.Equals("Dongle", StringComparison.OrdinalIgnoreCase),
             deviceInfoHash = DeviceInfoHash(fingerprint),
@@ -502,6 +541,26 @@ private static int Issue(string[] argv)
     Console.WriteLine($"License written: {outPath}");
     Console.WriteLine($"License {licenseId} for {company}; binding {bindingMode}; modules {string.Join(",", modules)}; expires {expires:yyyy-MM-dd}.");
     return 0;
+}
+
+private static string? PromptPassword()
+{
+    if (Console.IsInputRedirected)
+        return null;
+    Console.Write("User's small password: ");
+    var builder = new StringBuilder();
+    while (true)
+    {
+        var key = Console.ReadKey(intercept: true);
+        if (key.Key == ConsoleKey.Enter)
+            break;
+        if (key.Key == ConsoleKey.Backspace && builder.Length > 0)
+            builder.Length--;
+        else if (!char.IsControl(key.KeyChar))
+            builder.Append(key.KeyChar);
+    }
+    Console.WriteLine();
+    return builder.ToString();
 }
 
 private static int Verify(string[] argv)
@@ -530,6 +589,8 @@ private static int Verify(string[] argv)
     Console.WriteLine("License verifies.");
     Console.WriteLine($"License: {GetString("licenseId")}");
     Console.WriteLine($"Company: {GetString("customer")}");
+    if (GetString("userEmail").Length > 0)
+        Console.WriteLine($"User email: {GetString("userEmail")} (password verifier bound)");
     Console.WriteLine($"Edition: {GetString("edition")}");
     Console.WriteLine($"Modules: {modules}");
     Console.WriteLine($"Expires: {GetString("expiresAtUtc")}");
