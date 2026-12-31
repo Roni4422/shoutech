@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "bc2a6a434f5eb2e7322e9c216b99214fe12609fa",
+  "generated_from_commit": "6eba65e3aa7378154481eb66838ee974990fbfc1",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893036,
       "lines": 20529,
-      "sha256": "1df3bd41d0bf35704cc0c7eff5c99698e88a34ca8196008e632d5374851fdecd",
-      "git_blob": "75a08a24775a28b24ba0afb097a1f693914446e8",
+      "sha256": "5d64ac8e94bd82d79f697231d323189f51c49939f252786b184dadc2aa99d44a",
+      "git_blob": "22987d8844a85f0e12cbb15d679807d20b082b9d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "808b5d08d95f9b4a4ad090a7f0ab071a2ae52bc61bcb0a65060ec11a7d8bf732",
-      "git_blob": "e772070d138fd9c45fad288eb2e699b2bbb50182",
+      "sha256": "98aeb24e68c5e0ecf24a412226f2673eb87b2d1620e70a1df36bd2f234441b76",
+      "git_blob": "0634d03957abfdf8e04c16d6b091ebbf5270aa6a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,18 +4487,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314599,
       "lines": 1167,
-      "sha256": "9b335b093b94048d2f9f9cc966d0d052f6940b0691a3f4d56cdb0ebf33d3bdd8",
-      "git_blob": "a1a2eb329c08a37a1ce752e445fd4a17ae875079",
+      "sha256": "df8bae13f56d21dc015e64507f82a2a43e9700f267a1a799849e209891de6405",
+      "git_blob": "5240440cc6929cbaf5383a5c2ea79e1555482877",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 497627,
-      "lines": 16113,
-      "sha256": "0681fb0989c42de7c1f84d2ea0ca7c2c4788e9639a8ede100658df8edc3699fa",
-      "git_blob": "139bdf931fd1d65540f4fdd7341011314c9e46a3",
+      "bytes": 497684,
+      "lines": 16115,
+      "sha256": "abb216b4edeaf798b8e2ca5fd286c8701cda68afec193eeb66950fca640f838d",
+      "git_blob": "70e8e36d4d89346717745d8563f7817ed60935de",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8475,10 +8475,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 22464,
+      "bytes": 22476,
       "lines": 426,
-      "sha256": "6aa75db691cdc6d50ca92f535f0d8a620c8452e968bf9a0b63427ca80c143654",
-      "git_blob": "4257859522813d0ffce4f91ad6e5c42239235820",
+      "sha256": "2311244f3f876a0238cfa499754c57ecdadf29aebf82847c179847c8461c5318",
+      "git_blob": "f5ebcecc7cf1ad219254e25ae86eb9b0e3b978c2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -9665,10 +9665,10 @@
     },
     {
       "path": "tools/main_dashboard_audit.py",
-      "bytes": 16347,
-      "lines": 298,
-      "sha256": "69866ed5dcff4ed9d2d7dbfcdf9a6a0bc49d068744382fbdc6498b2007dbd667",
-      "git_blob": "347c62ba882383c19c59c3e66ac7bb3397873a19",
+      "bytes": 16388,
+      "lines": 299,
+      "sha256": "0b34df261fa01056f877f85f1dd255e5644cb63b1d347724caf073d47e8729ed",
+      "git_blob": "d85a80406dce380c19ef5c0bf5c11a6611ecc4a1",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
