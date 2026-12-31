@@ -1235,6 +1235,17 @@ public sealed partial class JournalRepository : IJournalRepository
                         if (!string.Equals(voucherCurrency, docCurrency.Trim(), StringComparison.OrdinalIgnoreCase))
                             throw new InvalidOperationException(
                                 $"Voucher currency {voucherCurrency} differs from source invoice currency {docCurrency}; allocate it in the reconciliation window so the dated exchange rate prices the settlement.");
+                        // A voucher opened from an advanced schedule
+                        // row is rejected whole beyond the invoice
+                        // remaining (2026-12-31): clipping here would
+                        // park the excess as an unallocated balance
+                        // and bypass the plan-obligation rejection in
+                        // ReflectInstallmentAllocation. An external
+                        // voucher may still overpay the invoice.
+                        if (!string.IsNullOrWhiteSpace(linkScheduleId)
+                            && linkAmount > Math.Max(0m, docRemaining) + 0.005m)
+                            throw new InvalidOperationException(
+                                $"Voucher amount {linkAmount:N2} exceeds the source invoice remaining {Math.Max(0m, docRemaining):N2}; split the voucher or reduce it — the excess is not clipped silently.");
                         var allocate = Math.Min(linkAmount, Math.Max(0m, docRemaining));
                         if (allocate > 0)
                         {

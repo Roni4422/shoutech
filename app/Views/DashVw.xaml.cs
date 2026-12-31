@@ -298,6 +298,11 @@ namespace ShouTech.App.Views.Modules
                 var company = AppState.CurrentCompanyCode;
                 if (service is null || string.IsNullOrWhiteSpace(company))
                     return;
+                // No installment view permission, no due alerts —
+                // and no error noise for a legitimate denial.
+                if (!AppHost.Permissions.Has("VCH.INSTALLMENT.VIEW")
+                    && !AppHost.Permissions.Has("VCH.INSTALLMENT.MANAGE"))
+                    return;
                 var today = DateOnly.FromDateTime(AppClock.Today);
                 var alerts = await service.ListInstallmentDueAlertsAsync(company, today)
                     .ConfigureAwait(true);

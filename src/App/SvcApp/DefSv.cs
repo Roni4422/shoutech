@@ -24,9 +24,11 @@ public sealed class DefinitionService
     private readonly Func<string, bool>? _hasPermission;
 
     /// <param name="hasPermission">Session predicate from the
-    /// composition root; when supplied, installment writes require
-    /// MANAGE and reads require VIEW or MANAGE here, not only in
-    /// InsW. Null only for trusted internal/test hosts.</param>
+    /// composition root. Installment access is fail-closed
+    /// (2026-12-31): without a predicate every installment read and
+    /// write is refused, so a caller that forgets the session
+    /// context can never bypass RBAC. Generic definition sets are
+    /// unaffected.</param>
     public DefinitionService(IDefinitionRepository repository, Func<string, bool>? hasPermission = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
@@ -35,16 +37,16 @@ public sealed class DefinitionService
 
     private void RequireInstallmentManage()
     {
-        if (_hasPermission is not null && !_hasPermission(InstallmentManagePermission))
+        if (_hasPermission is null || !_hasPermission(InstallmentManagePermission))
             throw new InvalidOperationException(
                 $"This operation requires the '{InstallmentManagePermission}' permission.");
     }
 
     private void RequireInstallmentView()
     {
-        if (_hasPermission is not null
-            && !_hasPermission(InstallmentViewPermission)
-            && !_hasPermission(InstallmentManagePermission))
+        if (_hasPermission is null
+            || (!_hasPermission(InstallmentViewPermission)
+                && !_hasPermission(InstallmentManagePermission)))
             throw new InvalidOperationException(
                 $"This operation requires the '{InstallmentViewPermission}' permission.");
     }
@@ -338,6 +340,7 @@ public sealed class DefinitionService
             throw new ArgumentException("Source document table must be SALES or PURCHASE.", nameof(docTable));
         if (docId <= 0)
             throw new ArgumentException("A saved source invoice is required.", nameof(docId));
+        RequireInstallmentView();
         return _repository.GetInstallmentSourceAsync(RequireCompany(companyId), docTable, docId, cancellationToken);
     }
 
@@ -487,16 +490,25 @@ public sealed class DefinitionService
     /// same day, 1, 2, a week...) has arrived and that still owes
     /// money, not already alerted today.</summary>
     public Task<IReadOnlyList<InstallmentDueAlert>> ListInstallmentDueAlertsAsync(string companyId, DateOnly today, CancellationToken cancellationToken = default)
-        => _repository.ListInstallmentDueAlertsAsync(RequireCompany(companyId), today, cancellationToken);
+    {
+        RequireInstallmentView();
+        return _repository.ListInstallmentDueAlertsAsync(RequireCompany(companyId), today, cancellationToken);
+    }
 
     public Task MarkInstallmentAlertsShownAsync(string companyId, IReadOnlyList<string> scheduleIds, DateOnly today, CancellationToken cancellationToken = default)
-        => _repository.MarkInstallmentAlertsShownAsync(RequireCompany(companyId), scheduleIds, today, cancellationToken);
+    {
+        RequireInstallmentView();
+        return _repository.MarkInstallmentAlertsShownAsync(RequireCompany(companyId), scheduleIds, today, cancellationToken);
+    }
 
     /// <summary>Account-name search for the plan header: typing part
     /// of a customer / supplier / employee / account name resolves
     /// it (multi-part, any order).</summary>
     public Task<IReadOnlyList<InstallmentPartyMatch>> SearchInstallmentPartiesAsync(string companyId, string partyType, string text, CancellationToken cancellationToken = default)
-        => _repository.SearchInstallmentPartiesAsync(RequireCompany(companyId), partyType, text?.Trim() ?? string.Empty, cancellationToken);
+    {
+        RequireInstallmentView();
+        return _repository.SearchInstallmentPartiesAsync(RequireCompany(companyId), partyType, text?.Trim() ?? string.Empty, cancellationToken);
+    }
 
     // ----------------------------------------------------------------- loyalty
 

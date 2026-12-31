@@ -1088,6 +1088,25 @@ public sealed class DefinitionRepository : IDefinitionRepository
         }
     }
 
+    /// <summary>Closed-period guard for installment state changes
+    /// (2026-12-31): a tracking mark or its reversal dated inside a
+    /// closed fiscal period would rewrite as-of schedule reports
+    /// for a locked period, so it refuses like a posting. Where no
+    /// fiscal schema/period covers the date the guard stays silent
+    /// (EnsureOpenPeriodForDate contract).</summary>
+    private async Task EnsureInstallmentPeriodOpenAsync(
+        DbConnection connection, DbTransaction transaction,
+        string companyId, DateOnly date, CancellationToken cancellationToken)
+    {
+        if (!PartyLedger.TableExists(connection, transaction, _provider, "companies")
+            || !PartyLedger.TableExists(connection, transaction, _provider, "fiscal_periods"))
+            return;
+        var companyGuid = await ResolveCompanyGuidAsync(
+            connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+        GlPosting.EnsureOpenPeriodForDate(
+            connection, transaction, _provider, companyGuid, date);
+    }
+
     /// <summary>
     /// Marks one INDEPENDENT schedule row as tracked-paid in ONE
     /// transaction (Man 2026-12-30): a Tracking collection row and the
@@ -1185,6 +1204,8 @@ public sealed class DefinitionRepository : IDefinitionRepository
             if (!string.Equals(planStatus, InstallmentStatuses.Active, StringComparison.Ordinal))
                 throw new InvalidOperationException(
                     $"Installment plan is '{planStatus}' and cannot be collected.");
+            await EnsureInstallmentPeriodOpenAsync(
+                connection, transaction, companyId, paidDate, cancellationToken).ConfigureAwait(false);
             if (row.Status == ScheduleStatuses.Paid)
                 throw new InvalidOperationException("This installment is already fully paid.");
             var newPaid = row.PaidAmount + amount;
@@ -1395,6 +1416,9 @@ public sealed class DefinitionRepository : IDefinitionRepository
             if (reversalDate < paidDate)
                 throw new InvalidOperationException("The reversal date cannot precede the collection date.");
 
+            if (collectionKind != InstallmentCollectionKinds.Legacy || journalEntryId == Guid.Empty)
+                await EnsureInstallmentPeriodOpenAsync(
+                    connection, transaction, companyId, reversalDate, cancellationToken).ConfigureAwait(false);
             if (collectionKind == InstallmentCollectionKinds.Legacy && journalEntryId != Guid.Empty)
             {
                 var companyGuid = await ResolveCompanyGuidAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);

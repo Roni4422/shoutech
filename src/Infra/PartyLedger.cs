@@ -661,7 +661,7 @@ public static class PartyLedger
             ReflectInstallmentAllocation(connection, transaction, provider,
                 companyCode.Trim(), allocationId.ToString("D"), docTable, doc.DocId,
                 settle, paymentLedgerId, null, null, null,
-                DateOnly.FromDateTime(AppClock.UtcNow), currencyCode, 1m, userId,
+                DateOnly.FromDateTime(AppClock.UtcNow), currencyCode, 0m, userId,
                 "ExternalVoucher");
             remaining -= settle;
             allocated += settle;
@@ -735,7 +735,17 @@ public static class PartyLedger
             Add(plan, "@doc", docId);
             using var reader = plan.ExecuteReader();
             if (!reader.Read())
+            {
+                // A voucher opened from a schedule row whose plan was
+                // completed, cancelled or deleted meanwhile must not
+                // post unreflected (2026-12-31): reject whole so the
+                // caller transaction rolls back. External vouchers
+                // simply have nothing to reflect.
+                if (string.Equals(collectionKind, "AdvancedVoucher", StringComparison.Ordinal))
+                    throw new InvalidOperationException(
+                        "The advanced installment plan for this invoice is no longer active; refresh the installments and open the voucher again.");
                 return 0m;
+            }
             planId = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
             downPayment = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
             downCovered = !reader.IsDBNull(2)
@@ -795,6 +805,27 @@ public static class PartyLedger
                     $"Voucher amount {settledAmount} exceeds the installment plan's remaining obligation {capacity}; split the voucher or reduce it — the excess is not clipped silently.");
         }
 
+        // Dated FX (issue 37): a reflection carrying no document
+        // rate is valued at the strict master rate on/before the
+        // paid date, never a future rate and never a silent 1 for a
+        // foreign currency. A supplied document rate wins.
+        var effectiveRate = exchangeRate;
+        if (effectiveRate <= 0)
+        {
+            var baseCurrency = FxRates.ResolveBaseCurrencyByCode(
+                connection, transaction, provider, company);
+            var currency = currencyCode.Trim().ToUpperInvariant();
+            if (baseCurrency is not null
+                && string.Equals(currency, baseCurrency, StringComparison.OrdinalIgnoreCase))
+                effectiveRate = 1m;
+            else
+                effectiveRate = FxRates.LookupDatedRate(
+                        connection, transaction, provider,
+                        new[] { company }, currency, paidDate)
+                    ?? throw new InvalidOperationException(
+                        $"No dated exchange rate for {currency} on or before {paidDate:yyyy-MM-dd}; add the rate before posting this installment voucher.");
+        }
+
         var remaining = settledAmount;
         var reflected = 0m;
         string? firstCollectionId = null;
@@ -828,7 +859,7 @@ public static class PartyLedger
                 Add(insert, "@amount", amount);
                 Add(insert, "@date", paidDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
                 Add(insert, "@currency", currencyCode.Trim().ToUpperInvariant());
-                Add(insert, "@rate", exchangeRate > 0 ? exchangeRate : 1m);
+                Add(insert, "@rate", effectiveRate);
                 Add(insert, "@ledger", (object?)paymentLedgerId ?? DBNull.Value);
                 Add(insert, "@journal", (object?)journalEntryId ?? DBNull.Value);
                 Add(insert, "@actor", actor.Trim());
@@ -857,6 +888,10 @@ public static class PartyLedger
         if (!string.IsNullOrWhiteSpace(preferredScheduleId))
         {
             var preferred = rows.FirstOrDefault(r => r.Id == preferredScheduleId);
+            if (preferred.Id is null
+                && string.Equals(collectionKind, "AdvancedVoucher", StringComparison.Ordinal))
+                throw new InvalidOperationException(
+                    "The installment schedule row this voucher was opened from no longer belongs to the active plan; refresh the installments and open the voucher again.");
             if (preferred.Id is not null)
                 Apply(preferred.Id, "Schedule", preferred.Amount - preferred.Paid);
         }

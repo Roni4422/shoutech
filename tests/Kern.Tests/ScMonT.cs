@@ -57,7 +57,7 @@ public class ScMoneySettlementTests : IDisposable
     [Fact]
     public async Task A1_IndependentTracking_MarksWithoutPostingOrAllocation()
     {
-        var service = new DefinitionService(new DefinitionRepository("SQLite", _cs));
+        var service = new DefinitionService(new DefinitionRepository("SQLite", _cs), _ => true);
         var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
         {
             PartyCode = "C501", DocRef = "SAL-2", TotalAmount = 600m,
@@ -94,7 +94,7 @@ public class ScMoneySettlementTests : IDisposable
     [Fact]
     public async Task A1_TrackingMark_OverpayRefused_BlankCashIsFine()
     {
-        var service = new DefinitionService(new DefinitionRepository("SQLite", _cs));
+        var service = new DefinitionService(new DefinitionRepository("SQLite", _cs), _ => true);
         var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
         {
             PartyCode = "C501", TotalAmount = 300m, DownPayment = 0m,
@@ -116,7 +116,7 @@ public class ScMoneySettlementTests : IDisposable
     [Fact]
     public async Task A1_ReverseTrackingMark_RestoresScheduleOnly()
     {
-        var service = new DefinitionService(new DefinitionRepository("SQLite", _cs));
+        var service = new DefinitionService(new DefinitionRepository("SQLite", _cs), _ => true);
         var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
         {
             PartyCode = "C501", DocRef = "SAL-2", TotalAmount = 200m,
