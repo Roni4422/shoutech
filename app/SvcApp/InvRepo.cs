@@ -1704,6 +1704,46 @@ public static class InvRepo
             var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
             reversalWithholding = ShouTech.Infrastructure.WithholdingTax.ReadStored(
                 connection, tx, provider, withheldOriginalId);
+            // Partial return: mirror only the returned share of the
+            // original withholding, cumulatively rounded so several
+            // partial returns sum to the original amount exactly and
+            // never exceed it. The return's own base is persisted on
+            // the return header (below) so the cumulative-threshold
+            // evaluator can subtract it.
+            if (reversalWithholding.Code is not null && reversalWithholding.Base > 0m)
+            {
+                var returnBase = Math.Min(reversalWithholding.Base,
+                    Math.Max(0m, doc.PostingTotal - doc.PostingTaxAmount));
+                decimal priorBase = 0m, priorAmount = 0m;
+                using (var prior = connection.CreateCommand())
+                {
+                    prior.Transaction = tx;
+                    prior.CommandText = """
+                        SELECT COALESCE(SUM(withholding_base), 0), COALESCE(SUM(withholding_amount), 0)
+                        FROM purchase_documents
+                        WHERE original_doc_id = $orig AND doc_kind = 'PRT'
+                          AND status = 'Posted' AND is_deleted = 0 AND doc_id <> $id;
+                        """;
+                    Add(prior, "$orig", withheldOriginalId);
+                    Add(prior, "$id", docId);
+                    using var reader = prior.ExecuteReader();
+                    if (reader.Read())
+                    {
+                        priorBase = Convert.ToDecimal(reader.GetValue(0), CultureInfo.InvariantCulture);
+                        priorAmount = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+                    }
+                }
+                var cappedBase = Math.Min(returnBase, Math.Max(0m, reversalWithholding.Base - priorBase));
+                var cumulativeAmount = decimal.Round(
+                    reversalWithholding.Amount * (priorBase + cappedBase) / reversalWithholding.Base,
+                    2, MidpointRounding.AwayFromZero);
+                reversalWithholding = reversalWithholding with
+                {
+                    Amount = Math.Max(0m, Math.Min(reversalWithholding.Amount - priorAmount,
+                        cumulativeAmount - priorAmount)),
+                    Base = cappedBase,
+                };
+            }
         }
 
         var glLines = effects.Gl ? BuildGlLines(connection, tx, doc, fx.Rate, withholding, reversalWithholding, unwoundChain) : new List<ShouTech.Domain.Entities.GlLineRequest>();
@@ -1749,7 +1789,7 @@ public static class InvRepo
                 doc.KindCode, docId, doc.DocNo ?? string.Empty, withholding, doc.CurrencyCode, fx.Rate,
                 journalNo, userId, DateOnly.FromDateTime(doc.DocDate));
         }
-        else if (reversalWithholding.Amount > 0m && reversalWithholding.Code is not null)
+        else if (reversalWithholding.Code is not null)
         {
             var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
             string mirrorCountry;
@@ -1763,6 +1803,10 @@ public static class InvRepo
             var mirror = new ShouTech.Infrastructure.WithholdingTax.Outcome(
                 true, reversalWithholding.Code, reversalWithholding.Rate, reversalWithholding.Base,
                 reversalWithholding.Base, reversalWithholding.Amount, reversalWithholding.Account, mirrorCountry);
+            // Persist the returned base/amount on the return header:
+            // the cumulative-threshold evaluator subtracts posted
+            // returns, and later partial returns read their priors.
+            ShouTech.Infrastructure.WithholdingTax.PersistOutcome(connection, tx, provider, docId, mirror);
             ShouTech.Infrastructure.WithholdingTax.WriteRegisterRow(
                 connection, tx, provider, Company, mirrorCountry,
                 doc.KindCode, docId, doc.DocNo ?? string.Empty, mirror, doc.CurrencyCode, fx.Rate,

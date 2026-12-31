@@ -3895,8 +3895,10 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             throw new InvalidOperationException("A supplier invoice cannot be posted without a posted goods receipt.");
 
         var matchedByReceiptLine = new Dictionary<long, decimal>();
+        var matchedBaseByReceiptLine = new Dictionary<long, decimal>();
         await using (var prior = CreateCommand(connection, transaction, """
-            SELECT m.receipt_line_id, COALESCE(SUM(m.matched_qty), 0)
+            SELECT m.receipt_line_id, COALESCE(SUM(m.matched_qty), 0),
+                   COALESCE(SUM(m.receipt_base_amount), 0)
             FROM purchase_receipt_invoice_matches m
             INNER JOIN purchase_documents inv
               ON inv.company_id = m.company_id
@@ -3914,8 +3916,13 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             Add(prior, "@order", purchaseOrderId);
             await using var reader = await prior.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                matchedByReceiptLine[Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture)] =
+            {
+                var priorLineId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+                matchedByReceiptLine[priorLineId] =
                     Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+                matchedBaseByReceiptLine[priorLineId] =
+                    Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture);
+            }
         }
 
         var returnedByReceiptLine = new Dictionary<long, decimal>();
@@ -4030,6 +4037,20 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         ? (receipt.Subtotal - receipt.DiscountAmount + receipt.ExtraAmount) / receipt.Subtotal : 1m;
                     var receiptUnitCost = receiptLine.UnitPrice * (1m - receiptLine.DiscountPct / 100m) * receiptNetFactor;
                     var receiptBaseAmount = decimal.Round(take * receiptUnitCost * receiptExchangeRate, 6, MidpointRounding.AwayFromZero);
+                    // Partial invoicing residue: when this take exhausts
+                    // the receipt line (no returns against it), clear
+                    // exactly the line's remaining GRNI base instead of
+                    // an independently rounded share, so repeated
+                    // partial invoices never strand rounding cents in
+                    // the GRNI clearing account.
+                    if (take == receiptRemaining
+                        && returnedByReceiptLine.GetValueOrDefault(receiptLine.LineId) == 0m)
+                    {
+                        var lineBaseTotal = decimal.Round(
+                            receiptLine.Qty * receiptUnitCost * receiptExchangeRate, 6, MidpointRounding.AwayFromZero);
+                        receiptBaseAmount = lineBaseTotal
+                            - matchedBaseByReceiptLine.GetValueOrDefault(receiptLine.LineId);
+                    }
                     var expectedLineBase = decimal.Round(
                         take * receiptLine.UnitPrice * (1m - receiptLine.DiscountPct / 100m)
                         * orderNetFactor * receiptExchangeRate, 6, MidpointRounding.AwayFromZero);
@@ -4100,6 +4121,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
 
                     matchedByReceiptLine[receiptLine.LineId] = alreadyMatched + take;
+                    matchedBaseByReceiptLine[receiptLine.LineId] =
+                        matchedBaseByReceiptLine.GetValueOrDefault(receiptLine.LineId) + receiptBaseAmount;
                     invoiceRemaining -= take;
                     totalGrniBase += receiptBaseAmount;
                     usedReceiptIds.Add(receipt.DocId);

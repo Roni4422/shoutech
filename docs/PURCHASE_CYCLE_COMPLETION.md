@@ -1207,3 +1207,39 @@ remain open and were deliberately NOT built.
   branch (InvRepo, OrderDocumentRepository family, GlPosting,
   TaxSvc, language/error catalogs, COA templates) and will need
   reconciliation. No merge or push has been performed.
+
+## 2026-12-31 purchases gaps: GRNI / partial invoicing / withholding
+
+Research first (functional reference only): ERPNext purchase-cycle
+ledger impact and perpetual inventory docs
+(https://docs.frappe.io/erpnext/purchase-cycle-ledger-impact,
+https://docs.frappe.io/erpnext/perpetual-inventory) — receipt debits
+stock / credits Stock Received But Not Billed, invoice debits the
+clearing account / credits AP, partial invoice leaves the rest in
+clearing, rate difference stays or revalues by setting. Odoo vendor
+bills: bill control on received quantities, three-way matching
+(ordered/received/billed), TDS as withholding payable with thresholds
+per transaction and aggregate.
+
+Already present in ShouTech: GRNI 2203 accrual at receipt, three-way
+match with over-billing block, partial invoicing against remaining
+unbilled receipt quantity, GRNI period-end closing/reconciliation,
+withholding engine (per-document + cumulative thresholds, register,
+net supplier ledger).
+
+Gaps fixed 2026-12-31:
+- Cumulative withholding threshold ignored purchase returns: a
+  reversed invoice kept consuming the threshold, so later invoices
+  over-withheld. Returns now persist their returned base/amount and
+  the cumulative evaluator subtracts posted returns (clamped at 0).
+- Partial purchase return mirrored the FULL original withholding.
+  It now mirrors only the returned share, cumulatively rounded so
+  several partial returns sum to the original amount exactly.
+- Partial invoicing GRNI rounding: each partial cleared an
+  independently rounded share; the take that exhausts a receipt line
+  now clears exactly the line's remaining GRNI base, so no rounding
+  residue is stranded in clearing.
+
+Proof owed: Windows CI test execution (WthTxT cumulative-reversal),
+live PostgreSQL, Man's Windows run. Payment-time withholding remains
+deliberately not built (invoice-time model).

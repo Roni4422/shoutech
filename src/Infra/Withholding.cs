@@ -198,10 +198,16 @@ public static class WithholdingTax
         var notDeleted = "is_deleted = 0";
         var yearStart = new DateOnly(docDate.Year, 1, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var yearEnd = new DateOnly(docDate.Year, 12, 31).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        // Posted purchase returns carry the returned withholding base
+        // (persisted by the reversal mirror); they reduce the
+        // cumulative base, otherwise a reversed invoice would keep
+        // consuming the threshold and later invoices over-withhold.
         using var cmd = Cmd(connection, transaction, $"""
-            SELECT COALESCE(SUM(withholding_base), 0) FROM purchase_documents
+            SELECT COALESCE(SUM(CASE WHEN doc_kind = 'PRT'
+                                     THEN -withholding_base ELSE withholding_base END), 0)
+            FROM purchase_documents
             WHERE (CAST(company_id AS TEXT) = @company OR CAST(company_id AS TEXT) = @guid)
-              AND party_id = @party AND doc_kind = 'PUR' AND status = 'Posted' AND {notDeleted}
+              AND party_id = @party AND doc_kind IN ('PUR', 'PRT') AND status = 'Posted' AND {notDeleted}
               AND doc_date >= @from AND doc_date <= @to AND doc_id <> @exclude
             """);
         Add(cmd, "@company", companyCode);
@@ -210,7 +216,7 @@ public static class WithholdingTax
         Add(cmd, "@from", yearStart);
         Add(cmd, "@to", yearEnd);
         Add(cmd, "@exclude", excludeDocId);
-        return Convert.ToDecimal(cmd.ExecuteScalar() ?? 0m, CultureInfo.InvariantCulture);
+        return Math.Max(0m, Convert.ToDecimal(cmd.ExecuteScalar() ?? 0m, CultureInfo.InvariantCulture));
     }
 
     /// <summary>Persists the evaluated outcome on the invoice header, in
