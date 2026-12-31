@@ -635,6 +635,9 @@ public class ChequeMfgServiceTests
                 ExecMigration(connection, "054_batch_serial.sql");
                 ExecMigration(connection, "034_manufacturing.sql");
                 ExecMigration(connection, "058_manufacturing_bom_planning.sql");
+                // Migration 225 project dimension column (plain-SQL
+                // equivalent; the light fixture does not run 225).
+                Exec(connection, "ALTER TABLE mfg_orders ADD COLUMN project_code TEXT;");
             }
         }
 

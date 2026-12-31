@@ -495,6 +495,22 @@ public class MasterCardServiceTests
             var path = Path.Combine(Path.GetTempPath(), $"shoutech-mastercards-{Guid.NewGuid():N}.sqlite3");
             var db = new TestDb(path);
             await db.ExecuteAsync(ReadMigration031());
+            // Migration 224 representative-card columns (plain-SQL
+            // equivalent; the light fixture does not run 224).
+            await db.ExecuteAsync("""
+                ALTER TABLE sales_reps ADD COLUMN gl_account_code TEXT;
+                ALTER TABLE sales_reps ADD COLUMN address TEXT;
+                ALTER TABLE sales_reps ADD COLUMN email TEXT;
+                ALTER TABLE sales_reps ADD COLUMN mobile TEXT;
+                ALTER TABLE sales_reps ADD COLUMN commission_type TEXT NOT NULL DEFAULT 'Percent';
+                ALTER TABLE sales_reps ADD COLUMN branch_code TEXT;
+                ALTER TABLE sales_reps ADD COLUMN barcode TEXT;
+                ALTER TABLE sales_reps ADD COLUMN currency_code TEXT;
+                ALTER TABLE sales_reps ADD COLUMN credit_limit NUMERIC NOT NULL DEFAULT 0;
+                ALTER TABLE sales_reps ADD COLUMN linked_user_id TEXT;
+                ALTER TABLE sales_reps ADD COLUMN supervisor_id TEXT;
+                ALTER TABLE sales_reps ADD COLUMN cost_center_code TEXT;
+                """);
             // Migration 061 adds the canonical party ledger identity.
             await db.ExecuteAsync("ALTER TABLE parties ADD COLUMN ledger_id INTEGER;");
             // W1 (migration 095): stubs for the tables 095 touches that

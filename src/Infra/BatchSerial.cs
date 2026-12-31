@@ -1583,7 +1583,7 @@ public sealed class BatchSerialService
                 throw new InvalidOperationException("The serial number changed concurrently. Refresh and retry.");
         }
         tx.Commit();
-        return from;
+        return target;
     }
 
     public ItemTracking GetTracking(string companyId, long itemId)

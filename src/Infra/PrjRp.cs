@@ -141,10 +141,14 @@ public sealed class ProjectRepository : IProjectRepository
             return null;
         if (!PartyLedger.ColumnExists(connection, null, _provider, "journal_entry_lines", "project_id"))
             return new ProjectProfitability(projectId, code, 0m, 0m, 0m);
+        // Project cost excludes 409 Applied Manufacturing Overhead:
+        // its credit is capitalization into WIP/finished stock, not
+        // negative project cost (the real overhead expense counts
+        // when incurred and stamped).
         await using var query = CreateCommand(connection, null, """
             SELECT
               COALESCE(SUM(CASE WHEN a.account_type = 'REVENUE' THEN l.credit - l.debit ELSE 0 END), 0),
-              COALESCE(SUM(CASE WHEN a.account_type = 'EXPENSE' THEN l.debit - l.credit ELSE 0 END), 0),
+              COALESCE(SUM(CASE WHEN a.account_type = 'EXPENSE' AND a.account_code <> '409' THEN l.debit - l.credit ELSE 0 END), 0),
               COALESCE(SUM(CASE WHEN a.account_type NOT IN ('REVENUE','EXPENSE') THEN l.debit - l.credit ELSE 0 END), 0)
             FROM journal_entry_lines l
             JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
@@ -198,7 +202,7 @@ public sealed class ProjectRepository : IProjectRepository
             """
             SELECT
               COALESCE(SUM(CASE WHEN a.account_type = 'REVENUE' THEN l.credit - l.debit ELSE 0 END), 0),
-              COALESCE(SUM(CASE WHEN a.account_type = 'EXPENSE' THEN l.debit - l.credit ELSE 0 END), 0),
+              COALESCE(SUM(CASE WHEN a.account_type = 'EXPENSE' AND a.account_code <> '409' THEN l.debit - l.credit ELSE 0 END), 0),
               COALESCE(SUM(CASE WHEN a.account_code = '1211' THEN l.debit - l.credit ELSE 0 END), 0)
             FROM journal_entry_lines l
             JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id

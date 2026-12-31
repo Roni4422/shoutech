@@ -226,7 +226,7 @@ public sealed class WithholdingTaxTests
             CurrencyCode = "SAR",
             OriginalDocId = invoiceId,
             OriginalDocKind = InvDocKind.PurchaseInvoice,
-            Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m, UnitPrice = 4000m, WarehouseId = 1 } }
+            Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 0.4m, UnitPrice = 10000m, WarehouseId = 1 } }
         };
         InvRepo.SaveDraft(ret);
         InvRepo.RestoreReturnLineNumbers(ret.DocId, InvDocKind.PurchaseReturn, new[] { 1 });
