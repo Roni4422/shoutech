@@ -1300,7 +1300,12 @@ public static class DbConv
 
     internal static string NormalizeIndexPredicate(string value)
     {
-        var normalized = NormalizeIndexSqlTokens(value);
+        var arrayExpressions = System.Text.RegularExpressions.Regex.Replace(
+            value,
+            @"\bARRAY\s*\[([^\]]*)\]",
+            "ARRAY$1",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var normalized = NormalizeIndexSqlTokens(arrayExpressions);
         normalized = System.Text.RegularExpressions.Regex.Replace(
             normalized,
             @"\btrim\s*\(\s*both\s+from\s+",
