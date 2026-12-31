@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "bd2d91fa8bde6f8554eae2ba15cb78d744aca5a3",
+  "generated_from_commit": "bc2a6a434f5eb2e7322e9c216b99214fe12609fa",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 81775,
-      "lines": 1940,
-      "sha256": "bec33930b7efcf4a2227ca5bb4f983b2a0f7dbf9f162e32709f8baaf8dfc0f74",
-      "git_blob": "9405e941917bd6f5e7f0ddb0ca6b201f4d46dfac",
+      "bytes": 82022,
+      "lines": 1947,
+      "sha256": "d0d4621a80d7b5df2650653987ecec8d8e1220c8e2a18ba9385b55e26b01f0c1",
+      "git_blob": "b273daba444fca7bc827a2089123a9a7a6ac31e7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -205,10 +205,10 @@
     },
     {
       "path": "app/LocRes/Loc.cs",
-      "bytes": 22310,
-      "lines": 745,
-      "sha256": "acb4f5060aa95bb36d36b13a95c6be860a7d6b7bbaab6e7aaa509eb5a76c5cf0",
-      "git_blob": "7a36ab67402da574e5dba1274329b18f66ad05b8",
+      "bytes": 22960,
+      "lines": 760,
+      "sha256": "1d2b3d204ed04148c4661c01430e12edc59e58d8ba5828cbf8603b62304dcee9",
+      "git_blob": "228477903cad22cbf23152748db34c38178f0bcb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Attached properties used by the centralized ShouTech localization engine. These properties only declare localization metadata. UiLoczr is responsible for applying the localized values."
@@ -835,10 +835,10 @@
     },
     {
       "path": "app/SvcApp/Company.cs",
-      "bytes": 214641,
-      "lines": 4316,
-      "sha256": "7f6e5891dc27d3b4e9bd32db89f5871a34aebb5b2934a4d34f4c14b1f66e1475",
-      "git_blob": "249c7981c198fd628436113fda8042b77c389013",
+      "bytes": 216362,
+      "lines": 4345,
+      "sha256": "9983763ab073c9817b32c5b1bb230ed17fcc72f5a3cedd72e01ebef836e87691",
+      "git_blob": "ce0c50b9ea49a2d06dd21b6e31dd9edcf562360f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Explicit IANA company zone; empty derives from tax country / country at creation."
@@ -865,10 +865,10 @@
     },
     {
       "path": "app/SvcApp/Data.cs",
-      "bytes": 79706,
-      "lines": 1834,
-      "sha256": "76358c838fcbbf938713d7768d2fbe40e0dfc5f94b1803641e4996b3c2711b37",
-      "git_blob": "9f76363a32ec93eaed8676b9c7d32a53877d0667",
+      "bytes": 81598,
+      "lines": 1866,
+      "sha256": "b880917bc3e74f48cb5dfec4281954cd42f8e13ee9e7f26a27c024f2a081c58d",
+      "git_blob": "7cae5f89d85981787ff4d22e8ea07f70fe9f3467",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Dashboard data service. Every figure is queried live from the active company database (the connection string resolved by already targets the selected company). Semantics: customers = customer rows in the canonical `parties` master (migratio"
@@ -1015,10 +1015,10 @@
     },
     {
       "path": "app/SvcApp/Fingerprint.cs",
-      "bytes": 15427,
-      "lines": 363,
-      "sha256": "7007fb31e7058d362b0e9d59a161641c323b2ddd5bdae8b029437725bad28a37",
-      "git_blob": "236380a67975bfa6fd655d991fea077d0b9f9dd2",
+      "bytes": 17234,
+      "lines": 403,
+      "sha256": "8c101ec881d93c5f1b74e4119a3a9089f5239064ad6e2757546a37d1c325e4f4",
+      "git_blob": "f883d206485e40386e6e1dda338aa557c8bf1ecd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Component type names of the fingerprint (wire-stable)."
@@ -1165,10 +1165,10 @@
     },
     {
       "path": "app/SvcApp/Localization.cs",
-      "bytes": 42681,
-      "lines": 1090,
-      "sha256": "5eb5271af1b442fd8411624466f269688a64dcbbf7ec6019ca8f129b7e1b3bf5",
-      "git_blob": "3b74950812bcd76021fd2cecb8df843f5a4bb69f",
+      "bytes": 43981,
+      "lines": 1113,
+      "sha256": "d9669c0aaaec04e539575463bbde8812f97a22f23b8c3553d0f5ed880d945236",
+      "git_blob": "c80364f727b3bf4289d1327eff60b764414a001f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Resolves the one active language used by localization, window direction, and alignment. Live catalog state wins; the application command and persisted preference are bootstrap fallbacks only."
@@ -1375,10 +1375,10 @@
     },
     {
       "path": "app/SvcApp/RibbonNav.cs",
-      "bytes": 25102,
-      "lines": 391,
-      "sha256": "e52498c2a91b35cb080cd106515b689e8a2b13160b0ea7ab180e6f0a1e8d3014",
-      "git_blob": "d7183e6ee90ef038c946037d46a9c3fa50ab1c93",
+      "bytes": 25756,
+      "lines": 406,
+      "sha256": "8c5fdab4a94d6ab2e204fb0f462bcb791f9088ec6a3770660dec14c5d44187bb",
+      "git_blob": "913f86c6bbb5472820d1633dcae743820902e898",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Second-chance ribbon router (ribbon completion pass). MWin consults this after its named-button cases and before RptNav / the module fallback: every key listed here opens a real, data-backed window, so no ribbon button can fall through to t"
@@ -1435,10 +1435,10 @@
     },
     {
       "path": "app/SvcApp/SchMig.cs",
-      "bytes": 27476,
-      "lines": 599,
-      "sha256": "6e071af9df917ada584e67ffd8a7ff840f0608353c818764381ed0e8a36a4b52",
-      "git_blob": "ca50c0405dcb6640e386cbd4269994bb408b9321",
+      "bytes": 29748,
+      "lines": 645,
+      "sha256": "01f183477af8c78de576e044c0bde7b9a9184a7a4af628f85c78e079285186a0",
+      "git_blob": "17658074ceccf82740c2ea0e004fcbe66da71750",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Applies ordered SQL migrations from dba/mig/{sqlite|postgresql} to a company database. Provider-specific: SQLite files are never executed against PostgreSQL and vice versa."
@@ -1485,10 +1485,10 @@
     },
     {
       "path": "app/SvcApp/ShellContext.cs",
-      "bytes": 21468,
-      "lines": 458,
-      "sha256": "4dac71e6b5e204a0cfd8c6189ed0e139bff372ada0306db78d685c9adf5fde56",
-      "git_blob": "a42209f7d17bee2cf5b81eded9ccdac94085af76",
+      "bytes": 22472,
+      "lines": 479,
+      "sha256": "ab0a685817eade99cd5a1cad743d67f08981b18299d52ed9b2d74318a4bea2a1",
+      "git_blob": "a3533883c25cd3e52e2df249b2d10e30e58f47ec",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "THE shell-context application point for every window in the application. Professional ERPs propagate the shell's live context to every window: language + direction, company, theme + accent, currency and number/date formats, and the current "
@@ -1615,10 +1615,10 @@
     },
     {
       "path": "app/SvcApp/WinAct.cs",
-      "bytes": 30775,
-      "lines": 701,
-      "sha256": "0f43f91d45ccd73e95700e004f2c9d2d576209f2e697e2b588ec819b803580be",
-      "git_blob": "a972047b7c75036bfeee8bc441f51c376c9adf87",
+      "bytes": 32981,
+      "lines": 750,
+      "sha256": "bcbd1a9a9af4edb5822abae834079fd9bec2b5061541b3d6a65c13c00b901433",
+      "git_blob": "d711e95ed216d28ac2f70e80d3c6af33c052df07",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A window whose identity includes a MODE/KIND chosen at construction (an invoice kind, a voucher kind, a report mode, a definition set…). The mode is fixed for the life of the window — none of these windows can change mode after construction"
@@ -1835,10 +1835,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 284650,
-      "lines": 6454,
-      "sha256": "9bd8d8ed66446e8f3dea3475c327e38f01e007a473d022a39d07c5a52b19a05b",
-      "git_blob": "a252f6d8c2f2963de51cb93432ae93ebc15e15b9",
+      "bytes": 284855,
+      "lines": 6459,
+      "sha256": "64dc781368a51cddef2376c2ca337193b4a2b8601885f9bfc26c85e6decde5af",
+      "git_blob": "8c79d835aaac9cd3800f3617c27de7baa8513070",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2135,10 +2135,10 @@
     },
     {
       "path": "app/Views/ComWin.xaml.cs",
-      "bytes": 64724,
-      "lines": 1415,
-      "sha256": "4e8768b1a6cf361f582f0506ec6b933d5a635f120ed81103d5c95edd9dbdbc90",
-      "git_blob": "20307aaf688abbbaebcb410db557d91f387a7722",
+      "bytes": 65598,
+      "lines": 1418,
+      "sha256": "7308c2f16fcdec192e709ab72cde2d459b043da5c55d52e5f5e9452ed46e68f9",
+      "git_blob": "0a4f0c0bec2355971f95f8db171dabcd72fbe8cd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The mode this window was opened in (Step 11 router identity: Startup company picker vs Management — the two are different surfaces and must never reactivate each other)."
@@ -2265,20 +2265,20 @@
     },
     {
       "path": "app/Views/DashVw.xaml",
-      "bytes": 7353,
-      "lines": 93,
-      "sha256": "0f59e77b4458241299d51c3f0e234121c3105c72cd45c850cd2b72eb30581b96",
-      "git_blob": "9c4c6b1530d48f0ce77dcc721c9071ab12038eed",
+      "bytes": 7614,
+      "lines": 97,
+      "sha256": "8c423af09442e0c205400013d6ebdd26922458d19341d1babfb524a6f575eda9",
+      "git_blob": "941095120954ecdaeabc9fdb7dfe2d0c3332c6e2",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Modules.DashVw"
     },
     {
       "path": "app/Views/DashVw.xaml.cs",
-      "bytes": 29546,
-      "lines": 649,
-      "sha256": "947a20e30d615beb92ae0bfc91b0f1b686b3dbb1fd9abc19a2ee186433c39108",
-      "git_blob": "626a5c15623d0b12da7d93790d28b44e0c15a447",
+      "bytes": 30476,
+      "lines": 665,
+      "sha256": "a3f51b7cdf6e78c730b269faea6410d5840d6e33eccdc5a4ed5803253df5741e",
+      "git_blob": "e9dfe2abf0457abf2302459024f7e46b668acd90",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Formats a localized pattern using a cached CompositeFormat to avoid re-parsing the format string on every call (CA1863), with the current UI culture applied explicitly (CA1305)."
@@ -2645,10 +2645,10 @@
     },
     {
       "path": "app/Views/LogWin.xaml.cs",
-      "bytes": 9460,
-      "lines": 273,
-      "sha256": "2de01ddf968c9aad779d3cab6b5bb2ea352f0081dd0b51e8446ec7ab1a16799e",
-      "git_blob": "d71fe1d10e503b44dc093f75133e0ec8ef980eb4",
+      "bytes": 9752,
+      "lines": 279,
+      "sha256": "9a4dc531fb540870f4dd986ef5f9f75f63c7b82c319448cf780382ef8d8672bd",
+      "git_blob": "f808da7e004d1afd5c2899946b69fbaa4a0ba46b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares LogWin"
@@ -2835,10 +2835,10 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 111699,
-      "lines": 2816,
-      "sha256": "bf42de339c491acb2215225820e46fd9fbf49a67e9b1402cd7311e840f0ac9af",
-      "git_blob": "a191e8d9f14685eb1cb4b9c600956abf92cdef7b",
+      "bytes": 115089,
+      "lines": 2875,
+      "sha256": "3c80a72f5a34fa46a416e3e51c1fdd0c9dcdb2a5ddaa51d933a3981c1d8e3185",
+      "git_blob": "2b8afb48a9ef6d944ac49282abb3e3c33293fe84",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3405,10 +3405,10 @@
     },
     {
       "path": "app/Views/SplWin.xaml.cs",
-      "bytes": 19027,
-      "lines": 492,
-      "sha256": "0726a9824af07f47a01db9538b9acb5f7e71157f2ace21622053bfb24d90c4d2",
-      "git_blob": "f927546292486abbe05cff7f39615e154a1f386a",
+      "bytes": 19616,
+      "lines": 500,
+      "sha256": "f77acebf4b338e058d8c0760557bc87fe0132e9009b781e0587a2f8ae03cb578",
+      "git_blob": "e17c202502dad9d49c596d22b9c4454dd0fd542c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares SplWin"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893036,
       "lines": 20529,
-      "sha256": "8f38df37c7250ae388554c0e0e40bc7c94be4d5f3aa844444391fb5c96551ce5",
-      "git_blob": "883f183b790b7dd051ccf73d5f95c13db710f20e",
+      "sha256": "1df3bd41d0bf35704cc0c7eff5c99698e88a34ca8196008e632d5374851fdecd",
+      "git_blob": "75a08a24775a28b24ba0afb097a1f693914446e8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "ec0e4465c25033c962332a439df2b08a6d05c33b8cf9330643d5da9510f7b72f",
-      "git_blob": "f303c5bc3ae6aee27ac3033b073603162b47ad8b",
+      "sha256": "808b5d08d95f9b4a4ad090a7f0ab071a2ae52bc61bcb0a65060ec11a7d8bf732",
+      "git_blob": "e772070d138fd9c45fad288eb2e699b2bbb50182",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314599,
       "lines": 1167,
-      "sha256": "12237ece3f1f0fef2eba705f2df4281a8186ced0b5814ed627129bb6836c3bc1",
-      "git_blob": "53769cb672a878623bb94a57e6bbd022890e1839",
+      "sha256": "9b335b093b94048d2f9f9cc966d0d052f6940b0691a3f4d56cdb0ebf33d3bdd8",
+      "git_blob": "a1a2eb329c08a37a1ce752e445fd4a17ae875079",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497627,
       "lines": 16113,
-      "sha256": "b3a0e25bc1ca3318f4cc9e27886284f7175d409ffc905c259f8137d97459353b",
-      "git_blob": "e979da71f697c4d9cf457b375a2be3a1535f0cd6",
+      "sha256": "0681fb0989c42de7c1f84d2ea0ca7c2c4788e9639a8ede100658df8edc3699fa",
+      "git_blob": "139bdf931fd1d65540f4fdd7341011314c9e46a3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4735,10 +4735,10 @@
     },
     {
       "path": "docs/MAIN_DASHBOARD_STUDY.md",
-      "bytes": 4614,
-      "lines": 51,
-      "sha256": "35cb5422723ea560831ddc7cb0fdc23f8856d338ec3d2ec824552b9608882d47",
-      "git_blob": "4c548b2314098508997ae66bc549c6e8e5a6ba99",
+      "bytes": 5882,
+      "lines": 72,
+      "sha256": "9ea9d3a14b1ee8b40fc684183df45e62a45496b9dc0f2e9740ed3fd7b1efebb5",
+      "git_blob": "e9efb2cfc9a0ceb07cee9bad6276ac97029fb262",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Main dashboard redesign"
@@ -5245,10 +5245,10 @@
     },
     {
       "path": "docs/RTL_MIRROR_AUDIT.md",
-      "bytes": 36103,
-      "lines": 544,
-      "sha256": "2afcdec0c594b8fb340b66b5803fe23e911fa898e35c22ff2d0ee0476972c06d",
-      "git_blob": "b622594f1f76425bbdbb36e6aa8121c3fe5f0c46",
+      "bytes": 37255,
+      "lines": 564,
+      "sha256": "9b248d820d8f2300a661dbd01d757365ff18f3564006804f93cee1317d02407d",
+      "git_blob": "028b9592ae3a66cfe5947f477bd2099c214dab52",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: RTL whole-window mirroring audit (owner directive 2026-11-24 14:55)"
@@ -5385,10 +5385,10 @@
     },
     {
       "path": "docs/STARTUP_PERF_STUDY.md",
-      "bytes": 27136,
-      "lines": 409,
-      "sha256": "88a1de4dbb2474420d1917e0d6843bea81b2a0f4ede3ceebd80b9c70f0f55928",
-      "git_blob": "10365c16612bd8f61c306896117510eae6da9b25",
+      "bytes": 38798,
+      "lines": 617,
+      "sha256": "1adffbd5de0027be0824658ba04c32419de6f5669ba9e3018acd5ebdaea6c06b",
+      "git_blob": "1617881fee37a1d9c3650101251053e22252c3cf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Startup Performance Study — feat/startup-perf"
@@ -8165,10 +8165,10 @@
     },
     {
       "path": "tests/Kern.Tests/LangDirT.cs",
-      "bytes": 3935,
-      "lines": 119,
-      "sha256": "a230fe661c688d6e1704f3e48dbb9d6960642ca8369814d4362f469dc8085572",
-      "git_blob": "d1b21e7a80a6cb1ab0580aaa23f2e5ac8ba717e5",
+      "bytes": 5873,
+      "lines": 169,
+      "sha256": "76e718173ffffcfbb995eb91dbf677cbcde19e036762d4ad7351dcdddc928b1d",
+      "git_blob": "329af4e7749a1c547408ab10b337a68366c24607",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares LanguageDirectionTests"
@@ -8365,10 +8365,10 @@
     },
     {
       "path": "tests/Kern.Tests/MWinResT.cs",
-      "bytes": 4418,
-      "lines": 104,
-      "sha256": "2305c23a97cfdd4ceda748efdcac7d579d8b526de770a891e0bb53d046f170e0",
-      "git_blob": "7f284bcff9158020a3cf587288caa5eaad0bd36c",
+      "bytes": 5736,
+      "lines": 125,
+      "sha256": "f6ec1e99ee4345d882e581e58d7aba16613bcc50ffeca1a44e06f9efc156cdb0",
+      "git_blob": "f76ee525d8e74fa1f454b20ae3a70f99de8aabd4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Regression for the 2026-12-10 Windows crash after a successful login: opening the main window threw \"Set property 'System.Windows.Setter.Value' threw an exception. Line number '54' and line position '37'\" because the ribbon tab-header templ"
@@ -8475,10 +8475,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 19111,
-      "lines": 365,
-      "sha256": "82495237e4ea0018654f506e4945d2126653db54c1cc97dd0745173c1f360d98",
-      "git_blob": "fd894f4214fe31ae49ec0b74b7a895decff98b2e",
+      "bytes": 22464,
+      "lines": 426,
+      "sha256": "6aa75db691cdc6d50ca92f535f0d8a620c8452e968bf9a0b63427ca80c143654",
+      "git_blob": "4257859522813d0ffce4f91ad6e5c42239235820",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -9175,10 +9175,10 @@
     },
     {
       "path": "tests/Kern.Tests/WinLayT.cs",
-      "bytes": 23466,
-      "lines": 506,
-      "sha256": "9d93bd7567d350cb710bf2557588c2093431c8c93284a6be9330442008480ef9",
-      "git_blob": "173172a6473b1df924d88c484e02235c4cec06fc",
+      "bytes": 23582,
+      "lines": 508,
+      "sha256": "6430efd481c8a4a130c65085208c0fed5e321c8e01557de7159da2a054730c46",
+      "git_blob": "2610f3da107a792ecdaaf24ce2be621d79fbc636",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window layout/opening contract (Man 2026-12-30): * top/bottom sections shrink to their fields; in invoices and vouchers (every grid work window) the table is the largest section at open and takes all remaining height; * every window opens i"
