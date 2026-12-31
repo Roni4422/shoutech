@@ -244,3 +244,23 @@ SQLite/PostgreSQL parity and Arabic RTL desktop POS; no code copied.
   signing, dedupe decisions and wiring, not the live network path.
 Do not sell it as proven multi-branch ERP sync until that live run
 passes.
+
+## 2026-12-31 branch-sync gap closure
+
+Research: offline-first POS sync patterns (transactional outbox,
+idempotency keys, cursor/keyset delta pull, periodic background
+drain with backoff) compared against Dynamics 365 Commerce,
+ERPNext POS and Odoo POS shapes already recorded above. Gaps found
+and fixed: (1) the outbox drained only on a new posting or the
+manual window — a branch regaining connectivity sent nothing until
+the next sale; `PosSyncEngine.StartBackgroundLoop` now drains and
+pulls every 2 minutes from the shell (no-op unconfigured, failures
+reported). (2) Master down-sync silently truncated at 5000 rows
+while advancing the cursor past unpulled rows — the receiver now
+keyset-pages (`after`/`custAfter`, `hasMore`) and the branch
+advances its cursor only after the last page, storing the first
+page's server time. (3) Customers were re-pulled in full every
+time; they are now delta-filtered by `updated_at` like items.
+Remaining proof owed: live two-branch run (offline sales, reconnect
+drain, >5000-item master pull), Windows/printer, certificate/VPN
+setup on real routers.

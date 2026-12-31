@@ -31,6 +31,36 @@ public static class PosSyncEngine
     public delegate Task<int> Sender(string url, string idempotencyKey, string json, CancellationToken ct);
 
     private static readonly SemaphoreSlim Gate = new(1, 1);
+    private static int _backgroundStarted;
+
+    /// <summary>Background drain/pull (gap closed 2026-12-31):
+    /// previously the outbox only drained on a new POS posting or
+    /// the manual PosSync window, so a branch that sold offline and
+    /// then regained connectivity sent nothing until the next sale.
+    /// Idempotent start; ticks are no-ops with no receiver
+    /// configured, and failures are reported, never silent.</summary>
+    public static void StartBackgroundLoop()
+    {
+        if (Interlocked.Exchange(ref _backgroundStarted, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromMinutes(2));
+            while (await timer.WaitForNextTickAsync().ConfigureAwait(false))
+            {
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(CoOptSvc.Load().PosSyncUrl)) continue;
+                    await ProcessDueAsync().ConfigureAwait(false);
+                    await PullMasterAsync().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(
+                        ErrorCodes.NonFatalInternalFailure, ex, "PosSyncEngine.BackgroundLoop");
+                }
+            }
+        });
+    }
 
     /// <summary>Minutes after which a SENDING claim is presumed crashed
     /// (process died after claiming, possibly after the receiver already
@@ -463,13 +493,46 @@ public static class PosSyncEngine
                 "SELECT state_value FROM sync_master_state WHERE state_key = 'master_cursor'";
             since = select.ExecuteScalar() as string ?? string.Empty;
         }
-        var query = "company=" + Uri.EscapeDataString(AppState.CurrentCompanyCode ?? string.Empty)
-            + "&since=" + Uri.EscapeDataString(since);
-        var json = await SignedGetAsync(baseUrl + "/sync/master?" + query, "master", query, secret, ct)
-            .ConfigureAwait(false);
-        if (json is null) return null;
-        using var document = JsonDocument.Parse(json);
-        var root = document.RootElement;
+        // Keyset paging (gap closed 2026-12-31): the receiver caps
+        // each page, and the cursor must advance only after the
+        // last page, or rows past the cap were skipped forever.
+        // The stored cursor is the first page's server time, so
+        // rows changed during paging are re-pulled next time
+        // (upserts are idempotent).
+        var totalItems = 0;
+        var totalCustomers = 0;
+        var after = string.Empty;
+        var custAfter = string.Empty;
+        string? firstServerTime = null;
+        for (var page = 0; page < 200; page++)
+        {
+            var query = "company=" + Uri.EscapeDataString(AppState.CurrentCompanyCode ?? string.Empty)
+                + "&since=" + Uri.EscapeDataString(since)
+                + "&after=" + Uri.EscapeDataString(after)
+                + "&custAfter=" + Uri.EscapeDataString(custAfter);
+            var json = await SignedGetAsync(baseUrl + "/sync/master?" + query, "master", query, secret, ct)
+                .ConfigureAwait(false);
+            if (json is null) return page == 0 ? null : (totalItems, totalCustomers);
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            firstServerTime ??= JsonText(root, "serverTime");
+            var hasMore = root.TryGetProperty("hasMore", out var more)
+                && more.ValueKind == JsonValueKind.True;
+            var (items, customers) = ApplyMasterPage(root,
+                hasMore ? null : firstServerTime);
+            totalItems += items;
+            totalCustomers += customers;
+            if (!hasMore) break;
+            after = JsonText(root, "nextAfter");
+            custAfter = JsonText(root, "nextCustAfter");
+            if (after.Length == 0 && custAfter.Length == 0) break;
+        }
+        return (totalItems, totalCustomers);
+    }
+
+    private static (int Items, int Customers) ApplyMasterPage(
+        JsonElement root, string? storeCursor)
+    {
         var items = 0;
         var customers = 0;
         using var connection2 = Open();
@@ -564,6 +627,7 @@ public static class PosSyncEngine
                 }
                 customers++;
             }
+        if (storeCursor is not null)
         using (var cursor = connection2.CreateCommand())
         {
             cursor.Transaction = transaction;
@@ -580,7 +644,7 @@ public static class PosSyncEngine
                   ON CONFLICT(state_key) DO UPDATE
                   SET state_value = excluded.state_value, updated_at = CURRENT_TIMESTAMP
                   """;
-            Add(cursor, "@value", JsonText(root, "serverTime"));
+            Add(cursor, "@value", storeCursor);
             cursor.ExecuteNonQuery();
         }
         transaction.Commit();

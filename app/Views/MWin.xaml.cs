@@ -765,6 +765,7 @@ namespace ShouTech.App.Views
         private void ApplyShellBehaviorPreferences()
         {
             var pref = UsrPref.Load();
+            PosSyncEngine.StartBackgroundLoop();
             ApplyQuickAccessLayout(pref);
             // The ribbon is the main navigation and stays visible;
             // ShowToolBar governs the quick-access toolbar strip.
