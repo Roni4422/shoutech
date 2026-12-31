@@ -4,6 +4,14 @@ What is built, and what still blocks a paid release, in order.
 No customers, prices, or dates are stated here; commercial decisions
 belong to the owner.
 
+**Verdict 2026-12-31 (Stage 0 ledger audit, head `075acb072`):
+not sale-ready, issue 42 gate FAIL, issues 37-42 all open.**
+CI is green on development and `reduce` at `6d9feecae`
+(Windows/Parity/Index); green CI is not Windows proof and closes
+no Ultimate stage. The living ledger is
+`docs/ULTIMATE_PLAN_2026-12-30.md` (200 numbered items, stages
+0-17); this file is its sale-gate summary, not a second ledger.
+
 ## Built in this phase
 
 - **Installer** (`pkg/`): Inno Setup script, self-contained
@@ -80,8 +88,9 @@ patterns; the strongest pattern for the user was chosen.
    PostgreSQL migration run. Headless gates cannot replace this;
    readiness must not be claimed before it passes.
 2. **Licensing is landed; its commercial side is not.** Signed,
-   encrypted license files, module entitlements and the 15-day /
-   100-journal-voucher trial are in the shipped tree
+   encrypted license files, module entitlements and the demo-50
+   mode (which replaced the 15-day / 100-voucher trial by owner
+   decision 2026-12-30) are in the shipped tree
    (`app/SvcApp/Entitlements.cs`, `docs/QUICK_START.md` section 6),
    so builds no longer run without activation. What remains is
    owner-side: issuing real customer licenses, the vendor signing
@@ -140,7 +149,7 @@ release, and a cancelled CI run is never a pass. Deadline frame
   balance balanced; inventory GL 1250 ties to stock value 1250;
   company-switch isolation (second company has no journals,
   party ledger, or stock); POS sync outbox dedupes by idempotency
-  key; licensing trial starts only when started, 15 days;
+  key; licensing demo-50 gate (matrix text predates the demo-50 decision; rerun owed);
   migration re-run (upgrade) preserves journals and stock; year
   close refused while periods open/P&L uncleared, then closes
   after the closing entry (profit 625 to retained earnings).
@@ -158,13 +167,13 @@ release, and a cancelled CI run is never a pass. Deadline frame
 
 ### Proven by CI only
 
-- Database Parity Check and Repository Engineering Index pass on
-  the development branch; tracked-file budget holds (under 1070).
-- Windows CI build steps pass, but the test step does not: the
-  last full run failed with dozens of Kern.Tests failures
-  (52 of 1909 at last count). Until that step is green, Windows
-  build/test evidence is **not** proven. Cancelled runs in the
-  history are not passes.
+- 2026-12-31: Windows CI, Database Parity and Engineering Index
+  all pass on development and `reduce` at `6d9feecae` (runs
+  52913641940/52913660375, 52913641909/52913660372,
+  52913641929/52913660438). Tracked files are exactly at the
+  1070 budget, not under it. Earlier red/cancelled runs are
+  history, not passes; green CI still does not prove WPF
+  behaviour, printing, or live PostgreSQL on the owner's machine.
 
 ### Owed: Man's Windows run
 
@@ -192,12 +201,14 @@ release, and a cancelled CI run is never a pass. Deadline frame
   pricing/module packaging decisions.
 - Receiving server for license check-ins and backup upload;
   penetration test; one real-customer pilot before launch.
-- Glossary/help work exists off the development branch and is
-  not merged here; it must land and be checked like the rest.
+- Invoice-line dimensions (free dimensions vs independent item
+  variant) await the owner's decision; PostgreSQL live encryption
+  on Windows 10 Home is unproven and local unencrypted PostgreSQL
+  creation is refused meanwhile.
 
 ### Prioritized defects blocking the gate
 
-1. Windows CI test step red (52/1909) — fix at cause, family-wide.
+1. Owner Windows run owed (window sizes/ribbon, invoice types/header, designer cubes, opaque Data files) despite green CI.
 2. No email/SMS/WhatsApp sending path.
 3. Print/barcode/report output unproven on a real printer.
 4. Live PostgreSQL, clean install/restore, two-branch certificate
