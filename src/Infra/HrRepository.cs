@@ -705,6 +705,24 @@ public sealed class HrRepository : IHrRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            // Carry-forward (Dynamics/Frappe HR): a type flagged
+            // IsCarryForward brings the prior year's unused balance
+            // into this allocation, capped at MaxCarryForward when
+            // positive (0 = no cap). Re-allocating the same year is
+            // idempotent because the carry reads only the prior year.
+            var carry = 0m;
+            var types = await LoadLeaveTypesAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+            var type = types.FirstOrDefault(t => t.Id == leaveTypeId);
+            if (type is { IsCarryForward: true })
+            {
+                var priorUnused = await ScalarDecimalAsync(connection, transaction,
+                    "SELECT COALESCE(MAX(allocated_days - used_days), 0) FROM hr_leave_balances WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year",
+                    ("@company", companyId.Trim()), ("@emp", FormatGuid(employeeId)),
+                    ("@type", FormatGuid(leaveTypeId)), ("@year", year - 1)).ConfigureAwait(false);
+                carry = Math.Max(0m, priorUnused);
+                if (type.MaxCarryForward > 0) carry = Math.Min(carry, type.MaxCarryForward);
+            }
+            allocatedDays += carry;
             await using var command = CreateCommand(connection, transaction, $"""
                 INSERT INTO hr_leave_balances (id, company_id, employee_id, leave_type_id, year, allocated_days, used_days, created_by, updated_by, updated_at)
                 VALUES (@id, @company, @emp, @type, @year, @days, 0, @actor, @actor, {NowExpr})
@@ -829,48 +847,46 @@ public sealed class HrRepository : IHrRepository
                     $"Employee '{app.EmployeeCode}' already has approved leave overlapping {app.FromDate} to {app.ToDate}.",
                     app.EmployeeCode ?? string.Empty);
 
-            var year = DateOnly.Parse(app.FromDate, CultureInfo.InvariantCulture).Year;
-            var balance = await ScalarDecimalAsync(connection, transaction,
-                "SELECT COALESCE(allocated_days - used_days, 0) FROM hr_leave_balances WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year",
-                ("@company", companyId.Trim()), ("@emp", FormatGuid(app.EmployeeId)),
-                ("@type", FormatGuid(app.LeaveTypeId)), ("@year", year)).ConfigureAwait(false);
-            var hasRow = await CountAsync(connection, transaction,
-                "SELECT COUNT(*) FROM hr_leave_balances WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year",
-                ("@company", companyId.Trim()), ("@emp", FormatGuid(app.EmployeeId)),
-                ("@type", FormatGuid(app.LeaveTypeId)), ("@year", year)).ConfigureAwait(false) > 0;
-            if (!hasRow) balance = 0m;
-            if (app.TotalDays > balance && !allowOverride)
-                throw new AppError(ErrorCodes.HrLeaveBalanceInsufficient,
-                    $"Leave balance is insufficient: {app.TotalDays} day(s) requested against a balance of {balance} day(s). Approving beyond the balance requires the HR.LEAVE.OVERRIDE permission.", app.EmployeeCode ?? string.Empty);
-
-            // Deduct (creating the balance row at the type's annual
-            // entitlement when none exists yet, so a first approval is
-            // not blocked by a missing allocation — the balance check
-            // above already used 0 in that case, so reaching here with
-            // no row means an override approval; the row then starts
-            // from the type's annual days for honest reporting).
-            if (!hasRow)
+            // Deduct per calendar year: a leave crossing 31 Dec
+            // checks and deducts each year's balance for that
+            // year's days only.
+            foreach (var (year, segmentDays) in app.DaysByYear())
             {
-                var annual = await ScalarDecimalAsync(connection, transaction,
-                    "SELECT annual_days FROM hr_leave_types WHERE company_id = @company AND id = @type",
-                    ("@company", companyId.Trim()), ("@type", FormatGuid(app.LeaveTypeId))).ConfigureAwait(false);
-                await using var create = CreateCommand(connection, transaction, $"""
-                    INSERT INTO hr_leave_balances (id, company_id, employee_id, leave_type_id, year, allocated_days, used_days, created_by)
-                    VALUES (@id, @company, @emp, @type, @year, @alloc, 0, @actor)
-                    """);
-                Add(create, "@id", FormatGuid(Guid.NewGuid()));
-                Add(create, "@company", companyId.Trim());
-                Add(create, "@emp", FormatGuid(app.EmployeeId));
-                Add(create, "@type", FormatGuid(app.LeaveTypeId));
-                Add(create, "@year", year);
-                Add(create, "@alloc", annual);
-                Add(create, "@actor", userId.Trim());
-                await create.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                var balance = await ScalarDecimalAsync(connection, transaction,
+                    "SELECT COALESCE(allocated_days - used_days, 0) FROM hr_leave_balances WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year",
+                    ("@company", companyId.Trim()), ("@emp", FormatGuid(app.EmployeeId)),
+                    ("@type", FormatGuid(app.LeaveTypeId)), ("@year", year)).ConfigureAwait(false);
+                var hasRow = await CountAsync(connection, transaction,
+                    "SELECT COUNT(*) FROM hr_leave_balances WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year",
+                    ("@company", companyId.Trim()), ("@emp", FormatGuid(app.EmployeeId)),
+                    ("@type", FormatGuid(app.LeaveTypeId)), ("@year", year)).ConfigureAwait(false) > 0;
+                if (!hasRow) balance = 0m;
+                if (segmentDays > balance && !allowOverride)
+                    throw new AppError(ErrorCodes.HrLeaveBalanceInsufficient,
+                        $"Leave balance is insufficient in {year}: {segmentDays} day(s) requested against a balance of {balance} day(s). Approving beyond the balance requires the HR.LEAVE.OVERRIDE permission.", app.EmployeeCode ?? string.Empty);
+                if (!hasRow)
+                {
+                    var annual = await ScalarDecimalAsync(connection, transaction,
+                        "SELECT annual_days FROM hr_leave_types WHERE company_id = @company AND id = @type",
+                        ("@company", companyId.Trim()), ("@type", FormatGuid(app.LeaveTypeId))).ConfigureAwait(false);
+                    await using var create = CreateCommand(connection, transaction, $"""
+                        INSERT INTO hr_leave_balances (id, company_id, employee_id, leave_type_id, year, allocated_days, used_days, created_by)
+                        VALUES (@id, @company, @emp, @type, @year, @alloc, 0, @actor)
+                        """);
+                    Add(create, "@id", FormatGuid(Guid.NewGuid()));
+                    Add(create, "@company", companyId.Trim());
+                    Add(create, "@emp", FormatGuid(app.EmployeeId));
+                    Add(create, "@type", FormatGuid(app.LeaveTypeId));
+                    Add(create, "@year", year);
+                    Add(create, "@alloc", annual);
+                    Add(create, "@actor", userId.Trim());
+                    await create.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                }
+                await ExecAsync(connection, transaction,
+                    $"UPDATE hr_leave_balances SET used_days = used_days + @days, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year",
+                    ("@days", (object)segmentDays), ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                    ("@emp", FormatGuid(app.EmployeeId)), ("@type", FormatGuid(app.LeaveTypeId)), ("@year", (object)year)).ConfigureAwait(false);
             }
-            await ExecAsync(connection, transaction,
-                $"UPDATE hr_leave_balances SET used_days = used_days + @days, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year",
-                ("@days", (object)app.TotalDays), ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
-                ("@emp", FormatGuid(app.EmployeeId)), ("@type", FormatGuid(app.LeaveTypeId)), ("@year", (object)year)).ConfigureAwait(false);
 
             // Attendance: one Leave row per application day (a half-day
             // application writes a HalfDay row), owned by the application.
@@ -943,11 +959,11 @@ public sealed class HrRepository : IHrRepository
             {
                 await GuardAttendancePeriodOpenAsync(connection, transaction, companyId,
                     LeaveDates(app), cancellationToken).ConfigureAwait(false);
-                var year = DateOnly.Parse(app.FromDate, CultureInfo.InvariantCulture).Year;
-                await ExecAsync(connection, transaction,
-                    $"UPDATE hr_leave_balances SET used_days = used_days - @days, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year",
-                    ("@days", (object)app.TotalDays), ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
-                    ("@emp", FormatGuid(app.EmployeeId)), ("@type", FormatGuid(app.LeaveTypeId)), ("@year", (object)year)).ConfigureAwait(false);
+                foreach (var (year, segmentDays) in app.DaysByYear())
+                    await ExecAsync(connection, transaction,
+                        $"UPDATE hr_leave_balances SET used_days = used_days - @days, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND employee_id = @emp AND leave_type_id = @type AND year = @year",
+                        ("@days", (object)segmentDays), ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()),
+                        ("@emp", FormatGuid(app.EmployeeId)), ("@type", FormatGuid(app.LeaveTypeId)), ("@year", (object)year)).ConfigureAwait(false);
                 await ExecAsync(connection, transaction,
                     "DELETE FROM hr_attendance WHERE company_id = @company AND leave_application_id = @app",
                     ("@company", companyId.Trim()), ("@app", FormatGuid(app.Id))).ConfigureAwait(false);
