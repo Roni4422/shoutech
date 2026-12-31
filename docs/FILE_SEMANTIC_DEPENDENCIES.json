@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "e8e16ec37aed76c76d9a7933be28ff8908abafd4",
+  "generated_from_commit": "d824edc0bffad58098d686b80430caabb322af3b",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 626,
-    "xaml_files": 30,
+    "csharp_files": 622,
+    "xaml_files": 28,
     "native_files": 25,
-    "resolved_symbol_nodes": 860435,
+    "resolved_symbol_nodes": 858578,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4096,17 +4096,6 @@
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
     ],
-    "dev/LicCr/Cli.cs": [
-      "app/SvcApp/ActCor.cs"
-    ],
-    "dev/LicCr/MainW.xaml.cs": [
-      "app/SvcApp/ActCor.cs",
-      "dev/LicCr/Cli.cs"
-    ],
-    "dev/LicCr/Program.cs": [
-      "dev/LicCr/Cli.cs",
-      "dev/LicCr/MainW.xaml.cs"
-    ],
     "src/App/Loc.cs": [
       "src/Dom/ProtPack.cs"
     ],
@@ -6733,12 +6722,6 @@
     "app/Views/WhsWin.xaml": [
       "app/Themes/VisuId.xaml",
       "app/Views/WhsWin.xaml.cs"
-    ],
-    "dev/LicCr/CrApp.xaml": [
-      "dev/LicCr/CrApp.xaml.cs"
-    ],
-    "dev/LicCr/MainW.xaml": [
-      "dev/LicCr/MainW.xaml.cs"
     ]
   },
   "native_dependencies": {
@@ -7314,8 +7297,6 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/License.cs",
       "app/SvcApp/Trial.cs",
-      "dev/LicCr/Cli.cs",
-      "dev/LicCr/MainW.xaml.cs",
       "tests/Kern.Tests/LicT.cs",
       "tools/LicT/Program.cs"
     ],
@@ -10780,17 +10761,6 @@
       "tools/W1Tst/Program.cs",
       "tools/WhBinT/Program.cs"
     ],
-    "dev/LicCr/Cli.cs": [
-      "dev/LicCr/MainW.xaml.cs",
-      "dev/LicCr/Program.cs"
-    ],
-    "dev/LicCr/CrApp.xaml.cs": [
-      "dev/LicCr/CrApp.xaml"
-    ],
-    "dev/LicCr/MainW.xaml.cs": [
-      "dev/LicCr/MainW.xaml",
-      "dev/LicCr/Program.cs"
-    ],
     "docs/QUICK_START.md": [
       "ShouTech.ERP.csproj"
     ],
@@ -13397,7 +13367,7 @@
     ]
   },
   "xaml_metrics": {
-    "xaml_class_links": 27,
+    "xaml_class_links": 25,
     "resource_key_links": 1177,
     "source_path_links": 0
   },
@@ -13406,7 +13376,7 @@
     "include_edges": 52
   },
   "project_graph": {
-    "project_files": 55,
+    "project_files": 54,
     "project_reference_count": 51,
     "import_count": 0,
     "project_references": {
@@ -13677,10 +13647,6 @@
     },
     "msbuild_imports": {
       "dev/BkpDec/BkpDec.csproj": [
-        "Directory.Build.props",
-        "Directory.Build.targets"
-      ],
-      "dev/LicCr/LicCr.csproj": [
         "Directory.Build.props",
         "Directory.Build.targets"
       ],
@@ -16137,16 +16103,6 @@
       "code_file": "app/Views/WhsWin.xaml.cs",
       "code_files": [
         "app/Views/WhsWin.xaml.cs"
-      ],
-      "linked": true
-    },
-    {
-      "xaml_file": "dev/LicCr/MainW.xaml",
-      "xaml_class": "LicenseCreator.MainWindow",
-      "root_element": "Window",
-      "code_file": "dev/LicCr/MainW.xaml.cs",
-      "code_files": [
-        "dev/LicCr/MainW.xaml.cs"
       ],
       "linked": true
     }
