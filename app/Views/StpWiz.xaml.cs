@@ -1565,6 +1565,7 @@ namespace ShouTech.App.Views
 
             _isFinishInProgress = true;
             _isSaving = true;
+            var creationCommitted = false;
 
             try
             {
@@ -1631,6 +1632,7 @@ namespace ShouTech.App.Views
                         $"Code=APP-3001; Window=StpWiz; CompanyCode={result.CompanyCode}; SavedToDatabase={result.SavedToDatabase}");
 
                     CompletedSuccessfully = true;
+                    creationCommitted = true;
                     CreatedCompanyCode = result.CompanyCode;
 
                     var successText = string.IsNullOrWhiteSpace(result.Message)
@@ -1692,6 +1694,26 @@ namespace ShouTech.App.Views
                         $"Window=StpWiz; Operation={op}", W("Messages.CreateFailedTitle", "Company creation failed"));
                 }
             }
+            catch (Exception ex) when (creationCommitted)
+            {
+                // The company is committed and registered. A UI
+                // close/notice error after commit must never be
+                // reported as creation failure and must never
+                // delete or roll back the created company
+                // (Man 2026-12-31: DialogResult throw after the
+                // success message surfaced as CO-3015).
+                AppHost.Logging.LogError(
+                    "CompanyCreation",
+                    $"Code={ErrorCodes.WindowOperationFailed}; Operation=CompleteWizard; Window=StpWiz; Detail={ex.Message}",
+                    ex);
+                try { Close(); }
+                catch (Exception closeEx)
+                {
+                    AppHost.Errors.Report(
+                        ErrorCodes.WindowOperationFailed, closeEx,
+                        "StpWiz.CompleteWizard.Close");
+                }
+            }
             catch (Exception ex)
             {
                 // Never hide a known cause behind a generic
@@ -1727,7 +1749,18 @@ namespace ShouTech.App.Views
         {
             if (_mode == StpWizMode.NewCompany)
             {
-                DialogResult = true;
+                // DialogResult is only settable on a window shown
+                // with ShowDialog. Every launch site is modal,
+                // but the success close must never throw even if
+                // a future site shows the wizard modelessly.
+                try
+                {
+                    DialogResult = true;
+                }
+                catch (InvalidOperationException)
+                {
+                    Close();
+                }
                 return;
             }
 

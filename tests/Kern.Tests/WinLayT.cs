@@ -264,6 +264,19 @@ public sealed class WinLayT
         var comWin = File.ReadAllText(
             Path.Combine(root, "app", "Views", "ComWin.xaml.cs"));
         Assert.DoesNotContain(": ex.Message;", comWin);
+
+        // DialogResult family (Man 2026-12-31 19:53): the wizard
+        // success path sets DialogResult, so every launch site
+        // must be modal, the close must never throw, and a
+        // post-commit UI error must never surface as creation
+        // failure or delete the committed company.
+        var mainShVm = File.ReadAllText(
+            Path.Combine(root, "app", "VwMdl", "MainShVM.cs"));
+        Assert.Contains("wizard.ShowDialog();", mainShVm);
+        Assert.DoesNotContain("wizard.Show();", mainShVm);
+        Assert.Contains("creationCommitted", wiz);
+        Assert.Contains("catch (Exception ex) when (creationCommitted)", wiz);
+        Assert.Contains("catch (InvalidOperationException)", wiz);
     }
 
     [Fact]
