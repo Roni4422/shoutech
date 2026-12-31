@@ -1642,6 +1642,7 @@ namespace ShouTech.App.Views
             if (sender is not RibbonButton button)
                 return;
 
+            WindowActivator.CloseShellRibbonPopups();
             RecordRecentCommand(LocProps.GetKey(button));
 
             // License navigation guard (LIC-8002): a module outside
