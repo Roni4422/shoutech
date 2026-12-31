@@ -53,6 +53,34 @@ public static class LicenseConnectionSettingsStore
             PgConn.UnprotectPassword(company.LicenseServerPasswordProtected));
     }
 
+    public static bool TryNormalizeNetworkEndpoint(
+        string? hostValue, string? addressValue, int portValue,
+        out string host, out string address)
+    {
+        host = NormalizeHost(hostValue);
+        address = NormalizeHost(addressValue);
+        if (portValue is < 1 or > 65535 || !IsValidHost(host))
+            return false;
+
+        if (address.Length == 0)
+            address = host;
+
+        return IsValidHost(address);
+    }
+
+    private static string NormalizeHost(string? value)
+    {
+        var host = value?.Trim() ?? string.Empty;
+        return host.Length > 2 && host[0] == '[' && host[^1] == ']'
+            ? host[1..^1]
+            : host;
+    }
+
+    private static bool IsValidHost(string value)
+        => value.Length > 0
+           && !value.Any(char.IsWhiteSpace)
+           && Uri.CheckHostName(value) is UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6;
+
     private static string NormalizeScope(string? scope)
         => scope?.Trim().ToLowerInvariant() switch
         {
