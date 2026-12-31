@@ -123,6 +123,26 @@ public sealed class WithholdingTaxTests
     }
 
     [Fact]
+    public async Task CumulativeThreshold_ReversedInvoiceFreesThresholdAgain()
+    {
+        using var db = await SeededAsync();
+        var supplier = await SavePartyAsync(db, "SUP-W2");
+        var first = PostManual(db, supplier, 6000m, 0m, string.Empty, "WHT-C");
+        var second = PostManual(db, supplier, 6000m, 0m, string.Empty, "WHT-C");
+        Assert.Equal(100m, Scalar(db, $"SELECT withholding_amount FROM purchase_documents WHERE doc_id={second};"));
+
+        InvRepo.ReversePostedInvoice(second, InvDocKind.PurchaseInvoice, "W1 cumulative reversal", Actor);
+        var third = PostManual(db, supplier, 6000m, 0m, string.Empty, "WHT-C");
+
+        // Prior cumulative base is 6000 + 6000 - 6000 (return) = 6000,
+        // so the third invoice again crosses by 2000 at 5% = 100,
+        // not 300 as it would if the reversed invoice still counted.
+        Assert.Equal(0m, Scalar(db, $"SELECT withholding_amount FROM purchase_documents WHERE doc_id={first};"));
+        Assert.Equal(100m, Scalar(db, $"SELECT withholding_amount FROM purchase_documents WHERE doc_id={third};"));
+        Assert.Equal(6000m, Scalar(db, "SELECT withholding_base FROM purchase_documents WHERE doc_kind='PRT' AND status='Posted';"));
+    }
+
+    [Fact]
     public async Task UnknownWithholdingCode_FailsWithCataloguedError()
     {
         using var db = await SeededAsync();
