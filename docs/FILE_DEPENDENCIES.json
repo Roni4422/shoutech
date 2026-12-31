@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "17ab6ff9227fa11d695a39379a1f24d04c7d789e",
+  "generated_from_commit": "05d9c3cd0bd4e48663ec1383663e35ea091fb253",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4535,10 +4535,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 876062,
-      "lines": 20621,
-      "sha256": "95a496fc717c57be671b1deabd1f326aa905f413434b171aa4b73000928b7ab9",
-      "git_blob": "512533bff2d716cc3ee5ada49d936ab4967ca8c1",
+      "bytes": 877146,
+      "lines": 20647,
+      "sha256": "52520ecd7d009c802620776534e578537fc7114a5c21a1545c6e231396a59ed4",
+      "git_blob": "93628e870cdd39e628c3680b52bd7132cac6bca0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4547,18 +4547,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2605,
       "lines": 59,
-      "sha256": "b0121a0e23292ca5388cc72896a85c8812c127063eb5dcf69068e3de618d2958",
-      "git_blob": "c943e9a02d80a7b448a8b540f10aba9056807636",
+      "sha256": "7b087b6024fe2577528ec45a199f4ea4259d99df06b7d9c4a7ddffbd6280cddf",
+      "git_blob": "5de6e4336602f824aad992f8d5ededd3bf1d1ff0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 314551,
-      "lines": 1174,
-      "sha256": "142eebf132aae10b7f75455086fa8a8c60bc1a24ad6b75c58b678fad0308113e",
-      "git_blob": "0e6279ce5f392eb1fd82a3f9e71abd0995312a3d",
+      "bytes": 314890,
+      "lines": 1175,
+      "sha256": "f0412816840bd9f4bd02248ad9032c4333458dc153d1d9dc4bcdbe1efbf9a810",
+      "git_blob": "824c18ae4d3bdebb9ad6275a608ad596cf5d5fee",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4567,8 +4567,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 476319,
       "lines": 15957,
-      "sha256": "c929bb3c1ba01e2a269cb61074e71f15f8efa696ee354603cd2a983658e5288e",
-      "git_blob": "f4199a0396228e477ae4645c752eda4495410d92",
+      "sha256": "bee308bb42a4546d12b49066706810d3598ea5b78379007a7bdfd7ede093a664",
+      "git_blob": "0c014741d7ad0352a8804a20f343ab6aa08a9d4c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -11359,6 +11359,7 @@
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/FinIntWin.cs",
       "app/Views/GlossWin.cs",
       "app/Views/GridSrchCell.cs",
       "app/Views/GrniWin.cs",
@@ -12420,6 +12421,7 @@
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/FinIntWin.cs",
       "app/Views/GlossWin.cs",
       "app/Views/GridSrchCell.cs",
       "app/Views/GrniWin.cs",
@@ -16098,6 +16100,8 @@
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/FinIntWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
