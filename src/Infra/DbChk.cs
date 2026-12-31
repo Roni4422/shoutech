@@ -1331,6 +1331,11 @@ public static class DbConv
             @"\b(is_deleted|is_active|is_postable|is_default|is_system|is_archived|is_recoverable|is_compound|enabled)::text\b",
             "$1",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"\b(is_deleted|is_active|is_postable|is_default|is_system|is_archived|is_recoverable|is_compound|enabled)\s+in\s*\(\s*'0'\s*,\s*'false'\s*\)",
+            "$1=false",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         var parts = System.Text.RegularExpressions.Regex.Split(normalized, "('(?:''|[^'])*')");
         for (var i = 0; i < parts.Length; i += 2)
