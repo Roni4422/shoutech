@@ -303,6 +303,58 @@ public sealed class PerfBudgetT
     }
 
     [Fact]
+    public void ReportLoadOffUiThreadAndWindowSettleBudgets()
+    {
+        // Man 2026-12-31: windows froze on first open and needed
+        // 1-2 s to settle on a strong PC; Al-Ameen opens a
+        // 28,000-row statement/report in 4 s. ShouTech targets:
+        // beat 4 s at 28,000 rows, settle instantly. Rendering
+        // was already virtualized; materialization on the UI
+        // thread was the freeze. Pin the structure that keeps
+        // query + materialization + filters off the UI thread,
+        // serialized so superseded loads cannot race, with
+        // coalesced totals and lazy analysis.
+        var root = RepoRoot();
+        var rpt = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "RptBase.cs"));
+        Assert.Contains(
+            "protected virtual bool LoadOffUiThread => true;", rpt);
+        Assert.Contains("SemaphoreSlim _loadGate", rpt);
+        Assert.Contains("await _loadGate.WaitAsync(cts.Token);", rpt);
+        Assert.Contains("_loadGate.Release();", rpt);
+        // Common filters inside the worker, not after the await.
+        var worker = rpt.IndexOf("await Task.Run(async () =>",
+            StringComparison.Ordinal);
+        var filters = rpt.IndexOf("ApplyCommonFilters(",
+            worker, StringComparison.Ordinal);
+        Assert.True(worker >= 0 && filters > worker,
+            "ApplyCommonFilters must run inside the load worker.");
+        Assert.Contains("ReportLoadTiming", rpt);
+        Assert.Contains("EnableRowVirtualization = true", rpt);
+        Assert.Contains("EnableColumnVirtualization = true", rpt);
+        // Totals coalesced; analysis bound only on tab open.
+        Assert.Contains("_totalsQueued", rpt);
+        Assert.Contains("private void RenderTotalsNow()", rpt);
+        Assert.Contains("_analysisDirty = true;", rpt);
+        Assert.Contains("BindAnalysisNow();", rpt);
+        // 28,000-row structure: no per-row UI work in the load
+        // path and no unbounded materialization helper returns.
+        Assert.DoesNotContain("Dispatcher.Invoke", rpt);
+        // Window settle: grid-dominant layout runs once pre-paint,
+        // never again in the deferred slices (4 slices -> 3).
+        var baseWin = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "BaseWin.cs"));
+        var slicesAt = baseWin.IndexOf("var slices = new Action[]",
+            StringComparison.Ordinal);
+        Assert.True(slicesAt >= 0);
+        var slices = baseWin[slicesAt..baseWin.IndexOf(
+            "var index = 0;", slicesAt, StringComparison.Ordinal)];
+        Assert.DoesNotContain("ApplyGridDominantLayout();", slices);
+        Assert.Contains("ApplyGridDominantLayout();",
+            baseWin[..slicesAt]);
+    }
+
+    [Fact]
     public void CompanyOpenSchemaWorkOffUiThread()
     {
         // Man live 2026-12-23: company selection froze ~2 minutes

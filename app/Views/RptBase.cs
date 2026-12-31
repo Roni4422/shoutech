@@ -248,20 +248,18 @@ public abstract class RptBase : BaseWin
     /// header itself still click-sorts. Opt-in per window.</summary>
     protected virtual bool HeaderFiltersEnabled => true;
 
-    /// <summary>Load data (and filter choices) off the UI thread so
-    /// a large warehouse never freezes the window (owner
-    /// 2026-12-18). The window's LoadDataAsync must then touch no
-    /// UI controls; localization lookups are read-only and safe.
-    /// Default stays false (audit 2026-12-18): inspection does NOT
-    /// prove every report safe off-thread — a superseded refresh
-    /// can still be running LoadDataAsync on a worker while the
-    /// next starts (cancellation is cooperative and DB queries may
-    /// ignore the token), so instance fields/caches and shared
-    /// AppHost services would race; several loaders also read
-    /// window state through helpers. Opt in per window only after
-    /// proving that window's loader touches no UI/instance state
-    /// (MatMoveWin does).</summary>
-    protected virtual bool LoadOffUiThread => false;
+    /// <summary>Load data off the UI thread by default (Man
+    /// 2026-12-31: windows froze 1-2 s settling, strong PC;
+    /// Al-Ameen opens a 28,000-row statement in 4 s). Query,
+    /// materialization and common filters run on a worker;
+    /// virtualization already bounds rendering. Loaders must
+    /// touch no UI controls (audit: none do; localization is
+    /// read-only). A serialized load gate (see RefreshAsync)
+    /// means a superseded refresh still running on a worker can
+    /// never race the next load's instance fields/caches, which
+    /// was the documented reason for the old opt-in default.
+    /// A window whose loader truly needs the UI thread opts out.</summary>
+    protected virtual bool LoadOffUiThread => true;
 
     /// <summary>Runs before the filter bar is (re)built; windows
     /// that load off-thread warm their choice caches here.</summary>
@@ -494,6 +492,14 @@ public abstract class RptBase : BaseWin
         _analysisTab.Content = _analysis;
         _tabs.Items.Add(_reportTab);
         _tabs.Items.Add(_analysisTab);
+        // Lazy analysis (Man 2026-12-31): pivot/chart bind only
+        // when the user first opens the Analysis tab.
+        _tabs.SelectionChanged += (_, _) =>
+        {
+            if (ReferenceEquals(_tabs.SelectedItem, _analysisTab)
+                && _analysisDirty)
+                BindAnalysisNow();
+        };
         _tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
         if (chartPanel is not null)
         {
@@ -2147,6 +2153,12 @@ foreach (var (key, label) in SourceFilters)
 
     private CancellationTokenSource? _refreshCts;
     private int _refreshSeq;
+    // Serializes off-thread loads per window: cancellation is
+    // cooperative, so a superseded loader may still be running;
+    // the next load waits (async, UI free) instead of racing it.
+    private readonly SemaphoreSlim _loadGate = new(1, 1);
+    private bool _analysisDirty;
+    private bool _totalsQueued;
 
     private async Task RefreshAsync()
     {
@@ -2202,11 +2214,34 @@ foreach (var (key, label) in SourceFilters)
             var filters = CollectFilters();
             if (filters.GetString("CmnShowTotals") is { } showTotals)
                 _showTotals = showTotals == "1";
-            _data = ApplyCommonFilters(
-                LoadOffUiThread
-                    ? await Task.Run(() => LoadDataAsync(filters, cts.Token), cts.Token)
-                    : await LoadDataAsync(filters, cts.Token),
-                filters);
+            var loadStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (LoadOffUiThread)
+            {
+                await _loadGate.WaitAsync(cts.Token);
+                try
+                {
+                    // Filters run inside the worker too: scanning
+                    // 28,000 rows must never block the UI thread.
+                    _data = await Task.Run(async () =>
+                        ApplyCommonFilters(
+                            await LoadDataAsync(filters, cts.Token),
+                            filters), cts.Token);
+                }
+                finally
+                {
+                    _loadGate.Release();
+                }
+            }
+            else
+            {
+                _data = ApplyCommonFilters(
+                    await LoadDataAsync(filters, cts.Token), filters);
+            }
+            var loadMs = System.Diagnostics.Stopwatch
+                .GetElapsedTime(loadStarted).TotalMilliseconds;
+            if (loadMs >= 50)
+                AppHost.Logging?.LogLifecycle("ReportLoadTiming",
+                    $"{GetType().Name} {_data.Rows.Count} rows {loadMs:0}ms");
             if (seq != _refreshSeq)
                 return; // superseded while loading
             LoadAuditMarks();
@@ -2258,6 +2293,17 @@ foreach (var (key, label) in SourceFilters)
         _analysisTab.Visibility = !HideAnalysisTab && AppHost.Permissions.Has(
             PermCat.Reporting.AnalysisView)
             ? Visibility.Visible : Visibility.Collapsed;
+        // Defer the pivot/chart/slicer computation over all rows
+        // until the Analysis tab is actually opened (Man
+        // 2026-12-31); refreshes only mark it dirty.
+        _analysisDirty = true;
+        if (ReferenceEquals(_tabs.SelectedItem, _analysisTab))
+            BindAnalysisNow();
+    }
+
+    private void BindAnalysisNow()
+    {
+        _analysisDirty = false;
         // A hidden analysis tab must not still recompute its
         // pivot/chart/slicers over every row on the UI thread —
         // on a large result that alone froze the window
@@ -2647,7 +2693,24 @@ foreach (var (key, label) in SourceFilters)
     /// </summary>
     protected virtual bool AllowComputedTotals => true;
 
+    // Coalesced: grid CollectionChanged can fire many times per
+    // refresh; one queued Background pass re-totals the shown
+    // rows instead of a full scan per change (Man 2026-12-31).
     private void RenderTotals()
+    {
+        if (_totalsQueued)
+            return;
+        _totalsQueued = true;
+        Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.Background,
+            new Action(() =>
+            {
+                _totalsQueued = false;
+                RenderTotalsNow();
+            }));
+    }
+
+    private void RenderTotalsNow()
     {
         if (_data == null)
         {

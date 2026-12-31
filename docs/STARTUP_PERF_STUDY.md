@@ -351,3 +351,59 @@ root solution present. Raising a budget is a deliberate edit there.
   currently reference each other, so that is a separate, reviewed
   restructuring, not a tuning tweak.
 - ReadyToRun remains a packaging decision (see section 6).
+
+## 2026-12-31 — report load + window settle (Man live)
+
+Man: program generally slow; a window freezes on first open and
+needs 1-2 s to settle, still slow after close/re-enter, on a
+strong PC. Benchmark: Al-Ameen opens a statement/report with
+28,000 data rows in 4 s. Targets: beat 4 s at 28,000 rows;
+ordinary window settles instantly; startup under 4 s.
+Strength in simplicity: fewer central passes/layers on hot
+paths, no behavior loss.
+
+Research (functional reference): Microsoft WPF guidance — defer
+initialization past first render, minimize layout passes
+(`UpdateLayout` forces synchronous layout), UI virtualization +
+container recycling for large grids, no built-in data
+virtualization so materialization stays off the UI thread; cold
+vs warm differ by page faults/JIT. DataGrid tuning: row+column
+virtualization, Recycling, bounded height, lean cells, load on
+separate threads.
+
+Root causes found (cold and warm):
+
+1. Reports loaded on the UI thread by default
+   (`RptBase.LoadOffUiThread => false`; 1 of ~95 windows opted
+   in). Query + full materialization froze the window; rendering
+   virtualization was already correct everywhere.
+2. Post-load UI scans: common filters after the await, totals
+   recomputed over all shown rows on every grid
+   `CollectionChanged`, analysis pivot/chart bound over all rows
+   even when its tab was never opened.
+3. Settle jitter: deferred central slices re-ran
+   `ApplyGridDominantLayout` already done pre-paint; 4 slices
+   mutated layout in steps after first paint.
+
+Fixes (this commit):
+
+- `LoadOffUiThread` default true; serialized per-window load
+  gate so a superseded loader still running cannot race the
+  next load (the old opt-in reason); common filters inside the
+  worker; `ReportLoadTiming` log line (rows + ms, >= 50 ms).
+- Totals coalesced to one queued Background pass; analysis
+  bound lazily on first Analysis-tab selection.
+- BaseWin: duplicate grid-dominant pass removed from deferred
+  slices; wiring slices merged 4 -> 3. Slice-0 layout walks
+  7 -> 6.
+- Simplification measured: tracked files 1070 -> 1070 (no new
+  files; budget at cap), redundant MatMoveWin override deleted,
+  central deferred slices 4 -> 3, duplicate layout pass 1 -> 0.
+  No file was genuinely duplicate enough to delete safely in
+  this stage; consolidation beyond hot-path passes needs its
+  own reviewed pass, not a blind merge.
+
+Proof owed: Man's Windows run with `WindowOpenTiming` /
+`ReportLoadTiming` log lines — first-open freeze, settle,
+28,000-row statement under 4 s. Linux build proves compilation
+only.

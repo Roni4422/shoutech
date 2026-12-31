@@ -2161,7 +2161,6 @@ public sealed class StkBalWin : RptBase
     // 2026-12-18: «كامل حدود النافذة الرئيسية»).
     protected override bool OpenFullOwnerBounds => true;
     protected override bool HeaderFiltersEnabled => true;
-    protected override bool LoadOffUiThread => true;
     // One big table is the window; no Analysis tab burying it.
     protected override bool HideAnalysisTab => true;
 
