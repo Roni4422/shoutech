@@ -23,6 +23,7 @@ BcdGenWin	BaseWin	central
 BcdLabelPreviewWin	BaseWin	central	
 BcdPreviewWin	BaseWin	central	
 BinWin	BaseWin	central	
+BkpOpenWin	Window	manual	
 BkpWin	BaseWin	central	
 BnkCard	BaseWin	central	
 BomWin	BaseWin	central	
@@ -31,6 +32,7 @@ BranchCardWin	BaseWin	central
 BranchMatWin	RptBase	central	
 BudgetVarWin	RptBase	central	
 BudgetWin	BaseWin	central	
+BulkRepriceWin	BaseWin	central	
 CalculatorWin	BaseWin	central	
 CashDrawerOptionsWin	BaseWin	central	
 CashFlowWin	RptBase	central	

@@ -1139,11 +1139,8 @@ public sealed class BkpOpenWin : Window
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 10)
         });
         panel.Children.Add(_status);
-        var buttons = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right
-        };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        FlowAlign.End(buttons);
         _restore.Content = L("OpenRestoreButton", "Restore");
         _restore.Click += async (_, _) => await RestoreAsync();
         var close = new Button { Content = L("Close", "Close"), Margin = new Thickness(8, 0, 0, 0) };

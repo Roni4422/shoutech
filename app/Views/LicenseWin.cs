@@ -295,11 +295,8 @@ public sealed class LicenseWin : BaseWin
             Content = T("Common.Cancel"), MinWidth = 90,
             Margin = new Thickness(8, 0, 0, 0), IsCancel = true
         };
-        var buttons = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right
-        };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        FlowAlign.End(buttons);
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
         var panel = new StackPanel { Margin = new Thickness(14) };
@@ -322,6 +319,7 @@ public sealed class LicenseWin : BaseWin
             SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            FlowDirection = FlowDirection,
             Content = panel
         };
         ok.Click += (_, _) => dialog.DialogResult = true;
