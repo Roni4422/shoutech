@@ -274,7 +274,7 @@ public static class SelfChk
         }
 
         failures += CheckLogFile(input.LogDirectory, input.LogFilePath, "log.log", items);
-        failures += CheckLogFile(input.LogDirectory, input.ErrorsLogFilePath, "errors.log", items);
+        failures += CheckLogFile(input.LogDirectory, input.ErrorsLogFilePath, "e.stc", items);
         if (failures > 0)
             return;
 

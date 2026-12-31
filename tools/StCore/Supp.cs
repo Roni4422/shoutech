@@ -134,7 +134,8 @@ public sealed class SupportStore
             return;
         try
         {
-            var loaded = JsonSerializer.Deserialize<List<SupportMessage>>(File.ReadAllText(IndexFile));
+            var text = ToolState.Read(IndexFile);
+            var loaded = text is null ? null : JsonSerializer.Deserialize<List<SupportMessage>>(text);
             if (loaded is not null)
                 _messages.AddRange(loaded);
         }
@@ -146,7 +147,7 @@ public sealed class SupportStore
     }
 
     private void Save() =>
-        File.WriteAllText(IndexFile, JsonSerializer.Serialize(_messages));
+        ToolState.Write(IndexFile, JsonSerializer.Serialize(_messages));
 }
 
 /// <summary>Documented support contract; see docs/ULTIMATE_TOOLS_RESEARCH.md.</summary>

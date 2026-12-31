@@ -306,7 +306,9 @@ public sealed class AttemptLimiter
             return;
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllText(_path));
+            var text = ToolState.Read(_path);
+            if (text is null) { _failures = MaxAttempts; _lockedUntilUtc = DateTime.UtcNow.AddMinutes(15); return; }
+            using var doc = JsonDocument.Parse(text);
             if (doc.RootElement.TryGetProperty("failures", out var f))
                 _failures = f.GetInt32();
             if (doc.RootElement.TryGetProperty("lockedUntilUtc", out var l) &&
@@ -316,14 +318,15 @@ public sealed class AttemptLimiter
         }
         catch (Exception ex) when (ex is JsonException or IOException)
         {
-            _failures = 0;
+            // Damaged/tampered state fails closed, never resets.
+            _failures = MaxAttempts;
+            _lockedUntilUtc = DateTime.UtcNow.AddMinutes(15);
         }
     }
 
     private void Save()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        File.WriteAllText(_path, JsonSerializer.Serialize(new
+        ToolState.Write(_path, JsonSerializer.Serialize(new
         {
             failures = _failures,
             lockedUntilUtc = _lockedUntilUtc.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
@@ -451,8 +454,7 @@ public static class DemoPolicy
 
     public static void StartDemo()
     {
-        Directory.CreateDirectory(ToolPaths.Settings);
-        File.WriteAllText(ToolPaths.DemoFile, JsonSerializer.Serialize(new
+        ToolState.Write(ToolPaths.DemoFile, JsonSerializer.Serialize(new
         {
             startedUtc = DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
             limit = DocumentLimit,
