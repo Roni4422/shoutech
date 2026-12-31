@@ -23,6 +23,7 @@ public class YearCloseTieOutTests : IDisposable
     private readonly Guid _cash = Guid.NewGuid();
     private readonly Guid _revenue = Guid.NewGuid();
     private readonly Guid _retained = Guid.NewGuid();
+    private readonly Guid _expense = Guid.NewGuid();
     private readonly AccountingStructureRepository _repo;
 
     public YearCloseTieOutTests()
@@ -33,7 +34,7 @@ public class YearCloseTieOutTests : IDisposable
             "SQLite", $"Data Source={_path}");
         Exec("""
             CREATE TABLE companies (company_id TEXT PRIMARY KEY,
-                company_code TEXT NOT NULL);
+                company_code TEXT NOT NULL, currency_code TEXT);
             CREATE TABLE fiscal_years (fiscal_year_id INTEGER PRIMARY KEY,
                 company_id TEXT NOT NULL, fiscal_year INTEGER NOT NULL,
                 start_date TEXT NOT NULL, end_date TEXT NOT NULL,
@@ -51,29 +52,48 @@ public class YearCloseTieOutTests : IDisposable
                 account_name TEXT NOT NULL, account_type TEXT NOT NULL,
                 is_postable INTEGER NOT NULL DEFAULT 1,
                 is_active INTEGER NOT NULL DEFAULT 1,
-                is_deleted INTEGER NOT NULL DEFAULT 0);
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                account_role TEXT,
+                cost_required INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE journal_entries (journal_entry_id TEXT PRIMARY KEY,
                 company_id TEXT NOT NULL, entry_date TEXT NOT NULL,
                 description TEXT NOT NULL, status INTEGER NOT NULL DEFAULT 0,
                 document_number TEXT, fiscal_period_id TEXT,
-                created_by TEXT NOT NULL DEFAULT 'u1');
+                created_by TEXT NOT NULL DEFAULT 'u1',
+                posted_by TEXT, posted_at TEXT, reversal_of_entry_id TEXT,
+                reference_number TEXT, currency_code TEXT,
+                exchange_rate NUMERIC, source_doc_type TEXT,
+                source_doc_id TEXT, source_doc_no TEXT,
+                base_currency_code TEXT);
             CREATE TABLE journal_entry_lines (
                 journal_entry_line_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 journal_entry_id TEXT NOT NULL, line_number INTEGER NOT NULL,
                 account_id TEXT NOT NULL,
                 debit NUMERIC NOT NULL DEFAULT 0,
                 credit NUMERIC NOT NULL DEFAULT 0,
-                base_debit NUMERIC, base_credit NUMERIC);
+                base_debit NUMERIC, base_credit NUMERIC,
+                cost_center TEXT, note TEXT, exchange_rate NUMERIC);
+            CREATE TABLE fiscal_period_number_sequences (
+                company_id TEXT NOT NULL, series_key TEXT NOT NULL,
+                fiscal_period_id TEXT NOT NULL,
+                last_value INTEGER NOT NULL,
+                PRIMARY KEY (company_id, series_key, fiscal_period_id));
+            CREATE TABLE journal_line_cost_splits (id TEXT PRIMARY KEY, company_id TEXT NOT NULL, journal_entry_id TEXT NOT NULL, line_number INTEGER NOT NULL, cost_center_id TEXT NOT NULL, cost_center_code TEXT NOT NULL, percentage REAL NOT NULL, debit_amount NUMERIC NOT NULL DEFAULT 0, credit_amount NUMERIC NOT NULL DEFAULT 0, created_at TEXT);
+            CREATE TABLE journal_audit_events (
+                journal_audit_event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                journal_entry_id TEXT NOT NULL, event_type INTEGER NOT NULL,
+                actor TEXT NOT NULL, details TEXT);
             """);
         Exec($"""
-            INSERT INTO companies VALUES ('{_company:D}', 'YC9');
+            INSERT INTO companies VALUES ('{_company:D}', 'YC9', 'KWD');
             INSERT INTO fiscal_years VALUES
                 (1, '{_company:D}', 2025, '2025-01-01', '2025-12-31', 0, 0, NULL, NULL),
                 (2, '{_company:D}', 2026, '2026-01-01', '2026-12-31', 1, 0, NULL, NULL);
             INSERT INTO chart_of_accounts VALUES
-                ('{_cash:D}', '{_company:D}', '111', 'Cash', 'ASSET', 1, 1, 0),
-                ('{_revenue:D}', '{_company:D}', '301', 'Sales', 'REVENUE', 1, 1, 0),
-                ('{_retained:D}', '{_company:D}', '32', 'Retained', 'EQUITY', 1, 1, 0);
+                ('{_cash:D}', '{_company:D}', '111', 'Cash', 'ASSET', 1, 1, 0, NULL, 0),
+                ('{_revenue:D}', '{_company:D}', '301', 'Sales', 'REVENUE', 1, 1, 0, 'SALES_REVENUE', 0),
+                ('{_retained:D}', '{_company:D}', '2104', 'Retained', 'EQUITY', 1, 1, 0, 'RETAINED_EARNINGS', 0),
+                ('{_expense:D}', '{_company:D}', '501', 'Rent', 'EXPENSE', 1, 1, 0, NULL, 0);
             """);
         for (var year = 2025; year <= 2026; year++)
             for (var month = 1; month <= 12; month++)
@@ -146,6 +166,46 @@ public class YearCloseTieOutTests : IDisposable
     }
 
     [Fact]
+    public async Task GenerateClosingEntry_ClearsCumulativePnlToRetained()
+    {
+        // 2025 sale 700 unclosed + 2026 rent 200: cumulative profit
+        // 500. December 2026 stays OPEN for the closing journal.
+        Exec("UPDATE fiscal_periods SET status='OPEN' WHERE period_name='2026-12';");
+        Entry("2025-06-15", 1,
+            (_cash, 700m, 0m, null, null),
+            (_revenue, 0m, 700m, null, null));
+        Entry("2026-03-01", 1,
+            (_expense, 200m, 0m, null, null),
+            (_cash, 0m, 200m, null, null));
+
+        var result = await _repo.GenerateClosingEntryAsync(2, "u1");
+        Assert.Equal(500m, result.NetProfit);
+        Assert.Equal(3, result.Lines);
+        Assert.Equal("2104", result.RetainedEarningsCode);
+        Assert.StartsWith("JRN-", result.DocumentNumber);
+
+        // P&L zero, retained credited 500, entry dated year end.
+        Assert.Equal(0m, Scalar(
+            "SELECT COALESCE(SUM(l.debit-l.credit),0) FROM journal_entry_lines l " +
+            "JOIN chart_of_accounts a ON a.account_id=l.account_id " +
+            "JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id " +
+            "WHERE a.account_type IN ('REVENUE','EXPENSE') AND e.status IN (1,2)"));
+        Assert.Equal(-500m, Scalar(
+            $"SELECT COALESCE(SUM(debit-credit),0) FROM journal_entry_lines WHERE account_id='{_retained:D}'"));
+        Assert.Equal("2026-12-31", ScalarText(
+            "SELECT entry_date FROM journal_entries WHERE source_doc_type='CLS'"));
+
+        // Second generation refuses: nothing left to close.
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _repo.GenerateClosingEntryAsync(2, "u1"));
+        Assert.Contains("already zero", ex.Message);
+
+        // Sequence completes: close December, then the year.
+        Exec("UPDATE fiscal_periods SET status='CLOSED' WHERE period_name='2026-12';");
+        await _repo.CloseFiscalYearAsync(2, "u1");
+    }
+
+    [Fact]
     public async Task BaseUnbalancedPostedEntry_BlocksClose()
     {
         // Balanced at face value, unbalanced in base currency.
@@ -166,6 +226,26 @@ public class YearCloseTieOutTests : IDisposable
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _repo.CloseFiscalYearAsync(2, "u1"));
         Assert.Contains("unbalanced", ex.Message);
+    }
+
+    private decimal Scalar(string sql)
+    {
+        using var connection = new SqliteConnection($"Data Source={_path}");
+        connection.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = sql;
+        return Convert.ToDecimal(cmd.ExecuteScalar(),
+            System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private string ScalarText(string sql)
+    {
+        using var connection = new SqliteConnection($"Data Source={_path}");
+        connection.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = sql;
+        return Convert.ToString(cmd.ExecuteScalar(),
+            System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
     }
 
     private void Exec(string sql)

@@ -384,6 +384,19 @@ public sealed class RolloverNewDbResult
     public decimal ClosedProfitLoss { get; set; }
 }
 
+/// <summary>Result of generating the year-end closing entry
+/// (issue 39): the posted journal that clears every revenue/expense
+/// account into retained earnings. NetProfit is positive for a
+/// profit (credited to retained earnings), negative for a loss.</summary>
+public sealed class ClosingEntryResult
+{
+    public Guid JournalEntryId { get; set; }
+    public string DocumentNumber { get; set; } = string.Empty;
+    public int Lines { get; set; }
+    public decimal NetProfit { get; set; }
+    public string RetainedEarningsCode { get; set; } = string.Empty;
+}
+
 /// <summary>One fiscal_periods row for the period-close window
 /// (docs/PERIOD_CLOSE_STUDY.md).</summary>
 public sealed class FiscalPeriodRow

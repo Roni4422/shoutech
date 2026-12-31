@@ -139,7 +139,7 @@ public sealed class WithholdingTaxTests
         // not 300 as it would if the reversed invoice still counted.
         Assert.Equal(0m, Scalar(db, $"SELECT withholding_amount FROM purchase_documents WHERE doc_id={first};"));
         Assert.Equal(100m, Scalar(db, $"SELECT withholding_amount FROM purchase_documents WHERE doc_id={third};"));
-        Assert.Equal(6000m, Scalar(db, "SELECT withholding_base FROM purchase_documents WHERE doc_kind='PRT' AND status='Posted';"));
+        Assert.Equal(-6000m, Scalar(db, "SELECT withholding_base FROM purchase_documents WHERE doc_kind='PRT' AND status='Posted';"));
     }
 
     [Fact]
@@ -202,6 +202,47 @@ public sealed class WithholdingTaxTests
             """);
         Assert.Equal(500m, register);
         Assert.Equal(register, gl);
+    }
+
+    [Fact]
+    public async Task PartialPurchaseReturn_ReversesOnlyReturnedWithholdingShare()
+    {
+        using var db = await SeededAsync();
+        var supplier = await SavePartyAsync(db, "SUP-W1");
+        // Invoice 10000, withholding 5% = 500, net payable 9500.
+        var invoiceId = PostManual(db, supplier, 10000m, 0m, string.Empty, "WHT5");
+        Assert.Equal(500m, Scalar(db, $"SELECT withholding_amount FROM purchase_documents WHERE doc_id={invoiceId};"));
+
+        // Return 4000 (40%): only 200 of withholding reverses.
+        var ret = new InvDoc
+        {
+            Kind = InvDocKind.PurchaseReturn,
+            DocNo = InvRepo.NextDocNo(InvDocKind.PurchaseReturn),
+            DocDate = new DateTime(2026, 3, 12),
+            PartyId = supplier.LedgerId,
+            PartyCode = supplier.Code,
+            PartyName = "W1 Party",
+            WarehouseId = 1,
+            CurrencyCode = "SAR",
+            OriginalDocId = invoiceId,
+            OriginalDocKind = InvDocKind.PurchaseInvoice,
+            Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m, UnitPrice = 4000m, WarehouseId = 1 } }
+        };
+        InvRepo.SaveDraft(ret);
+        InvRepo.RestoreReturnLineNumbers(ret.DocId, InvDocKind.PurchaseReturn, new[] { 1 });
+        InvRepo.Post(ret.DocId, InvDocKind.PurchaseReturn, Actor);
+
+        Assert.Equal(-200m, Scalar(db, $"SELECT withholding_amount FROM purchase_documents WHERE doc_id={ret.DocId};"));
+        Assert.Equal(-4000m, Scalar(db, $"SELECT withholding_base FROM purchase_documents WHERE doc_id={ret.DocId};"));
+        Assert.Equal(300m, Scalar(db, $"SELECT COALESCE(SUM(tax_amount),0) FROM tax_transactions WHERE company_code='{CompanyCode}' AND tax_type='WITHHOLDING';"));
+        Assert.Equal(300m, Scalar(db, """
+            SELECT COALESCE(SUM(l.credit)-SUM(l.debit),0) FROM journal_entry_lines l
+            JOIN chart_of_accounts a ON a.account_id=l.account_id
+            JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id
+            WHERE a.account_code='2215' AND e.status=1
+            """));
+        // Supplier ledger: credit 9500, return debit 3800, net 5700.
+        Assert.Equal(5700m, Scalar(db, $"SELECT COALESCE(SUM(credit)-SUM(debit),0) FROM party_ledger WHERE company_id='{CompanyCode}' AND party_id={supplier.LedgerId};"));
     }
 
     // ------------------------------------------------------------ fixture

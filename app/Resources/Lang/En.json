@@ -5116,7 +5116,10 @@
     "ServiceUnavailable": "Operations service is unavailable (database not configured).",
     "CreateNext": "Create next year",
     "CloseYear": "Close year",
-    "Year": "Year",
+    "ClosingEntry": "Closing entry",
+    "ConfirmClosingEntry": "Generate and post the year-end closing entry? Every revenue/expense balance moves into retained earnings in one journal dated the year end. Generate it before closing the final period.",
+    "ClosingEntryDone": "Closing entry {0} posted: {1} lines, net profit {2} into retained earnings {3}. Now close the periods, then close the year.",
+        "Year": "Year",
     "Start": "Start",
     "End": "End",
     "Current": "Current",
@@ -5216,7 +5219,10 @@
     "CurrentLiabilities": "Current liabilities",
     "Sales": "Net sales",
     "BalanceCheck": "Balance check (assets - liabilities - equity)",
-    "MissingClassification": "Missing account classification"
+    "AvgAssets": "Average assets",
+    "AvgEquity": "Average equity",
+    "PeriodInverted": "The from date cannot be after the to date.",
+"MissingClassification": "Missing account classification"
   },
   "Analysis": {
     "Title": "Analysis",

@@ -2375,10 +2375,42 @@ public sealed class OperationsRepository : IOperationsRepository
     /// transaction before is_closed flips. This repository only proves
     /// the year belongs to the caller's company first (the engine keys
     /// by fiscal_year_id alone) and clears is_current afterwards, which
-    /// the engine does not touch. There is no closing-entry generator
-    /// yet, so a year with uncleared P&amp;L balances is refused with the
-    /// engine's message instead of being silently locked.
+    /// the engine does not touch. GenerateClosingEntryAsync
+    /// produces that entry; a year with uncleared P&amp;L balances is
+    /// refused with the engine's message instead of being silently locked.
     /// </summary>
+
+    /// <summary>Year-end closing-entry generation through the ONE
+    /// checked engine (AccountingStructureRepository.
+    /// GenerateClosingEntryAsync) after proving the year belongs
+    /// to the caller's company, mirroring CloseFiscalYearAsync.</summary>
+    public async Task<ClosingEntryResult> GenerateClosingEntryAsync(string companyId, long fiscalYearId, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (fiscalYearId <= 0)
+            throw new ArgumentException("Fiscal year is required.", nameof(fiscalYearId));
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException("A user is required.", nameof(userId));
+        await using (var connection = CreateConnection())
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            var resolved = await ResolveCompanyIdAsync(connection, companyId, cancellationToken).ConfigureAwait(false);
+            await using var cmd = CreateCommand(connection, null, """
+                SELECT CAST(company_id AS TEXT) FROM fiscal_years
+                WHERE fiscal_year_id = @id
+                """);
+            Add(cmd, "@id", fiscalYearId);
+            var owner = await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is { } v && v is not DBNull
+                ? Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
+                : throw new InvalidOperationException("Fiscal year was not found.");
+            if (!string.Equals(owner, resolved, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(owner, companyId.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Fiscal year does not belong to the current company.");
+        }
+        var engine = new AccountingStructureRepository(_provider, _connectionString);
+        return await engine.GenerateClosingEntryAsync(fiscalYearId, userId.Trim(), cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task CloseFiscalYearAsync(string companyId, long fiscalYearId, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);

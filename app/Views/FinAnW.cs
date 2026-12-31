@@ -226,7 +226,11 @@ public sealed class FinancialAnalysisWin : BaseWin
             var from = _from.SelectedDate
                 ?? new DateTime(AppClock.Today.Year, 1, 1);
             var to = _to.SelectedDate ?? AppClock.Today;
-            if (to.Date < from.Date) (from, to) = (to, from);
+            // Inverted period is rejected, never silently swapped
+            // (issue 39, same contract as the trial balance).
+            if (to.Date < from.Date)
+                throw new InvalidOperationException(
+                    T("FinAnalysis.PeriodInverted"));
             using var cts = new CancellationTokenSource(
                 TimeSpan.FromSeconds(60));
             var flt = new FinalFlt(
@@ -418,35 +422,35 @@ public sealed class FinancialAnalysisWin : BaseWin
                 + $"{T("FinAnalysis.Revenue")} = {F2Ui.Fmt(a.Revenue)}; "
                 + $"{T("FinAnalysis.OtherExpenses")} = {F2Ui.Fmt(a.OperatingExpenses + a.FinanceTax)}"),
             Row("AcctAn.Profitability", "AcctAn.Roa",
-                Div(a.NetIncome, a.Assets), true,
+                Div(a.NetIncome, a.AvgAssets), true,
                 $"{T("FinAnalysis.NetIncome")} = {F2Ui.Fmt(a.NetIncome)}; "
-                + $"{T("FinAnalysis.Assets")} = {F2Ui.Fmt(a.Assets)}"),
+                + $"{T("FinAnalysis.AvgAssets")} = {F2Ui.Fmt(a.AvgAssets)}"),
             Row("AcctAn.Profitability", "AcctAn.Roe",
-                Div(a.NetIncome, a.Equity), true,
+                Div(a.NetIncome, a.AvgEquity), true,
                 $"{T("FinAnalysis.NetIncome")} = {F2Ui.Fmt(a.NetIncome)}; "
-                + $"{T("FinAnalysis.Equity")} = {F2Ui.Fmt(a.Equity)}"),
+                + $"{T("FinAnalysis.AvgEquity")} = {F2Ui.Fmt(a.AvgEquity)}"),
             Row("AcctAn.Efficiency", "FinAnalysis.ReceivablesDays",
                 a.HasReceivables && a.Sales != 0
-                    ? a.Receivables / a.Sales * periodDays : null, false,
+                    ? a.AvgReceivables / a.Sales * periodDays : null, false,
                 !a.HasReceivables ? Missing("RECEIVABLE")
                     : $"{T("FinAnalysis.Receivables")} = {F2Ui.Fmt(a.Receivables)}; "
                       + $"{T("FinAnalysis.Sales")} = {F2Ui.Fmt(a.Sales)}; "
                       + $"{T("FinAnalysis.PeriodDays")} = {periodDays}"),
             Row("AcctAn.Efficiency", "AcctAn.ReceivablesTurnover",
-                a.HasReceivables ? Div(a.Sales, a.Receivables) : null,
+                a.HasReceivables ? Div(a.Sales, a.AvgReceivables) : null,
                 false,
                 !a.HasReceivables ? Missing("RECEIVABLE")
                     : $"{T("FinAnalysis.Sales")} = {F2Ui.Fmt(a.Sales)}; "
                       + $"{T("FinAnalysis.Receivables")} = {F2Ui.Fmt(a.Receivables)}"),
             Row("AcctAn.Efficiency", "AcctAn.PayablesDays",
                 a.HasPayables && a.CostOfSales != 0
-                    ? a.Payables / a.CostOfSales * periodDays : null, false,
+                    ? a.AvgPayables / a.CostOfSales * periodDays : null, false,
                 !a.HasPayables ? Missing("PAYABLE")
                     : $"{T("AcctAn.Payables")} = {F2Ui.Fmt(a.Payables)}; "
                       + $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(a.CostOfSales)}; "
                       + $"{T("FinAnalysis.PeriodDays")} = {periodDays}"),
             Row("AcctAn.Efficiency", "FinAnalysis.InventoryTurnover",
-                a.HasInventory ? Div(a.CostOfSales, a.Inventory) : null,
+                a.HasInventory ? Div(a.CostOfSales, a.AvgInventory) : null,
                 false,
                 !a.HasInventory ? Missing("INVENTORY")
                     : $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(a.CostOfSales)}; "

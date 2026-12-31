@@ -286,7 +286,13 @@ public sealed record FinAgg(
     decimal FinanceTax, decimal DirectLabor, decimal Industrial,
     decimal GrossProfit, decimal NetIncome,
     bool HasCash, bool HasReceivables, bool HasPayables,
-    bool HasInventory, bool HasCogs);
+    bool HasInventory, bool HasCogs,
+    // Average (opening+closing)/2 balances for return/turnover
+    // ratios (issue 39): a flow over a period divided by the
+    // closing balance alone overstates/understates whenever the
+    // balance moved during the period.
+    decimal AvgAssets, decimal AvgEquity, decimal AvgReceivables,
+    decimal AvgPayables, decimal AvgInventory);
 
 public static class FinClass
 {
@@ -447,6 +453,17 @@ public static class FinClass
         var gross = sales - costOfSales;
         var net = gross + otherIncome - operating - financeTax;
 
+        decimal Avg(Func<IReadOnlyDictionary<string, object?>, bool> f, bool credit)
+        {
+            var opening = rows.Where(f).Sum(Opening);
+            var closing = rows.Where(f).Sum(Closing);
+            return (credit ? -1m : 1m) * (opening + closing) / 2m;
+        }
+        var avgEquity = Avg(r => Type(r) == "EQUITY", credit: true)
+            - rows.Where(r => Type(r) is "REVENUE" or "EXPENSE")
+                .Sum(r => (Opening(r) + Dec(r,
+                    previous ? "PrevCumBalance" : "CumBalance")) / 2m);
+
         return new FinAgg(
             assets, liabilities, equity, equityBook, earnings,
             assets - liabilities - equity,
@@ -463,7 +480,11 @@ public static class FinClass
             rows.Any(r => HasRole(r, ReceivableRoles)),
             rows.Any(r => HasRole(r, PayableRoles)),
             rows.Any(r => HasRole(r, InventoryRoles)),
-            rows.Any(r => HasRole(r, CogsRoles)));
+            rows.Any(r => HasRole(r, CogsRoles)),
+            Avg(r => Type(r) == "ASSET", credit: false), avgEquity,
+            Avg(r => HasRole(r, ReceivableRoles), credit: false),
+            Avg(r => HasRole(r, PayableRoles), credit: true),
+            Avg(r => HasRole(r, InventoryRoles), credit: false));
     }
 }
 
@@ -3918,7 +3939,7 @@ public static class RptQuery
                 INNER JOIN chart_of_accounts a
                   ON a.account_id = l.account_id AND a.company_id = j.company_id
                 WHERE co.company_code = $company
-                  AND a.account_code = '2203'
+                  AND (COALESCE(a.account_role, '') = 'GRNI' OR a.account_code = '2203')
                   AND j.status IN (1, 2)
                   {glFrom}
                   AND j.entry_date <= $asOf
@@ -4025,7 +4046,7 @@ public static class RptQuery
                 INNER JOIN chart_of_accounts a
                   ON a.account_id = l.account_id AND a.company_id = j.company_id
                 WHERE co.company_code = $company
-                  AND a.account_code = '2203'
+                  AND (COALESCE(a.account_role, '') = 'GRNI' OR a.account_code = '2203')
                   AND j.status IN (1, 2)
                   {glFrom}
                   AND j.entry_date <= $asOf
