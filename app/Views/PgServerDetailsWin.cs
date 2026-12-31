@@ -62,7 +62,6 @@ public sealed class PgServerDetailsWin : BaseWin
     private readonly Button _verifyLicenseNetwork = new();
     private readonly Button _verifyLicenseServer = new();
     private readonly ComboBox _licenseNetworkServices = new();
-    private LicenseNetworkEndpoint? _selectedDiscoveredLicenseService;
     private readonly StackPanel _licenseServerFields = new();
     private readonly bool _licenseOnly;
     private readonly PgServerDetails? _existingLicenseSettings;
@@ -89,9 +88,9 @@ public sealed class PgServerDetailsWin : BaseWin
             ? W("Messages.LicenseSetupTitle", "License setup")
             : W("Messages.PgServerDetailsTitle", "PostgreSQL server details");
         Width = _licenseOnly ? 520 : 500;
-        Height = _licenseOnly ? 560 : 460;
+        Height = _licenseOnly ? 640 : 460;
         MinWidth = 440;
-        MinHeight = 360;
+        MinHeight = _licenseOnly ? 480 : 360;
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         LangDirSv.ApplyToWindow(this, _languageCode);
@@ -171,7 +170,7 @@ public sealed class PgServerDetailsWin : BaseWin
         _verifyLicenseNetwork.Content = W("Messages.LicenseVerifyTls", "Verify TLS");
         _verifyLicenseNetwork.MinHeight = 28;
         _verifyLicenseNetwork.Margin = new Thickness(0, 0, 8, 0);
-        _verifyLicenseNetwork.Click += async (_, _) => await VerifyDiscoveredLicenseServiceAsync();
+        _verifyLicenseNetwork.Click += async (_, _) => await VerifyLicenseNetworkEndpointAsync();
         DockPanel.SetDock(_verifyLicenseNetwork, Dock.Left);
         discoveryRow.Children.Add(_verifyLicenseNetwork);
         _licenseNetworkServices.MinHeight = 28;
@@ -319,7 +318,6 @@ public sealed class PgServerDetailsWin : BaseWin
         _discoverLicenseNetwork.IsEnabled = false;
         _licenseNetworkServices.IsEnabled = false;
         _licenseNetworkServices.Items.Clear();
-        _selectedDiscoveredLicenseService = null;
         _status.Text = W("Messages.LicenseDiscovering", "Searching this local network for ShouTech license services...");
 
         try
@@ -359,7 +357,7 @@ public sealed class PgServerDetailsWin : BaseWin
         }
     }
 
-    private async System.Threading.Tasks.Task VerifyDiscoveredLicenseServiceAsync()
+    private async System.Threading.Tasks.Task VerifyLicenseNetworkEndpointAsync()
     {
         if (!TryParseLicenseNetworkEndpoint(
                 _licenseNetworkHost.Text, _licenseNetworkAddress.Text, _licenseNetworkPort.Text,
@@ -420,10 +418,9 @@ public sealed class PgServerDetailsWin : BaseWin
 
     private void SelectDiscoveredLicenseService()
     {
-        _selectedDiscoveredLicenseService =
-            (_licenseNetworkServices.SelectedItem as ComboBoxItem)?.Tag as LicenseNetworkEndpoint;
+        var service = (_licenseNetworkServices.SelectedItem as ComboBoxItem)?.Tag as LicenseNetworkEndpoint;
 
-        if (_selectedDiscoveredLicenseService is { } service)
+        if (service is not null)
         {
             _licenseNetworkName.Text = service.InstanceName;
             _licenseNetworkHost.Text = service.Hostname;
