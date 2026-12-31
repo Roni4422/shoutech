@@ -154,6 +154,74 @@ public class Phase3ServiceTests
         Assert.Single(repo.Items);
     }
 
+    [Fact]
+    public async Task AssetService_BulkDepreciation_PostsEachActiveAsset_SkipsDisposed_FiltersByClass()
+    {
+        var repo = new FakeAssetRepository();
+        repo.Items.Add(new FixedAsset
+        {
+            Code = "FA-1", Name = "Truck", Class = "Vehicles", Location = "Kuwait",
+            Cost = 12000m, SalvageValue = 0m, UsefulLifeYears = 4,
+            PurchaseDate = new DateOnly(2024, 1, 15)
+        });
+        repo.Items.Add(new FixedAsset
+        {
+            Code = "FA-2", Name = "Press", Class = "Machines", Location = "Kuwait",
+            Cost = 10000m, SalvageValue = 1000m, UsefulLifeYears = 3,
+            PurchaseDate = new DateOnly(2024, 1, 1)
+        });
+        repo.Items.Add(new FixedAsset
+        {
+            Code = "FA-3", Name = "Old car", Class = "Vehicles", Location = "Ahmadi",
+            Cost = 8000m, SalvageValue = 0m, UsefulLifeYears = 4,
+            PurchaseDate = new DateOnly(2024, 1, 1),
+            Status = AssetStatuses.Disposed, DisposalDate = new DateOnly(2024, 7, 1)
+        });
+        var service = new AssetService(repo);
+
+        var rows = await service.PostDepreciationBulkAsync("C1", new DateOnly(2025, 1, 15), "u1");
+
+        Assert.Equal(2, rows.Count); // disposed FA-3 skipped
+        Assert.Equal(3000m, rows[0].Accumulated); // FA-1: 12 x 250
+        Assert.Equal("AST-DEP-FA-1", rows[0].JournalNo);
+        Assert.Equal(3000m, rows[1].Accumulated); // FA-2: (10000-1000)/3, 12 months
+        Assert.Equal(2, repo.DepreciationCalls.Count);
+
+        var vehicles = await service.PostDepreciationBulkAsync(
+            "C1", new DateOnly(2025, 1, 15), "u1", assetClass: "vehicles");
+        Assert.Single(vehicles);
+        Assert.Equal("FA-1", vehicles[0].Code);
+    }
+
+    [Fact]
+    public async Task AssetService_DimensionSummary_GroupsClassLocationStatus_ExpectedNumbers()
+    {
+        var repo = new FakeAssetRepository();
+        repo.Items.Add(new FixedAsset
+        {
+            Code = "FA-1", Name = "Truck", Class = "Vehicles", Location = "Kuwait",
+            Cost = 12000m, SalvageValue = 0m, UsefulLifeYears = 4,
+            PurchaseDate = new DateOnly(2024, 1, 15)
+        });
+        repo.Items.Add(new FixedAsset
+        {
+            Code = "FA-2", Name = "Van", Class = "Vehicles", Location = "Ahmadi",
+            Cost = 12000m, SalvageValue = 0m, UsefulLifeYears = 4,
+            PurchaseDate = new DateOnly(2024, 1, 15)
+        });
+        var service = new AssetService(repo);
+
+        var rows = await service.GetDimensionSummaryAsync("C1", new DateOnly(2025, 1, 15));
+
+        var vehicles = rows.Single(r => r.Dimension == "Class" && r.Value == "Vehicles");
+        Assert.Equal(2, vehicles.Count);
+        Assert.Equal(24000m, vehicles.Cost);
+        Assert.Equal(6000m, vehicles.Accumulated); // 2 x 12 x 250
+        Assert.Equal(18000m, vehicles.BookValue);
+        Assert.Equal(9000m, rows.Single(r => r.Dimension == "Location" && r.Value == "Kuwait").BookValue);
+        Assert.Equal(2, rows.Single(r => r.Dimension == "Status").Count);
+    }
+
     // -------------------------------------------------------------- Projects
 
     [Fact]
@@ -246,8 +314,13 @@ public class Phase3ServiceTests
             Items.RemoveAll(a => a.Id == assetId);
             return Task.CompletedTask;
         }
+        public List<(Guid AssetId, decimal Accumulated)> DepreciationCalls { get; } = new();
         public Task<string?> PostDepreciationAsync(string companyId, Guid assetId, decimal accumulatedDepreciation, DateOnly asOf, string userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>(null);
+        {
+            DepreciationCalls.Add((assetId, accumulatedDepreciation));
+            var code = Items.FirstOrDefault(a => a.Id == assetId)?.Code ?? "?";
+            return Task.FromResult<string?>($"AST-DEP-{code}");
+        }
         public Task<string> ReverseDepreciationAsync(string companyId, Guid assetId, Guid? journalEntryId, string reason, string userId, CancellationToken cancellationToken = default)
             => Task.FromResult(string.Empty);
         public Task<string> PostAcquisitionAsync(string companyId, Guid assetId, string counterpartAccountCode, string userId, CancellationToken cancellationToken = default)

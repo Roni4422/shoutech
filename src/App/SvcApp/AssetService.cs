@@ -7,6 +7,20 @@ namespace ShouTech.Application.Services;
 /// <summary>One year of a depreciation schedule.</summary>
 public sealed record DepreciationYearRow(int Year, decimal Depreciation, decimal Accumulated, decimal BookValue);
 
+/// <summary>One asset line of a bulk depreciation run: the journal
+/// posted for it, or null when nothing remained (already posted to
+/// the date, disposed, or not yet depreciating).</summary>
+public sealed record BulkDepreciationRow(
+    Guid AssetId, string Code, string? Class, string? Location,
+    decimal Accumulated, string? JournalNo);
+
+/// <summary>Asset totals by one dimension value (class, location or
+/// status) at a date: count, cost, accumulated depreciation and
+/// book value. Blank dimension values group under "".</summary>
+public sealed record AssetDimensionRow(
+    string Dimension, string Value, int Count,
+    decimal Cost, decimal Accumulated, decimal BookValue);
+
 /// <summary>
 /// Fixed Assets application service: register validation plus the
 /// depreciation engine (AssetDepreciation in the domain, shared with
@@ -98,6 +112,75 @@ public sealed class AssetService
             ?? throw new InvalidOperationException("Asset was not found for this company.");
         var accumulated = AccumulatedDepreciation(asset, asOf);
         return await _repository.PostDepreciationAsync(companyId, assetId, accumulated, asOf, RequireUser(userId), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Bulk depreciation run (Phenix P1 asset dimensions):
+    /// posts depreciation up to <paramref name="asOf"/> for every
+    /// active asset of the company, optionally narrowed to one asset
+    /// class and/or location. Each asset posts through the same
+    /// repository path as the single run, so re-running the bulk run
+    /// for the same date posts nothing twice (only the increment
+    /// since earlier AST-DEP entries is journalled) and every asset
+    /// keeps its own reversible journal. Disposed assets are skipped
+    /// (disposal already brought their depreciation up to date).
+    /// Returns one row per considered asset, in code order.</summary>
+    public async Task<IReadOnlyList<BulkDepreciationRow>> PostDepreciationBulkAsync(
+        string companyId, DateOnly asOf, string userId,
+        string? assetClass = null, string? location = null,
+        CancellationToken cancellationToken = default)
+    {
+        RequireDepreciationPermission();
+        RequireCompany(companyId);
+        var user = RequireUser(userId);
+        var assets = await _repository.GetAllAsync(companyId, cancellationToken).ConfigureAwait(false);
+        var rows = new List<BulkDepreciationRow>();
+        foreach (var asset in assets
+                     .Where(a => !string.Equals(a.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
+                     .Where(a => string.IsNullOrWhiteSpace(assetClass)
+                                 || string.Equals(a.Class?.Trim(), assetClass.Trim(), StringComparison.OrdinalIgnoreCase))
+                     .Where(a => string.IsNullOrWhiteSpace(location)
+                                 || string.Equals(a.Location?.Trim(), location.Trim(), StringComparison.OrdinalIgnoreCase))
+                     .OrderBy(a => a.Code, StringComparer.OrdinalIgnoreCase))
+        {
+            var accumulated = AccumulatedDepreciation(asset, asOf);
+            var journal = accumulated > 0m
+                ? await _repository.PostDepreciationAsync(
+                    companyId, asset.Id, accumulated, asOf, user, cancellationToken).ConfigureAwait(false)
+                : null;
+            rows.Add(new BulkDepreciationRow(
+                asset.Id, asset.Code, asset.Class, asset.Location, accumulated, journal));
+        }
+        return rows;
+    }
+
+    /// <summary>Dimensional asset balances at a date (Phenix P1):
+    /// count/cost/accumulated/book value grouped by asset class, by
+    /// location and by status, so the register can be read by any of
+    /// its dimensions without a new stored balance. Disposed assets
+    /// accumulate only to their disposal date.</summary>
+    public async Task<IReadOnlyList<AssetDimensionRow>> GetDimensionSummaryAsync(
+        string companyId, DateOnly asOf, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        var assets = await _repository.GetAllAsync(companyId, cancellationToken).ConfigureAwait(false);
+        var rows = new List<AssetDimensionRow>();
+        void Add(string dimension, Func<FixedAsset, string?> key)
+        {
+            foreach (var group in assets
+                         .GroupBy(a => key(a)?.Trim() ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+                         .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                var cost = group.Sum(a => a.Cost);
+                var accumulated = group.Sum(a => AccumulatedDepreciation(
+                    a, a.DisposalDate is { } disposed && disposed < asOf ? disposed : asOf));
+                rows.Add(new AssetDimensionRow(
+                    dimension, group.Key, group.Count(), cost, accumulated, cost - accumulated));
+            }
+        }
+        Add("Class", a => a.Class);
+        Add("Location", a => a.Location);
+        Add("Status", a => a.Status);
+        return rows;
     }
 
     /// <summary>Reverses the asset's latest live depreciation run
