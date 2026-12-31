@@ -150,7 +150,11 @@ public static class DbConv
             var targetColumnsForTable = targetColumnShapes.GetValueOrDefault(table)
                 ?? new Dictionary<string, ColumnShape>(StringComparer.OrdinalIgnoreCase);
             var effectiveLeft = left.Where(expression =>
-                !IsBooleanDomainCheck(expression, sourceColumnsForTable, targetColumnsForTable)).ToList();
+                !IsBooleanDomainCheck(expression,
+                    sourceColumnsForTable.TryGetValue(GetBooleanCheckColumn(expression), out var sourceColumn)
+                        ? sourceColumn.TypeFamily : string.Empty,
+                    targetColumnsForTable.TryGetValue(GetBooleanCheckColumn(expression), out var targetColumn)
+                        ? targetColumn.TypeFamily : string.Empty)).ToList();
 
             if (effectiveLeft.Count != right.Count)
                 schemaIssues.Add($"Table '{table}' has a different number of effective CHECK constraints after accounting for native boolean columns ({effectiveLeft.Count} vs {right.Count}).");
@@ -812,24 +816,20 @@ public static class DbConv
         return result;
     }
 
-    private static bool IsBooleanDomainCheck(
-        string expression,
-        IReadOnlyDictionary<string, ColumnShape> sourceColumns,
-        IReadOnlyDictionary<string, ColumnShape> targetColumns)
+    internal static string GetBooleanCheckColumn(string expression)
     {
         var match = System.Text.RegularExpressions.Regex.Match(
             NormalizeCheckExpression(expression),
             @"^(?<column>[a-z_][a-z0-9_]*)in\(0,1\)$",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        if (!match.Success)
-            return false;
-
-        var column = match.Groups["column"].Value;
-        return sourceColumns.TryGetValue(column, out var source)
-            && targetColumns.TryGetValue(column, out var target)
-            && source.TypeFamily.Equals("integer", StringComparison.OrdinalIgnoreCase)
-            && target.TypeFamily.Equals("boolean", StringComparison.OrdinalIgnoreCase);
+        return match.Success ? match.Groups["column"].Value : string.Empty;
     }
+
+    internal static bool IsBooleanDomainCheck(
+        string expression, string sourceTypeFamily, string targetTypeFamily)
+        => GetBooleanCheckColumn(expression).Length > 0
+           && string.Equals(sourceTypeFamily, "integer", StringComparison.OrdinalIgnoreCase)
+           && string.Equals(targetTypeFamily, "boolean", StringComparison.OrdinalIgnoreCase);
 
     private static IReadOnlyList<string> ExtractCheckExpressions(string sql)
     {
