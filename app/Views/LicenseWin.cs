@@ -318,7 +318,7 @@ public sealed class LicenseWin : BaseWin
             Width = 420,
             SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             FlowDirection = FlowDirection,
             Content = panel
         };

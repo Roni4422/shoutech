@@ -207,7 +207,13 @@ public static class WithholdingTax
             FROM purchase_documents
             WHERE (CAST(company_id AS TEXT) = @company OR CAST(company_id AS TEXT) = @guid)
               AND party_id = @party AND doc_kind IN ('PUR', 'PRT') AND status = 'Posted' AND {notDeleted}
-              AND doc_date >= @from AND doc_date <= @to AND doc_id <> @exclude
+              AND doc_date >= @from AND doc_id <> @exclude
+              -- A return reversing an in-year invoice frees its base
+              -- even when the reversal is dated after this invoice
+              -- (backdated invoice posted after the reversal); a
+              -- future-dated INVOICE never counts toward an earlier
+              -- invoice's threshold.
+              AND (doc_kind = 'PRT' OR doc_date <= @to)
             """);
         Add(cmd, "@company", companyCode);
         Add(cmd, "@guid", companyGuid);

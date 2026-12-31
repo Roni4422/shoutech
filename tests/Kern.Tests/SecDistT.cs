@@ -89,9 +89,13 @@ public sealed class SecDistTests
         Assert.Contains("ssPostInstall", iss, StringComparison.Ordinal);
         Assert.Contains("Legacy plaintext program files removed after successful",
             iss, StringComparison.Ordinal);
-        // Uninstall keeps company data by default (No default, double
-        // confirmation, silent never deletes).
-        Assert.Contains("MB_DEFBUTTON2", iss, StringComparison.Ordinal);
+        // Uninstall ALWAYS keeps company data (Man 2026-12-31: the
+        // data is the jewel of the program) — no delete option at
+        // all, only the kept-data notice; silent uninstall deletes
+        // nothing either.
+        Assert.Contains("UninstallDataKept", iss, StringComparison.Ordinal);
+        Assert.DoesNotContain("DeleteDataOnUninstall", iss, StringComparison.Ordinal);
+        Assert.DoesNotContain("DeleteCompanyFolders", iss, StringComparison.Ordinal);
         Assert.Contains("UninstallSilent", iss, StringComparison.Ordinal);
     }
 

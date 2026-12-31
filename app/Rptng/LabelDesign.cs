@@ -456,8 +456,13 @@ public sealed class LabelDesign
         {
             var i = ((startAfterIndex + step) % elements.Count + elements.Count) % elements.Count;
             var e = elements[i];
-            if ((e.Text?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false)
-                || (e.FieldKey?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false))
+            // Text search hits literal TEXT elements only (an image
+            // payload containing the needle is not a text match);
+            // field cubes match by their bound key.
+            if ((string.Equals(e.Kind, "TEXT", StringComparison.OrdinalIgnoreCase)
+                    && (e.Text?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false))
+                || (string.Equals(e.Kind, "FIELD", StringComparison.OrdinalIgnoreCase)
+                    && (e.FieldKey?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false)))
                 return i;
         }
         return -1;

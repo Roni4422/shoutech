@@ -35,7 +35,7 @@ public sealed class CycMxT
             "inventory GL ties to stock value",
             "company B has no journal entries",
             "sync outbox dedupes by idempotency key",
-            "trial starts active with 15 days",
+            "demo starts active with 50 documents",
             "migration re-run (upgrade) succeeds",
             "year close refused while periods open",
             "fiscal year closed",
