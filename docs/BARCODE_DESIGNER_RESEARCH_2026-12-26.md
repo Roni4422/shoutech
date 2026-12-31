@@ -77,3 +77,21 @@ through the chosen/default design template and sends one print job.
   source supplies them; print date is real.
 - Windows visual check and a real label-printer run remain owed; Linux
   cannot render WPF or print.
+
+## Serial normalized uniqueness (2026-12-31, gap 4.6)
+
+Comparison: ERPNext enforces strict serial uniqueness per item and blocks
+double-inward of the same serial (Serial and Batch Bundle validation);
+Odoo serial/lot identity is likewise per product with status lifecycle.
+ShouTech lookup already normalized (`UPPER(TRIM(serial_no))` in
+BatchSerial.FindSerial) but the database unique key was raw
+`(company_id, item_id, serial_no)`, so concurrent receipts of `abc` and
+`ABC` could both pass the lookup and create two live rows for one
+physical unit. Migration 223 adds a partial unique index on
+`(company_id, item_id, UPPER(TRIM(serial_no)))` for non-deleted rows in
+SQLite and PostgreSQL, closing the race at the database. If a legacy
+database already holds normalized duplicates, index creation fails the
+migration loudly instead of silently deleting serials; duplicates must
+be resolved by the operator first (no real companies exist yet).
+Remaining serial gaps: Reserved/InTransit/Used statuses, trade-in
+reactivation, stocktake scan, quick transfer picker — Windows proof owed.

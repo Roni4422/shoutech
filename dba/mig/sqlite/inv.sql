@@ -1233,3 +1233,12 @@ ALTER TABLE item_attributes ADD COLUMN attr_type TEXT NOT NULL DEFAULT 'Text';
 ALTER TABLE item_attributes ADD COLUMN is_required INTEGER NOT NULL DEFAULT 0;
 -- @if-column-missing item_attributes.allowed_values
 ALTER TABLE item_attributes ADD COLUMN allowed_values TEXT NOT NULL DEFAULT '';
+-- @shoutech-migration 223_serial_normalized_unique.sql 2219043024925BE74300B9A4C1017F35761966EACA95BD2E78C794858CA8FECB 2219043024925BE74300B9A4C1017F35761966EACA95BD2E78C794858CA8FECB 2219043024925BE74300B9A4C1017F35761966EACA95BD2E78C794858CA8FECB 2219043024925BE74300B9A4C1017F35761966EACA95BD2E78C794858CA8FECB
+-- 223 - Serial identity is normalized (trim + upper) in lookup; the
+-- database must enforce the same identity so concurrent receipts of
+-- 'abc' and 'ABC' cannot create two live rows for one physical unit.
+-- Existing normalized duplicates fail this migration loudly; nothing
+-- is silently deleted.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_stock_serials_normalized
+    ON stock_serials (company_id, item_id, UPPER(TRIM(serial_no)))
+    WHERE is_deleted = 0;
