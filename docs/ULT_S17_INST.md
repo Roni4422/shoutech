@@ -77,3 +77,23 @@ signs them when signing, and refuses ISCC older than 6.7.
 - Inno Setup compiles on Windows only; Linux verification is static guards
   (tests) plus script review. Clean install/upgrade/repair/uninstall and
   the Arabic RTL + dark/light visual check are Man's Windows proof.
+
+## 2026-12-31 gap pass (research first)
+
+Comparison: Inno Setup 6.6+ `WizardStyle=modern dynamic` follows the
+Windows light/dark theme (already adopted); offline licensing practice
+is a signed, device-bound activation document verified locally with a
+public key, no shared secret in the client (already adopted: AES-256-GCM
++ RSA-PSS, demo 50, reinstall record). Gaps found internally and fixed:
+installer text/ready summary still described the retired
+`ShouTech\ERP\Database|Settings` layout; double-confirmed uninstall
+data deletion targeted only that retired folder, so real company data
+under `Data\<Company>` and `Backups` survived a confirmed delete;
+duplicate unconditional English tool icons/Explorer verbs pointed at
+tools the user may have deselected. Fix: Data/Backups wording in four
+languages, uninstall deletes company folders + Backups + legacy ERP
+folder while preserving files directly in Data (the EULA-declared
+activation/demo containers, so deletion cannot reset the demo), one
+localized conditional icon/verb set, guard test
+`Installer_DataLayoutAndUninstallContract`. Windows proof still owed:
+clean install/upgrade/repair/uninstall incl. both data answers.

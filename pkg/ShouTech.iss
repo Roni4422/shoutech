@@ -1,7 +1,8 @@
 ﻿; ShouTech ERP - Inno Setup installer script.
 ; Build with pkg/build-installer.ps1 on Windows (Inno Setup 6).
-; Company data lives per Windows user under %LOCALAPPDATA%\ShouTech\ERP
-; (AppPaths), outside the install folder: upgrades replace program
+; Company data lives per Windows user under %LOCALAPPDATA%\ShouTech
+; with exactly Data and Backups (AppPaths), outside the install
+; folder: upgrades replace program
 ; files only, and uninstall asks before touching company data.
 
 #ifndef MyAppVersion
@@ -118,7 +119,7 @@ english.CompCore=ShouTech ERP program files (required)
 english.CompPgsql=Bundled PostgreSQL server (for PostgreSQL companies)
 english.ReqCaption=Before you begin
 english.ReqDesc=Requirements and preparation
-english.ReqBody=This setup installs ShouTech ERP program files for all users of this computer. Company data is stored separately for each Windows user under %LOCALAPPDATA%\ShouTech\ERP and is not stored in the program folder.%n%nRequirements:%n- 64-bit Windows 10 or Windows 11.%n- Administrator rights on this computer.%n- Enough free disk space for the components shown later in this wizard.%n%nBefore you continue:%n- Close ShouTech ERP if it is running. Setup asks before closing it.%n- If you are upgrading or repairing, back up your company data first and keep the backup outside the program folder.%n- You can go back and change any choice until you click Install on the ready page.%n- The wizard can be enlarged. Use Tab and Shift+Tab to move between controls, Space to select, and Enter to continue. Arabic is shown right-to-left.
+english.ReqBody=This setup installs ShouTech ERP program files for all users of this computer. Company data is stored separately for each Windows user under %LOCALAPPDATA%\ShouTech (Data / Backups) and is not stored in the program folder.%n%nRequirements:%n- 64-bit Windows 10 or Windows 11.%n- Administrator rights on this computer.%n- Enough free disk space for the components shown later in this wizard.%n%nBefore you continue:%n- Close ShouTech ERP if it is running. Setup asks before closing it.%n- If you are upgrading or repairing, back up your company data first and keep the backup outside the program folder.%n- You can go back and change any choice until you click Install on the ready page.%n- The wizard can be enlarged. Use Tab and Shift+Tab to move between controls, Space to select, and Enter to continue. Arabic is shown right-to-left.
 english.FreshInstall=No existing ShouTech ERP installation was detected on this computer. This is a new installation.
 english.UpgradeDetected=An existing ShouTech ERP installation (version %1) was detected. Setup will reuse its folder and settings and replace the program files. Run it again with the same version to repair the program files. Company data outside the program folder is kept. Back up your company data before you continue.
 english.DbCaption=Database guidance
@@ -129,7 +130,7 @@ english.DbPostgres=Bundled PostgreSQL (a ShouTech employee activates it and sets
 english.DbExternal=Existing external PostgreSQL server (configured in the program with that server's existing password)
 english.DbPostgresNeedsComponent=You chose the bundled PostgreSQL server, but that component is not selected. Go back and choose the full installation, or select the bundled PostgreSQL component, or choose SQLite on this page.
 english.DbReadyPrefix=Database guidance:
-english.ReadyExtra=Company data under %LOCALAPPDATA%\ShouTech\ERP is kept during installation, upgrade, and repair. Nothing is installed until you click Install. If an error occurs or you cancel, let Setup finish rolling back the program files, note the exact message, and keep the setup log from the Windows temporary folder. Then run this same setup again to repair, or give the message and the log to whoever supports your installation. Do not delete company data to fix an installation error.
+english.ReadyExtra=Company data under %LOCALAPPDATA%\ShouTech (Data / Backups) is kept during installation, upgrade, and repair. Nothing is installed until you click Install. If an error occurs or you cancel, let Setup finish rolling back the program files, note the exact message, and keep the setup log from the Windows temporary folder. Then run this same setup again to repair, or give the message and the log to whoever supports your installation. Do not delete company data to fix an installation error.
 english.VendorActivate=Activate bundled PostgreSQL (ShouTech employees only)
 english.CompTools=Standalone tools (support, database repair, server info, update, activation)
 english.ToolSupp=Contact support (StSupp)
@@ -139,9 +140,9 @@ english.ToolUpd=Repair / update program (StUpd)
 english.ToolAct=Activate ShouTech ERP (StAct)
 english.PathsCaption=Data and backup folders
 english.PathsDesc=Where company data lives
-english.PathsBody=Company data is stored separately for each Windows user, outside the program folder, so upgrades, repairs, and uninstalling the program keep it:%n%n- Databases: %LOCALAPPDATA%\ShouTech\ERP\Database%n- Backups: %LOCALAPPDATA%\ShouTech\ERP\Backups%n- Settings: %LOCALAPPDATA%\ShouTech\ERP\Settings%n%nThese folders are fixed by the program for each user and are created on first run; Setup (running as administrator) does not choose or move them. Keep your own tested backups also outside this computer. The activation/demo record declared in the license agreement is kept after uninstall so a reinstall cannot reset the demo.
+english.PathsBody=Company data is stored separately for each Windows user, outside the program folder, so upgrades, repairs, and uninstalling the program keep it:%n%n- Databases: %LOCALAPPDATA%\ShouTech\Data\<Company>\<Company>.db%n- Backups: %LOCALAPPDATA%\ShouTech\Backups%n- Settings: %LOCALAPPDATA%\ShouTech\Data (opaque encrypted containers; only the company database and log.log are readable-named)%n%nThese folders are fixed by the program for each user and are created on first run; Setup (running as administrator) does not choose or move them. Keep your own tested backups also outside this computer. The activation/demo record declared in the license agreement is kept after uninstall so a reinstall cannot reset the demo.
 english.PathsReadyPrefix=Data and backup folders (per Windows user, kept on upgrade/repair/uninstall):
-english.UninstallKeepDataPrompt=Do you also want to delete the ShouTech company data of the current Windows user?%n%nThis removes company databases, backups, and settings under %LOCALAPPDATA%\ShouTech\ERP.%n%nChoose No to keep the data (recommended). Keeping the data lets a later installation use the same companies again.
+english.UninstallKeepDataPrompt=Do you also want to delete the ShouTech company data of the current Windows user?%n%nThis removes company databases, backups, and settings under %LOCALAPPDATA%\ShouTech\Data and Backups. The activation/demo record declared in the license agreement stays, so deleting data cannot reset the demo.%n%nChoose No to keep the data (recommended). Keeping the data lets a later installation use the same companies again.
 english.DowngradeRefused=ShouTech ERP %1 is already installed on this computer. This setup is the older version %2, and installing it over the newer version is refused: the newer version may have upgraded company databases that the older program cannot open. Nothing was changed. To go back, uninstall first, install the older version, and restore the company backup taken before the upgrade.
 english.UninstallDeleteConfirm=Company data will be deleted for the current Windows user and cannot be recovered by reinstalling. Delete it anyway?
 english.UninstallTaskRemoveFailed=The ShouTech device identity scheduled task could not be removed automatically. Remove the task "ShouTech Device Identity" from Windows Task Scheduler.
@@ -156,7 +157,7 @@ arabic.CompCore=ملفات برنامج ShouTech ERP (مطلوبة)
 arabic.CompPgsql=خادم PostgreSQL المدمج (لشركات PostgreSQL)
 arabic.ReqCaption=قبل أن تبدأ
 arabic.ReqDesc=المتطلبات والتحضير
-arabic.ReqBody=يثبّت هذا المعالج ملفات برنامج ShouTech ERP لجميع مستخدمي هذا الحاسوب. وتُحفظ بيانات الشركات منفصلة لكل مستخدم Windows في %LOCALAPPDATA%\ShouTech\ERP ولا تُحفظ في مجلد البرنامج.%n%nالمتطلبات:%n- Windows 10 أو Windows 11 بنظام 64 بت.%n- صلاحيات المسؤول على هذا الحاسوب.%n- مساحة خالية كافية على القرص للمكوّنات التي ستظهر لاحقًا في هذا المعالج.%n%nقبل المتابعة:%n- أغلق ShouTech ERP إذا كان يعمل. وسيطلب المعالج الإذن قبل إغلاقه.%n- إذا كنت تقوم بالترقية أو الإصلاح، فانسخ بيانات شركاتك احتياطيًا أولًا واحتفظ بالنسخة خارج مجلد البرنامج.%n- يمكنك الرجوع وتغيير أي اختيار حتى تنقر «تثبيت» في صفحة الجاهزية.%n- يمكن تكبير نافذة المعالج. استخدم Tab وShift+Tab للتنقل بين العناصر، ومسافة للاختيار، وEnter للمتابعة. وتظهر العربية من اليمين إلى اليسار.
+arabic.ReqBody=يثبّت هذا المعالج ملفات برنامج ShouTech ERP لجميع مستخدمي هذا الحاسوب. وتُحفظ بيانات الشركات منفصلة لكل مستخدم Windows في %LOCALAPPDATA%\ShouTech (Data / Backups) ولا تُحفظ في مجلد البرنامج.%n%nالمتطلبات:%n- Windows 10 أو Windows 11 بنظام 64 بت.%n- صلاحيات المسؤول على هذا الحاسوب.%n- مساحة خالية كافية على القرص للمكوّنات التي ستظهر لاحقًا في هذا المعالج.%n%nقبل المتابعة:%n- أغلق ShouTech ERP إذا كان يعمل. وسيطلب المعالج الإذن قبل إغلاقه.%n- إذا كنت تقوم بالترقية أو الإصلاح، فانسخ بيانات شركاتك احتياطيًا أولًا واحتفظ بالنسخة خارج مجلد البرنامج.%n- يمكنك الرجوع وتغيير أي اختيار حتى تنقر «تثبيت» في صفحة الجاهزية.%n- يمكن تكبير نافذة المعالج. استخدم Tab وShift+Tab للتنقل بين العناصر، ومسافة للاختيار، وEnter للمتابعة. وتظهر العربية من اليمين إلى اليسار.
 arabic.FreshInstall=لم يتم العثور على تثبيت سابق لبرنامج ShouTech ERP على هذا الحاسوب. هذا تثبيت جديد.
 arabic.UpgradeDetected=تم العثور على تثبيت سابق لبرنامج ShouTech ERP (الإصدار %1). سيعيد المعالج استخدام مجلده وإعداداته ويستبدل ملفات البرنامج. وشغّل المعالج مرة أخرى بالإصدار نفسه لإصلاح ملفات البرنامج. وتبقى بيانات الشركات خارج مجلد البرنامج محفوظة. انسخ بيانات شركاتك احتياطيًا قبل المتابعة.
 arabic.DbCaption=إرشادات قاعدة البيانات
@@ -167,7 +168,7 @@ arabic.DbPostgres=PostgreSQL المدمجة (يفعّلها موظف من ShouTe
 arabic.DbExternal=خادم PostgreSQL خارجي موجود (يُضبط في البرنامج بكلمة مرور ذلك الخادم الحالية)
 arabic.DbPostgresNeedsComponent=اخترت خادم PostgreSQL المدمج، لكن هذا المكوّن غير محدد. ارجع واختر التثبيت الكامل، أو حدّد مكوّن PostgreSQL المدمج، أو اختر SQLite في هذه الصفحة.
 arabic.DbReadyPrefix=إرشادات قاعدة البيانات:
-arabic.ReadyExtra=تبقى بيانات الشركات في %LOCALAPPDATA%\ShouTech\ERP محفوظة أثناء التثبيت والترقية والإصلاح. ولا يُثبَّت أي شيء حتى تنقر «تثبيت». وإذا حدث خطأ أو ألغيت العملية، فدع المعالج ينهي التراجع عن ملفات البرنامج، ودوّن نص الرسالة بدقة، واحتفظ بسجل التثبيت من مجلد Windows المؤقت. ثم شغّل هذا المعالج نفسه مرة أخرى للإصلاح، أو أعطِ الرسالة والسجل لمن يدعم تثبيتك. ولا تحذف بيانات الشركات لإصلاح خطأ في التثبيت.
+arabic.ReadyExtra=تبقى بيانات الشركات في %LOCALAPPDATA%\ShouTech (Data / Backups) محفوظة أثناء التثبيت والترقية والإصلاح. ولا يُثبَّت أي شيء حتى تنقر «تثبيت». وإذا حدث خطأ أو ألغيت العملية، فدع المعالج ينهي التراجع عن ملفات البرنامج، ودوّن نص الرسالة بدقة، واحتفظ بسجل التثبيت من مجلد Windows المؤقت. ثم شغّل هذا المعالج نفسه مرة أخرى للإصلاح، أو أعطِ الرسالة والسجل لمن يدعم تثبيتك. ولا تحذف بيانات الشركات لإصلاح خطأ في التثبيت.
 arabic.VendorActivate=تفعيل PostgreSQL المدمجة (لموظفي ShouTech فقط)
 arabic.CompTools=الأدوات المستقلة (تواصل، إصلاح قواعد، معلومات سيرفر، تحديث، تفعيل)
 arabic.ToolSupp=التواصل مع الدعم (StSupp)
@@ -177,9 +178,9 @@ arabic.ToolUpd=إصلاح / تحديث البرنامج (StUpd)
 arabic.ToolAct=تفعيل ShouTech ERP ‏(StAct)
 arabic.PathsCaption=مجلدات البيانات والنسخ الاحتياطي
 arabic.PathsDesc=أين تحفظ بيانات الشركات
-arabic.PathsBody=تحفظ بيانات الشركات منفصلة لكل مستخدم Windows خارج مجلد البرنامج، فتبقى محفوظة عند الترقية والإصلاح وإلغاء تثبيت البرنامج:%n%n- قواعد البيانات: %LOCALAPPDATA%\ShouTech\ERP\Database%n- النسخ الاحتياطية: %LOCALAPPDATA%\ShouTech\ERP\Backups%n- الإعدادات: %LOCALAPPDATA%\ShouTech\ERP\Settings%n%nهذه المجلدات ثابتة في البرنامج لكل مستخدم وتنشأ عند أول تشغيل؛ ولا يختارها المثبت (العامل بصلاحيات المسؤول) ولا ينقلها. واحتفظ بنسخك الاحتياطية المختبرة خارج هذا الحاسوب أيضًا. ويبقى سجل التفعيل/الديمو المعلن في اتفاقية الترخيص بعد إلغاء التثبيت حتى لا تصفر إعادة التنصيب الديمو.
+arabic.PathsBody=تحفظ بيانات الشركات منفصلة لكل مستخدم Windows خارج مجلد البرنامج، فتبقى محفوظة عند الترقية والإصلاح وإلغاء تثبيت البرنامج:%n%n- قواعد البيانات: %LOCALAPPDATA%\ShouTech\Data\<Company>\<Company>.db%n- النسخ الاحتياطية: %LOCALAPPDATA%\ShouTech\Backups%n- الإعدادات: %LOCALAPPDATA%\ShouTech\Data (حاويات مشفرة مبهمة؛ قاعدة بيانات الشركة وlog.log فقط بأسماء مقروءة)%n%nهذه المجلدات ثابتة في البرنامج لكل مستخدم وتنشأ عند أول تشغيل؛ ولا يختارها المثبت (العامل بصلاحيات المسؤول) ولا ينقلها. واحتفظ بنسخك الاحتياطية المختبرة خارج هذا الحاسوب أيضًا. ويبقى سجل التفعيل/الديمو المعلن في اتفاقية الترخيص بعد إلغاء التثبيت حتى لا تصفر إعادة التنصيب الديمو.
 arabic.PathsReadyPrefix=مجلدات البيانات والنسخ الاحتياطي (لكل مستخدم Windows، تبقى عند الترقية/الإصلاح/الإزالة):
-arabic.UninstallKeepDataPrompt=هل تريد أيضًا حذف بيانات شركات ShouTech الخاصة بمستخدم Windows الحالي؟%n%nسيؤدي هذا إلى إزالة قواعد بيانات الشركات والنسخ الاحتياطية والإعدادات من %LOCALAPPDATA%\ShouTech\ERP.%n%nاختر «لا» للاحتفاظ بالبيانات (موصى به). فالاحتفاظ بالبيانات يتيح لتثبيت لاحق استخدام الشركات نفسها مرة أخرى.
+arabic.UninstallKeepDataPrompt=هل تريد أيضًا حذف بيانات شركات ShouTech الخاصة بمستخدم Windows الحالي؟%n%nسيؤدي هذا إلى إزالة قواعد بيانات الشركات والنسخ الاحتياطية والإعدادات من %LOCALAPPDATA%\ShouTech (Data / Backups).%n%nاختر «لا» للاحتفاظ بالبيانات (موصى به). فالاحتفاظ بالبيانات يتيح لتثبيت لاحق استخدام الشركات نفسها مرة أخرى.
 arabic.DowngradeRefused=ShouTech ERP %1 مثبّت بالفعل على هذا الحاسوب. هذا المثبّت هو الإصدار الأقدم %2، وتثبيته فوق الإصدار الأحدث مرفوض: فقد يكون الإصدار الأحدث قد رقّى قواعد بيانات الشركات بحيث لا يستطيع البرنامج الأقدم فتحها. لم يتغيّر شيء. للعودة إلى الإصدار الأقدم: ألغِ التثبيت أولًا، ثم ثبّت الإصدار الأقدم، واستعد نسخة الشركات الاحتياطية المأخوذة قبل الترقية.
 arabic.UninstallDeleteConfirm=ستُحذف بيانات الشركات لمستخدم Windows الحالي ولن يمكن استعادتها بإعادة التثبيت. هل تريد حذفها رغم ذلك؟
 arabic.UninstallTaskRemoveFailed=تعذّرت إزالة مهمة هوية جهاز ShouTech المجدولة تلقائيًا. أزل المهمة "ShouTech Device Identity" من مجدول مهام Windows.
@@ -194,7 +195,7 @@ french.CompCore=Fichiers du programme ShouTech ERP (obligatoires)
 french.CompPgsql=Serveur PostgreSQL intégré (pour les sociétés PostgreSQL)
 french.ReqCaption=Avant de commencer
 french.ReqDesc=Configuration requise et préparation
-french.ReqBody=Cet assistant installe les fichiers du programme ShouTech ERP pour tous les utilisateurs de cet ordinateur. Les données des sociétés sont stockées séparément pour chaque utilisateur Windows dans %LOCALAPPDATA%\ShouTech\ERP et non dans le dossier du programme.%n%nConfiguration requise :%n- Windows 10 ou Windows 11 en 64 bits.%n- Droits d'administrateur sur cet ordinateur.%n- Suffisamment d'espace disque libre pour les composants affichés plus loin dans cet assistant.%n%nAvant de continuer :%n- Fermez ShouTech ERP s'il est en cours d'exécution. L'assistant demandera avant de le fermer.%n- En cas de mise à niveau ou de réparation, sauvegardez d'abord les données de vos sociétés et conservez la sauvegarde hors du dossier du programme.%n- Vous pouvez revenir en arrière et modifier chaque choix jusqu'au clic sur Installer dans la page de confirmation.%n- La fenêtre de l'assistant peut être agrandie. Utilisez Tab et Maj+Tab pour passer d'un contrôle à l'autre, Espace pour sélectionner et Entrée pour continuer. L'arabe s'affiche de droite à gauche.
+french.ReqBody=Cet assistant installe les fichiers du programme ShouTech ERP pour tous les utilisateurs de cet ordinateur. Les données des sociétés sont stockées séparément pour chaque utilisateur Windows dans %LOCALAPPDATA%\ShouTech (Data / Backups) et non dans le dossier du programme.%n%nConfiguration requise :%n- Windows 10 ou Windows 11 en 64 bits.%n- Droits d'administrateur sur cet ordinateur.%n- Suffisamment d'espace disque libre pour les composants affichés plus loin dans cet assistant.%n%nAvant de continuer :%n- Fermez ShouTech ERP s'il est en cours d'exécution. L'assistant demandera avant de le fermer.%n- En cas de mise à niveau ou de réparation, sauvegardez d'abord les données de vos sociétés et conservez la sauvegarde hors du dossier du programme.%n- Vous pouvez revenir en arrière et modifier chaque choix jusqu'au clic sur Installer dans la page de confirmation.%n- La fenêtre de l'assistant peut être agrandie. Utilisez Tab et Maj+Tab pour passer d'un contrôle à l'autre, Espace pour sélectionner et Entrée pour continuer. L'arabe s'affiche de droite à gauche.
 french.FreshInstall=Aucune installation existante de ShouTech ERP n'a été détectée sur cet ordinateur. Il s'agit d'une nouvelle installation.
 french.UpgradeDetected=Une installation existante de ShouTech ERP (version %1) a été détectée. L'assistant réutilisera son dossier et ses paramètres et remplacera les fichiers du programme. Relancez-le avec la même version pour réparer les fichiers du programme. Les données des sociétés situées hors du dossier du programme sont conservées. Sauvegardez les données de vos sociétés avant de continuer.
 french.DbCaption=Conseils sur la base de données
@@ -205,7 +206,7 @@ french.DbPostgres=PostgreSQL intégré (un employé ShouTech l'active et défini
 french.DbExternal=Serveur PostgreSQL externe existant (configuré dans le programme avec le mot de passe actuel de ce serveur)
 french.DbPostgresNeedsComponent=Vous avez choisi le serveur PostgreSQL intégré, mais ce composant n'est pas sélectionné. Revenez en arrière et choisissez l'installation complète, sélectionnez le composant PostgreSQL intégré, ou choisissez SQLite sur cette page.
 french.DbReadyPrefix=Conseils sur la base de données :
-french.ReadyExtra=Les données des sociétés dans %LOCALAPPDATA%\ShouTech\ERP sont conservées pendant l'installation, la mise à niveau et la réparation. Rien n'est installé avant le clic sur Installer. En cas d'erreur ou d'annulation, laissez l'assistant terminer l'annulation des fichiers du programme, notez le message exact et conservez le journal d'installation du dossier temporaire de Windows. Relancez ensuite ce même assistant pour réparer, ou transmettez le message et le journal à la personne qui assure le support de votre installation. Ne supprimez pas les données des sociétés pour corriger une erreur d'installation.
+french.ReadyExtra=Les données des sociétés dans %LOCALAPPDATA%\ShouTech (Data / Backups) sont conservées pendant l'installation, la mise à niveau et la réparation. Rien n'est installé avant le clic sur Installer. En cas d'erreur ou d'annulation, laissez l'assistant terminer l'annulation des fichiers du programme, notez le message exact et conservez le journal d'installation du dossier temporaire de Windows. Relancez ensuite ce même assistant pour réparer, ou transmettez le message et le journal à la personne qui assure le support de votre installation. Ne supprimez pas les données des sociétés pour corriger une erreur d'installation.
 french.VendorActivate=Activer PostgreSQL intégré (employés ShouTech uniquement)
 french.CompTools=Outils autonomes (support, réparation des bases, infos serveur, mise à jour, activation)
 french.ToolSupp=Contacter le support (StSupp)
@@ -215,9 +216,9 @@ french.ToolUpd=Réparer / mettre à jour le programme (StUpd)
 french.ToolAct=Activer ShouTech ERP (StAct)
 french.PathsCaption=Dossiers de données et de sauvegarde
 french.PathsDesc=Où vivent les données des sociétés
-french.PathsBody=Les données des sociétés sont stockées séparément pour chaque utilisateur Windows, hors du dossier du programme, et sont conservées lors des mises à niveau, réparations et de la désinstallation :%n%n- Bases de données : %LOCALAPPDATA%\ShouTech\ERP\Database%n- Sauvegardes : %LOCALAPPDATA%\ShouTech\ERP\Backups%n- Paramètres : %LOCALAPPDATA%\ShouTech\ERP\Settings%n%nCes dossiers sont fixes dans le programme pour chaque utilisateur et créés au premier lancement ; l'assistant (en administrateur) ne les choisit ni ne les déplace. Conservez aussi vos sauvegardes testées hors de cet ordinateur. L'enregistrement d'activation/démo déclaré dans le contrat est conservé après désinstallation afin qu'une réinstallation ne remette pas la démo à zéro.
+french.PathsBody=Les données des sociétés sont stockées séparément pour chaque utilisateur Windows, hors du dossier du programme, et sont conservées lors des mises à niveau, réparations et de la désinstallation :%n%n- Bases de données : %LOCALAPPDATA%\ShouTech\Data\<Company>\<Company>.db%n- Sauvegardes : %LOCALAPPDATA%\ShouTech\Backups%n- Paramètres : %LOCALAPPDATA%\ShouTech\Data (conteneurs chiffrés opaques ; seuls la base de la société et log.log ont des noms lisibles)%n%nCes dossiers sont fixes dans le programme pour chaque utilisateur et créés au premier lancement ; l'assistant (en administrateur) ne les choisit ni ne les déplace. Conservez aussi vos sauvegardes testées hors de cet ordinateur. L'enregistrement d'activation/démo déclaré dans le contrat est conservé après désinstallation afin qu'une réinstallation ne remette pas la démo à zéro.
 french.PathsReadyPrefix=Dossiers de données et de sauvegarde (par utilisateur Windows, conservés) :
-french.UninstallKeepDataPrompt=Voulez-vous également supprimer les données des sociétés ShouTech de l'utilisateur Windows actuel ?%n%nCela supprime les bases de données des sociétés, les sauvegardes et les paramètres dans %LOCALAPPDATA%\ShouTech\ERP.%n%nChoisissez Non pour conserver les données (recommandé). Conserver les données permet à une installation ultérieure de réutiliser les mêmes sociétés.
+french.UninstallKeepDataPrompt=Voulez-vous également supprimer les données des sociétés ShouTech de l'utilisateur Windows actuel ?%n%nCela supprime les bases de données des sociétés, les sauvegardes et les paramètres dans %LOCALAPPDATA%\ShouTech (Data / Backups).%n%nChoisissez Non pour conserver les données (recommandé). Conserver les données permet à une installation ultérieure de réutiliser les mêmes sociétés.
 french.DowngradeRefused=ShouTech ERP %1 est déjà installé sur cet ordinateur. Ce programme d'installation est l'ancienne version %2, et son installation par-dessus la version plus récente est refusée : la version plus récente a pu mettre à niveau des bases de données de sociétés que l'ancien programme ne peut pas ouvrir. Rien n'a été modifié. Pour revenir en arrière, désinstallez d'abord, installez l'ancienne version, puis restaurez la sauvegarde des sociétés prise avant la mise à niveau.
 french.UninstallDeleteConfirm=Les données des sociétés seront supprimées pour l'utilisateur Windows actuel et ne pourront pas être récupérées par une réinstallation. Les supprimer quand même ?
 french.UninstallTaskRemoveFailed=La tâche planifiée d'identité de l'appareil ShouTech n'a pas pu être supprimée automatiquement. Supprimez la tâche "ShouTech Device Identity" dans le Planificateur de tâches de Windows.
@@ -232,7 +233,7 @@ turkish.CompCore=ShouTech ERP program dosyaları (zorunlu)
 turkish.CompPgsql=Yerleşik PostgreSQL sunucusu (PostgreSQL şirketleri için)
 turkish.ReqCaption=Başlamadan önce
 turkish.ReqDesc=Gereksinimler ve hazırlık
-turkish.ReqBody=Bu sihirbaz, ShouTech ERP program dosyalarını bu bilgisayarın tüm kullanıcıları için kurar. Şirket verileri her Windows kullanıcısı için %LOCALAPPDATA%\ShouTech\ERP altında ayrı saklanır ve program klasöründe saklanmaz.%n%nGereksinimler:%n- 64 bit Windows 10 veya Windows 11.%n- Bu bilgisayarda yönetici hakları.%n- Bu sihirbazda daha sonra gösterilen bileşenler için yeterli boş disk alanı.%n%nDevam etmeden önce:%n- Çalışıyorsa ShouTech ERP programını kapatın. Sihirbaz kapatmadan önce sorar.%n- Yükseltme veya onarım yapıyorsanız önce şirket verilerinizi yedekleyin ve yedeği program klasörünün dışında saklayın.%n- Hazır sayfasında Kur düğmesine tıklayana kadar geri dönüp her seçimi değiştirebilirsiniz.%n- Sihirbaz penceresi büyütülebilir. Denetimler arasında Tab ve Shift+Tab, seçim için Boşluk ve devam etmek için Enter kullanın. Arapça sağdan sola gösterilir.
+turkish.ReqBody=Bu sihirbaz, ShouTech ERP program dosyalarını bu bilgisayarın tüm kullanıcıları için kurar. Şirket verileri her Windows kullanıcısı için %LOCALAPPDATA%\ShouTech (Data / Backups) altında ayrı saklanır ve program klasöründe saklanmaz.%n%nGereksinimler:%n- 64 bit Windows 10 veya Windows 11.%n- Bu bilgisayarda yönetici hakları.%n- Bu sihirbazda daha sonra gösterilen bileşenler için yeterli boş disk alanı.%n%nDevam etmeden önce:%n- Çalışıyorsa ShouTech ERP programını kapatın. Sihirbaz kapatmadan önce sorar.%n- Yükseltme veya onarım yapıyorsanız önce şirket verilerinizi yedekleyin ve yedeği program klasörünün dışında saklayın.%n- Hazır sayfasında Kur düğmesine tıklayana kadar geri dönüp her seçimi değiştirebilirsiniz.%n- Sihirbaz penceresi büyütülebilir. Denetimler arasında Tab ve Shift+Tab, seçim için Boşluk ve devam etmek için Enter kullanın. Arapça sağdan sola gösterilir.
 turkish.FreshInstall=Bu bilgisayarda mevcut bir ShouTech ERP kurulumu bulunamadı. Bu yeni bir kurulumdur.
 turkish.UpgradeDetected=Mevcut bir ShouTech ERP kurulumu (sürüm %1) bulundu. Sihirbaz klasörünü ve ayarlarını yeniden kullanacak ve program dosyalarını değiştirecektir. Program dosyalarını onarmak için sihirbazı aynı sürümle yeniden çalıştırın. Program klasörünün dışındaki şirket verileri korunur. Devam etmeden önce şirket verilerinizi yedekleyin.
 turkish.DbCaption=Veritabanı bilgisi
@@ -243,7 +244,7 @@ turkish.DbPostgres=Yerleşik PostgreSQL (bir ShouTech çalışanı etkinleştiri
 turkish.DbExternal=Mevcut harici PostgreSQL sunucusu (programda o sunucunun mevcut parolasıyla ayarlanır)
 turkish.DbPostgresNeedsComponent=Yerleşik PostgreSQL sunucusunu seçtiniz ancak bu bileşen seçili değil. Geri dönüp tam kurulumu seçin, yerleşik PostgreSQL bileşenini seçin veya bu sayfada SQLite seçin.
 turkish.DbReadyPrefix=Veritabanı bilgisi:
-turkish.ReadyExtra=%LOCALAPPDATA%\ShouTech\ERP altındaki şirket verileri kurulum, yükseltme ve onarım sırasında korunur. Kur düğmesine tıklayana kadar hiçbir şey kurulmaz. Bir hata oluşursa veya iptal ederseniz sihirbazın program dosyalarını geri almayı bitirmesine izin verin, iletinin tam metnini not edin ve Windows geçici klasöründeki kurulum günlüğünü saklayın. Ardından onarmak için aynı sihirbazı yeniden çalıştırın veya iletiyi ve günlüğü kurulumunuza destek veren kişiye iletin. Kurulum hatasını düzeltmek için şirket verilerini silmeyin.
+turkish.ReadyExtra=%LOCALAPPDATA%\ShouTech (Data / Backups) altındaki şirket verileri kurulum, yükseltme ve onarım sırasında korunur. Kur düğmesine tıklayana kadar hiçbir şey kurulmaz. Bir hata oluşursa veya iptal ederseniz sihirbazın program dosyalarını geri almayı bitirmesine izin verin, iletinin tam metnini not edin ve Windows geçici klasöründeki kurulum günlüğünü saklayın. Ardından onarmak için aynı sihirbazı yeniden çalıştırın veya iletiyi ve günlüğü kurulumunuza destek veren kişiye iletin. Kurulum hatasını düzeltmek için şirket verilerini silmeyin.
 turkish.VendorActivate=Yerleşik PostgreSQL sunucusunu etkinleştir (yalnızca ShouTech çalışanları)
 turkish.CompTools=Bağımsız araçlar (destek, veritabanı onarımı, sunucu bilgisi, güncelleme, etkinleştirme)
 turkish.ToolSupp=Destekle iletişim (StSupp)
@@ -253,9 +254,9 @@ turkish.ToolUpd=Programı onar / güncelle (StUpd)
 turkish.ToolAct=ShouTech ERP etkinleştir (StAct)
 turkish.PathsCaption=Veri ve yedek klasörleri
 turkish.PathsDesc=Şirket verilerinin yeri
-turkish.PathsBody=Şirket verileri her Windows kullanıcısı için program klasörünün dışında ayrı saklanır; yükseltme, onarım ve kaldırma sırasında korunur:%n%n- Veritabanları: %LOCALAPPDATA%\ShouTech\ERP\Database%n- Yedekler: %LOCALAPPDATA%\ShouTech\ERP\Backups%n- Ayarlar: %LOCALAPPDATA%\ShouTech\ERP\Settings%n%nBu klasörler programda her kullanıcı için sabittir ve ilk çalıştırmada oluşturulur; kurulum (yönetici olarak) bunları seçmez veya taşımaz. Test edilmiş yedeklerinizi bu bilgisayarın dışında da saklayın. Lisans sözleşmesinde açıklanan etkinleştirme/demo kaydı, yeniden kurulumun demoyu sıfırlamaması için kaldırma sonrasında korunur.
+turkish.PathsBody=Şirket verileri her Windows kullanıcısı için program klasörünün dışında ayrı saklanır; yükseltme, onarım ve kaldırma sırasında korunur:%n%n- Veritabanları: %LOCALAPPDATA%\ShouTech\Data\<Company>\<Company>.db%n- Yedekler: %LOCALAPPDATA%\ShouTech\Backups%n- Ayarlar: %LOCALAPPDATA%\ShouTech\Data (opak şifreli kapsayıcılar; yalnızca şirket veritabanı ve log.log okunabilir adlıdır)%n%nBu klasörler programda her kullanıcı için sabittir ve ilk çalıştırmada oluşturulur; kurulum (yönetici olarak) bunları seçmez veya taşımaz. Test edilmiş yedeklerinizi bu bilgisayarın dışında da saklayın. Lisans sözleşmesinde açıklanan etkinleştirme/demo kaydı, yeniden kurulumun demoyu sıfırlamaması için kaldırma sonrasında korunur.
 turkish.PathsReadyPrefix=Veri ve yedek klasörleri (kullanıcı başına, korunur):
-turkish.UninstallKeepDataPrompt=Geçerli Windows kullanıcısının ShouTech şirket verilerini de silmek istiyor musunuz?%n%nBu, %LOCALAPPDATA%\ShouTech\ERP altındaki şirket veritabanlarını, yedekleri ve ayarları kaldırır.%n%nVerileri korumak için Hayır seçeneğini seçin (önerilen). Verileri korumak, sonraki bir kurulumun aynı şirketleri yeniden kullanmasını sağlar.
+turkish.UninstallKeepDataPrompt=Geçerli Windows kullanıcısının ShouTech şirket verilerini de silmek istiyor musunuz?%n%nBu, %LOCALAPPDATA%\ShouTech (Data / Backups) altındaki şirket veritabanlarını, yedekleri ve ayarları kaldırır.%n%nVerileri korumak için Hayır seçeneğini seçin (önerilen). Verileri korumak, sonraki bir kurulumun aynı şirketleri yeniden kullanmasını sağlar.
 turkish.DowngradeRefused=ShouTech ERP %1 bu bilgisayarda zaten kurulu. Bu kurulum daha eski %2 sürümüdür ve daha yeni sürümün üzerine kurulması reddedilir: daha yeni sürüm, eski programın açamayacağı şirket veritabanlarını yükseltmiş olabilir. Hiçbir şey değişmedi. Geri dönmek için önce kaldırın, eski sürümü kurun ve yükseltmeden önce alınan şirket yedeğini geri yükleyin.
 turkish.UninstallDeleteConfirm=Şirket verileri geçerli Windows kullanıcısı için silinecek ve yeniden kurulumla geri getirilemeyecek. Yine de silinsin mi?
 turkish.UninstallTaskRemoveFailed=ShouTech cihaz kimliği zamanlanmış görevi otomatik olarak kaldırılamadı. "ShouTech Device Identity" görevini Windows Görev Zamanlayıcısı içinden kaldırın.
@@ -392,28 +393,8 @@ Name: "{group}\{cm:ToolSrv}"; Filename: "{app}\StSrv.exe"; WorkingDir: "{app}"; 
 Name: "{group}\{cm:ToolUpd}"; Filename: "{app}\StUpd.exe"; WorkingDir: "{app}"; Check: ToolInstalled('StUpd.exe')
 Name: "{group}\{cm:ToolAct}"; Filename: "{app}\StAct.exe"; WorkingDir: "{app}"; Check: ToolInstalled('StAct.exe')
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
-; Standalone root tools (stages 14-16) in the Start group; the icon
-; right-click menu itself is the Jump List the program installs,
-; plus Explorer verbs on the exe below.
-Name: "{group}\Contact company"; Filename: "{app}\StSupp.exe"; WorkingDir: "{app}"
-Name: "{group}\Repair databases"; Filename: "{app}\StFix.exe"; WorkingDir: "{app}"
-Name: "{group}\Server information"; Filename: "{app}\StSrv.exe"; WorkingDir: "{app}"
-Name: "{group}\Repair / update program"; Filename: "{app}\StUpd.exe"; WorkingDir: "{app}"
-Name: "{group}\Re-activate program"; Filename: "{app}\StAct.exe"; WorkingDir: "{app}"
-
-[Registry]
-; Right-click verbs on ShouTech.ERP.exe in Explorer. Uninstall
-; removes them (uninsdeletekey), leaving no residue.
-Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechContact"; ValueType: string; ValueName: ""; ValueData: "Contact company"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechContact\command"; ValueType: string; ValueName: ""; ValueData: """{app}\StSupp.exe"""; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechFixDb"; ValueType: string; ValueName: ""; ValueData: "Repair databases"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechFixDb\command"; ValueType: string; ValueName: ""; ValueData: """{app}\StFix.exe"""; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechServerInfo"; ValueType: string; ValueName: ""; ValueData: "Server information"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechServerInfo\command"; ValueType: string; ValueName: ""; ValueData: """{app}\StSrv.exe"""; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechRepair"; ValueType: string; ValueName: ""; ValueData: "Repair / update program"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechRepair\command"; ValueType: string; ValueName: ""; ValueData: """{app}\StUpd.exe"""; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechActivate"; ValueType: string; ValueName: ""; ValueData: "Re-activate program"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechActivate\command"; ValueType: string; ValueName: ""; ValueData: """{app}\StAct.exe"""; Flags: uninsdeletekey
+; Tool icons above are localized and created only when the tool
+; was actually installed (Check: ToolInstalled).
 
 [Registry]
 ; Explorer right-click verbs on the program (stage 17): created
@@ -837,8 +818,8 @@ begin
   Result := Result + CustomMessage('DbReadyPrefix') + NewLine +
     Space + DatabaseChoiceText + NewLine + NewLine +
     CustomMessage('PathsReadyPrefix') + NewLine +
-    Space + '%LOCALAPPDATA%\ShouTech\ERP\Database' + NewLine +
-    Space + '%LOCALAPPDATA%\ShouTech\ERP\Backups' + NewLine + NewLine +
+    Space + '%LOCALAPPDATA%\ShouTech\Data' + NewLine +
+    Space + '%LOCALAPPDATA%\ShouTech\Backups' + NewLine + NewLine +
     ExistingInstallText + NewLine + NewLine +
     ExpandLines('ReadyExtra');
 end;
@@ -1018,7 +999,7 @@ begin
   if UninstallSilent then
   begin
     Log('Silent uninstall: company data under ' +
-      '%LOCALAPPDATA%\ShouTech\ERP is kept.');
+      '%LOCALAPPDATA%\ShouTech\Data and Backups are kept.');
     Exit;
   end;
   Answer := MsgBox(ExpandLines('UninstallKeepDataPrompt'),
@@ -1034,6 +1015,27 @@ begin
       'after explicit double confirmation.')
   else
     Log('Uninstall keeps the current user company data.');
+end;
+
+{ Deletes every subfolder of Data (one per company) but no file
+  directly in Data. FindFirst/FindNext with faDirectory; '.' and
+  '..' are skipped. }
+procedure DeleteCompanyFolders(DataDir: String);
+var
+  FindRec: TFindRec;
+begin
+  if FindFirst(DataDir + '\*', FindRec) then
+  begin
+    try
+      repeat
+        if ((FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and
+           (FindRec.Name <> '.') and (FindRec.Name <> '..') then
+          DelTree(DataDir + '\' + FindRec.Name, True, True, True);
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -1060,5 +1062,18 @@ begin
     end;
   end;
   if (CurUninstallStep = usPostUninstall) and DeleteDataOnUninstall then
-    DelTree(ExpandConstant('{localappdata}\\ShouTech\\ERP'), True, True, True);
+  begin
+    { Delete company data the user double-confirmed: every company
+      folder under Data (Data\<Company>\<Company>.db), the whole
+      Backups folder, and the legacy ERP folder if it survives.
+      Files directly in Data are NOT deleted: they are the opaque
+      encrypted containers holding the activation/demo record the
+      EULA declares remains after uninstall, so deleting company
+      data can never reset the demo or erase activation. }
+    DeleteCompanyFolders(ExpandConstant('{localappdata}\ShouTech\Data'));
+    DelTree(ExpandConstant('{localappdata}\ShouTech\Backups'), True, True, True);
+    DelTree(ExpandConstant('{localappdata}\ShouTech\ERP'), True, True, True);
+    Log('Company folders and Backups deleted; activation/demo ' +
+      'record containers in Data kept as declared in the EULA.');
+  end;
 end;
