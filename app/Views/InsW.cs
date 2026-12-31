@@ -287,23 +287,23 @@ public sealed class InstallmentsWin : BaseWin
         modePanel.Children.Add(_modeLabel);
         AddFormField(_labels, editor, 0, 0, "Installments.Mode", modePanel);
         AddFormField(_labels, editor, 1, 0, "Installments.CustomerOrName", _party);
-        AddFormField(_labels, editor, 2, 0, "Installments.DocRef", _docRef);
-        AddFormField(_labels, editor, 3, 0, "Installments.Currency", _currency);
-        AddFormField(_labels, editor, 4, 0, "Installments.Total", _total);
-        AddFormField(_labels, editor, 5, 0, "Installments.DownPayment", _downPayment);
-        _downPayment.IsReadOnly = true;
-        _downPayment.Text = "0";
-        _downPayment.ToolTip = "Manual down-payment reductions are disabled until a posted receipt or existing settlement can be verified against the source debt.";
-        AddFormField(_labels, editor, 6, 0, "Installments.Count", _count);
-        AddFormField(_labels, editor, 7, 0, "Installments.StartDate", _startDate);
-        AddFormField(_labels, editor, 8, 0, "Installments.Notes", _notes);
         _sourceInvoiceNumber.MinWidth = 120;
         _sourceInvoiceNumber.Height = 28;
         StyleButton(_selectInvoiceButton, "Installments.SelectInvoice");
         _selectInvoiceButton.Margin = new Thickness(8, 0, 0, 0);
         _sourceInvoicePanel.Children.Add(_sourceInvoiceNumber);
         _sourceInvoicePanel.Children.Add(_selectInvoiceButton);
-        AddFormField(_labels, editor, 9, 0, "Installments.InvoiceNumber", _sourceInvoicePanel);
+        AddFormField(_labels, editor, 2, 0, "Installments.InvoiceNumber", _sourceInvoicePanel);
+        AddFormField(_labels, editor, 3, 0, "Installments.DocRef", _docRef);
+        AddFormField(_labels, editor, 4, 0, "Installments.Currency", _currency);
+        AddFormField(_labels, editor, 5, 0, "Installments.Total", _total);
+        AddFormField(_labels, editor, 6, 0, "Installments.DownPayment", _downPayment);
+        _downPayment.IsReadOnly = true;
+        _downPayment.Text = "0";
+        _downPayment.ToolTip = "Manual down-payment reductions are disabled until a posted receipt or existing settlement can be verified against the source debt.";
+        AddFormField(_labels, editor, 7, 0, "Installments.Count", _count);
+        AddFormField(_labels, editor, 8, 0, "Installments.StartDate", _startDate);
+        AddFormField(_labels, editor, 9, 0, "Installments.Notes", _notes);
         _currency.MaxLength = 3;
         _currency.ToolTip = T("Installments.CurrencyHelp");
         _startDate.SelectedDate = DateTime.Today;
@@ -798,7 +798,8 @@ public sealed class InstallmentsWin : BaseWin
             && string.Equals(selected.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase);
         var linkedPlan = selected is not null
             && string.Equals(selected.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase);
-        SetFieldVisibility("Installments.InvoiceNumber", _sourceInvoicePanel, linked || (_selectedPlanId is null && _modeToggle.IsChecked == true));
+        SetFieldVisibility("Installments.InvoiceNumber", _sourceInvoicePanel, linked);
+        SetFieldVisibility("Installments.DocRef", _docRef, !linked);
         _sourceInvoiceNumber.IsReadOnly = _sourceInvoiceLocked || _selectedPlanId is not null;
         _sourceInvoiceNumber.IsEnabled = linked && _canManage && _selectedPlanId is null && !_sourceInvoiceLocked;
         _selectInvoiceButton.IsEnabled = linked && _canManage && _selectedPlanId is null && !_sourceInvoiceLocked;
@@ -1083,11 +1084,12 @@ public sealed class InstallmentsWin : BaseWin
     private void SetPlanEditorEnabled(bool enabled)
     {
         var sourceLocked = _sourceInvoiceLocked && _sourceDocId is > 0;
+        var invoiceMode = _modeToggle.IsChecked == true;
         _modeToggle.IsEnabled = enabled && _selectedPlanId is null && !sourceLocked;
-        _party.IsEnabled = enabled && !sourceLocked;
-        _docRef.IsEnabled = enabled && !sourceLocked;
-        _currency.IsEnabled = enabled && !sourceLocked;
-        _total.IsEnabled = enabled && !sourceLocked;
+        _party.IsEnabled = enabled && !sourceLocked && !invoiceMode;
+        _docRef.IsEnabled = enabled && !sourceLocked && !invoiceMode;
+        _currency.IsEnabled = enabled && !sourceLocked && !invoiceMode;
+        _total.IsEnabled = enabled && !sourceLocked && !invoiceMode;
         _count.IsEnabled = enabled;
         _startDate.IsEnabled = enabled;
         _notes.IsEnabled = enabled;
