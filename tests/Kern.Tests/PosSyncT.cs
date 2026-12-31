@@ -184,6 +184,26 @@ public sealed class PosSyncT
         Assert.DoesNotContain("deliveries are sent unsigned", contract);
     }
 
+    [Fact]
+    public void BackgroundLoopAndMasterPagingAreWired()
+    {
+        // 2026-12-31 gaps: outbox drained only on posting/manual
+        // window, and master pull silently truncated at the page
+        // cap while advancing the cursor past unpulled rows.
+        var root = FindRepoRoot();
+        var engine = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "PosSync.cs"));
+        Assert.Contains("StartBackgroundLoop", engine);
+        Assert.Contains("PeriodicTimer", engine);
+        Assert.Contains("hasMore", engine);
+        Assert.Contains("nextAfter", engine);
+        var shell = File.ReadAllText(Path.Combine(root, "app", "Views", "MWin.xaml.cs"));
+        Assert.Contains("PosSyncEngine.StartBackgroundLoop()", shell);
+        var receiver = File.ReadAllText(Path.Combine(root, "svc", "SyncApi.cs"));
+        Assert.Contains("ParseAfter", receiver);
+        Assert.Contains("custAfter", receiver);
+        Assert.Contains("pageSize + 1", receiver);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

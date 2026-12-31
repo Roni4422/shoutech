@@ -435,29 +435,53 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
             return;
         var company = context.Request.Query["company"].ToString();
         var since = context.Request.Query["since"].ToString();
+        // Keyset paging (2026-12-31): fetch one row past the page
+        // cap to report hasMore; the branch pages with after /
+        // custAfter ("updatedAt|code") and advances its cursor only
+        // after the last page, so master rows past the cap are
+        // never skipped. Customers are delta-filtered like items
+        // (previously the full customer list every pull).
+        const int pageSize = 5000;
+        var (afterTs, afterCode) = ParseAfter(context.Request.Query["after"].ToString());
+        var (custTs, custCode) = ParseAfter(context.Request.Query["custAfter"].ToString());
         await using var connection = Open(connectionString, postgres);
         await connection.OpenAsync(context.RequestAborted);
-        var items = await ReadRowsAsync(connection, """
+        var items = await ReadRowsAsync(connection, $"""
             SELECT code, name, short_name, class_code, units_json, prices_json,
                    CAST(is_deleted AS TEXT), CAST(updated_at AS TEXT)
             FROM items
             WHERE company_id IN (@company,
                     (SELECT company_id FROM companies WHERE company_code = @company))
               AND (@since = '' OR updated_at IS NULL OR CAST(updated_at AS TEXT) > @since)
-            ORDER BY code LIMIT 5000
-            """, company, since, context.RequestAborted);
-        var customers = await ReadRowsAsync(connection, """
+              AND (@afterTs = '' OR COALESCE(CAST(updated_at AS TEXT), '') > @afterTs
+                   OR (COALESCE(CAST(updated_at AS TEXT), '') = @afterTs AND code > @afterCode))
+            ORDER BY COALESCE(CAST(updated_at AS TEXT), ''), code LIMIT {pageSize + 1}
+            """, company, since, afterTs, afterCode, context.RequestAborted);
+        var customers = await ReadRowsAsync(connection, $"""
             SELECT code, name_en, name_ar, credit_limit, price_tier, phone,
-                   CAST(is_active AS TEXT), CAST(is_deleted AS TEXT)
+                   CAST(is_active AS TEXT), CAST(is_deleted AS TEXT),
+                   CAST(updated_at AS TEXT)
             FROM parties
             WHERE kind = 'C'
               AND company_id IN (@company,
                     (SELECT company_id FROM companies WHERE company_code = @company))
-            ORDER BY code LIMIT 5000
-            """, company, string.Empty, context.RequestAborted);
+              AND (@since = '' OR updated_at IS NULL OR CAST(updated_at AS TEXT) > @since)
+              AND (@afterTs = '' OR COALESCE(CAST(updated_at AS TEXT), '') > @afterTs
+                   OR (COALESCE(CAST(updated_at AS TEXT), '') = @afterTs AND code > @afterCode))
+            ORDER BY COALESCE(CAST(updated_at AS TEXT), ''), code LIMIT {pageSize + 1}
+            """, company, since, custTs, custCode, context.RequestAborted);
+        var itemsMore = items.Count > pageSize;
+        var customersMore = customers.Count > pageSize;
+        if (itemsMore) items.RemoveAt(items.Count - 1);
+        if (customersMore) customers.RemoveAt(customers.Count - 1);
         await context.Response.WriteAsJsonAsync(new
         {
             serverTime = AppClock.UtcNowOffset.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+            hasMore = itemsMore || customersMore,
+            nextAfter = itemsMore && items.Count > 0
+                ? $"{items[^1][7] ?? string.Empty}|{items[^1][0]}" : string.Empty,
+            nextCustAfter = customersMore && customers.Count > 0
+                ? $"{customers[^1][8] ?? string.Empty}|{customers[^1][0]}" : string.Empty,
             items = items.ConvertAll(r => new
             {
                 code = r[0], name = r[1], shortName = r[2], classCode = r[3],
@@ -469,6 +493,13 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
                 priceTier = r[4], phone = r[5], isActive = r[6], isDeleted = r[7]
             })
         }, context.RequestAborted);
+    }
+
+    private static (string Ts, string Code) ParseAfter(string value)
+    {
+        var split = value.LastIndexOf('|');
+        return split < 0 ? (string.Empty, string.Empty)
+            : (value[..split], value[(split + 1)..]);
     }
 
     private async Task ReportAsync(
@@ -510,12 +541,15 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
     }
 
     private static async Task<List<string?[]>> ReadRowsAsync(
-        DbConnection connection, string sql, string company, string since, CancellationToken ct)
+        DbConnection connection, string sql, string company, string since,
+        string afterTs, string afterCode, CancellationToken ct)
     {
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
         Add(command, "@company", company);
         Add(command, "@since", since);
+        Add(command, "@afterTs", afterTs);
+        Add(command, "@afterCode", afterCode);
         var rows = new List<string?[]>();
         await using var reader = await command.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct))
