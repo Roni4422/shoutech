@@ -1313,8 +1313,13 @@ public static class DbConv
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         normalized = System.Text.RegularExpressions.Regex.Replace(
             normalized,
-            @"\b(is_deleted|is_active|is_postable|is_default|is_system|is_archived|is_recoverable|is_compound|enabled)\s+in\s*\(\s*'0'\s*,\s*'false'\s*\)",
+            @"\b(is_deleted|is_active|is_postable|is_default|is_system|is_archived|is_recoverable|is_compound|enabled)\s+in\s*\(\s*'0'(?:\s*::(?:text|varchar|character varying))?\s*,\s*'false'(?:\s*::(?:text|varchar|character varying))?\s*\)",
             "$1=false",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"\(?\s*([+-]?\d+(?:\.\d+)?)\s*\)?\s*::(?:numeric|integer|bigint|real|double precision)\b",
+            "$1",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         var parts = System.Text.RegularExpressions.Regex.Split(normalized, "('(?:''|[^'])*')");
