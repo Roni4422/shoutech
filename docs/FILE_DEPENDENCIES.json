@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e3e8565fd0d5012178e2ff5a0611525a8c80408f",
+  "generated_from_commit": "4eafbab066bb39a105f9edaa1457daa483cbb9e9",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3187,8 +3187,8 @@
       "path": "app/Views/RepCard.cs",
       "bytes": 19594,
       "lines": 455,
-      "sha256": "2832ffc893d36ff04afa449a8a90460189e100f11d17d50cabe561eb8427fcef",
-      "git_blob": "029736eb3fb3f4b169487a00726c83a97fdb8aad",
+      "sha256": "5ff464907dca07b10275225609649ffb0826b6c6855acd15c20bdb3577b04e62",
+      "git_blob": "39382a7b94f1e4b39f14f9798837777fc7f8be75",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Sales representative card (ribbon chunk B): fully persisted through — code, names, phone, commission %, target amount and group (from sales_rep_groups). Load by code, save (insert/update), delete. Bottom command bar."
@@ -4527,8 +4527,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 897016,
       "lines": 20631,
-      "sha256": "8f14b5cc6fef0d87ee315906bc6c1269ce1dbc04f6e23aa89e68e8d5db522ee3",
-      "git_blob": "0abbcc384041db70ca8fb0a5f92b08927e7c1fc9",
+      "sha256": "45d1930c8953f55edbe6b5f57f58f38713ee0a7de6859daf4c1c926aaa9a6db0",
+      "git_blob": "5173b4ed334667292bf39d02d226008159bcf16b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "2e6beec792e14fb68d632d8b8262ec9c7fd5cc93595e077d3297910b8faf178c",
-      "git_blob": "b45da561c250b612bd27697d5c63b118fdad3438",
+      "sha256": "93c88d985bfa5dcf48674bdb44d84470e2201eb010db556d98b31dfa1a3c9160",
+      "git_blob": "c2336551b3f0d6fb250371692238b18bd54538a7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 315734,
       "lines": 1174,
-      "sha256": "adfd8ba3de041b33f1e8c5d89a8ca022ad9cbfcbe31655de07db5f31d0effff3",
-      "git_blob": "ee8bf8dbbfec5f98c3491b5c310d0ee13c73461f",
+      "sha256": "b092eef6c482905cb349d01c84c72036f2129324d1cdc53af55bd57ceb32bf84",
+      "git_blob": "3b807bf9f62e33c8d959a1b18c7e8bf523b95438",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 498762,
       "lines": 16157,
-      "sha256": "a3f7ab79e3173fb37fd7221613e4142d2cf3bc19696ac75b1727279068952c89",
-      "git_blob": "11089c1d452535d9728776bdb0ecb205384651cb",
+      "sha256": "c7020ec10ca04f66081067d274e8af28d4b8411c916421d14819bac5d09d2535",
+      "git_blob": "f508599e24c3288573c5da21b8a2991eafbbf5bd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7145,10 +7145,10 @@
     },
     {
       "path": "src/Infra/DefRp.cs",
-      "bytes": 136313,
-      "lines": 2272,
-      "sha256": "6dcae2e48ebf47f9553c2ecf7b215396022cbca6063e85d03050ab305dc7e2b3",
-      "git_blob": "f88e8305b0a26223db9860301906042237dea5cd",
+      "bytes": 135334,
+      "lines": 2256,
+      "sha256": "8536a83016859c53f7e385a2106e552bd63156d759efd2909a419bc9f6b8331f",
+      "git_blob": "babd2df0dfa2ba0821158790535670cc2780f2eb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Definition persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Identifier safety (Phase 4 SqlIdentifier pattern): table/column names are interpolated ONL"
@@ -7535,10 +7535,10 @@
     },
     {
       "path": "src/Infra/Withholding.cs",
-      "bytes": 21787,
+      "bytes": 21708,
       "lines": 387,
-      "sha256": "22b790d391e30ce5e1fba42d8ee0f8a52dd3f0ca92426cd06206737081759f23",
-      "git_blob": "423a34e59d450ae9d32e46cb1ed88e43292e0689",
+      "sha256": "6028bc5af55890457bc75586ef5f02e0803c72f503b00390502aa63657b3ebbb",
+      "git_blob": "976148d0175ffac5ab8e1d2abb08909ca40d35e1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Withholding tax / TDS engine (W1, migration 114) — a class of the existing tax engine, NOT a parallel tax system. One shared evaluator serves BOTH supplier-invoice posting paths (the manual path in InvRepo and the chain path in OrderDocumen"
