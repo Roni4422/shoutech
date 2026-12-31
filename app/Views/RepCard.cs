@@ -66,8 +66,8 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
     {
         Width = 650;
         Height = 560;
-        MinWidth = 640;
-        MinHeight = 500;
+        MinWidth = 600;
+        MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
