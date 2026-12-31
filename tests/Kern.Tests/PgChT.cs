@@ -490,6 +490,33 @@ public class PgChoiceTests
         Assert.False(PgConn.HasSettings("localhost", 5432, "db1", ""));
     }
     [Theory]
+    [InlineData("license.local", "", "443", true, "license.local", "license.local", 443)]
+    [InlineData("license.local", "10.0.0.8", "8443", true, "license.local", "10.0.0.8", 8443)]
+    [InlineData("[2001:db8::10]", "[2001:db8::11]", "443", true, "2001:db8::10", "2001:db8::11", 443)]
+    [InlineData("bad host", "10.0.0.8", "443", false, "", "", 0)]
+    [InlineData("license.local", "https://evil.local", "443", false, "", "", 0)]
+    [InlineData("license.local", "", "0", false, "", "", 0)]
+    [InlineData("license.local", "", "65536", false, "", "", 0)]
+    [InlineData("license.local", "", "abc", false, "", "", 0)]
+    [InlineData("", "10.0.0.8", "443", false, "", "", 0)]
+    public void LicenseNetworkEndpoint_ValidatesTlsHostAndConnectionAddress(
+        string hostInput, string addressInput, string portInput, bool expected,
+        string expectedHost, string expectedAddress, int expectedPort)
+    {
+        var parsed = PgServerDetailsWin.TryParseLicenseNetworkEndpoint(
+            hostInput, addressInput, portInput,
+            out var host, out var address, out var port);
+
+        Assert.Equal(expected, parsed);
+        if (expected)
+        {
+            Assert.Equal(expectedHost, host);
+            Assert.Equal(expectedAddress, address);
+            Assert.Equal(expectedPort, port);
+        }
+    }
+
+    [Theory]
     [InlineData("db01", "db01", 5432, true)]
     [InlineData("db01:5433", "db01", 5433, true)]
     [InlineData("10.0.0.12:5432", "10.0.0.12", 5432, true)]
