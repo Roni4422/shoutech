@@ -264,3 +264,52 @@ time; they are now delta-filtered by `updated_at` like items.
 Remaining proof owed: live two-branch run (offline sales, reconnect
 drain, >5000-item master pull), Windows/printer, certificate/VPN
 setup on real routers.
+
+## Branches in two countries: currency, time, date (Man 2026-12-31)
+
+Research/comparison: Dynamics 365 Finance keeps transaction
+currency, accounting (base) currency and reporting currency on
+every posting, picks the exchange rate by transaction/posting
+date, and revalues only open balances at period end as a separate
+step; Odoo multi-company likewise stores the document currency
+amount with a dated rate into the company currency and a company
+time zone for business dates. ShouTech adopts the same shape in
+its own identity, without copying either product.
+
+How ShouTech treats it:
+
+- **Three time facts, never conflated.** Every synced document
+  carries `postedAtUtc` (the UTC instant, from AppClock),
+  `businessDate`/`docDate` (the branch-local calendar date) and
+  `branchTimeZone` (IANA id of the branch company). A sale at
+  23:30 in Kuwait keeps the Kuwait date at a centre already on
+  the next day; the receiver stores all three verbatim and never
+  rewrites the business date to centre-local time. Period close
+  and daily reports follow the branch business date, so each
+  branch closes its day in its own time zone.
+- **Currency and frozen rate.** The payload carries document
+  `currency` + amounts, company `baseCurrency`, the document's
+  dated `exchangeRate` (frozen at posting) and
+  `baseGrandTotal`/`basePaidAmount`/`baseTaxAmount`. The rate is
+  never revalued on sync; a later rate change affects new
+  documents only. The consolidated report groups by document
+  currency and sums base amounts for consolidation, so KWD and
+  SAR totals are never added together.
+- **Country and tax.** `branchCode`, `branchCountry`,
+  `taxProgramCode`, `taxCode` and `taxAmount` travel with the
+  document; tax was computed under the branch country's rules at
+  posting and is not recomputed at the centre. Setup requirement:
+  each branch device's company record carries its own country,
+  time zone, tax country and base currency, and its branch card
+  carries its country — the stamp reads those, never the centre's.
+- **Numbering.** `docSeries` (the non-numeric prefix, e.g.
+  `KW1-POS-`, `SA1-POS-`) plus branch code keep series distinct
+  when counters overlap; idempotency remains the checkout key.
+- **Legacy payloads** without these fields are accepted with
+  rate 1 and base = document currency/amounts; existing receiver
+  databases gain the columns in place at startup.
+
+Proof owed: live two-branch run across time zones/currencies
+(offline sale near midnight branch-local, reconnect, centre
+report shows branch date and base-currency consolidation),
+Windows/printer, certificate/VPN on real routers.

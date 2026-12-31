@@ -399,10 +399,18 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
                     INSERT INTO sync_received
                         (idempotency_key, payload_sha256, company, branch_name, warehouse_name,
                          device_id, event_kind, doc_no, doc_date, currency,
-                         grand_total, paid_amount, payload)
+                         grand_total, paid_amount, payload,
+                         branch_code, branch_country, branch_time_zone,
+                         posted_at_utc, doc_series, tax_program_code,
+                         tax_amount, base_currency, exchange_rate,
+                         base_grand_total, base_paid_amount)
                     VALUES (@key, @hash, @company, @branch, @warehouse,
                             @device, @event, @docNo, @docDate, @currency,
-                            @grand, @paid, @payload)
+                            @grand, @paid, @payload,
+                            @branchCode, @branchCountry, @branchTimeZone,
+                            @postedUtc, @docSeries, @taxProgram,
+                            @taxAmount, @baseCurrency, @rate,
+                            @baseGrand, @basePaid)
                     """;
                 Add(insert, "@key", key);
                 Add(insert, "@hash", hash);
@@ -417,6 +425,32 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
                 Add(insert, "@grand", Number(root, "grandTotal"));
                 Add(insert, "@paid", Number(root, "paidAmount"));
                 Add(insert, "@payload", body);
+                // Cross-country facts stored verbatim from the
+                // branch payload (Man 2026-12-31): business date,
+                // currency and frozen dated rate are never
+                // rewritten to centre-local values. Legacy
+                // payloads without them default to rate 1 and
+                // base = document currency/amounts.
+                var currency = Text(root, "currency");
+                var rate = Number(root, "exchangeRate");
+                if (rate <= 0m) rate = 1m;
+                var baseCurrency = Text(root, "baseCurrency");
+                Add(insert, "@branchCode", Text(root, "branchCode"));
+                Add(insert, "@branchCountry", Text(root, "branchCountry"));
+                Add(insert, "@branchTimeZone", Text(root, "branchTimeZone"));
+                Add(insert, "@postedUtc", Text(root, "postedAtUtc"));
+                Add(insert, "@docSeries", Text(root, "docSeries"));
+                Add(insert, "@taxProgram", Text(root, "taxProgramCode"));
+                Add(insert, "@taxAmount", Number(root, "taxAmount"));
+                Add(insert, "@baseCurrency",
+                    baseCurrency.Length > 0 ? baseCurrency : currency);
+                Add(insert, "@rate", rate);
+                Add(insert, "@baseGrand", HasNumber(root, "baseGrandTotal")
+                    ? Number(root, "baseGrandTotal")
+                    : Number(root, "grandTotal") * rate);
+                Add(insert, "@basePaid", HasNumber(root, "basePaidAmount")
+                    ? Number(root, "basePaidAmount")
+                    : Number(root, "paidAmount") * rate);
                 await insert.ExecuteNonQueryAsync(context.RequestAborted);
             }
             await transaction.CommitAsync(context.RequestAborted);
@@ -515,10 +549,15 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
         await using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT branch_name, doc_date, event_kind, COUNT(*),
-                   COALESCE(SUM(grand_total), 0), COALESCE(SUM(paid_amount), 0)
+                   COALESCE(SUM(grand_total), 0), COALESCE(SUM(paid_amount), 0),
+                   currency, base_currency,
+                   COALESCE(SUM(base_grand_total), 0),
+                   COALESCE(SUM(base_paid_amount), 0),
+                   branch_country, branch_time_zone
             FROM sync_received
             WHERE (@company = '' OR company = @company)
-            GROUP BY branch_name, doc_date, event_kind
+            GROUP BY branch_name, doc_date, event_kind, currency,
+                     base_currency, branch_country, branch_time_zone
             ORDER BY doc_date DESC, branch_name, event_kind
             LIMIT 500
             """;
@@ -534,7 +573,17 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
                 eventKind = Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty,
                 documents = Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture),
                 grandTotal = Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture),
-                paidAmount = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture)
+                paidAmount = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture),
+                // Consolidation sums base amounts only; document
+                // currency totals stay separate per currency, so
+                // KWD and SAR sales are never added together.
+                // docDate is the branch-local business date.
+                currency = Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? string.Empty,
+                baseCurrency = Convert.ToString(reader.GetValue(7), CultureInfo.InvariantCulture) ?? string.Empty,
+                baseGrandTotal = Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture),
+                basePaidAmount = Convert.ToDecimal(reader.GetValue(9), CultureInfo.InvariantCulture),
+                branchCountry = Convert.ToString(reader.GetValue(10), CultureInfo.InvariantCulture) ?? string.Empty,
+                branchTimeZone = Convert.ToString(reader.GetValue(11), CultureInfo.InvariantCulture) ?? string.Empty
             });
         }
         await context.Response.WriteAsJsonAsync(new { rows }, context.RequestAborted);
@@ -580,7 +629,14 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
                       event_kind TEXT NOT NULL DEFAULT '', doc_no TEXT NOT NULL DEFAULT '',
                       doc_date TEXT NOT NULL DEFAULT '', currency TEXT NOT NULL DEFAULT '',
                       grand_total NUMERIC NOT NULL DEFAULT 0, paid_amount NUMERIC NOT NULL DEFAULT 0,
-                      payload TEXT NOT NULL, received_at TIMESTAMPTZ NOT NULL DEFAULT now());
+                      payload TEXT NOT NULL, received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                      branch_code TEXT NOT NULL DEFAULT '', branch_country TEXT NOT NULL DEFAULT '',
+                      branch_time_zone TEXT NOT NULL DEFAULT '', posted_at_utc TEXT NOT NULL DEFAULT '',
+                      doc_series TEXT NOT NULL DEFAULT '', tax_program_code TEXT NOT NULL DEFAULT '',
+                      tax_amount NUMERIC NOT NULL DEFAULT 0, base_currency TEXT NOT NULL DEFAULT '',
+                      exchange_rate NUMERIC NOT NULL DEFAULT 1,
+                      base_grand_total NUMERIC NOT NULL DEFAULT 0,
+                      base_paid_amount NUMERIC NOT NULL DEFAULT 0);
                   CREATE TABLE IF NOT EXISTS sync_master_state (
                       state_key TEXT PRIMARY KEY, state_value TEXT NOT NULL DEFAULT '',
                       updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
@@ -593,12 +649,63 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
                       event_kind TEXT NOT NULL DEFAULT '', doc_no TEXT NOT NULL DEFAULT '',
                       doc_date TEXT NOT NULL DEFAULT '', currency TEXT NOT NULL DEFAULT '',
                       grand_total NUMERIC NOT NULL DEFAULT 0, paid_amount NUMERIC NOT NULL DEFAULT 0,
-                      payload TEXT NOT NULL, received_at TEXT NOT NULL DEFAULT (datetime('now')));
+                      payload TEXT NOT NULL, received_at TEXT NOT NULL DEFAULT (datetime('now')),
+                      branch_code TEXT NOT NULL DEFAULT '', branch_country TEXT NOT NULL DEFAULT '',
+                      branch_time_zone TEXT NOT NULL DEFAULT '', posted_at_utc TEXT NOT NULL DEFAULT '',
+                      doc_series TEXT NOT NULL DEFAULT '', tax_program_code TEXT NOT NULL DEFAULT '',
+                      tax_amount NUMERIC NOT NULL DEFAULT 0, base_currency TEXT NOT NULL DEFAULT '',
+                      exchange_rate NUMERIC NOT NULL DEFAULT 1,
+                      base_grand_total NUMERIC NOT NULL DEFAULT 0,
+                      base_paid_amount NUMERIC NOT NULL DEFAULT 0);
                   CREATE TABLE IF NOT EXISTS sync_master_state (
                       state_key TEXT PRIMARY KEY, state_value TEXT NOT NULL DEFAULT '',
                       updated_at TEXT NOT NULL DEFAULT (datetime('now')));
                   """;
             command.ExecuteNonQuery();
+            // Existing receiver databases predate the cross-country
+            // columns; add any missing one in place (no migration
+            // number consumed, defaults keep legacy rows readable).
+            foreach (var (column, type) in new[]
+            {
+                ("branch_code", "TEXT NOT NULL DEFAULT ''"),
+                ("branch_country", "TEXT NOT NULL DEFAULT ''"),
+                ("branch_time_zone", "TEXT NOT NULL DEFAULT ''"),
+                ("posted_at_utc", "TEXT NOT NULL DEFAULT ''"),
+                ("doc_series", "TEXT NOT NULL DEFAULT ''"),
+                ("tax_program_code", "TEXT NOT NULL DEFAULT ''"),
+                ("tax_amount", "NUMERIC NOT NULL DEFAULT 0"),
+                ("base_currency", "TEXT NOT NULL DEFAULT ''"),
+                ("exchange_rate", "NUMERIC NOT NULL DEFAULT 1"),
+                ("base_grand_total", "NUMERIC NOT NULL DEFAULT 0"),
+                ("base_paid_amount", "NUMERIC NOT NULL DEFAULT 0")
+            })
+            {
+                if (postgres)
+                {
+                    using var alter = connection.CreateCommand();
+                    alter.CommandText =
+                        $"ALTER TABLE sync_received ADD COLUMN IF NOT EXISTS {column} {type}";
+                    alter.ExecuteNonQuery();
+                }
+                else
+                {
+                    using var pragma = connection.CreateCommand();
+                    pragma.CommandText = "PRAGMA table_info(sync_received)";
+                    var exists = false;
+                    using (var reader = pragma.ExecuteReader())
+                        while (reader.Read())
+                            exists |= string.Equals(
+                                Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture),
+                                column, StringComparison.OrdinalIgnoreCase);
+                    if (!exists)
+                    {
+                        using var alter = connection.CreateCommand();
+                        alter.CommandText =
+                            $"ALTER TABLE sync_received ADD COLUMN {column} {type}";
+                        alter.ExecuteNonQuery();
+                    }
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -634,6 +741,10 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString() ?? string.Empty
             : string.Empty;
+
+    private static bool HasNumber(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value)
+        && value.ValueKind == JsonValueKind.Number;
 
     private static decimal Number(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number
