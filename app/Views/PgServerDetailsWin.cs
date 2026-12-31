@@ -50,6 +50,9 @@ public sealed class PgServerDetailsWin : BaseWin
     private readonly RadioButton _licenseLocalNetwork = new();
     private readonly RadioButton _licenseServer = new();
     private readonly TextBox _licenseNetworkName = new();
+    private readonly TextBox _licenseNetworkHost = new();
+    private readonly TextBox _licenseNetworkAddress = new();
+    private readonly TextBox _licenseNetworkPort = new() { Text = "443" };
     private readonly PasswordBox _licenseNetworkPassword = new();
     private readonly TextBox _licenseServerAddress = new();
     private readonly TextBox _licenseServerUsername = new();
@@ -101,6 +104,9 @@ public sealed class PgServerDetailsWin : BaseWin
         if (existingLicenseSettings is not null)
         {
             _licenseNetworkName.Text = existingLicenseSettings.LicenseNetworkName;
+            _licenseNetworkHost.Text = existingLicenseSettings.LicenseNetworkHost;
+            _licenseNetworkAddress.Text = existingLicenseSettings.LicenseNetworkAddress;
+            _licenseNetworkPort.Text = existingLicenseSettings.LicenseNetworkPort.ToString(CultureInfo.InvariantCulture);
             _licenseNetworkPassword.Password = existingLicenseSettings.LicenseNetworkPassword;
             if (!string.IsNullOrWhiteSpace(existingLicenseSettings.LicenseNetworkHost))
                 _status.Text = $"{existingLicenseSettings.LicenseNetworkHost} ({existingLicenseSettings.LicenseNetworkAddress}:{existingLicenseSettings.LicenseNetworkPort})";
@@ -177,6 +183,18 @@ public sealed class PgServerDetailsWin : BaseWin
             _licenseNetworkName,
             W("Messages.LicenseNetworkNameHint", "The ShouTech license service name, not the Wi-Fi network name."));
         AddField(_licenseNetworkFields, 1,
+            W("Messages.LicenseNetworkHost", "License service DNS name *"),
+            _licenseNetworkHost,
+            W("Messages.LicenseNetworkEndpointHint", "Enter the DNS name used to verify the server identity. If the address is blank, this name is also used to connect."));
+        AddField(_licenseNetworkFields, 2,
+            W("Messages.LicenseNetworkAddress", "License service address"),
+            _licenseNetworkAddress,
+            null);
+        AddField(_licenseNetworkFields, 3,
+            W("Messages.LicenseNetworkPort", "License service port"),
+            _licenseNetworkPort,
+            null);
+        AddField(_licenseNetworkFields, 4,
             W("Messages.LicenseServicePassword", "License service password"),
             _licenseNetworkPassword,
             W("Messages.LicenseServicePasswordHint", "Use the credential issued for the ShouTech license service. Never enter a Wi-Fi password."));
@@ -343,9 +361,11 @@ public sealed class PgServerDetailsWin : BaseWin
 
     private async System.Threading.Tasks.Task VerifyDiscoveredLicenseServiceAsync()
     {
-        if (_selectedDiscoveredLicenseService is not { } service)
+        if (!TryParseLicenseNetworkEndpoint(
+                _licenseNetworkHost.Text, _licenseNetworkAddress.Text, _licenseNetworkPort.Text,
+                out var host, out var address, out var port))
         {
-            _status.Text = W("Messages.LicenseTlsNoEndpoint", "Discover and select a license service first.");
+            _status.Text = W("Messages.LicenseNetworkEndpointInvalid", "Enter a valid DNS host, optional IP address, and port.");
             return;
         }
 
@@ -355,13 +375,13 @@ public sealed class PgServerDetailsWin : BaseWin
         {
             using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(8));
             var result = await LicenseServerTransportProbe.VerifyTlsAsync(
-                service.Address.ToString(), service.Port, service.Hostname, timeout.Token);
+                address, port, host, timeout.Token);
             _status.Text = W("Messages.LicenseTlsVerifiedNoLease", "TLS certificate verified. The license protocol is not enabled; no seat was acquired.")
                 + $" ({result.Protocol}, SHA-256 {result.CertificateThumbprint})";
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PgServerDetailsWin.VerifyDiscoveredLicenseService");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PgServerDetailsWin.VerifyLicenseNetworkEndpoint");
             _status.Text = W("Messages.LicenseTlsFailed", "TLS identity verification failed. No license was granted.");
         }
         finally
@@ -406,6 +426,9 @@ public sealed class PgServerDetailsWin : BaseWin
         if (_selectedDiscoveredLicenseService is { } service)
         {
             _licenseNetworkName.Text = service.InstanceName;
+            _licenseNetworkHost.Text = service.Hostname;
+            _licenseNetworkAddress.Text = service.Address.ToString();
+            _licenseNetworkPort.Text = service.Port.ToString(CultureInfo.InvariantCulture);
             _status.Text = W("Messages.LicenseDiscoveryUnverified", "Service discovered. Its identity is not verified yet; no license is granted by discovery alone.");
         }
     }
@@ -526,13 +549,13 @@ public sealed class PgServerDetailsWin : BaseWin
             ? _licenseNetworkName.Text.Trim()
             : _existingLicenseSettings?.LicenseNetworkName ?? string.Empty;
         var networkHost = _licenseOnly
-            ? _selectedDiscoveredLicenseService?.Hostname ?? _existingLicenseSettings?.LicenseNetworkHost ?? string.Empty
+            ? _licenseNetworkHost.Text.Trim()
             : _existingLicenseSettings?.LicenseNetworkHost ?? string.Empty;
         var networkPort = _licenseOnly
-            ? _selectedDiscoveredLicenseService?.Port ?? _existingLicenseSettings?.LicenseNetworkPort ?? 443
+            ? 443
             : _existingLicenseSettings?.LicenseNetworkPort ?? 443;
         var networkAddress = _licenseOnly
-            ? _selectedDiscoveredLicenseService?.Address.ToString() ?? _existingLicenseSettings?.LicenseNetworkAddress ?? string.Empty
+            ? _licenseNetworkAddress.Text.Trim()
             : _existingLicenseSettings?.LicenseNetworkAddress ?? string.Empty;
         var licenseNetworkPassword = _licenseOnly
             ? _licenseNetworkPassword.Password
@@ -546,11 +569,21 @@ public sealed class PgServerDetailsWin : BaseWin
             ? _licenseServerPassword.Password
             : _existingLicenseSettings?.LicenseServerPassword ?? string.Empty;
 
-        if (_licenseOnly && licenseLocation == LicenseLocation.LocalNetwork &&
-            string.IsNullOrWhiteSpace(networkName))
+        if (_licenseOnly && licenseLocation == LicenseLocation.LocalNetwork)
         {
-            error = W("Messages.LicenseNetworkNameRequired", "Enter the ShouTech license service name. This is not your Wi-Fi network name.");
-            return false;
+            if (string.IsNullOrWhiteSpace(networkName))
+            {
+                error = W("Messages.LicenseNetworkNameRequired", "Enter the ShouTech license service name. This is not your Wi-Fi network name.");
+                return false;
+            }
+
+            if (!TryParseLicenseNetworkEndpoint(
+                    _licenseNetworkHost.Text, _licenseNetworkAddress.Text, _licenseNetworkPort.Text,
+                    out networkHost, out networkAddress, out networkPort))
+            {
+                error = W("Messages.LicenseNetworkEndpointInvalid", "Enter a valid DNS host, optional IP address, and port.");
+                return false;
+            }
         }
 
         if (_licenseOnly && licenseLocation == LicenseLocation.Server)
@@ -586,6 +619,40 @@ public sealed class PgServerDetailsWin : BaseWin
 
         return $"{normalized}:{(port is >= 1 and <= 65535 ? port : 443)}";
     }
+
+    internal static bool TryParseLicenseNetworkEndpoint(
+        string hostValue, string addressValue, string portValue,
+        out string host, out string address, out int port)
+    {
+        host = NormalizeHost(hostValue);
+        address = NormalizeHost(addressValue);
+        port = 443;
+
+        if (!string.IsNullOrWhiteSpace(portValue) &&
+            !int.TryParse(portValue.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out port))
+            return false;
+
+        if (port is < 1 or > 65535 || !IsValidHost(host))
+            return false;
+
+        if (address.Length == 0)
+            address = host;
+
+        return IsValidHost(address);
+    }
+
+    private static string NormalizeHost(string value)
+    {
+        var host = (value ?? string.Empty).Trim();
+        return host.Length > 2 && host[0] == '[' && host[^1] == ']'
+            ? host[1..^1]
+            : host;
+    }
+
+    private static bool IsValidHost(string value)
+        => !string.IsNullOrWhiteSpace(value)
+           && !value.Any(char.IsWhiteSpace)
+           && Uri.CheckHostName(value) != UriHostNameType.Unknown;
 
     internal static bool TryParseLicenseServerAddress(string value, out string host, out int port)
     {
