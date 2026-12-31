@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "da2a3d06a446c6e04c4fa69aba938c5bf6b156e7",
+  "generated_from_commit": "46e40b2c70b418de605821c10d17da0b3ec8d49f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4585,10 +4585,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 917482,
-      "lines": 21123,
-      "sha256": "57a46a1a55f4ebe8ddc58021562a6a75f26fc8c145665aa8c977c6103be3ab09",
-      "git_blob": "b8fae8530778993cbe535b2839acb4d8100d27a7",
+      "bytes": 915637,
+      "lines": 21081,
+      "sha256": "27e0c8874b1212e4b76521ed9b9426140150eab7499991ecce86cf2813869654",
+      "git_blob": "094be960e008d811008240bad2473fa582e9b24a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4597,18 +4597,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "9693b5a257792c98f9e89ae97d86df1075fced29cc00bb482fcfc1cb08e44e74",
-      "git_blob": "c6c86d71ea9f640b555ea783c05c63eaa5d02e1a",
+      "sha256": "ee879f766a34be100e5f6b3c5193f82370661801ebace890db8846a3c73c768b",
+      "git_blob": "c943e9a02d80a7b448a8b540f10aba9056807636",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 321741,
-      "lines": 1201,
-      "sha256": "08322fb5780d4dc2f3ee09c457f64af6703533514ce5108bee2a0d66406a5bdf",
-      "git_blob": "d9a30ceeadd898fc324d8f5958beae2ee12827b8",
+      "bytes": 321067,
+      "lines": 1198,
+      "sha256": "d5a06bc5b81bbbcfb40edb8a623d5b11337e1be36df73d9e32a0b247f005cd97",
+      "git_blob": "d79033038ee84170796d73c2207efa28f306d992",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4617,8 +4617,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 492276,
       "lines": 15957,
-      "sha256": "0b4840af1f43c50a82f06b90de4df5558a8ac8468a44355dadf3bb4b9eaddfb2",
-      "git_blob": "bdc50f7412d2f633ff7fb31c8b34390896323690",
+      "sha256": "579c70455252357cedf86a6a1e14be6ae18560e1bd05c6f496b6ae9843d7cb48",
+      "git_blob": "f4199a0396228e477ae4645c752eda4495410d92",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5535,10 +5535,10 @@
     },
     {
       "path": "docs/SALE_READINESS.md",
-      "bytes": 11114,
-      "lines": 208,
-      "sha256": "22ccaf3b16c4573acb520e03f9d7ca35a5a004dd9d58c8e1395284cb287b9fd1",
-      "git_blob": "1be4312b5ffaa4ec04ecb8fa959155f53402c607",
+      "bytes": 11797,
+      "lines": 219,
+      "sha256": "c98eb0b21d6d9e018483baec561d818cb5f65a485d054eee16bbd27b9d06c2ac",
+      "git_blob": "4b66866112b3153decfd134dcae968635ecd7490",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Sale Readiness"
@@ -6015,10 +6015,10 @@
     },
     {
       "path": "docs/ULTIMATE_PLAN_2026-12-30.md",
-      "bytes": 199358,
-      "lines": 464,
-      "sha256": "bf713385c300629ccd7c47d4847458845ebfd5e4d36c9bdb4473c96d3976f535",
-      "git_blob": "00f38e690a1a26682999e1a1e466e4d9b557ffcc",
+      "bytes": 203136,
+      "lines": 481,
+      "sha256": "4c3542375792f7b9986dde9a40df60214961fb0ecdbeb7b3ccb49ff5308a2d0a",
+      "git_blob": "141559bd593c01167cd5b1e159d69d6ef09f1cb1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: خطة Ultimate الكاملة — ShouTech ERP (2026-12-30)"
@@ -14450,6 +14450,7 @@
       "app/SvcApp/Entitlements.cs",
       "docs/QUICK_START.md",
       "docs/SALE_PHASE_2026-12-09.md",
+      "docs/ULTIMATE_PLAN_2026-12-30.md",
       "pkg/README.md",
       "tools/CycMx/CycMxHarness.csproj"
     ],
@@ -18400,6 +18401,7 @@
     "docs/ULTIMATE_PLAN_2026-12-30.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/SALE_READINESS.md",
       "docs/STAGE5_2026-12-30.md",
       "docs/ULTIMATE_TOOLS_RESEARCH.md"
     ],
