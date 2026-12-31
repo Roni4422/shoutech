@@ -1385,9 +1385,14 @@ public abstract class FinalStmtWin : RptBase
         var sales = accs.Where(IsSales).ToList();
         var otherIncome = accs.Where(a => a.Type == "REVENUE" && !IsSales(a)).ToList();
         var financeTax = accs.Where(IsFinanceTax).ToList();
+        // Residual direct-labor / industrial movement belongs in
+        // the P&L operating section (capitalization credits
+        // already reduced it); excluding it dropped
+        // uncapitalized production cost from net profit. Same
+        // rule as FinClass.Aggregate so analysis ties to the P&L.
         var operatingExpenses = accs.Where(a => a.Type == "EXPENSE"
-            && !IsCogs(a) && !IsPurchases(a) && !IsDirectLabor(a)
-            && !IsIndustrial(a) && !IsFinanceTax(a)).ToList();
+            && !IsCogs(a) && !IsPurchases(a)
+            && !IsFinanceTax(a)).ToList();
 
         // Purchases inputs: the purchases accounts in a periodic
         // chart, otherwise the inventory additions (debits) of the
@@ -2205,17 +2210,23 @@ public sealed class CashFlowWin : RptBase
         var sections = await RptQuery.CashFlowSectionsAsync(from, to, ct);
         var prevBySection = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         var prevNet = 0m;
+        var prevOpening = 0m;
         if (compare)
         {
             var days = Math.Max(1, (to.Date - from.Date).Days + 1);
             var prevTo = from.Date.AddDays(-1);
+            var prevFrom = prevTo.AddDays(-(days - 1));
             foreach (var prev in await RptQuery.CashFlowSectionsAsync(
-                         prevTo.AddDays(-(days - 1)), prevTo, ct))
+                         prevFrom, prevTo, ct))
             {
                 var prevName = Convert.ToString(prev.GetValueOrDefault("Section"), CultureInfo.InvariantCulture) ?? "";
                 prevBySection[prevName] = RptWinUtil.Dec(prev.GetValueOrDefault("Amount"));
                 prevNet += prevBySection[prevName];
             }
+            var prevOpeningRaw = await RptQuery.CashPositionAsync(
+                prevFrom.AddDays(-1), ct);
+            prevOpening = prevOpeningRaw.Count > 0
+                ? RptWinUtil.Dec(prevOpeningRaw[0].GetValueOrDefault("Balance")) : 0m;
         }
         var openingRaw = await RptQuery.CashPositionAsync(from.AddDays(-1), ct);
         var closingRaw = await RptQuery.CashPositionAsync(to, ct);
@@ -2241,8 +2252,14 @@ public sealed class CashFlowWin : RptBase
                 prevBySection.GetValueOrDefault(name));
         }
         Add("", T("Reports.NetChange"), net, prevNet);
-        Add("", T("Reports.BeginningBalance"), opening, 0m);
+        Add("", T("Reports.BeginningBalance"), opening, prevOpening);
         Add("", T("Reports.EndingBalance"), closing, opening);
+        // Reconciliation: section net must equal the cash
+        // position movement; a nonzero check is reported, never
+        // hidden (unbalanced entries / deleted cash accounts).
+        Add("", T("Reports.Col.BalanceCheck"),
+            net - (closing - opening),
+            prevNet - (opening - prevOpening));
         return new RptData { Columns = BuildDefinition().Columns, Rows = rows, Totals = null };
     }
 }

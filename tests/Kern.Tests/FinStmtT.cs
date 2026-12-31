@@ -30,7 +30,9 @@ namespace Kern.Tests;
 /// unbalanced by the direct-labor capitalization gap; the check
 /// must REPORT it, not hide it). Current assets 17500, current
 /// liabilities 4000, sales 7000, gross 4200, net
-/// 4200+500-600 = 4100 (direct labor reaches profit via COGS).
+/// 4200+500-600-900 = 3200: residual (uncapitalized) direct
+/// labor is a period cost, so net income ties to the GL
+/// earnings movement 3200 above instead of overstating it.
 /// The old prefix rule read equity as 3xx (sales) and revenue as
 /// 5xx (rent): these numbers fail under it by construction.
 /// </summary>
@@ -112,9 +114,10 @@ public sealed class FinStmtT
         Assert.Equal(7500m, a.Revenue);
         Assert.Equal(2800m, a.CostOfSales);
         Assert.Equal(4200m, a.GrossProfit);
-        Assert.Equal(600m, a.OperatingExpenses);
+        Assert.Equal(1500m, a.OperatingExpenses);
         Assert.Equal(900m, a.DirectLabor);
-        Assert.Equal(4100m, a.NetIncome);
+        Assert.Equal(3200m, a.NetIncome);
+        Assert.Equal(a.EarningsCum, a.NetIncome);
         Assert.True(a.HasCash && a.HasReceivables && a.HasPayables
             && a.HasInventory && a.HasCogs);
     }
@@ -162,7 +165,8 @@ public sealed class FinStmtT
         var a = FinClass.Aggregate(rows);
         Assert.Equal(35500m, a.Assets);
         Assert.Equal(7000m, a.Sales);
-        Assert.Equal(4100m, a.NetIncome);
+        Assert.Equal(3200m, a.NetIncome);
+        Assert.Equal(a.EarningsCum, a.NetIncome);
         Assert.Equal(17500m, a.CurrentAssets);
     }
 
@@ -255,6 +259,30 @@ public sealed class FinStmtT
             StringComparison.Ordinal);
         Assert.Contains("_grid.IsReadOnly = true", rptBase,
             StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CashFlowAllocatesEveryCounterpartAndReconciles()
+    {
+        var rpt = Read("app", "SvcApp", "Rpt.cs");
+        var start = rpt.IndexOf("CashFlowSectionsAsync",
+            StringComparison.Ordinal);
+        var end = rpt.IndexOf("CashPositionAsync",
+            StringComparison.Ordinal);
+        var seg = rpt[start..end];
+        // Exact allocation: negative counterpart amount per
+        // section, only entries touching cash/bank; the old
+        // first-counterpart-line rule must not return.
+        Assert.Contains("SUM(-(COALESCE(l.base_debit", seg,
+            StringComparison.Ordinal);
+        Assert.Contains("EXISTS", seg, StringComparison.Ordinal);
+        Assert.DoesNotContain("ORDER BY lx.line_number LIMIT 1", seg,
+            StringComparison.Ordinal);
+
+        var clo = Read("app", "Views", "CloAcW.cs");
+        Assert.Contains("net - (closing - opening)", clo,
+            StringComparison.Ordinal);
+        Assert.Contains("prevOpening", clo, StringComparison.Ordinal);
     }
 
     [Fact]
