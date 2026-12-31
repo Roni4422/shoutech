@@ -58,7 +58,6 @@ namespace ShouTech.App.Views
         private bool _recycleBinRefreshQueued;
         private DateTime _recycleBinBadgeAt = DateTime.MinValue;
         private DependencyPropertyDescriptor? _ribbonDropDownDescriptor;
-        private DashVw? _ribbonOffsetDashboard;
 
         public MWin()
         {
@@ -125,9 +124,12 @@ namespace ShouTech.App.Views
                                         RibbonControl.IsDropDownOpen = false;
                                 }))),
                         handledEventsToo: true);
-                    // Owner rule: an opened ribbon menu must not
-                    // cover the clock; the clock stays under the
-                    // ribbon bar, below the opened menu.
+                    // Owner rules 2026-12-10/31: an opened ribbon
+                    // menu must not cover the clock, and the clock
+                    // is fixed below the expanded ribbon so it
+                    // never jumps when a menu opens or hides. This
+                    // handler only raises the clearance if a taller
+                    // menu is measured; closing moves nothing.
                     _ribbonDropDownDescriptor =
                         DependencyPropertyDescriptor.FromProperty(
                             Ribbon.IsDropDownOpenProperty, typeof(Ribbon));
@@ -207,7 +209,6 @@ namespace ShouTech.App.Views
                     if (RibbonControl != null)
                         _ribbonDropDownDescriptor?.RemoveValueChanged(
                             RibbonControl, OnRibbonDropDownChanged);
-                    ApplyRibbonClockOffset(0);
                     AppServiceHost.Localization.LanguageChanged -=
                         OnLanguageChanged;
 
@@ -1423,11 +1424,10 @@ namespace ShouTech.App.Views
         {
             if (RibbonControl == null)
                 return;
+            // Hiding the menu moves nothing: the clock stays fixed
+            // below the expanded ribbon (owner video 2026-12-31).
             if (!RibbonControl.IsDropDownOpen)
-            {
-                ApplyRibbonClockOffset(0);
                 return;
-            }
 
             Dispatcher.BeginInvoke(
                 System.Windows.Threading.DispatcherPriority.Loaded,
@@ -1444,11 +1444,11 @@ namespace ShouTech.App.Views
                             .FirstOrDefault(tab => tab.IsSelected)?.ActualHeight ?? 0;
                     if (height <= 0)
                         height = 100;
-                    // The clock top already sits below the ribbon
-                    // bar (engraved line + dashboard padding); shift
-                    // only the remainder so it clears the opened
-                    // menu. Daily information does not move.
-                    ApplyRibbonClockOffset(Math.Max(0, height - 12));
+                    // The clock already sits fixed below the
+                    // expanded ribbon; only raise its clearance if
+                    // this menu is taller than the reserved space.
+                    // Daily information does not move.
+                    EnsureClockBelowRibbon(Math.Max(0, height - 12));
                 }));
         }
 
@@ -1473,14 +1473,10 @@ namespace ShouTech.App.Views
                 : 0;
         }
 
-        private void ApplyRibbonClockOffset(double offset)
+        private void EnsureClockBelowRibbon(double clearance)
         {
             var dashboard = (DataContext as MainShVM)?.CurrentContent as DashVw;
-            if (_ribbonOffsetDashboard != null
-                && !ReferenceEquals(_ribbonOffsetDashboard, dashboard))
-                _ribbonOffsetDashboard.SetRibbonDropDownOffset(0);
-            _ribbonOffsetDashboard = offset > 0.5 ? dashboard : null;
-            dashboard?.SetRibbonDropDownOffset(offset);
+            dashboard?.EnsureClockBelowRibbon(clearance);
         }
 
         private async Task RefreshRecycleBinBadgeAsync()
