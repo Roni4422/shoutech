@@ -121,6 +121,13 @@ public sealed class LabelDesign
     /// <summary>Free-form label elements, positioned in millimetres from the label's top-left corner.</summary>
     public List<LabelDesignElement> Elements { get; set; } = new();
 
+    /// <summary>Vertical guide positions (mm from left), created
+    /// from the top ruler; elements snap to them while dragging.
+    /// Design-time only, never printed.</summary>
+    public List<double> GuidesXmm { get; set; } = new();
+    /// <summary>Horizontal guide positions (mm from top).</summary>
+    public List<double> GuidesYmm { get; set; } = new();
+
     /// <summary>Label variables offered by the designer, as
     /// (field key, localization caption key). CLASS (صنف) and
     /// ITEMS_GROUP are distinct entities and stay distinct here.</summary>
@@ -275,6 +282,9 @@ public sealed class LabelDesign
         PageMarginRightMm = double.IsFinite(PageMarginRightMm) ? Math.Clamp(PageMarginRightMm, 0, 50) : 3;
         PageMarginBottomMm = double.IsFinite(PageMarginBottomMm) ? Math.Clamp(PageMarginBottomMm, 0, 50) : 3;
         Elements ??= new List<LabelDesignElement>();
+        Elements.RemoveAll(e => e is null);
+        GuidesXmm = CleanGuides(GuidesXmm, WidthMm);
+        GuidesYmm = CleanGuides(GuidesYmm, HeightMm);
         foreach (var element in Elements)
         {
             element.Normalize();
@@ -284,6 +294,115 @@ public sealed class LabelDesign
             element.Ymm = Math.Clamp(element.Ymm, 0, Math.Max(0, HeightMm - element.HeightMm));
         }
         return this;
+    }
+
+    private static List<double> CleanGuides(List<double>? guides, double extent)
+        => (guides ?? new List<double>())
+            .Where(g => double.IsFinite(g) && g >= 0 && g <= extent)
+            .Select(g => Math.Round(g, 2)).Distinct().OrderBy(g => g).ToList();
+
+    /// <summary>Groups the named elements so they select and move
+    /// as one object (FastReport/ZebraDesigner group semantics).
+    /// Returns the new group id, or empty when fewer than two
+    /// elements match.</summary>
+    public string GroupElements(IEnumerable<string> elementIds)
+    {
+        var ids = new HashSet<string>(elementIds ?? Enumerable.Empty<string>());
+        var members = Elements.Where(e => ids.Contains(e.Id)).ToList();
+        if (members.Count < 2) return string.Empty;
+        var groupId = Guid.NewGuid().ToString("N");
+        foreach (var member in members) member.GroupId = groupId;
+        return groupId;
+    }
+
+    /// <summary>Clears grouping from the named elements; returns
+    /// how many were ungrouped.</summary>
+    public int UngroupElements(IEnumerable<string> elementIds)
+    {
+        var ids = new HashSet<string>(elementIds ?? Enumerable.Empty<string>());
+        var count = 0;
+        foreach (var element in Elements.Where(e => ids.Contains(e.Id) && e.GroupId.Length > 0))
+        {
+            element.GroupId = string.Empty;
+            count++;
+        }
+        return count;
+    }
+
+    /// <summary>Find/replace inside the design: matches fixed text
+    /// and bound field keys (case-insensitive). Field keys are
+    /// rewritten upper-case so bindings stay canonical. Returns
+    /// the number of elements changed.</summary>
+    public int ReplaceInElements(string find, string replace)
+    {
+        if (string.IsNullOrEmpty(find)) return 0;
+        var changed = 0;
+        foreach (var element in Elements)
+        {
+            var touched = false;
+            if (element.Kind == "TEXT" && element.Text.Contains(find, StringComparison.OrdinalIgnoreCase))
+            {
+                element.Text = element.Text.Replace(find, replace ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+                touched = true;
+            }
+            if (element.FieldKey.Contains(find, StringComparison.OrdinalIgnoreCase))
+            {
+                element.FieldKey = element.FieldKey
+                    .Replace(find, replace ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+                    .Trim().ToUpperInvariant();
+                touched = true;
+            }
+            if (touched) changed++;
+        }
+        return changed;
+    }
+
+    /// <summary>Template repair: brings a damaged or hand-edited
+    /// design back to a printable state without inventing data —
+    /// drops null/unbound/broken-image elements, removes exact
+    /// duplicates, re-ids duplicate element ids, clears orphan
+    /// one-member groups, drops out-of-range guides, and clamps
+    /// every element inside the label. Returns one code per fix
+    /// applied so the designer can report what changed.</summary>
+    public IReadOnlyList<string> Repair()
+    {
+        var fixes = new List<string>();
+        Elements ??= new List<LabelDesignElement>();
+        if (Elements.RemoveAll(e => e is null) > 0) fixes.Add("null-element");
+        foreach (var element in Elements) element.Normalize();
+        if (Elements.RemoveAll(e => e.Kind == "FIELD" && e.FieldKey.Length == 0) > 0)
+            fixes.Add("unbound-field");
+        foreach (var element in Elements.Where(e => e.Kind == "BARCODE" && e.FieldKey.Length == 0))
+        {
+            element.FieldKey = "BARCODE";
+            fixes.Add("barcode-key");
+        }
+        if (Elements.RemoveAll(e => e.Kind == "IMAGE"
+                && !e.Text.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)) > 0)
+            fixes.Add("broken-image");
+        var seen = new HashSet<string>();
+        if (Elements.RemoveAll(e => !seen.Add(
+                $"{e.Kind}|{e.FieldKey}|{e.Text}|{e.Xmm:0.##}|{e.Ymm:0.##}|{e.WidthMm:0.##}|{e.HeightMm:0.##}")) > 0)
+            fixes.Add("duplicate-element");
+        var ids = new HashSet<string>();
+        foreach (var element in Elements.Where(e => !ids.Add(e.Id)))
+        {
+            element.Id = Guid.NewGuid().ToString("N");
+            fixes.Add("duplicate-id");
+        }
+        foreach (var orphan in Elements
+                     .Where(e => e.GroupId.Length > 0)
+                     .GroupBy(e => e.GroupId).Where(g => g.Count() < 2)
+                     .SelectMany(g => g))
+        {
+            orphan.GroupId = string.Empty;
+            fixes.Add("orphan-group");
+        }
+        var guidesBefore = (GuidesXmm?.Count ?? 0) + (GuidesYmm?.Count ?? 0);
+        Normalized();
+        if (((GuidesXmm?.Count ?? 0) + (GuidesYmm?.Count ?? 0)) != guidesBefore)
+            fixes.Add("guide-out-of-range");
+        return fixes;
     }
 
     /// <summary>Projects the design onto the sheet printer's style.</summary>
@@ -351,6 +470,7 @@ public sealed class LabelDesign
         }
         design.Version = CurrentVersion;
         design.Elements ??= new List<LabelDesignElement>();
+        design.Elements.RemoveAll(e => e is null);
         foreach (var element in design.Elements)
             element.Normalize();
         design.Symbology = string.Equals(design.Symbology, SymbologyCode39, StringComparison.OrdinalIgnoreCase)
@@ -385,10 +505,14 @@ public sealed class LabelDesignElement
     public string Color { get; set; } = "Black";
     public string Alignment { get; set; } = "Center";
     public bool Visible { get; set; } = true;
+    /// <summary>Group identity: elements sharing a non-empty
+    /// GroupId select and move as one object. Empty = ungrouped.</summary>
+    public string GroupId { get; set; } = string.Empty;
 
     public void Normalize()
     {
         if (string.IsNullOrWhiteSpace(Id)) Id = Guid.NewGuid().ToString("N");
+        GroupId = (GroupId ?? string.Empty).Trim();
         // The class entity is "class", never "category" (owner naming rule); designs
         // saved with the old key keep printing their class value.
         FieldKey = (FieldKey ?? string.Empty).Trim().ToUpperInvariant();

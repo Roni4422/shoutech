@@ -251,3 +251,47 @@ clipboard elements; File save/export/import/preview already live
 in the designer windows. Group/ungroup, find/replace in design,
 rulers/guides toggles and template repair remain named gaps, not
 faked.
+
+## Designer gaps closed 2026-12-31 (group/find/guides/repair/multi-select)
+
+Research/comparison first: FastReport designer manual — Shift+click
+toggles object selection, Ctrl+drag frames a selection, Ctrl+A
+select all, Group/Ungroup toolbar, rulers drag out blue guidelines
+objects snap to; AccuZIP label designer — drag selection box or
+Shift+click multi-select, Group joins objects to move/cut/paste as
+one, snap-to-grid; label-template validation practice (Cleverence
+validate_design, ZPL label lint) — clamp out-of-bounds elements,
+report what was fixed vs unfixable, never silently invent data.
+Functional reference only, ShouTech own identity.
+
+Implemented centrally in `LabelDesignSurface` (serves barcode and
+invoice designers) + `LabelDesign` model:
+- Multi-select: Shift+click toggle, empty-canvas drag frame,
+  Ctrl+A; drag/arrows/delete/copy/cut/duplicate act on the whole
+  selection clamped as one body; clipboard carries the selection
+  with fresh ids and remapped groups (legacy single-element
+  clipboard still pastes).
+- Group/ungroup: toolbar + Ctrl+G / Ctrl+Shift+G; `GroupId`
+  persisted per element; clicking a grouped object selects the
+  group; duplicate/paste keep a new group identity.
+- Find/replace: toolbar find/replace boxes, Find next (F3),
+  Ctrl+F/Ctrl+R focus, Replace current, Replace all over fixed
+  text and bound field keys (keys rewritten upper-case), honest
+  not-found/replaced count status.
+- Rulers/guides: ruler + guides toggles; click top/left ruler to
+  drop a dashed guide, guides persist in the design
+  (`GuidesXmm/Ymm`, design-time only, never printed), drag snaps
+  the object origin to a guide within 1 mm, Clear guides.
+- Template repair: `LabelDesign.Repair()` drops null/unbound/
+  broken-image elements and exact duplicates, re-ids duplicate
+  ids, restores the BARCODE key, clears orphan one-member groups,
+  drops out-of-range guides, clamps elements inside the label;
+  toolbar button reports the fix count and is undoable.
+
+Proof: local Release build 0/0 and new `BcdT` tests (group/guides
+JSON round-trip, replace text+key, repair expected fixes, surface
+guard). Tests not executed on Linux/WPF; Windows run + real
+printer proof still owed. Remaining designer gaps: table-information
+defaults/auto-size/order, stored-source customer/company fields,
+shapes beyond text/barcode/image/line/rectangle, invoice
+header/footer repeat placement.
