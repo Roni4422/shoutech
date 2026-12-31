@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Npgsql;
+using ShouTech.Domain;
 using ShouTech.Infrastructure;
 
 namespace ShouTech.Tools;
@@ -230,11 +231,17 @@ public sealed class DbFixer
         {
             if (company.DbPath.Length == 0 || !File.Exists(company.DbPath))
                 throw new IOException($"Database file not found: {company.DbPath}");
-            return new SqliteConnectionStringBuilder
+            var builder = new SqliteConnectionStringBuilder
             {
                 DataSource = company.DbPath,
                 ForeignKeys = true,
-            }.ConnectionString;
+            };
+            // Encrypted company databases (default since 2026-12-30)
+            // open only with their DPAPI key container; without this
+            // the repair tool could not open any new company.
+            if (DbKeyPassword(company.DbPath) is { Length: > 0 } password)
+                builder.Password = password;
+            return builder.ConnectionString;
         }
         var password = ReadPgPassword(company.Code);
         return new NpgsqlConnectionStringBuilder
@@ -248,6 +255,28 @@ public sealed class DbFixer
         }.ConnectionString;
     }
 
+    /// <summary>Key-container password matching DbEnc in the main
+    /// program: SHA-256 of the lower-cased full path, first 32 hex
+    /// chars, DPAPI CurrentUser on Windows (plain on dev hosts).</summary>
+    internal static string? DbKeyPassword(string dbPath)
+    {
+        var id = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(
+                Path.GetFullPath(dbPath).ToLowerInvariant())))
+            .ToLowerInvariant()[..32];
+        var path = Path.Combine(ToolPaths.Data, id + ".stc");
+        if (!File.Exists(path))
+            return null;
+        var stored = File.ReadAllBytes(path);
+        var plain = OperatingSystem.IsWindows()
+            ? Dpapi.UnprotectBytes(stored) : stored;
+        if (plain is null || plain.Length != 32)
+            throw new InvalidOperationException(
+                "The database encryption key cannot be read on this device; " +
+                "repair stopped without touching the database.");
+        return Convert.ToHexString(plain).ToLowerInvariant();
+    }
+
     /// <summary>
     /// The PostgreSQL password exists only as a DPAPI blob in the
     /// registry; unprotect it in memory for the connection and never
@@ -257,7 +286,17 @@ public sealed class DbFixer
     {
         if (!File.Exists(ToolPaths.CompaniesIndex))
             return "";
-        using var doc = JsonDocument.Parse(File.ReadAllText(ToolPaths.CompaniesIndex));
+        var raw = File.ReadAllBytes(ToolPaths.CompaniesIndex);
+        string json;
+        try
+        {
+            json = StCont.IsContainer(raw)
+                ? System.Text.Encoding.UTF8.GetString(
+                    StCont.Decrypt(raw, StCont.KindCompanyIndex))
+                : System.Text.Encoding.UTF8.GetString(raw);
+        }
+        catch (StCont.StContException) { return ""; }
+        using var doc = JsonDocument.Parse(json);
         if (!doc.RootElement.TryGetProperty("Companies", out var companies))
             return "";
         foreach (var c in companies.EnumerateArray())
@@ -283,8 +322,11 @@ public sealed class DbFixer
             var target = Path.Combine(_backupRoot, $"{company.Code}-{stamp}.db");
             await using var source = new SqliteConnection(connectionString);
             await source.OpenAsync(ct).ConfigureAwait(false);
-            await using var dest = new SqliteConnection(
-                new SqliteConnectionStringBuilder { DataSource = target }.ConnectionString);
+            var destBuilder = new SqliteConnectionStringBuilder { DataSource = target };
+            var sourcePassword = new SqliteConnectionStringBuilder(connectionString).Password;
+            if (sourcePassword.Length > 0)
+                destBuilder.Password = sourcePassword;
+            await using var dest = new SqliteConnection(destBuilder.ConnectionString);
             await dest.OpenAsync(ct).ConfigureAwait(false);
             // Online Backup API: consistent even with WAL content.
             source.BackupDatabase(dest);
@@ -665,7 +707,14 @@ internal static class Dpapi
     {
         if (!OperatingSystem.IsWindows())
             return "";
-        var bytes = Convert.FromBase64String(base64);
+        var plain = UnprotectBytes(Convert.FromBase64String(base64));
+        return plain is null ? "" : System.Text.Encoding.UTF8.GetString(plain);
+    }
+
+    public static byte[]? UnprotectBytes(byte[] bytes)
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
         var input = new DataBlob
         {
             Size = bytes.Length,
@@ -677,12 +726,12 @@ internal static class Dpapi
             var output = new DataBlob();
             if (!CryptUnprotectData(ref input, IntPtr.Zero, IntPtr.Zero,
                     IntPtr.Zero, IntPtr.Zero, 0, ref output))
-                return "";
+                return null;
             try
             {
                 var plain = new byte[output.Size];
                 Marshal.Copy(output.Data, plain, 0, output.Size);
-                return System.Text.Encoding.UTF8.GetString(plain);
+                return plain;
             }
             finally
             {

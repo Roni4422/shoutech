@@ -90,6 +90,29 @@ public sealed class ToolT : IDisposable
     }
 
     [Fact]
+    public async Task SupportStoreEncryptedAtRestAndLogTailAttached()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "Data"));
+        File.WriteAllText(Path.Combine(_root, "Data", "log.log"), "line-one\nline-two");
+        var dir = Path.Combine(_root, "support2");
+        var store = new SupportStore(dir);
+        store.AddOutgoing("secret text", new[] { ("shot.png", Png()) });
+        var index = File.ReadAllBytes(Path.Combine(dir, "sup.stc"));
+        Assert.True(ShouTech.Domain.StCont.IsContainer(index));
+        Assert.DoesNotContain("secret text",
+            System.Text.Encoding.UTF8.GetString(index));
+        var imageFile = Directory.GetFiles(dir, "sup-*.stc")
+            .Single(f => !f.EndsWith("sup.stc", StringComparison.Ordinal));
+        Assert.True(ShouTech.Domain.StCont.IsContainer(File.ReadAllBytes(imageFile)));
+        var server = new MockSupportServer();
+        await SupportSender.FlushAsync(store, server,
+            new Identity("D1", "Acme", "A1", "10.6.0", "PC", "ar"));
+        Assert.Contains("line-two", server.ReceivedLogTails[0]);
+        var reopened = new SupportStore(dir);
+        Assert.Equal(Png(), reopened.ReadImage(reopened.Messages[0].Images[0]));
+    }
+
+    [Fact]
     public void ImageRulesRejectNonImagesAndOversize()
     {
         Assert.False(ImageRules.Validate(new byte[] { 1, 2, 3 }).Ok);
