@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -8,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using ShouTech.App.Services;
+using ShouTech.App.Configuration;
 using ShouTech.App.Localization;
 using ShouTech.App.ViewModels;
 using WpfApp = System.Windows.Application;
@@ -1125,5 +1127,249 @@ public partial class BkpWin : BaseWin
             const double gb = mb * 1024d;
             return bytes >= gb ? $"{bytes / gb:0.##} GB" : bytes >= mb ? $"{bytes / mb:0.##} MB" : bytes >= kb ? $"{bytes / kb:0.##} KB" : $"{bytes} B";
         }
+    }
+}
+/// <summary>
+/// Restore Backup window for a backup file double-clicked in
+/// Windows Explorer (owner 2026-12-31). Shows the verified backup
+/// company/date/version, offers an existing ready company or a
+/// NEW company as the receiving shell (restore full-replaces and
+/// wipes everything before it), warns explicitly, and only then
+/// restores. Never auto-restores, never silently creates a
+/// company, never auto-logs in: after success the restored
+/// company sits in the Companies window list like the rest and
+/// opens with its own username/password.
+/// </summary>
+public sealed class BkpOpenWin : Window
+{
+    private readonly string _path;
+    private ExternalBackupInfo? _info;
+    private List<StoredCoRec> _companies = new();
+    private readonly TextBlock _facts = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly ListBox _targets = new() { Height = 110 };
+    private readonly RadioButton _existing = new();
+    private readonly RadioButton _newCompany = new();
+    private readonly Button _restore = new() { IsEnabled = false };
+    private bool _busy;
+    public bool Restored { get; private set; }
+
+    private static string L(string key, string fallback)
+        => AppHost.Localization.GetString("Backup." + key, fallback);
+    private static string Lf(string key, string fallback, params object[] args)
+    {
+        try { return string.Format(CultureInfo.CurrentCulture, L(key, fallback), args); }
+        catch (FormatException) { return L(key, fallback); }
+    }
+
+    public BkpOpenWin(string path)
+    {
+        _path = path;
+        Title = L("OpenRestoreTitle", "Restore backup");
+        Width = 560; Height = 520;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        ShowInTaskbar = true;
+        var panel = new StackPanel { Margin = new Thickness(16) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = System.IO.Path.GetFileName(path),
+            FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap
+        });
+        panel.Children.Add(_facts);
+        _existing.Content = L("OpenRestoreExisting", "Restore into an existing company");
+        _newCompany.Content = L("OpenRestoreNew",
+            "Create a new company to receive this backup (recommended)");
+        panel.Children.Add(_existing);
+        panel.Children.Add(_targets);
+        panel.Children.Add(_newCompany);
+        panel.Children.Add(new TextBlock
+        {
+            Text = L("OpenRestoreWarn",
+                "Warning: restoring replaces everything in the target company. Its current data is wiped and replaced by this backup. A safety backup of an existing company is taken first."),
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 10)
+        });
+        panel.Children.Add(_status);
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        _restore.Content = L("OpenRestoreButton", "Restore");
+        _restore.Click += async (_, _) => await RestoreAsync();
+        var close = new Button { Content = L("Close", "Close"), Margin = new Thickness(8, 0, 0, 0) };
+        close.Click += (_, _) => Close();
+        buttons.Children.Add(_restore);
+        buttons.Children.Add(close);
+        panel.Children.Add(buttons);
+        Content = panel;
+        VisuId.ApplyWindow(this);
+        _existing.Checked += (_, _) => RefreshGate();
+        _newCompany.Checked += (_, _) => RefreshGate();
+        _targets.SelectionChanged += (_, _) => RefreshGate();
+        Loaded += async (_, _) => await InspectAsync();
+    }
+
+    private async Task InspectAsync()
+    {
+        _status.Text = L("Validating", "Validating identity and integrity...");
+        try
+        {
+            _info = await AppHost.Backup.InspectExternalBackupAsync(_path);
+            _companies = await CoLocalStore.LoadAsync();
+            _facts.Text = Lf("OpenRestoreFacts",
+                "Company: {0} ({1})\nBackup date: {2}\nProgram version: {3}\nTables: {4}  Rows: {5}",
+                _info.CompanyName, _info.CompanyCode, _info.ExportedLocal,
+                _info.ApplicationVersion, _info.Tables, _info.Rows);
+            _targets.ItemsSource = _companies
+                .Select(c => $"{c.Name} ({c.Code})").ToList();
+            var match = _companies.FindIndex(c => string.Equals(
+                c.Code, _info.CompanyCode, StringComparison.OrdinalIgnoreCase));
+            if (match >= 0)
+            {
+                _targets.SelectedIndex = match;
+                _existing.IsChecked = true;
+                _status.Text = L("OpenRestoreReady",
+                    "Verified. The matching company is selected.");
+            }
+            else
+            {
+                _newCompany.IsChecked = true;
+                _status.Text = _companies.Count == 0
+                    ? L("OpenRestoreNoCompany",
+                        "Verified. No company exists yet: create a new company to receive this backup.")
+                    : L("OpenRestoreNoMatch",
+                        "Verified. No existing company matches this backup: create a new company to receive it, or choose the matching company.");
+            }
+        }
+        catch (AppError ex)
+        {
+            _status.Text = $"[{ex.Code}] {ex.Message}";
+            _restore.IsEnabled = false;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.BackupFileInvalid, ex, "BkpOpenWin.Inspect");
+            _status.Text = $"[{ErrorCodes.BackupFileInvalid}] " +
+                L("OpenRestoreInvalid", "This file is not a valid ShouTech backup. Nothing was restored.");
+        }
+        RefreshGate();
+    }
+
+    private StoredCoRec? SelectedTarget()
+        => _targets.SelectedIndex >= 0 && _targets.SelectedIndex < _companies.Count
+            ? _companies[_targets.SelectedIndex] : null;
+
+    private void RefreshGate()
+    {
+        if (_info is null || _busy) { _restore.IsEnabled = false; return; }
+        if (_newCompany.IsChecked == true)
+        {
+            // New receiving shell is created for SQLite backups;
+            // a PostgreSQL backup needs its matching company first.
+            _restore.IsEnabled = DatabaseRuntime.IsSqlite(_info.Provider);
+            if (!_restore.IsEnabled)
+                _status.Text = L("OpenRestorePgNew",
+                    "This is a PostgreSQL backup: create its company first, then restore into that matching company.");
+            return;
+        }
+        var target = SelectedTarget();
+        _restore.IsEnabled = target != null && string.Equals(
+            target.Code, _info.CompanyCode, StringComparison.OrdinalIgnoreCase);
+        if (target != null && !_restore.IsEnabled)
+            _status.Text = $"[{ErrorCodes.BackupTargetMismatch}] " + Lf(
+                "OpenRestoreMismatch",
+                "Company {0} is not the company this backup belongs to ({1}). Restore into it is refused.",
+                target.Name, _info.CompanyName);
+    }
+
+    private async Task RestoreAsync()
+    {
+        if (_info is null || _busy) return;
+        var isNew = _newCompany.IsChecked == true;
+        var targetName = isNew ? _info.CompanyName : SelectedTarget()?.Name ?? "";
+        // Explicit warning naming the target: restore wipes it.
+        if (!DlgSvc.ConfirmWarning(this, Lf("OpenRestoreConfirm",
+                "Restore this backup into company {0}?\n\nEverything currently in {0} will be wiped and replaced by the backup.{1}\n\nContinue?",
+                targetName,
+                isNew ? "" : "\n" + L("OpenRestoreSafety",
+                    "A safety backup of the current company is taken first.")),
+            Title))
+            return;
+        _busy = true; RefreshGate();
+        try
+        {
+            StoredCoRec record;
+            if (isNew)
+            {
+                record = await CreateReceivingShellAsync(_info);
+            }
+            else
+            {
+                record = SelectedTarget()
+                    ?? throw new AppError(ErrorCodes.BackupTargetMismatch,
+                        "No target company was chosen. Nothing was changed.");
+            }
+            var bound = ComWin.ConfigureRuntimeDatabase(record);
+            await SchemaBootstrapper.EnsureSchemaAsync(bound.Provider, bound.ConnectionString);
+            AppHost.RebindDatabaseContext();
+            AppHost.RequireCompanyScope();
+            AppState.SetCompany(record.Code, record.Name, record.NameEn);
+            await AppHost.Backup.RestoreExternalBackupAsync(
+                _path, userConfirmedWarning: true, isNewCompanyShell: isNew);
+            // Registered like every company: it now appears in the
+            // Companies window list, selectable, then its own
+            // username/password login. No auto-login.
+            record.LastOpenedAt = AppClock.UtcNow;
+            await CoLocalStore.SaveCompanyAsync(record);
+            await CoRegSvc.RebuildCompanyIndexAsync();
+            Restored = true;
+            _status.Text = L("OpenRestoreDone",
+                "Restore completed. The company is now in the Companies list; open it with its username and password.");
+            MessageBox.Show(this, _status.Text, Title,
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            Close();
+        }
+        catch (AppError ex)
+        {
+            _status.Text = $"[{ex.Code}] {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.BackupFileInvalid, ex, "BkpOpenWin.Restore");
+            _status.Text = $"[{ErrorCodes.BackupFileInvalid}] {ex.Message}";
+        }
+        finally { _busy = false; RefreshGate(); }
+    }
+
+    /// <summary>Creates the new receiving company shell the user
+    /// explicitly chose: encrypted SQLite database at
+    /// Data\&lt;Company&gt;\&lt;Company&gt;.db with the backup's own
+    /// code/name, migrated, and registered in coms.stci. The
+    /// restore then replaces its (empty) content, users included.</summary>
+    private static async Task<StoredCoRec> CreateReceivingShellAsync(
+        ExternalBackupInfo info)
+    {
+        var taken = (await CoLocalStore.LoadAllAsync())
+            .Select(c => AppPaths.CompanyFolderName(c.Name, c.Code)).ToList();
+        var dbPath = AppPaths.CompanyDbPath(info.CompanyName, info.CompanyCode, taken);
+        DbEnc.EnsureEncrypted(dbPath);
+        var dir = System.IO.Path.GetDirectoryName(dbPath);
+        if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+        var record = new StoredCoRec
+        {
+            Code = info.CompanyCode,
+            Name = info.CompanyName,
+            NameEn = info.CompanyName,
+            DatabaseProvider = "SQLite",
+            DbPath = dbPath,
+            Enabled = true
+        };
+        var cs = DatabaseRuntime.NormalizeSqliteConnectionString(dbPath);
+        var migration = await SchemaMigrator.ApplyAllAsync("SQLite", cs);
+        if (!migration.Success)
+            throw new AppError(ErrorCodes.CompanyCreationFailed,
+                $"Company creation failed: {migration.Message}");
+        await CoLocalStore.SaveCompanyAsync(record);
+        return record;
     }
 }

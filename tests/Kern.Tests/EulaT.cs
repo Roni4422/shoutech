@@ -171,6 +171,82 @@ public sealed class EulaTests
             StringComparison.Ordinal);
     }
 
+
+    [Fact]
+    public void Installer_BackupAssociationAndNoAutoRestore()
+    {
+        var iss = ReadRepo("pkg", "ShouTech.iss");
+        // Owner 2026-12-31: double-clicking a backup opens
+        // ShouTech exclusively - machine ProgId, OpenWithProgids,
+        // icon, quoted "%1", removed on uninstall (data never).
+        Assert.Contains("ChangesAssociations=yes", iss, StringComparison.Ordinal);
+        foreach (var marker in new[]
+                 {
+                     @"Software\Classes\.stb", "ShouTech.Backup.1",
+                     @"Software\Classes\.stei", "ShouTech.Package.1",
+                     "OpenWithProgids", "DefaultIcon",
+                     @"shell\open\command", "\"\"%1\"\"",
+                     "{cm:BackupFileType}", "{cm:PackageFileType}"
+                 })
+            Assert.Contains(marker, iss, StringComparison.Ordinal);
+        foreach (var language in new[] { "english", "arabic", "french", "turkish" })
+        {
+            Assert.Contains($"{language}.BackupFileType=", iss, StringComparison.Ordinal);
+            Assert.Contains($"{language}.PackageFileType=", iss, StringComparison.Ordinal);
+        }
+        // App side: association opens the Restore Backup window;
+        // restore runs only from its button after the warning
+        // confirmation, into a matching existing company or an
+        // explicitly chosen new shell - never automatically,
+        // never silently creating a company, never auto-login.
+        var app = ReadRepo("App.xaml.cs");
+        Assert.Contains("PendingBackupPath", app, StringComparison.Ordinal);
+        Assert.Contains("ShowRestoreBackupWindow", app, StringComparison.Ordinal);
+        var win = ReadRepo("app", "Views", "BkpWin.xaml.cs");
+        Assert.Contains("class BkpOpenWin", win, StringComparison.Ordinal);
+        Assert.Contains("InspectExternalBackupAsync", win, StringComparison.Ordinal);
+        Assert.Contains("OpenRestoreWarn", win, StringComparison.Ordinal);
+        Assert.Contains("ConfirmWarning", win, StringComparison.Ordinal);
+        Assert.Contains("userConfirmedWarning: true", win, StringComparison.Ordinal);
+        Assert.Contains("CreateReceivingShellAsync", win, StringComparison.Ordinal);
+        Assert.Contains("RebuildCompanyIndexAsync", win, StringComparison.Ordinal);
+        var backup = ReadRepo("app", "SvcApp", "Backup.cs");
+        Assert.Contains("DATA-4010", ReadRepo("src", "Dom", "ErrorCodes.cs"),
+            StringComparison.Ordinal);
+        Assert.Contains("BackupTargetMismatch", backup, StringComparison.Ordinal);
+        Assert.Contains("CreateSafetyBackupAsync", backup, StringComparison.Ordinal);
+    }
+
+
+    [Fact]
+    public void Installer_SimpleProgressBySizeAndRunAfter()
+    {
+        var iss = ReadRepo("pkg", "ShouTech.iss");
+        // Owner 2026-12-31: simple modern installer, strength in
+        // simplicity - no old file-by-file listing, one dynamic
+        // bottom progress bar by installed size vs total size,
+        // and a finish option asking to run the program.
+        Assert.Contains("WizardForm.FilenameLabel.Visible := False",
+            iss, StringComparison.Ordinal);
+        Assert.Contains("CurInstallProgressChanged", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("CurProgress div 1048576", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("MaxProgress div 1048576", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("{cm:RunAfterInstall}", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("postinstall skipifsilent", iss,
+            StringComparison.Ordinal);
+        foreach (var language in new[] { "english", "arabic", "french", "turkish" })
+        {
+            Assert.Contains($"{language}.InstallingSize=", iss,
+                StringComparison.Ordinal);
+            Assert.Contains($"{language}.RunAfterInstall=", iss,
+                StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void Installer_GuidanceContractPresent()
     {

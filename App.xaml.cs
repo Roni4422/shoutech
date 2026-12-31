@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -248,6 +249,74 @@ namespace ShouTech.App
         private static Mutex? _instanceMutex;
         private static EventWaitHandle? _activateSignal;
 
+        /// <summary>Backup file double-clicked in Windows Explorer
+        /// (.stb/.stei association, owner 2026-12-31), opened in
+        /// the Restore Backup window after startup. Never restored
+        /// automatically.</summary>
+        internal static string? PendingBackupPath { get; private set; }
+
+        internal static string? BackupPathFromArgs(string[] args)
+        {
+            foreach (var arg in args)
+            {
+                var ext = Path.GetExtension(arg);
+                if (string.Equals(ext, ".stb", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(ext, ".stei", StringComparison.OrdinalIgnoreCase))
+                    return Path.GetFullPath(arg);
+            }
+            return null;
+        }
+
+        private static void StartBackupPipeServer()
+        {
+            var thread = new Thread(() =>
+            {
+                while (true)
+                {
+                    try
+                    {
+                        using var server = new NamedPipeServerStream(
+                            "ShouTech.ERP.OpenBackup", PipeDirection.In);
+                        server.WaitForConnection();
+                        using var reader = new StreamReader(server);
+                        var path = reader.ReadLine();
+                        if (string.IsNullOrWhiteSpace(path)) continue;
+                        System.Windows.Application.Current?.Dispatcher
+                            .BeginInvoke(() =>
+                                (System.Windows.Application.Current as App)
+                                    ?.ShowRestoreBackupWindow(path.Trim()));
+                    }
+                    catch (Exception ex)
+                    {
+                        AppHost.Errors.Report(
+                            ErrorCodes.NonFatalInternalFailure, ex,
+                            "Program.BackupPipe");
+                        return;
+                    }
+                }
+            })
+            { IsBackground = true, Name = "ShouTech.BackupPipe" };
+            thread.Start();
+        }
+
+        private static void SendBackupToRunningInstance(string path)
+        {
+            try
+            {
+                using var client = new NamedPipeClientStream(
+                    ".", "ShouTech.ERP.OpenBackup", PipeDirection.Out);
+                client.Connect(2000);
+                using var writer = new StreamWriter(client);
+                writer.WriteLine(path);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.NonFatalInternalFailure, ex,
+                    "Program.SendBackupToRunningInstance");
+            }
+        }
+
         private static bool TryAcquireSingleInstance()
         {
             if (string.Equals(
@@ -294,6 +363,7 @@ namespace ShouTech.App
                 })
                 { IsBackground = true, Name = "ShouTech.ActivateWaiter" };
                 waiter.Start();
+                StartBackupPipeServer();
                 return true;
             }
             // Another copy owns the shell: ask it to come forward.
@@ -342,8 +412,13 @@ namespace ShouTech.App
                 });
                 return 0;
             }
+            PendingBackupPath = BackupPathFromArgs(args);
             if (!TryAcquireSingleInstance())
+            {
+                if (PendingBackupPath != null)
+                    SendBackupToRunningInstance(PendingBackupPath);
                 return 0;
+            }
             try
             {
                 var app = new App();
@@ -1466,6 +1541,12 @@ namespace ShouTech.App
             }
             // else: the language is already adopted in OnStartup - no need to set it again.
 
+            if (Program.PendingBackupPath != null)
+            {
+                ShowRestoreBackupWindow(Program.PendingBackupPath);
+                return;
+            }
+
             try
             {
                 ShowSplashScreen();
@@ -1544,6 +1625,39 @@ namespace ShouTech.App
                     Shutdown(1);
                 }
             }
+        }
+
+        /// <summary>Restore Backup window for a double-clicked
+        /// backup file. On close (restored or not) the Companies
+        /// window opens when no shell exists yet, so the restored
+        /// company is in its list and opens with its own
+        /// username/password - never auto-login.</summary>
+        public void ShowRestoreBackupWindow(string path)
+        {
+            foreach (Window window in Current.Windows)
+                if (window is BkpOpenWin existing)
+                {
+                    existing.Activate();
+                    return;
+                }
+            var win = new BkpOpenWin(path);
+            win.Closed += (_, _) =>
+            {
+                try
+                {
+                    if (!HasVisibleWindow())
+                        ShowCompanySelection();
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(
+                        ErrorCodes.CompanyOpenFailed, ex,
+                        "App.ShowRestoreBackupWindow.Closed");
+                    if (!HasVisibleWindow()) Shutdown(1);
+                }
+            };
+            win.Show();
+            win.Activate();
         }
 
         // ====================================================================

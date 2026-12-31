@@ -10,7 +10,7 @@ folder. The installer must therefore:
 
 - install per-machine into Program Files with Start-menu/desktop shortcuts;
 - upgrade in place without touching company databases;
-- ask explicitly before deleting company data on uninstall;
+- never delete company data on uninstall (owner correction 2026-12-31);
 - work from offline media (USB/download) as one `setup.exe`;
 - be Authenticode-signable once the vendor certificate exists.
 
@@ -397,3 +397,26 @@ first paid release, buy an Authenticode code-signing certificate
 (OV or EV) in the vendor's name and build with `-Sign`. The build
 script signs both the application exe and the setup exe with a
 SHA-256 timestamp.
+
+
+## Backup file association (2026-12-31)
+
+Double-clicking a ShouTech backup (`.stb`) or encrypted package
+(`.stei`) in Windows Explorer opens ShouTech exclusively: the
+installer registers machine ProgIds `ShouTech.Backup.1` /
+`ShouTech.Package.1` with `OpenWithProgids`, the program icon and
+a quoted `"%1"` open command (`ChangesAssociations=yes`), removed
+on uninstall while company data always remains. Windows protects
+a per-user default choice with its UserChoice hash, so the
+installer registers the handler; it cannot seize a default the
+user chose. Association is only the default opener - the
+AES-256-GCM encryption is the protection.
+
+The file opens the Restore Backup window: verified backup
+company/date/version, target choice (matching existing company
+or a new company created as the receiving shell), explicit
+full-replacement warning, safety backup for an existing target,
+mismatch refused (DATA-4011), tampered/wrong file refused
+(DATA-4010). Nothing auto-restores and no company is silently
+created. After restore the company is in the Companies window
+list like the rest and opens with its own username/password.

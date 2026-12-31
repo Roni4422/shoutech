@@ -134,8 +134,18 @@ public class BackupResult
         public IReadOnlyList<string> Errors { get; init; } = Array.Empty<string>();
     }
 
+    /// <summary>Verified facts about a double-clicked backup file,
+    /// shown in the Restore Backup window before any restore is
+    /// offered (owner 2026-12-31).</summary>
+    public sealed record ExternalBackupInfo(
+        string CompanyCode, string CompanyName, string ExportedLocal,
+        string ApplicationVersion, string Provider,
+        int Tables, long Rows, bool Complete);
+
     public interface IBkpServ
     {
+        Task<ExternalBackupInfo> InspectExternalBackupAsync(string backupFilePath, CancellationToken ct = default);
+        Task RestoreExternalBackupAsync(string backupFilePath, bool userConfirmedWarning, bool isNewCompanyShell, CancellationToken ct = default);
         Task<string> CreateBackupAsync(string companyCode, CancellationToken ct = default);
 	Task<string> CreateBackupAsync(string companyCode, string notes);
         Task RestoreBackupAsync(string backupFilePath, CancellationToken ct = default);
@@ -798,8 +808,9 @@ internal static class SteiSvc
         string inputPath,
         string password,
         IProgress<(long done, long total)>? progress = null,
-        CancellationToken ct = default)
-        => ImportCoreAsync(inputPath, password, simulation: false, null, null, enforceImportGate: false, progress, replaceExisting: true, ct: ct);
+        CancellationToken ct = default,
+        bool seedCompany = false)
+        => ImportCoreAsync(inputPath, password, simulation: false, null, null, enforceImportGate: false, progress, replaceExisting: true, seedDrillCompany: seedCompany, ct: ct);
 
     /// <summary>Measured outcome of <see cref="DrillRestoreAsync"/>.</summary>
     internal sealed record SteiDrillOutcome(
@@ -4265,6 +4276,122 @@ internal static class SteiSvc
                 $"Backup restored: {backupFilePath} ({result.Tables} tables, {result.Rows} rows)");
             await AuditBackupAsync(string.Empty, SecurityAuditLog.BackupRestored,
                 $"file={Path.GetFileName(backupFilePath)} | tables={result.Tables} | rows={result.Rows}");
+        }
+
+
+        /// <summary>Verifies a backup file opened from Windows
+        /// Explorer: extension, signed manifest, payload hash,
+        /// signature, same program version, and that it really is
+        /// a full company backup. Reads only - nothing is written
+        /// and nothing is restored here. Any failure is the
+        /// numbered DATA-4010 refusal.</summary>
+        public async Task<ExternalBackupInfo> InspectExternalBackupAsync(
+            string backupFilePath, CancellationToken ct = default)
+        {
+            try
+            {
+                var ext = Path.GetExtension(backupFilePath);
+                if (!File.Exists(backupFilePath)
+                    || (!string.Equals(ext, ".stb", StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(ext, ".stei", StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidDataException("Not a ShouTech backup file.");
+                var manifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct: ct);
+                if (!SteiSvc.IsBackupScope(manifest)
+                    && !string.Equals(manifest.DataScope, SteiSvc.ExchangeScope, StringComparison.Ordinal))
+                    throw new InvalidDataException("Not a full company backup.");
+                var password = LocalBackupKey.PasswordFor(manifest);
+                if (LocalBackupKey.IsPortable(manifest))
+                    LocalBackupKey.RequireSameProgramVersion(manifest);
+                // Full decode verifies fingerprint, AES-GCM payload,
+                // hash and RSA signature without writing anything.
+                var (verified, _) = await SteiSvc.DecodePackageAsync(
+                    backupFilePath, password, ct);
+                return new ExternalBackupInfo(
+                    verified.SourceCompanyCode, verified.SourceCompanyName,
+                    verified.ExportedLocal, verified.ApplicationVersion,
+                    verified.SourceDatabaseProvider,
+                    verified.TableCount, verified.RowCount,
+                    verified.CompleteBackup);
+            }
+            catch (AppError) { throw; }
+            catch (Exception ex)
+            {
+                _log.LogError("Backup",
+                    $"External backup refused: {backupFilePath}", ex);
+                throw new AppError(ErrorCodes.BackupFileInvalid,
+                    "This file is not a valid ShouTech backup, or it was changed after it was created. Nothing was restored.", ex);
+            }
+        }
+
+        /// <summary>Restore from the double-click Restore Backup
+        /// window. The caller has bound the target company (an
+        /// existing matching company, or a new receiving shell the
+        /// user explicitly chose to create) and the user has
+        /// confirmed the full-replacement warning naming that
+        /// company - without that confirmation this refuses.
+        /// Existing target: mandatory pre-restore safety backup.
+        /// New shell: nothing of the user's exists yet to protect,
+        /// so no safety copy is made and the company row is seeded
+        /// for the package foreign keys. A signed-in user still
+        /// needs BACKUP.RESTORE; pre-login, the explicit warning
+        /// confirmation in the window is the gate (owner design:
+        /// restore first, then the restored company's own
+        /// username/password login, never auto-login).</summary>
+        public async Task RestoreExternalBackupAsync(
+            string backupFilePath, bool userConfirmedWarning,
+            bool isNewCompanyShell, CancellationToken ct = default)
+        {
+            if (!userConfirmedWarning)
+                throw new AppError(ErrorCodes.BackupTargetMismatch,
+                    "Restore was not confirmed. Nothing was changed.");
+            if (_lic != null)
+                await _lic.EnsureCanWriteAsync(ct);
+            if (AppState.CurrentUser != null && _perm != null
+                && !_perm.Has(PermCat.Backup.Restore))
+                throw new UnauthorizedAccessException(
+                    "You do not have permission to restore backups (BACKUP.RESTORE).");
+            if (!File.Exists(backupFilePath))
+                throw new AppError(ErrorCodes.BackupFileInvalid,
+                    "Backup file not found. Nothing was restored.");
+            var manifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct: ct);
+            // Target must be the backup's own company: an existing
+            // different company is refused, never overwritten.
+            if (!string.Equals(manifest.SourceCompanyCode?.Trim(),
+                    AppState.CurrentCompanyCode?.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+                throw new AppError(ErrorCodes.BackupTargetMismatch,
+                    "The selected company is not the company this backup belongs to, so the restore was refused. Nothing was changed.");
+            var password = LocalBackupKey.PasswordFor(manifest);
+            if (!isNewCompanyShell)
+            {
+                var safetyPath = await CreateSafetyBackupAsync(ct);
+                _log.LogInfo("Backup",
+                    $"Pre-restore safety backup (external open): {safetyPath}");
+            }
+            var result = await SteiSvc.ImportForRestoreAsync(
+                backupFilePath, password, progress: null, ct,
+                seedCompany: isNewCompanyShell);
+            if (!result.Success)
+            {
+                await AuditBackupAsync(string.Empty,
+                    SecurityAuditLog.BackupRestoreFailed,
+                    $"operation=external-open | file={Path.GetFileName(backupFilePath)} | {result.Message}");
+                throw new AppError(ErrorCodes.BackupFileInvalid,
+                    $"Backup restore failed: {result.Message}");
+            }
+            if (DatabaseRuntime.IsSqlite(DatabaseRuntime.GetProvider()))
+            {
+                var ds = DatabaseRuntime.GetSqliteDataSource(
+                    DatabaseRuntime.GetConnectionString());
+                if (!string.IsNullOrWhiteSpace(ds) && ds != ":memory:")
+                    DbEnc.RotateKeyAfterRestore(ds);
+            }
+            _log.LogInfo("Backup",
+                $"External backup restored into {AppState.CurrentCompanyCode}: " +
+                $"{backupFilePath} ({result.Tables} tables, {result.Rows} rows)");
+            await AuditBackupAsync(string.Empty,
+                SecurityAuditLog.BackupRestored,
+                $"operation=external-open | newShell={isNewCompanyShell} | file={Path.GetFileName(backupFilePath)} | tables={result.Tables} | rows={result.Rows}");
         }
 
         public async Task<bool> ValidateBackupAsync(string backupFilePath, CancellationToken ct = default)

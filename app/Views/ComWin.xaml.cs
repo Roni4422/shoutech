@@ -752,7 +752,7 @@ namespace ShouTech.App.Views
             return Task.CompletedTask;
         }
 
-        private static (string Provider, string ConnectionString) ConfigureRuntimeDatabase(StoredCoRec record)
+        internal static (string Provider, string ConnectionString) ConfigureRuntimeDatabase(StoredCoRec record)
         {
             // One company clock: business dates/display follow the
             // company zone from the moment the company binds, on
