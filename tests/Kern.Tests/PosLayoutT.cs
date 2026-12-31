@@ -248,7 +248,10 @@ public sealed class PosLayoutT
         Assert.Contains("ExportFormatBox", xaml);
         Assert.Contains("WorkAreaCapExempt", dat);
         var baseWin = Read("app", "Views", "BaseWin.cs");
-        Assert.Contains("640", baseWin);
+        Assert.Contains("WindowOpenPolicy.SizeFamily.Exempt", baseWin);
+        var policy = Read("app", "SvcApp", "WinAct.cs");
+        Assert.Contains("case SizeFamily.Exempt:", policy);
+        Assert.Contains("w = Math.Min(w, workWidth);", policy);
     }
 
     [Fact]

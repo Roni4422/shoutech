@@ -70,7 +70,9 @@ public sealed class CmbDispT
         // Portable across devices: program-bound, not device-bound.
         var cry = Read("app", "SvcApp", "XptCry.cs");
         Assert.Contains("ProgramKey()", cry, StringComparison.Ordinal);
-        Assert.Contains("ShouTech-Data-Exchange-Key-v1", cry, StringComparison.Ordinal);
+        Assert.Contains("StCont.ProgramKey()", cry, StringComparison.Ordinal);
+        var cont = Read("src", "Dom", "StCont.cs");
+        Assert.Contains("ShouTech-Data-Exchange-Key-v1", cont, StringComparison.Ordinal);
     }
 
 

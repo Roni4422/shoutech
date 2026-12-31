@@ -56,7 +56,7 @@ public sealed class OpnWinT
         var repo = Read("app", "SvcApp", "InvRepo.cs");
         // Stock only: no GL, no party ledger, no settlement.
         Assert.Contains(
-            "InvDocKind.OpeningStock => new Effects(false, false, true, false, false, false)",
+            "InvDocKind.OpeningStock => new Effects(false, false, true, false, false, false, 1)",
             repo);
         Assert.DoesNotContain("case InvDocKind.OpeningStock:", repo);
         // Legacy documents that carried a voucher still reverse it.

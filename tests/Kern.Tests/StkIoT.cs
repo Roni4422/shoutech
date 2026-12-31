@@ -38,10 +38,10 @@ public sealed class StkIoT
         // Posting stays stock-only: no GL, no party ledger.
         var repo = Read("app", "SvcApp", "InvRepo.cs");
         Assert.Contains(
-            "InvDocKind.StockIn => new Effects(false, false, true, false, false, false)",
+            "InvDocKind.StockIn => new Effects(false, false, true, false, false, false, 1)",
             repo);
         Assert.Contains(
-            "InvDocKind.StockOut => new Effects(false, false, true, false, false, false)",
+            "InvDocKind.StockOut => new Effects(false, false, true, false, false, false, -1)",
             repo);
     }
 
