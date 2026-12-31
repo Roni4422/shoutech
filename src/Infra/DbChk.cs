@@ -819,7 +819,7 @@ public static class DbConv
     {
         var match = System.Text.RegularExpressions.Regex.Match(
             NormalizeCheckExpression(expression),
-            @"^(?<column>[a-z_][a-z0-9_]*)in\\(0,1\\)$",
+            @"^(?<column>[a-z_][a-z0-9_]*)in\(0,1\)$",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         if (!match.Success)
             return false;
