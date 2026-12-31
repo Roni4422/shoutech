@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "df0cc2205d86cf3470dbb158debf030abca66556",
+  "generated_from_commit": "e8e16ec37aed76c76d9a7933be28ff8908abafd4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4527,8 +4527,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 897016,
       "lines": 20631,
-      "sha256": "fe9d175f6b9c00d3358e160a0f8c404ecad9e5b4b7b3c57788bac7153df77274",
-      "git_blob": "9dbb88ebd0ad6c453567155b453c189b34b3020e",
+      "sha256": "c533234c042f720555ebca2a4bd8b37442505c85850d5e21607a20200017e883",
+      "git_blob": "4f41aeb741ccc8560652a27976bd4d3b8ed03182",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "8b042da473c0a13bafd07d9adc0d7338726d9cd2340a33a4a2a7048905f15ab0",
-      "git_blob": "7ed27a8bb9b8ddc1fc338b458dd6abeafc74e2fa",
+      "sha256": "25ec4d5120b8340a7c48bf10dc1114508b7606b86bbe1e786668da6e3bf47c27",
+      "git_blob": "00886954f07daa12b148b654710b27f885dcbc0d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 315734,
       "lines": 1174,
-      "sha256": "b742e9e6d73cd8b0e921e675a879ed0c2cf46ef3cb7ee924e48411c542ae8074",
-      "git_blob": "732c02afdcd3db016bf0cafa1e26ebd492ef24e8",
+      "sha256": "a41a03cd5045d39083e2a566f50a17a608ee5e1791295a41dac359bd05852eb0",
+      "git_blob": "389cf2b3d68edb37dc27a3cabe59c53898791622",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 498762,
       "lines": 16157,
-      "sha256": "b5034486539184ac98954052e90a1cdf5454d906d3da1f8651e4be99004af017",
-      "git_blob": "ac3a4a4e4000233cab4bd5f9ff08ca51771402f0",
+      "sha256": "59a39e5b6caac5c776c52aa21aea9f5a95571670747b2bee470f2047925a5202",
+      "git_blob": "2d9038132e8496ad4cae703d4aa7de35bd89e932",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7687,8 +7687,8 @@
       "path": "tests/Kern.Tests/BcdT.cs",
       "bytes": 42246,
       "lines": 882,
-      "sha256": "d586be295bb02c458c717dc3f3370af0ba9de8b5ffad7b9de1d505eb59e19d05",
-      "git_blob": "88d723ed6c4266743bf89378576b1f5309b636c4",
+      "sha256": "ceffa1fa1b4aab3436ed021a745b584639c5025d7aba8e0191db15228bad6864",
+      "git_blob": "d2f18f07700aa27c4e6ff5509b2217d5ca6faa8f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Barcode designer roll sizes are millimetres, never screen pixels. Presets cover the common adhesive rolls, custom sizes round-trip through the saved design, and a design saved before the millimetre fields existed keeps its physical size ins"
