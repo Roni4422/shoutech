@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "85953c773909e49e893976409bd31c00d2ae2565",
+  "generated_from_commit": "e3e8565fd0d5012178e2ff5a0611525a8c80408f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1905,10 +1905,10 @@
     },
     {
       "path": "app/Views/BkpWin.xaml.cs",
-      "bytes": 55571,
-      "lines": 1324,
-      "sha256": "9604d7f73d527ffa7b8a38e1c5b0d5ee1d61ec1d7c82b9cfd942bb9755e8b8a9",
-      "git_blob": "d0f4ed8c266ff8dc246361b190508db1ab9b8fb6",
+      "bytes": 55511,
+      "lines": 1321,
+      "sha256": "e5f400f512fd366399fc7d2cc2deaad3adc4e4a4e5cfa250f8aee5accbeacc21",
+      "git_blob": "b3c61521abdd39948c1b3183f716d45895ba07e2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Backup window: freezes the main shell, closes secondary windows, creates STB mirror, then restores UI life and rebuilds the dynamic backup index."
@@ -2625,10 +2625,10 @@
     },
     {
       "path": "app/Views/LicenseWin.cs",
-      "bytes": 21194,
-      "lines": 463,
-      "sha256": "0b2e95a53794ccaa48d73c84125b7d2cf0deaa2be0e4b8c4aab50b4fb401d9ec",
-      "git_blob": "555f38538b663438789a3c8a2f6f4a8b4d2207f7",
+      "bytes": 21178,
+      "lines": 461,
+      "sha256": "438c9b5d28b42b4bb4d768bd34c19d133115d1a89f203d483939e0c616ced8e4",
+      "git_blob": "8bc8e0d21d42c4c52f50bb8f3c869b1c7fd76b6d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "License window: the installation's real license surface. Top section: the legacy online-activation service (AppHost.License, ILicenSvc — key, hardware id, expiry, online validation). Licensing build: the entitlement section below it is the "
@@ -3365,10 +3365,10 @@
     },
     {
       "path": "app/Views/SerWin.xaml.cs",
-      "bytes": 41282,
+      "bytes": 41314,
       "lines": 1139,
-      "sha256": "cee7cadcacf3f782537fe4adb9d7b6e31a7adadcabc36c102a262d84fc3adb55",
-      "git_blob": "3f29b183b6e9b3c59769f3a7b2c42685f1d20e08",
+      "sha256": "0e5c628f8144cf58f6eb2071222bf0f69c1b652d9d95c01f1d4c0c5c4d85182f",
+      "git_blob": "510dee7f55977995d0eda3f4a87603baf6d0cfa4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Column definition for the search dialog."
@@ -4525,40 +4525,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 896683,
-      "lines": 20621,
-      "sha256": "b73154d65bf3b27220b2859a4a67ca3d536611d2cbce40bdb0abf95ef93db487",
-      "git_blob": "512533bff2d716cc3ee5ada49d936ab4967ca8c1",
+      "bytes": 897016,
+      "lines": 20631,
+      "sha256": "8f14b5cc6fef0d87ee315906bc6c1269ce1dbc04f6e23aa89e68e8d5db522ee3",
+      "git_blob": "0abbcc384041db70ca8fb0a5f92b08927e7c1fc9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2664,
+      "bytes": 2665,
       "lines": 59,
-      "sha256": "91476033baef8aeaac9e07a3e0ba01db61e97ba874c497c1372fd75bfbca138d",
-      "git_blob": "461e24992dafc9674a1303ae06815ab41ceec34d",
+      "sha256": "2e6beec792e14fb68d632d8b8262ec9c7fd5cc93595e077d3297910b8faf178c",
+      "git_blob": "b45da561c250b612bd27697d5c63b118fdad3438",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 315725,
+      "bytes": 315734,
       "lines": 1174,
-      "sha256": "1e435b9dbc9ca47ee40396eb9cd3e7abd5baeba23ad2b12a5789a9fb1811eaff",
-      "git_blob": "0e6279ce5f392eb1fd82a3f9e71abd0995312a3d",
+      "sha256": "adfd8ba3de041b33f1e8c5d89a8ca022ad9cbfcbe31655de07db5f31d0effff3",
+      "git_blob": "ee8bf8dbbfec5f98c3491b5c310d0ee13c73461f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 491419,
-      "lines": 15929,
-      "sha256": "98d1a4d172f83c9457addc1d28c7336f65113879a13609f25349b23fbf32e482",
-      "git_blob": "778e2bd237d8718a0ee5a6d1bb0124a1739ffefc",
+      "bytes": 498762,
+      "lines": 16157,
+      "sha256": "a3f7ab79e3173fb37fd7221613e4142d2cf3bc19696ac75b1727279068952c89",
+      "git_blob": "11089c1d452535d9728776bdb0ecb205384651cb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5295,10 +5295,10 @@
     },
     {
       "path": "docs/rtl_audit.tsv",
-      "bytes": 7540,
-      "lines": 247,
-      "sha256": "0ac4302270f3a3838a6b58e6a49d340454c478af6b7a85519c267cee45331153",
-      "git_blob": "f9e3c7759535654f89b0a3a8b47a8b2628407043",
+      "bytes": 7600,
+      "lines": 249,
+      "sha256": "657839e5410a31d9c0bf0cb329845b8fc18c8946568eb60f660f7073eef86824",
+      "git_blob": "79edc85749e6067c9aeafbdc0ee5a19a3a143622",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
