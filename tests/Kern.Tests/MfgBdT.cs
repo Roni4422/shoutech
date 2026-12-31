@@ -188,6 +188,57 @@ public class ManufacturingBuildTests
         Assert.Equal(0m, loaded.WipBalance);
     }
 
+
+    [Fact]
+    public async Task ProjectDimension_StagedOrder_LegsStamped_FinancialsTieToGl_UnknownRefused()
+    {
+        using var db = await SeededAsync();
+        SeedItem(db, 1, "RM-1", "KG", 1m, null, 0m);
+        SeedItem(db, 2, "FG-1", "PCS", 1m, null, 0m);
+        SeedBalance(db, itemId: 1, qty: 100m, avg: 2m);
+        Exec(db, $"""
+            INSERT INTO projects (project_id, company_id, project_code, project_name, status, budget)
+            VALUES ('{Guid.NewGuid():D}', '{Company}', 'PRJ-1', 'Project One', 'Active', 100);
+            """);
+        var repo = new MfgOrderRepository("SQLite", db.ConnectionString);
+
+        // Unknown project is refused at save with ACC-5038, nothing saved.
+        var bad = await Assert.ThrowsAsync<AppError>(() =>
+            SaveStagedOrderAsync(repo, qty: 10m, rawQty: 10m, overhead: 5m, stdUnitCost: 2.5m, withByProduct: false, projectCode: "NOPE"));
+        Assert.Equal(ErrorCodes.ProjectUnknownOrInactive, bad.Code);
+
+        // Raw 10 KG @2 = 20 + overhead 5 => WIP 25, finish 10 @2.5 = 25, WIP zero.
+        var order = await SaveStagedOrderAsync(repo, qty: 10m, rawQty: 10m, overhead: 5m, stdUnitCost: 2.5m, withByProduct: false, projectCode: "PRJ-1");
+        Assert.Equal("PRJ-1", order.ProjectCode);
+        var rawLine = order.Lines.Single(l => l.LineKind == MfgLineKinds.Raw);
+        await repo.ConfirmAsync(Company, order.Id, Actor);
+        await repo.IssueAsync(Company, order.Id, new[] { new MfgIssueLine(rawLine.Id, 10m) }, Actor);
+
+        var projects = new ProjectRepository("SQLite", db.ConnectionString);
+        var mid = await projects.GetFinancialsAsync(Company, "PRJ-1");
+        Assert.Equal(20m, mid.WipBalance);       // issue leg stamped
+        Assert.Equal(0m, mid.Cost);
+        Assert.Equal(100m, mid.Budget);
+
+        var finish = await repo.FinishAsync(Company, order.Id, 10m, Array.Empty<MfgReceiptLine>(), Actor);
+        Assert.Equal(0m, finish.WipBalance);
+        var close = await repo.CloseAsync(Company, order.Id, Actor);
+        Assert.Equal(0m, close.Amount);          // WIP GL zero at close, no variance
+
+        var fin = await projects.GetFinancialsAsync(Company, "PRJ-1");
+        Assert.Equal(0m, fin.WipBalance);
+        Assert.Equal(0m, fin.Revenue);
+        Assert.Equal(0m, fin.Cost);
+        Assert.Equal(0m, fin.Margin);
+        // Every mfg GL leg carries the dimension; none is left unstamped.
+        Assert.Equal(0m, Scalar(db, """
+            SELECT COUNT(*) FROM journal_entry_lines l
+            JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
+            WHERE e.source_doc_type LIKE 'MFG%' AND l.project_code IS NULL
+            """));
+        Assert.True(Scalar(db, "SELECT COUNT(*) FROM journal_entry_lines WHERE project_code = 'PRJ-1'") >= 6);
+    }
+
     [Fact]
     public async Task Bom_ActiveRecipeEdit_ForksNewVersion_MetadataDoesNot_ReferencedDeleteRefused()
     {
@@ -741,7 +792,8 @@ public class ManufacturingBuildTests
     // ------------------------------------------------------------------
 
     private static async Task<MfgOrder> SaveStagedOrderAsync(
-        MfgOrderRepository repo, decimal qty, decimal rawQty, decimal overhead, decimal stdUnitCost, bool withByProduct)
+        MfgOrderRepository repo, decimal qty, decimal rawQty, decimal overhead, decimal stdUnitCost, bool withByProduct,
+        string? projectCode = null)
     {
         var order = new MfgOrder
         {
@@ -753,6 +805,7 @@ public class ManufacturingBuildTests
             WarehouseCode = "1",
             OverheadAmount = overhead,
             StandardUnitCost = stdUnitCost,
+            ProjectCode = projectCode,
             Lines = new List<MfgOrderLine>
             {
                 new() { LineKind = MfgLineKinds.Raw, ItemCode = "RM-1", ItemName = "Raw", Qty = rawQty, UnitCode = "KG", UnitCost = 999m, StandardUnitCost = 2m }

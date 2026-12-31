@@ -49,6 +49,9 @@ public sealed class ProjectService
         return project.Id;
     }
 
+    public Task<ProjectFinancials> GetFinancialsAsync(string companyId, string projectCode, CancellationToken cancellationToken = default)
+        => _repository.GetFinancialsAsync(RequireCompany(companyId), projectCode, cancellationToken);
+
     public Task DeleteAsync(string companyId, Guid projectId, string userId, CancellationToken cancellationToken = default)
     {
         if (projectId == Guid.Empty)

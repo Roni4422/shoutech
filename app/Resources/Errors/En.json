@@ -1498,6 +1498,12 @@
     "message": "Journal {0} is an installment-collection or cheque entry and cannot be reversed directly.",
     "hint": "Reverse the collection from the Installments window, or bounce/cancel the cheque from the Cheques window, so the schedule, party ledger and allocations reverse together."
   },
+  "ACC-5038": {
+    "code": "ACC-5038",
+    "name": "Project unknown or inactive",
+    "message": "Project '{0}' is unknown, deleted, completed or cancelled for this company and cannot take cost.",
+    "hint": "Pick an active project code, or clear the project field."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateItemName",

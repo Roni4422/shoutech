@@ -308,6 +308,10 @@ public sealed class MfgOrder
     public long? SalesOrderDocId { get; set; }
     public string? SalesOrderNo { get; set; }
     public string? CostCenter { get; set; }
+    /// <summary>Project dimension (migration 223): projects.project_code
+    /// this production serves; every staged GL leg carries it, so the
+    /// order's WIP/cost lands in the project financials. Null = none.</summary>
+    public string? ProjectCode { get; set; }
     /// <summary>Split warehouses (codes or id text, the mfg convention).
     /// Null falls back to <see cref="WarehouseCode"/> at posting time.</summary>
     public string? SourceWarehouseCode { get; set; }

@@ -4123,6 +4123,7 @@
     "PlannedEnd": "Fin planifiée",
     "SalesOrder": "Commande client",
     "CostCenter": "Centre de coût",
+    "Project": "Projet",
     "SourceWarehouse": "Entrepôt source",
     "WipWarehouse": "Entrepôt d'en-cours",
     "TargetWarehouse": "Entrepôt cible",
@@ -4347,7 +4348,12 @@
     "Saved": "Projet enregistré.",
     "Deleted": "Projet supprimé.",
     "PermissionDenied": "Vous n'avez pas l'autorisation d'effectuer cette action sur les projets.",
-    "ServiceUnavailable": "Le service des projets est indisponible (aucune connexion à la base de données)."
+    "ServiceUnavailable": "Le service des projets est indisponible (aucune connexion à la base de données).",
+    "Revenue": "Revenu",
+    "Cost": "Coût",
+    "Wip": "En-cours",
+    "Margin": "Marge",
+    "BudgetVariance": "Écart budget"
   },
   "Assets": {
     "Title": "Immobilisations",

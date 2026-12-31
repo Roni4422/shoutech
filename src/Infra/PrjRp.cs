@@ -129,6 +129,48 @@ public sealed class ProjectRepository : IProjectRepository
             throw new InvalidOperationException("Project was not found or is already deleted.");
     }
 
+    /// <summary>Project financials from the GL project dimension
+    /// (migration 223). companyId is the company CODE the windows
+    /// pass; journal entries key the company guid, resolved here.</summary>
+    public async Task<ProjectFinancials> GetFinancialsAsync(string companyId, string projectCode, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (string.IsNullOrWhiteSpace(projectCode))
+            throw new ArgumentException("Project code is required.", nameof(projectCode));
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        decimal budget;
+        await using (var budgetCmd = CreateCommand(connection, null,
+            $"SELECT COALESCE(SUM(budget), 0) FROM projects WHERE company_id = @company AND project_code = @code AND {NotDeleted}"))
+        {
+            Add(budgetCmd, "@company", companyId.Trim());
+            Add(budgetCmd, "@code", projectCode.Trim());
+            budget = Convert.ToDecimal(await budgetCmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+        }
+        await using var command = CreateCommand(connection, null,
+            """
+            SELECT
+              COALESCE(SUM(CASE WHEN a.account_type = 'REVENUE' THEN l.credit - l.debit ELSE 0 END), 0),
+              COALESCE(SUM(CASE WHEN a.account_type = 'EXPENSE' THEN l.debit - l.credit ELSE 0 END), 0),
+              COALESCE(SUM(CASE WHEN a.account_code = '1211' THEN l.debit - l.credit ELSE 0 END), 0)
+            FROM journal_entry_lines l
+            JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
+            JOIN chart_of_accounts a ON a.account_id = l.account_id
+            JOIN companies c ON c.company_id = e.company_id
+            WHERE l.project_code = @code AND e.status IN (1, 2)
+              AND (c.company_code = @company OR CAST(c.company_id AS TEXT) = @company)
+            """);
+        Add(command, "@code", projectCode.Trim());
+        Add(command, "@company", companyId.Trim());
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+        return new ProjectFinancials(projectCode.Trim(),
+            decimal.Round(Convert.ToDecimal(reader.GetValue(0), CultureInfo.InvariantCulture), 2),
+            decimal.Round(Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture), 2),
+            decimal.Round(Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture), 2),
+            decimal.Round(budget, 2));
+    }
+
     public async Task<IReadOnlyList<ProjectTask>> GetTasksAsync(string companyId, Guid projectId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);

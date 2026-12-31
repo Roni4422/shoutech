@@ -201,6 +201,13 @@ public static class GlPosting
             request.EntryDate, request.ExchangeRate);
         var hasLineBase = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entry_lines", "base_debit");
         var hasHeaderBase = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entries", "base_currency_code");
+        var hasProject = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entry_lines", "project_code");
+        // Project dimension (migration 223): every named project must
+        // exist for this company and still accept cost (not completed
+        // or cancelled); unknown/inactive refuses the whole posting.
+        foreach (var code in lines.Select(l => l.ProjectCode?.Trim())
+                     .Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase))
+            ValidateProject(connection, transaction, prov, request.CompanyId, code!);
 
         // Duplicate guard: one live GL entry per source document.
         using (var dup = CreateCommand(connection, transaction,
@@ -224,7 +231,8 @@ public static class GlPosting
             var (accountId, costRequired) = ResolveAccount(connection, transaction, prov, request.CompanyId, line.AccountCode);
             resolved.Add(new ResolvedLine(accountId, line.AccountCode.Trim(), line.Debit, line.Credit,
                 string.IsNullOrWhiteSpace(line.CostCenter) ? null : line.CostCenter.Trim(),
-                string.IsNullOrWhiteSpace(line.Note) ? null : line.Note.Trim(), costRequired));
+                string.IsNullOrWhiteSpace(line.Note) ? null : line.Note.Trim(), costRequired,
+                string.IsNullOrWhiteSpace(line.ProjectCode) ? null : line.ProjectCode.Trim()));
         }
 
         var entryId = Guid.NewGuid();
@@ -269,9 +277,12 @@ public static class GlPosting
         {
             lineNumber++;
             using var command = CreateCommand(connection, transaction,
-                hasLineBase
-                    ? "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center, note, base_debit, base_credit, exchange_rate) VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note, @baseDebit, @baseCredit, @rate)"
-                    : "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center, note) VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note)");
+                "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center, note"
+                + (hasLineBase ? ", base_debit, base_credit, exchange_rate" : "")
+                + (hasProject ? ", project_code" : "")
+                + ") VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note"
+                + (hasLineBase ? ", @baseDebit, @baseCredit, @rate" : "")
+                + (hasProject ? ", @project" : "") + ")");
             Add(command, "@id", FormatGuid(prov, entryId));
             Add(command, "@line", lineNumber);
             Add(command, "@account", FormatGuid(prov, line.AccountId));
@@ -285,6 +296,8 @@ public static class GlPosting
                 Add(command, "@baseCredit", baseAmounts[lineNumber - 1].BaseCredit);
                 Add(command, "@rate", fx.Rate);
             }
+            if (hasProject)
+                Add(command, "@project", (object?)line.ProjectCode ?? DBNull.Value);
             command.ExecuteNonQuery();
             snapshots.Add(new CostLine(lineNumber, line.AccountId, line.AccountCode, line.Debit, line.Credit, line.CostCenter, line.CostRequired));
         }
@@ -360,6 +373,7 @@ public static class GlPosting
     {
         var prov = NormalizeProvider(provider);
         var hasLineBase = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entry_lines", "base_debit");
+        var hasProject = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entry_lines", "project_code");
         var hasHeaderBase = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entries", "base_currency_code");
         string companyIdText;
         DateOnly entryDate;
@@ -441,6 +455,7 @@ public static class GlPosting
         using (var lines = CreateCommand(connection, transaction,
             "SELECT l.line_number, l.account_id, a.account_code, l.debit, l.credit, l.cost_center, l.note, COALESCE(a.cost_required, FALSE)"
             + (hasLineBase ? ", l.base_debit, l.base_credit" : "")
+            + (hasProject ? ", l.project_code" : "")
             + " FROM journal_entry_lines l LEFT JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = @company WHERE l.journal_entry_id = @id ORDER BY l.line_number"))
         {
             Add(lines, "@company", FormatGuid(prov, companyId));
@@ -458,6 +473,16 @@ public static class GlPosting
                     Convert.ToBoolean(reader.GetValue(7), CultureInfo.InvariantCulture)));
                 // note (index 6) is not needed for the reversal lines beyond mirroring; read below via second pass is avoided — note is mirrored from this reader:
                 sourceLines[^1] = sourceLines[^1] with { Note = reader.IsDBNull(6) ? null : reader.GetString(6) };
+                // Project dimension (migration 223) mirrors onto the
+                // compensating lines, so project totals net to zero.
+                if (hasProject)
+                {
+                    var projectOrdinal = hasLineBase ? 10 : 8;
+                    sourceLines[^1] = sourceLines[^1] with
+                    {
+                        ProjectCode = reader.IsDBNull(projectOrdinal) ? null : reader.GetString(projectOrdinal)
+                    };
+                }
                 // Step 7: the reversal mirrors the STORED base amounts
                 // (swapped), never a recomputation at today's rate — the
                 // pair nets to zero in base exactly, even if the master
@@ -529,9 +554,12 @@ public static class GlPosting
         {
             lineNumber++;
             using var insertLine = CreateCommand(connection, transaction,
-                hasLineBase
-                    ? "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center, note, base_debit, base_credit, exchange_rate) VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note, @baseDebit, @baseCredit, @rate)"
-                    : "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center, note) VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note)");
+                "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center, note"
+                + (hasLineBase ? ", base_debit, base_credit, exchange_rate" : "")
+                + (hasProject ? ", project_code" : "")
+                + ") VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note"
+                + (hasLineBase ? ", @baseDebit, @baseCredit, @rate" : "")
+                + (hasProject ? ", @project" : "") + ")");
             Add(insertLine, "@id", FormatGuid(prov, reversalId));
             Add(insertLine, "@line", lineNumber);
             Add(insertLine, "@account", FormatGuid(prov, line.AccountId));
@@ -546,6 +574,8 @@ public static class GlPosting
                 Add(insertLine, "@baseCredit", source.BaseDebit);
                 Add(insertLine, "@rate", exchangeRate);
             }
+            if (hasProject)
+                Add(insertLine, "@project", (object?)line.ProjectCode ?? DBNull.Value);
             insertLine.ExecuteNonQuery();
             reversalSnapshots.Add(new CostLine(lineNumber, line.AccountId, line.AccountCode, line.Credit, line.Debit, line.CostCenter, line.CostRequired));
         }
@@ -594,6 +624,40 @@ public static class GlPosting
         decimal Debit, decimal Credit, string? CostCenter, bool CostRequired)
     {
         public string? Note { get; init; }
+        /// <summary>Project dimension (migration 223), mirrored on reversal.</summary>
+        public string? ProjectCode { get; init; }
+    }
+
+    /// <summary>Project dimension guard (migration 223): the code must
+    /// name a live project of this company that still accepts cost
+    /// (Planned/Active/OnHold). projects.company_id carries the
+    /// company code in some writers and the guid text in others (the
+    /// BudRp CompanyKeys convention), so both keys are accepted.</summary>
+    public static void ValidateProject(
+        DbConnection connection, DbTransaction? transaction, string prov,
+        Guid companyId, string projectCode)
+    {
+        var notDeleted = prov == "PostgreSQL" ? "is_deleted = false" : "is_deleted = 0";
+        string? companyCode = null;
+        using (var codeCmd = CreateCommand(connection, transaction,
+                   "SELECT company_code FROM companies WHERE company_id = @company"))
+        {
+            Add(codeCmd, "@company", FormatGuid(prov, companyId));
+            var value = codeCmd.ExecuteScalar();
+            if (value is not null and not DBNull)
+                companyCode = Convert.ToString(value, CultureInfo.InvariantCulture);
+        }
+        using var command = CreateCommand(connection, transaction,
+            $"SELECT COUNT(*) FROM projects WHERE project_code = @code AND {notDeleted} "
+            + "AND status IN ('Planned','Active','OnHold') "
+            + "AND (company_id = @guid OR company_id = @companyCode)");
+        Add(command, "@code", projectCode.Trim());
+        Add(command, "@guid", companyId.ToString("D"));
+        Add(command, "@companyCode", (object?)companyCode ?? DBNull.Value);
+        if (Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) != 1)
+            throw new AppError(ErrorCodes.ProjectUnknownOrInactive,
+                $"Project '{projectCode.Trim()}' is unknown, deleted, completed or cancelled for this company and cannot take cost.",
+                projectCode.Trim());
     }
 
     /// <summary>
@@ -1073,20 +1137,22 @@ public static class GlPosting
 
     private sealed record ResolvedLine(
         Guid AccountId, string AccountCode, decimal Debit, decimal Credit,
-        string? CostCenter, string? Note, bool CostRequired);
+        string? CostCenter, string? Note, bool CostRequired,
+        string? ProjectCode = null);
 
     private static List<GlLineRequest> Aggregate(IReadOnlyList<GlLineRequest> lines)
     {
         ArgumentNullException.ThrowIfNull(lines);
-        var map = new Dictionary<(string Code, string? Cc, bool IsDebit), GlLineRequest>();
-        var order = new List<(string, string?, bool)>();
+        var map = new Dictionary<(string Code, string? Cc, string? Project, bool IsDebit), GlLineRequest>();
+        var order = new List<(string, string?, string?, bool)>();
         foreach (var line in lines)
         {
             if (line.Debit < 0 || line.Credit < 0 || (line.Debit > 0 && line.Credit > 0))
                 throw new ArgumentException("A GL line cannot be negative or carry both debit and credit.");
             if (line.Debit == 0 && line.Credit == 0) continue;
             var isDebit = line.Debit > 0;
-            var key = (line.AccountCode.Trim(), string.IsNullOrWhiteSpace(line.CostCenter) ? null : line.CostCenter.Trim(), isDebit);
+            var key = (line.AccountCode.Trim(), string.IsNullOrWhiteSpace(line.CostCenter) ? null : line.CostCenter.Trim(),
+                string.IsNullOrWhiteSpace(line.ProjectCode) ? null : line.ProjectCode.Trim(), isDebit);
             if (!map.TryGetValue(key, out var existing))
             {
                 map[key] = line;

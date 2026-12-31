@@ -1498,6 +1498,12 @@
     "message": "L'écriture {0} est une écriture d'encaissement d'échéance ou de chèque et ne peut pas être annulée directement.",
     "hint": "Annulez l'encaissement depuis la fenêtre des échéances, ou rejetez/annulez le chèque depuis la fenêtre des chèques."
   },
+  "ACC-5038": {
+    "code": "ACC-5038",
+    "name": "Projet inconnu ou inactif",
+    "message": "Le projet '{0}' est inconnu, supprimé, terminé ou annulé pour cette société et ne peut pas recevoir de coût.",
+    "hint": "Choisissez un code de projet actif, ou videz le champ projet."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateItemName",

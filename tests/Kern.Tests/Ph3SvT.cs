@@ -426,6 +426,8 @@ public class Phase3ServiceTests
             Items.Add(project);
             return Task.CompletedTask;
         }
+        public Task<ProjectFinancials> GetFinancialsAsync(string companyId, string projectCode, CancellationToken cancellationToken = default)
+            => Task.FromResult(new ProjectFinancials(projectCode, 0m, 0m, 0m, 0m));
         public Task SoftDeleteAsync(string companyId, Guid projectId, string userId, CancellationToken cancellationToken = default)
         {
             Items.RemoveAll(p => p.Id == projectId);

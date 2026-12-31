@@ -37,6 +37,20 @@ public sealed class Project
     public string? Notes { get; set; }
 }
 
+/// <summary>Project financials tied to the GL by construction
+/// (migration 223): sums over posted journal lines carrying the
+/// project_code dimension, classified by chart account_type.
+/// Revenue = credit-debit on REVENUE, Cost = debit-credit on
+/// EXPENSE, WipBalance = debit-credit on the WIP account (1211),
+/// Margin = Revenue - Cost. Reversals net inside the sums.</summary>
+public sealed record ProjectFinancials(
+    string ProjectCode, decimal Revenue, decimal Cost,
+    decimal WipBalance, decimal Budget)
+{
+    public decimal Margin => decimal.Round(Revenue - Cost, 2);
+    public decimal BudgetVariance => decimal.Round(Budget - Cost, 2);
+}
+
 /// <summary>One task belonging to a project.</summary>
 public sealed class ProjectTask
 {

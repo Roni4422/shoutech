@@ -4123,6 +4123,7 @@
     "PlannedEnd": "Planlanan Bitiş",
     "SalesOrder": "Satış Siparişi",
     "CostCenter": "Maliyet Merkezi",
+    "Project": "Proje",
     "SourceWarehouse": "Kaynak Depo",
     "WipWarehouse": "Yarı Mamul Deposu",
     "TargetWarehouse": "Hedef Depo",
@@ -4347,7 +4348,12 @@
     "Saved": "Proje kaydedildi.",
     "Deleted": "Proje silindi.",
     "PermissionDenied": "Bu proje işlemini yapma izniniz yok.",
-    "ServiceUnavailable": "Proje hizmeti kullanılamıyor (veritabanı bağlantısı yok)."
+    "ServiceUnavailable": "Proje hizmeti kullanılamıyor (veritabanı bağlantısı yok).",
+    "Revenue": "Gelir",
+    "Cost": "Maliyet",
+    "Wip": "Yarı mamul",
+    "Margin": "Marj",
+    "BudgetVariance": "Bütçe sapması"
   },
   "Assets": {
     "Title": "Sabit Kıymetler",
