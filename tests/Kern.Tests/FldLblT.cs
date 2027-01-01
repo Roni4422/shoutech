@@ -63,6 +63,32 @@ public sealed class FldLblT
     }
 
     [Fact]
+    public void MixedTreeTraversalGuardsLogicalOnlyNodesBeforeVisualAccess()
+    {
+        var root = FindRepoRoot();
+        var baseWin = Read(root, "app", "Views", "BaseWin.cs");
+        var traversalStart = baseWin.IndexOf(
+            "private static IEnumerable<DependencyObject> FormTreeChildren",
+            StringComparison.Ordinal);
+        Assert.True(traversalStart >= 0);
+        var traversalEnd = baseWin.IndexOf(
+            "private void ApplyFormLabelStyles()",
+            traversalStart,
+            StringComparison.Ordinal);
+        Assert.True(traversalEnd > traversalStart);
+        var traversal = baseWin.Substring(
+            traversalStart, traversalEnd - traversalStart);
+
+        Assert.Contains("LogicalTreeHelper.GetChildren(current)", traversal);
+        Assert.Contains("current is not Visual", traversal);
+        Assert.Contains("current is not System.Windows.Media.Media3D.Visual3D", traversal);
+        Assert.True(
+            traversal.IndexOf("current is not Visual", StringComparison.Ordinal) <
+            traversal.IndexOf("VisualTreeHelper.GetChildrenCount(current)", StringComparison.Ordinal),
+            "VisualTreeHelper must only run after confirming a Visual or Visual3D node.");
+    }
+
+    [Fact]
     public void CentralPassOwnsSpacingColonAndSections()
     {
         var root = FindRepoRoot();
