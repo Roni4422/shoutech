@@ -1096,7 +1096,7 @@ public sealed class WhWinT
         Assert.Contains("TimeSpan.FromSeconds(15)", app);
         // Report filters scroll inside a capped host on shrink.
         var rpt = Read("app", "Views", "RptBase.cs");
-        Assert.Contains("MaxHeight = 150", rpt);
+        Assert.Contains("MaxHeight = 82", rpt);
     }
 
 }
