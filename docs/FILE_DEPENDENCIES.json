@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4d4106cd53525c1a5a9998c2fe50f092c071a29c",
+  "generated_from_commit": "6b7ce7712eec3254b265be84872e65bd9ab25071",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2365,10 +2365,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 22113,
-      "lines": 469,
-      "sha256": "c4c7cf5b4eb150153e18ff510b0bff31b404ef113403fd418bac6179d3901339",
-      "git_blob": "5a1b119023ed66a63353c8b8fe29690e0f62b511",
+      "bytes": 21927,
+      "lines": 462,
+      "sha256": "d32c276b0608fddabb0951ec998a892d7369656d4f28e9bacd4e58562f226ba5",
+      "git_blob": "03cc89eb6199535122945f0b0714dd174450c3c3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis (issue 39): ratios computed live and deterministically from the SAME FinalAccountsAsync data and FinClass formula-to-account mapping as the final statements, so every input ties to the balance sheet / P&amp;L under the sa"
@@ -3245,10 +3245,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 132832,
-      "lines": 3088,
-      "sha256": "b5504bdc20823d77d737491cf163ff3e9cd588bf0022abcde461839f77b446fa",
-      "git_blob": "31b4172432b4db397177a2ff4bf98912fe78d741",
+      "bytes": 130516,
+      "lines": 3031,
+      "sha256": "d3cfaffc2424b872e956a158059d6e10a85894e70d31aebd5d3e7f85d1a9676d",
+      "git_blob": "2d7105b55ee9269ac5f363b28c8784085a458eb8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893119,
       "lines": 20531,
-      "sha256": "7228e0ef4282e465c1b9c3ba141f582094b1b56f7946684a16988e170e42069b",
-      "git_blob": "16814c3af632c164e6b78c08f149e72cc32e9acd",
+      "sha256": "ea1e18a862b80845653af5323d906e56057b8637407f9009ee4ec1fcf6c87679",
+      "git_blob": "7370734e9213b88981c016359b5010218849ab6b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "a85f46de65d0a821a209fed207d7d33111ad7e2d2b168637767639503dc953be",
-      "git_blob": "ec6ab4540b4c4b86cc13b78a745783851b170612",
+      "sha256": "9ddde4e6f150041e57aca74e52a930a45d308bafca908385282a663cce0c466b",
+      "git_blob": "723257c67c0715fe752c2d0860c193357d4e9dbc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,18 +4487,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314606,
       "lines": 1167,
-      "sha256": "2754c5b71753625a5110f71362ef1355a204ab90c226c811e563b3693d7cafc4",
-      "git_blob": "3c86d65e4f1cdad7e45c0f05d28aa4138c035da2",
+      "sha256": "7f2bb02c17292e4b10979bd2f633ed815cc41938ab3df86648949f19ac99da93",
+      "git_blob": "fc185fe53f7ad360f62246e98aba124a9224304b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 497749,
-      "lines": 16117,
-      "sha256": "5698ee5c855ce80ac7dcb9bf83e602452dcdf26c2605a6270f3969f4b7dec1e4",
-      "git_blob": "43a211732d057e55b69daa89e078c25ea52571da",
+      "bytes": 497816,
+      "lines": 16119,
+      "sha256": "6c1cc26e018136bba5ab93efca436955e47f7e9efb1cbacffb0505ab3f6ad829",
+      "git_blob": "d52b2f6abb3ee22d850d67ea163988aa30e2eecf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8765,10 +8765,10 @@
     },
     {
       "path": "tests/Kern.Tests/RptAuditUiT.cs",
-      "bytes": 6467,
+      "bytes": 6500,
       "lines": 147,
-      "sha256": "173a87e539fc04f9292220114e1e65a5d382101bf2cbf879e6eb3ff5af355b5a",
-      "git_blob": "9450057d3fcedb2aad6c9a80c96ffa0478e6dea4",
+      "sha256": "55835379a35b664a11dc9fd808c6aa05aa1a0cacf5da73da24a4c40c3c2db2a5",
+      "git_blob": "428139a1bcd044403a6d98734c548e51220678e0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Report row audit UI (Man 2026-12-30): right-mouse audit commands in RptBase, checkbox painted centrally by the row-number column, no extra report buttons. Source guards in the RowNumT style: WPF windows cannot instantiate headless here, so "
