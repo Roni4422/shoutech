@@ -114,8 +114,18 @@ public sealed class TaxReportWin : BaseWin
                     RefreshReport();
                 }
             };
-        DockPanel.SetDock(filters, Dock.Top);
-        root.Children.Add(filters);
+        var filterHost = new ScrollViewer
+        {
+            Content = filters,
+            MaxHeight = 82,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Padding = new Thickness(0),
+            BorderThickness = new Thickness(0),
+            Background = Brushes.Transparent
+        };
+        DockPanel.SetDock(filterHost, Dock.Top);
+        root.Children.Add(filterHost);
 
         _status.TextWrapping = TextWrapping.Wrap;
         _status.Margin = new Thickness(0, 0, 0, 6);
