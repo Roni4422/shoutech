@@ -11,7 +11,7 @@ namespace ShouTech.App.Services;
 
 /// <summary>
 /// Applies one predictable sort contract to every standard ERP grid:
-/// first click descending, second click on the same header ascending.
+/// first click ascending, second click on the same header descending.
 /// Sorting is performed by the bound value, not its formatted cell text.
 /// </summary>
 public static class GridSortBehavior
@@ -41,10 +41,13 @@ public static class GridSortBehavior
 
     public static ListSortDirection NextDirection(bool sameColumn, ListSortDirection? currentDirection)
     {
-        if (!sameColumn || currentDirection != ListSortDirection.Descending)
-            return ListSortDirection.Descending;
+        // Owner 2027-01-01: first click on a header sorts ascending,
+        // the second click on the same header sorts descending. The
+        // sort never clears back to unsorted.
+        if (!sameColumn || currentDirection != ListSortDirection.Ascending)
+            return ListSortDirection.Ascending;
 
-        return ListSortDirection.Ascending;
+        return ListSortDirection.Descending;
     }
 
     /// <summary>True when this column can be sorted now: the grid
