@@ -145,13 +145,15 @@ public sealed class RptAnV : UserControl
         var root = new Grid { Margin = new Thickness(4) };
         _rootGrid = root;
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition
             { Height = new GridLength(1, GridUnitType.Star), MinHeight = 120 });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(150) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
+        // Keep chart controls and saved-view commands on one flat,
+        // shared application surface. The scroll cap protects chart
+        // space without hiding controls on narrower windows.
         var controls = new WrapPanel();
         AddLabeled(controls, "Analysis.Rows", _rowField, 150);
         AddLabeled(controls, "Analysis.Columns", _colField, 150);
@@ -171,29 +173,36 @@ public sealed class RptAnV : UserControl
         // Wrap, never horizontal-scroll: shrinking the window must
         // reflow the fields to the next line, not slide them off
         // the edge where they disappear (Man 2026-12-25).
-        Grid.SetRow(controls, 0);
-        root.Children.Add(controls);
-
-        var views = new WrapPanel { Margin = new Thickness(0, 4, 0, 4) };
-        AddLabeled(views, "Analysis.SavedView", _savedViews, 180);
-        AddLabeled(views, "Analysis.ViewName", _viewName, 160);
+        AddLabeled(controls, "Analysis.SavedView", _savedViews, 180);
+        AddLabeled(controls, "Analysis.ViewName", _viewName, 160);
         _shared.VerticalAlignment = VerticalAlignment.Bottom;
         _shared.Margin = new Thickness(0, 0, 8, 4);
-        views.Children.Add(_shared);
+        controls.Children.Add(_shared);
         StyleButton(_saveView, "Common.Save");
         _saveView.Click += async (_, _) => await SaveViewAsync();
-        views.Children.Add(_saveView);
+        controls.Children.Add(_saveView);
         StyleButton(_deleteView, "Common.Delete");
         _deleteView.Click += async (_, _) => await DeleteViewAsync();
-        views.Children.Add(_deleteView);
+        controls.Children.Add(_deleteView);
         StyleButton(_exportExcel, "Export.Excel");
         _exportExcel.Click += (_, _) => Export(pdf: false);
-        views.Children.Add(_exportExcel);
+        controls.Children.Add(_exportExcel);
         StyleButton(_exportPdf, "Export.Pdf");
         _exportPdf.Click += (_, _) => Export(pdf: true);
-        views.Children.Add(_exportPdf);
-        Grid.SetRow(views, 1);
-        root.Children.Add(views);
+        controls.Children.Add(_exportPdf);
+
+        var header = new ScrollViewer
+        {
+            Content = controls,
+            MaxHeight = 82,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Padding = new Thickness(0),
+            BorderThickness = new Thickness(0),
+            Background = Brushes.Transparent
+        };
+        Grid.SetRow(header, 0);
+        root.Children.Add(header);
 
         var split = new Grid();
         _splitGrid = split;
@@ -228,21 +237,21 @@ public sealed class RptAnV : UserControl
         _chartHost = chartHost;
         Grid.SetColumn(chartHost, 1);
         split.Children.Add(chartHost);
-        Grid.SetRow(split, 2);
+        Grid.SetRow(split, 1);
         root.Children.Add(split);
 
         _drillTitle.FontWeight = FontWeights.SemiBold;
         _drillTitle.Margin = new Thickness(0, 6, 0, 2);
-        Grid.SetRow(_drillTitle, 3);
+        Grid.SetRow(_drillTitle, 2);
         root.Children.Add(_drillTitle);
 
         F2Ui.ConfigureGrid(_drillGrid);
-        Grid.SetRow(_drillGrid, 4);
+        Grid.SetRow(_drillGrid, 3);
         root.Children.Add(_drillGrid);
 
         _status.Margin = new Thickness(0, 4, 0, 0);
         _status.Opacity = 0.8;
-        Grid.SetRow(_status, 5);
+        Grid.SetRow(_status, 4);
         root.Children.Add(_status);
 
         Content = root;
@@ -300,7 +309,7 @@ public sealed class RptAnV : UserControl
         foreach (var (control, preferred) in _fieldWidths)
             control.Width = Math.Min(preferred, fieldCap);
         _slicerValues.Height = height < 560 ? 40 : 58;
-        _rootGrid.RowDefinitions[4].Height =
+        _rootGrid.RowDefinitions[3].Height =
             new GridLength(height < 560 ? 90 : 150);
         var narrow = width < 760;
         if (narrow == _narrowLayout)
