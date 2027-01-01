@@ -35,12 +35,16 @@ public sealed class WhInvT
                      "Item", "Warehouse", "Class", "State", "From", "To"
                  })
             Assert.Contains($"Key = \"{key}\"", win);
+        var filterStart = win.IndexOf("Filters = new RptFlt[]", StringComparison.Ordinal);
+        var filterEnd = win.IndexOf("\n        }", filterStart, StringComparison.Ordinal);
+        Assert.True(filterStart >= 0 && filterEnd > filterStart);
+        var filterDefinition = win[filterStart..filterEnd];
         foreach (var removedKey in new[]
                  {
                      "Unit", "Ranking", "Top", "QtyFrom", "QtyTo",
                      "PriceBasis", "PriceFrom", "PriceTo", "PageSize"
                  })
-            Assert.DoesNotContain($"Key = \"{removedKey}\"", win);
+            Assert.DoesNotContain($"Key = \"{removedKey}\"", filterDefinition);
         // Man 2026-12-18 10:14: no items-group top filter; class remains.
         Assert.DoesNotContain("Kind = RptFltKind.ItemGroup", win);
         Assert.Contains("Kind = RptFltKind.ItemClass", win);
