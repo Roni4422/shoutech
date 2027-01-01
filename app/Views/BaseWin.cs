@@ -2210,9 +2210,10 @@ public abstract class BaseWin : Window, IUnsavedWork
             or System.Windows.Controls.Ribbon.Ribbon
             or ToolBar)
             yield break;
-        foreach (var child in LogicalTreeHelper.GetChildren(current))
-            if (child is DependencyObject dependency)
-                yield return dependency;
+        if (current is FrameworkElement or FrameworkContentElement)
+            foreach (var child in LogicalTreeHelper.GetChildren(current))
+                if (child is DependencyObject dependency)
+                    yield return dependency;
         // The logical tree can contain non-visual DependencyObjects
         // such as Grid RowDefinition and ColumnDefinition. VisualTreeHelper
         // accepts only Visual/Visual3D nodes, so never pass a logical-only
