@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6f7a289e98ab5335647406a1bdff2390320d25f2",
+  "generated_from_commit": "4d4106cd53525c1a5a9998c2fe50f092c071a29c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2365,10 +2365,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 21881,
-      "lines": 461,
-      "sha256": "ccc1d2bdec9630883f5ae34b1b11c69296ebe9cdab4dca23d0a90aee6eb522ca",
-      "git_blob": "30633eaeb1681649319351fb4a312008a8ff71ad",
+      "bytes": 22113,
+      "lines": 469,
+      "sha256": "c4c7cf5b4eb150153e18ff510b0bff31b404ef113403fd418bac6179d3901339",
+      "git_blob": "5a1b119023ed66a63353c8b8fe29690e0f62b511",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis (issue 39): ratios computed live and deterministically from the SAME FinalAccountsAsync data and FinClass formula-to-account mapping as the final statements, so every input ties to the balance sheet / P&amp;L under the sa"
@@ -3245,10 +3245,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 136648,
-      "lines": 3165,
-      "sha256": "0bc1c5d5b071f332eba9bd54d51c5059f852b4b73c57b11ee65fc872a248fde6",
-      "git_blob": "709704de2fe0d2e40bd4548f12096370930c7215",
+      "bytes": 132832,
+      "lines": 3088,
+      "sha256": "b5504bdc20823d77d737491cf163ff3e9cd588bf0022abcde461839f77b446fa",
+      "git_blob": "31b4172432b4db397177a2ff4bf98912fe78d741",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3475,10 +3475,10 @@
     },
     {
       "path": "app/Views/TaxReportWin.cs",
-      "bytes": 9313,
-      "lines": 205,
-      "sha256": "7597a94067962e656d5fc4c11e1d1702cee0ebf6841f1569855207c1b2e68f8f",
-      "git_blob": "874ba71ab96f56a6466e7686d65c022775254e38",
+      "bytes": 9065,
+      "lines": 204,
+      "sha256": "864a895db6031a1d99c144914c52222985735eeea0a954c2a6732f7a1e3ad7db",
+      "git_blob": "fb029d06c9a3420ab3c5d553a2f1ff964abb1eaf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Tax transaction register and period summary. The report uses source document dates and keeps currencies separate to avoid invalid totals."
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893119,
       "lines": 20531,
-      "sha256": "7a51eb4587e52285a68469919f77c39dfbbdb96984e5a0a68bb9c7af820a7d56",
-      "git_blob": "261d86582387f5d6b3fccb98990c9b18dcc24119",
+      "sha256": "7228e0ef4282e465c1b9c3ba141f582094b1b56f7946684a16988e170e42069b",
+      "git_blob": "16814c3af632c164e6b78c08f149e72cc32e9acd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "e833849416f13024acf677fa8b557812a12c739c0ee4c3c406059dda633b1c23",
-      "git_blob": "8b4bd9607b107277d67fa935f4347b59ff2a6df1",
+      "sha256": "a85f46de65d0a821a209fed207d7d33111ad7e2d2b168637767639503dc953be",
+      "git_blob": "ec6ab4540b4c4b86cc13b78a745783851b170612",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314606,
       "lines": 1167,
-      "sha256": "c896760fb62e2d43d89962adca1eb5c32f346fc2ae012bfda2c7ec13cae32604",
-      "git_blob": "6e4b2ff2f35215415640743d238c078900f1a28f",
+      "sha256": "2754c5b71753625a5110f71362ef1355a204ab90c226c811e563b3693d7cafc4",
+      "git_blob": "3c86d65e4f1cdad7e45c0f05d28aa4138c035da2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497749,
       "lines": 16117,
-      "sha256": "122709bf4133f203a5e049703f0acd10080847e99d7677d853d1ad6bc37aff93",
-      "git_blob": "87f681e4db3c3b10647d27c8a864dbbc5a4dbbd1",
+      "sha256": "5698ee5c855ce80ac7dcb9bf83e602452dcdf26c2605a6270f3969f4b7dec1e4",
+      "git_blob": "43a211732d057e55b69daa89e078c25ea52571da",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8765,10 +8765,10 @@
     },
     {
       "path": "tests/Kern.Tests/RptAuditUiT.cs",
-      "bytes": 5693,
-      "lines": 131,
-      "sha256": "ae4609a385555bcb40a6438e575ddc91e629da603703df8b6bc4a5480a21d7f6",
-      "git_blob": "091235584c22c3423696098e6a94c33cc6e2f722",
+      "bytes": 6467,
+      "lines": 147,
+      "sha256": "173a87e539fc04f9292220114e1e65a5d382101bf2cbf879e6eb3ff5af355b5a",
+      "git_blob": "9450057d3fcedb2aad6c9a80c96ffa0478e6dea4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Report row audit UI (Man 2026-12-30): right-mouse audit commands in RptBase, checkbox painted centrally by the row-number column, no extra report buttons. Source guards in the RowNumT style: WPF windows cannot instantiate headless here, so "

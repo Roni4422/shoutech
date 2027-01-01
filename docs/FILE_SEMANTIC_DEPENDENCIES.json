@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "6f7a289e98ab5335647406a1bdff2390320d25f2",
+  "generated_from_commit": "4d4106cd53525c1a5a9998c2fe50f092c071a29c",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 622,
     "xaml_files": 28,
     "native_files": 25,
-    "resolved_symbol_nodes": 859534,
+    "resolved_symbol_nodes": 859406,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -3919,6 +3919,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/TxRpS.cs",
+      "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "src/Dom/ErrorCodes.cs",
@@ -9319,6 +9320,7 @@
       "app/Views/SpecWin.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
+      "app/Views/TaxReportWin.cs",
       "app/Views/UnlW.cs",
       "app/Views/VendorPgWin.cs",
       "app/Views/WarrantyWin.cs",
