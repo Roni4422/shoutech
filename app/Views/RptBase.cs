@@ -1472,7 +1472,7 @@ foreach (var (key, label) in SourceFilters)
             // AttachFilterEnter (owner search rule 2026-12-16).
             if (input is not CheckBox)
             {
-                input.MinWidth = FitWidth(flt, input);
+                input.MinWidth = 104;
                 input.Width = double.NaN;
                 input.HorizontalAlignment = HorizontalAlignment.Stretch;
             }
