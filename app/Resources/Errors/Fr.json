@@ -1579,7 +1579,7 @@
   "LIC-8010": {
     "code": "LIC-8010",
     "name": "TrialExpired",
-    "message": "Limite démo atteinte (50 écritures ou factures). Activez le programme.",
+    "message": "Limite de démo atteinte : 50 pièces émises (écritures de journal ou factures comptabilisées). Activez le programme.",
     "hint": "Vos données sont conservées. Activez une licence pour continuer à travailler."
   },
   "LIC-8011": {
