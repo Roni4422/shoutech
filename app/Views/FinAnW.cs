@@ -141,8 +141,18 @@ public sealed class FinancialAnalysisWin : BaseWin
         _status.SelectedIndex = 0;
         F2Ui.AddField(_labels, filter, 2, 0, "Reports.Filter.Status",
             _status);
-        DockPanel.SetDock(filter, Dock.Top);
-        content.Children.Add(filter);
+        var filterHost = new ScrollViewer
+        {
+            Content = filter,
+            MaxHeight = 82,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Padding = new Thickness(0),
+            BorderThickness = new Thickness(0),
+            Background = Brushes.Transparent
+        };
+        DockPanel.SetDock(filterHost, Dock.Top);
+        content.Children.Add(filterHost);
         foreach (var box in new[] { _branch, _costCenter, _currency })
             F2Ui.OnEnter(box, () => _ = RefreshAsync());
 
