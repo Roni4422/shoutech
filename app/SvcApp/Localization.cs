@@ -159,7 +159,7 @@ public static class LangDirSv
             CultureInfo.DefaultThreadCurrentUICulture = culture;
         }
 
-        public static void ApplyToWindow(Window window, string? languageCode = null)
+        public static void ApplyToWindow(Window window, string? languageCode = null, bool updateApplicationResources = true)
 		{
 			if (window == null)
 				return;
@@ -351,11 +351,16 @@ public static class LangDirSv
 
         public static void ApplyToAllWindows(string languageCode)
         {
-            if (System.Windows.Application.Current is null)
+            var app = System.Windows.Application.Current;
+            if (app is null)
                 return;
 
-            foreach (Window window in System.Windows.Application.Current.Windows)
-                ApplyToWindow(window, languageCode);
+            // Shared alignment resources are application-wide: update once,
+            // not once for every open window. Each window then receives only
+            // its inherited root FlowDirection and native caption direction.
+            UpdateApplicationAlignmentResources(IsRtl(languageCode));
+            foreach (Window window in app.Windows)
+                ApplyToWindow(window, languageCode, updateApplicationResources: false);
         }
 
         public static RtlSenseReport SenseAndFlipWindow(Window window, string? reason = null)
