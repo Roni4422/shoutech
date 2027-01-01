@@ -739,8 +739,12 @@ namespace ShouTech.App
 
             try
             {
-                if (Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
+                if (Current?.Dispatcher is { } dispatcher &&
+                    !dispatcher.HasShutdownStarted &&
+                    !dispatcher.HasShutdownFinished)
                 {
+                    // Always yield back to WPF first. Input, move, close and
+                    // paint must not wait behind the language refresh batch.
                     dispatcher.BeginInvoke(
                         DispatcherPriority.Background,
                         new Action(ApplyUi));
