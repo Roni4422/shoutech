@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "46e19b1823edcbb38e8db7c31c553e5ca760e4d2",
+  "generated_from_commit": "47d0e3ea0ecad200d1aec320b08869cf7b6cbe1f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 5836,
-      "lines": 138,
-      "sha256": "ee2e230c8b7ddb2f23191cf39e237626db336d2734ad3476df7faefd372019c3",
-      "git_blob": "9f9f04fc7247e6eb80f514e898f9644225cfd264",
+      "bytes": 6084,
+      "lines": 140,
+      "sha256": "d6cc5235576a37c87cabc1e8fc4ba3b11f1bb98a18c1a78e05bf454175dd99f3",
+      "git_blob": "0c16d103ebfb179c3907bf53d06d3ee8080b2255",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -4355,10 +4355,10 @@
     },
     {
       "path": "docs/DEVELOPER_ROADMAP.md",
-      "bytes": 14411,
+      "bytes": 14397,
       "lines": 190,
-      "sha256": "f4f95c520a4fb3639ecf10f8cb29f1bc19ab2466a4b99d82320fa7c77ddec8c9",
-      "git_blob": "8c409c898482e6b367a0e8d3f38a0390c781883d",
+      "sha256": "da42c33e6d0dca1d019cac8410a6c0b3c32eda27964f78c94c1f2af01b0ee9b0",
+      "git_blob": "4ee82264c132e069c009038b3b6c55a7fad339fc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Developer Roadmap"
@@ -4465,10 +4465,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 893036,
-      "lines": 20529,
-      "sha256": "402b6d21da649482d2b63003aa8762c159f3759d53e799b3372dd1c7994789fa",
-      "git_blob": "91b76b10ca7765689e0de0766bfe4f2290a9ae6c",
+      "bytes": 893112,
+      "lines": 20531,
+      "sha256": "8c46b58583499e7803eade51936a4eeef89c87d9aa1e8612ea49f934daafda29",
+      "git_blob": "aa1f28cc684de4019231079ac26e8993ad0a5720",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "d725980335b01d076291f2c381c1576230b3c03e235b9a09cc2f3f97996a93ae",
-      "git_blob": "fcf64e89baf244d2964160df776bc139d7eadb44",
+      "sha256": "0c4e7f9cbfa1491b3d6ee2a75c3fa3a1307de68f334f4fb189fea96129bb27cf",
+      "git_blob": "a6a3a14ce378ebe473d3569a2ce437ee98466e87",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314599,
       "lines": 1167,
-      "sha256": "1647cb1d8d6da5a44cb57657e3f2802ad8cc893457dc14c565b5320218a6c25d",
-      "git_blob": "b10c705bb02febd8c18f18240e8f5712bfe2e441",
+      "sha256": "8832f1b17e4a90adac1269bd353c8d2771fb52036985bd402d0537834d24cb1f",
+      "git_blob": "8216546402c6b85413c59259f5c4cd00dddb6328",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497749,
       "lines": 16117,
-      "sha256": "384cd580c4685d8a08cb77914453cca75eb06f4372aa2739e645159ca253db76",
-      "git_blob": "ae051ef5deca2c387b8468d41e58a581f1bcb233",
+      "sha256": "e471895f8bb2800ecae9f9601f6f62c786be7fa426016e89c74af77e32dda3c0",
+      "git_blob": "aa75556179b12a6c474f55b1ec9d96a4146e2556",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
