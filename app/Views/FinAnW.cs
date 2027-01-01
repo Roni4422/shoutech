@@ -145,8 +145,6 @@ public sealed class FinancialAnalysisWin : BaseWin
         content.Children.Add(filter);
         foreach (var box in new[] { _branch, _costCenter, _currency })
             F2Ui.OnEnter(box, () => _ = RefreshAsync());
-        DockPanel.SetDock(filter, Dock.Top);
-        content.Children.Add(filter);
 
         _note.TextWrapping = TextWrapping.Wrap;
         _note.Margin = new Thickness(0, 0, 0, 8);
