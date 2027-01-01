@@ -549,7 +549,11 @@ public sealed class MatCardT
         var rptBase = Read("app", "Views", "RptBase.cs");
         Assert.Contains("if (PlainSimpleFilters)", rptBase,
             StringComparison.Ordinal);
-        Assert.Contains("Reports.Section.Period\" => 252.0", rptBase,
+        Assert.Contains("MaxHeight = 82", rptBase,
+            StringComparison.Ordinal);
+        Assert.Contains("CreateFormGrid(3)", rptBase,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("Reports.Section.Period", rptBase,
             StringComparison.Ordinal);
         // Sources gate the period in/out columns in the query,
         // from a fixed movement-code whitelist.
