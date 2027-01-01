@@ -197,7 +197,7 @@ namespace ShouTech.App.Services
             // message (it no longer claims a dongle was searched).
             if (canStartTrial && snapshot.Status == EntitlementStatus.NotFound)
                 return Loc.Get("License.UnlicensedMessage",
-                    "No usable license was found. The program runs in demo mode: display only, 50 entries or invoices, most windows disabled.");
+                    "No usable license was found. Start the demo with full features for 50 issued vouchers (posted journal vouchers or invoices); after the 50th, the program becomes view-only. Or contact the company for a license.");
 
             var code = snapshot.FailureCode
                 ?? trial.FailureCode
