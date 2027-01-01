@@ -421,11 +421,23 @@ public sealed class LicensingTests : IDisposable
         Assert.Equal(TrialState.Active, started.State);
         // Demo 50 replaces the 15-day/100 trial: no time limit,
         // 50 entries or invoices.
+        Assert.Equal(0, started.DocumentsUsed);
         Assert.Equal(50, started.DocumentsRemaining);
-        Assert.Equal(TrialState.Active,
-            store.Evaluate(journalVouchersUsed: 49).State);
-        Assert.Equal(TrialState.Expired,
-            store.Evaluate(journalVouchersUsed: 50).State);
+        Assert.Equal(DateTime.MaxValue, started.Payload!.ExpiresUtc);
+
+        // The single counter is fed by emitted journal rows: a posted
+        // invoice contributes its one accounting voucher, and a manual
+        // journal voucher contributes its one row. They share the same
+        // allowance rather than receiving separate 50-document pools.
+        var fortyNineIssued = store.Evaluate(journalVouchersUsed: 49);
+        Assert.Equal(TrialState.Active, fortyNineIssued.State);
+        Assert.Equal(49, fortyNineIssued.DocumentsUsed);
+        Assert.Equal(1, fortyNineIssued.DocumentsRemaining);
+
+        var fiftyIssued = store.Evaluate(journalVouchersUsed: 50);
+        Assert.Equal(TrialState.Expired, fiftyIssued.State);
+        Assert.Equal(50, fiftyIssued.DocumentsUsed);
+        Assert.Equal(0, fiftyIssued.DocumentsRemaining);
         // Writes only to Local + ProgramData (Man 2026-12-30):
         // the roaming copy is never written.
         Assert.True(File.Exists(Path.Combine(dir, "demo.dat")));
