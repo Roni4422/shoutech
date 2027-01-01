@@ -1114,7 +1114,13 @@ namespace ShouTech.App.Views
                 // cost center; main buttons at the bottom with
                 // Preview and Print. Every search field searches
                 // itself on Enter (no lookup/magnifier button).
-                var itemFilter = new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthLong };
+                // Wide search above the table (owner 2027-01-01):
+                // about half the table width.
+                var itemFilter = new TextBox
+                {
+                    MinWidth = ShouTech.App.Services.VisuId.FieldWidthLong,
+                    MaxWidth = 520
+                };                var itemFilter = new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthLong };
                 itemFilter.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
                 var classFilter = new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthLong };
                 classFilter.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
@@ -1140,6 +1146,16 @@ namespace ShouTech.App.Views
                     SelectedIndex = 0
                 };
                 unitPicker.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
+                // Fixed five unit choices (owner 2027-01-01): the
+                // first..fifth unit of each item — never a list of
+                // every unit name in the company.
+                for (var i = 1; i <= 5; i++)
+                    unitPicker.Items.Add(T("Inventory.StockCountUnit" + i.ToString(System.Globalization.CultureInfo.InvariantCulture)));                var unitPicker = new ComboBox
+                {
+                    MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium,
+                    SelectedIndex = 0
+                };
+                unitPicker.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
                 var countingUnitIndex = 0;
                 var onlyDifferences = false;
                 HashSet<string>? selectedClassCodes = null;
@@ -1151,6 +1167,10 @@ namespace ShouTech.App.Views
                     => decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
 
                 void RefreshRowsView()
+                {
+                    rowsView?.Refresh();
+                    UpdateSummary();
+                }void RefreshRowsView()
                 {
                     rowsView?.Refresh();
                     grid.Items.Refresh();
@@ -1355,7 +1375,9 @@ namespace ShouTech.App.Views
                     };
                     grid.ItemsSource = rowsView;
                     loadedWarehouseId = selectedId;
-                    var maxUnits = rows.Count == 0 ? 1 : Math.Max(1, rows.Max(r => r.Units.Count));
+                    var wantedIndex = Math.Min(countingUnitIndex, 4);
+                    unitPicker.SelectedIndex = wantedIndex;
+                    ApplyCountingUnit(wantedIndex, convertCounted: false);                    var maxUnits = rows.Count == 0 ? 1 : Math.Max(1, rows.Max(r => r.Units.Count));
                     var wantedIndex = Math.Min(countingUnitIndex, maxUnits - 1);
                     unitPicker.Items.Clear();
                     for (var i = 0; i < maxUnits; i++)
@@ -1508,26 +1530,34 @@ namespace ShouTech.App.Views
                 // Essential only (owner 2026-12-23): warehouse,
                 // item, class. Dates/cost center/hint under
                 // Advanced, collapsed.
-                var advanced = new Expander
-                {
-                    Header = T("Common.Advanced"),
-                    IsExpanded = false
-                };
-                var advPanel = new StackPanel();
                 var dateRow = new StackPanel { Orientation = Orientation.Horizontal };
                 dateRow.Children.Add(dateFromLabel);
                 dateRow.Children.Add(dateFrom);
                 dateRow.Children.Add(dateToLabel);
                 dateRow.Children.Add(dateTo);
-                advPanel.Children.Add(dateRow);
-                // costCenterRow joins searchStack below, not
-                // Advanced: adding it here then to searchStack
-                // threw 'already the logical child of another
-                // element' (INV-CNT-002, owner run 2026-12-25).
-                advPanel.Children.Add(instruction);
-                advanced.Content = advPanel;
+                // Fixed top section (owner 2027-01-01): every filter
+                // is visible in the top section, dates included;
+                // checkbox filters sit close together on one row.
+                var filterRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
+                filterRow.Children.Add(dateRow);
+                var onlyDiffCheck = new CheckBox
+                {
+                    Content = T("Inventory.StockCountOnlyDifferences"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(16, 0, 16, 0)
+                };
+                filterRow.Children.Add(onlyDiffCheck);
+                onlyDiffCheck.Checked += (_, _) =>
+                {
+                    if (!onlyDifferences) { onlyDifferences = true; RefreshRowsView(); }
+                };
+                onlyDiffCheck.Unchecked += (_, _) =>
+                {
+                    if (onlyDifferences) { onlyDifferences = false; RefreshRowsView(); }
+                };
                 var information = new StackPanel();
-                information.Children.Add(advanced);
+                information.Children.Add(filterRow);
+                information.Children.Add(instruction);
                 information.Children.Add(summary);
                 Grid.SetRow(information, 2);
                 layout.Children.Add(information);
@@ -1572,7 +1602,38 @@ namespace ShouTech.App.Views
                     Margin = new Thickness(0, 0, 4, 0)
                 };
                 print.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                var refresh = new Button
+                {
+                    Content = T("Common.Refresh"),
+                    Tag = "Common.Refresh",
+                    MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
+                    Margin = new Thickness(0, 0, 4, 0)
+                };
+                refresh.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                refresh.Click += (_, _) =>
+                {
+                    grid.CommitEdit(DataGridEditingUnit.Cell, true);
+                    grid.CommitEdit(DataGridEditingUnit.Row, true);
+                    if (loadedWarehouseId is not long refreshWarehouse)
+                        return;
+                    if (CountDirty() &&
+                        !DlgSvc.ConfirmWarning(dialog, T("Inventory.StockCountSwitchPrompt"), T("Common.Warning")))
+                        return;
+                    try
+                    {
+                        LoadRows(refreshWarehouse);
+                    }
+                    catch (Exception exRefresh)
+                    {
+                        AppHost.Logging?.LogError("InventoryCount",
+                            "[INV-CNT-002] Refreshing stock count rows failed.",
+                            exRefresh);
+                        DlgSvc.Error(dialog, T("Inventory.StockCountLoadFailed") + "\n[INV-CNT-002] " + exRefresh.Message, T("Common.Error"));
+                    }
+                };
                 var post = new Button
+                {
+                    Content = T("Inventory.SettlementTitle"),                var post = new Button
                 {
                     Content = T("Inventory.SettlementTitle"),
                     Tag = "Inventory.SettlementTitle",
@@ -1916,6 +1977,9 @@ namespace ShouTech.App.Views
                 };
                 buttons.Children.Add(preview);
                 buttons.Children.Add(print);
+                buttons.Children.Add(refresh);
+                buttons.Children.Add(post);                buttons.Children.Add(preview);
+                buttons.Children.Add(print);
                 buttons.Children.Add(post);
                 buttons.Children.Add(cancel);
                 Grid.SetRow(buttons, 5);
@@ -2007,6 +2071,9 @@ namespace ShouTech.App.Views
                         UpdateSummary();
                     });
                     AddItem(T("Inventory.StockCountOnlyDifferences"), () =>
+                    {
+                        onlyDiffCheck.IsChecked = !(onlyDiffCheck.IsChecked == true);
+                    });                    AddItem(T("Inventory.StockCountOnlyDifferences"), () =>
                     {
                         onlyDifferences = !onlyDifferences;
                         RefreshRowsView();
@@ -2114,6 +2181,9 @@ namespace ShouTech.App.Views
                     classSearchLabel.Text = T("Inventory.ClassFilter");
                     costCenterLabel.Text = T("Invoice.CostCenter");
                     preview.Content = T("Common.Preview");
+                    print.Content = T("Common.Print");
+                    refresh.Content = T("Common.Refresh");
+                    onlyDiffCheck.Content = T("Inventory.StockCountOnlyDifferences");                    preview.Content = T("Common.Preview");
                     print.Content = T("Common.Print");
                     instruction.Text = T("Inventory.StockCountHint");
                     UpdateSummary();
