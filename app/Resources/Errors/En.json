@@ -1579,7 +1579,7 @@
   "LIC-8010": {
     "code": "LIC-8010",
     "name": "TrialExpired",
-    "message": "Demo limit reached (50 entries or invoices). Activate the program to continue.",
+    "message": "Demo limit reached: 50 issued vouchers (posted journal vouchers or invoices). Activate the program to continue.",
     "hint": "Your data is preserved. Activate a license to continue working."
   },
   "LIC-8011": {
