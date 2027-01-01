@@ -735,7 +735,7 @@ namespace ShouTech.App.Views
         {
             try
             {
-                LangDirSv.ApplyToWindow(this);
+                LangDirSv.ApplyToWindow(this, updateApplicationResources: false);
             }
             catch (Exception exL237)
             {
