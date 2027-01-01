@@ -2213,6 +2213,14 @@ public abstract class BaseWin : Window, IUnsavedWork
         foreach (var child in LogicalTreeHelper.GetChildren(current))
             if (child is DependencyObject dependency)
                 yield return dependency;
+        // The logical tree can contain non-visual DependencyObjects
+        // such as Grid RowDefinition and ColumnDefinition. VisualTreeHelper
+        // accepts only Visual/Visual3D nodes, so never pass a logical-only
+        // node to it. Keep both traversals: logical children cover
+        // unselected tabs while visual children cover realized templates.
+        if (current is not Visual && current is not System.Windows.Media.Media3D.Visual3D)
+            yield break;
+
         var visualCount = VisualTreeHelper.GetChildrenCount(current);
         for (var i = 0; i < visualCount; i++)
             yield return VisualTreeHelper.GetChild(current, i);
