@@ -87,8 +87,9 @@ jobs:
         run: |
           $issuer = Get-Item dev/LicenseCreator.exe -ErrorAction Stop
           if ($issuer.Length -le 0) { throw "The developer-only offline license issuer artifact is empty" }
-          $trackedDeveloperLicense = git ls-files --error-unmatch dev/developer-license.dat 2>$null
-          if ($LASTEXITCODE -eq 0) { throw "A developer license must never be tracked in the repository" }
+          $trackedDeveloperLicense = git ls-files -- dev/developer-license.dat
+          if ($LASTEXITCODE -ne 0) { throw "Unable to inspect the Git index for the private developer license" }
+          if ($trackedDeveloperLicense) { throw "A developer license must never be tracked in the repository" }
           Write-Host "License issuer artifact exists ($($issuer.Length) bytes); private developer license remains external and untracked."
 
       - name: Build device identity agent
