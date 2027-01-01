@@ -736,7 +736,7 @@ namespace ShouTech.App.Views
             if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
                 return;
 
-            // Coalesce language notifications and yield to input before
+            // Yield to input before
             // touching the ribbon's large visual tree. The application
             // schedules the shared UiLoczr pass separately.
             Dispatcher.BeginInvoke(
