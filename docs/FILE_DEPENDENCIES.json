@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "47d0e3ea0ecad200d1aec320b08869cf7b6cbe1f",
+  "generated_from_commit": "b3d3f86060da9d40abd2f5075cbeb5579964f19f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 6084,
-      "lines": 140,
-      "sha256": "d6cc5235576a37c87cabc1e8fc4ba3b11f1bb98a18c1a78e05bf454175dd99f3",
-      "git_blob": "0c16d103ebfb179c3907bf53d06d3ee8080b2255",
+      "bytes": 6182,
+      "lines": 141,
+      "sha256": "a638bd8daf4d81739235ef95faa9d8c990d9a24475b4db98c892b50de065ba0b",
+      "git_blob": "85b2cbfd9b847a05df5e4f7fe7faddb9df2708e7",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893112,
       "lines": 20531,
-      "sha256": "8c46b58583499e7803eade51936a4eeef89c87d9aa1e8612ea49f934daafda29",
-      "git_blob": "aa1f28cc684de4019231079ac26e8993ad0a5720",
+      "sha256": "ffd6f8827fe3162c1b50c5b262064ef909683784f38cce99fafd339c32164887",
+      "git_blob": "d72cefaee6d8a67235081c4b9cf470d818cf1229",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "0c4e7f9cbfa1491b3d6ee2a75c3fa3a1307de68f334f4fb189fea96129bb27cf",
-      "git_blob": "a6a3a14ce378ebe473d3569a2ce437ee98466e87",
+      "sha256": "dd8ce5c33d09051304a22bc1892e8d3b3f880706f29a653c78b0408c0ee50921",
+      "git_blob": "c62faa52ccaa7b718b0c4fbcfc727ba4e2bfe31e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314599,
       "lines": 1167,
-      "sha256": "8832f1b17e4a90adac1269bd353c8d2771fb52036985bd402d0537834d24cb1f",
-      "git_blob": "8216546402c6b85413c59259f5c4cd00dddb6328",
+      "sha256": "cfa1770c9245febeaa23e7b91019e5d092112e5c91cc82437414dfc5f187104e",
+      "git_blob": "e19bf7c4ba714567be570526d51f193ef13f47ae",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497749,
       "lines": 16117,
-      "sha256": "e471895f8bb2800ecae9f9601f6f62c786be7fa426016e89c74af77e32dda3c0",
-      "git_blob": "aa75556179b12a6c474f55b1ec9d96a4146e2556",
+      "sha256": "ea44ffd476f1e7850d744d2ed111efcdfa4334969e70ca23889e207d2be0ac9b",
+      "git_blob": "71b6ea95507681c809e373b62003134a8fcf1bbe",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
