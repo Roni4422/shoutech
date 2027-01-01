@@ -733,38 +733,36 @@ namespace ShouTech.App.Views
             object? sender,
             EventArgs e)
         {
-            try
-            {
-                LangDirSv.ApplyToWindow(this, updateApplicationResources: false);
-            }
-            catch (Exception exL237)
-            {
-                AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, exL237, "MWin.xaml.OnLanguageChanged");
-                // Non-fatal.
-            }
+            if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+                return;
 
-            ApplyUiDirection();
-            if (!_recycleBinUserMoved)
-            {
-                _recycleBinPreferredLeft = null;
-                _recycleBinPreferredTop = null;
-            }
-            ApplyRecycleBinPosition();
-            RefreshLocalizedText();
-            RefreshBackupAlert();
+            // Coalesce language notifications and yield to input before
+            // touching the ribbon's large visual tree. The application
+            // schedules the shared UiLoczr pass separately.
+            Dispatcher.BeginInvoke(
+                DispatcherPriority.Background,
+                new Action(() =>
+                {
+                    try
+                    {
+                        LangDirSv.ApplyToWindow(this, updateApplicationResources: false);
+                    }
+                    catch (Exception exL237)
+                    {
+                        AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, exL237, "MWin.xaml.OnLanguageChanged");
+                    }
 
-            try
-            {
-                UiLoczr.ApplyToWindow(this);
-            }
-            catch (Exception exL249)
-            {
-                AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, exL249, "MWin.xaml.OnLanguageChanged");
-                // Non-fatal.
-            }
-
-            BaseWin.ApplyAutomationNames(this);
-            // App.SetApplicationLanguage owns the single context sync.
+                    ApplyUiDirection();
+                    if (!_recycleBinUserMoved)
+                    {
+                        _recycleBinPreferredLeft = null;
+                        _recycleBinPreferredTop = null;
+                    }
+                    ApplyRecycleBinPosition();
+                    RefreshLocalizedText();
+                    RefreshBackupAlert();
+                    BaseWin.ApplyAutomationNames(this);
+                }));
         }
 
         private void ApplyUiDirection()
