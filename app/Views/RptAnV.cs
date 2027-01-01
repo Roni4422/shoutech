@@ -74,7 +74,6 @@ public sealed class RptAnV : UserControl
     private Grid? _rootGrid;
     private Grid? _splitGrid;
     private Border? _chartHost;
-    private readonly List<(Control Control, double Preferred)> _fieldWidths = new();
     private bool _narrowLayout;
 
     private static string T(string key) => Loc.Get(key, key);
@@ -151,50 +150,69 @@ public sealed class RptAnV : UserControl
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(150) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // Keep chart controls and saved-view commands on one flat,
-        // shared application surface. The scroll cap protects chart
-        // space without hiding controls on narrower windows.
-        var controls = new WrapPanel();
-        AddLabeled(controls, "Analysis.Rows", _rowField, 150);
-        AddLabeled(controls, "Analysis.Columns", _colField, 150);
-        AddLabeled(controls, "Analysis.Measure", _measure, 150);
-        AddLabeled(controls, "Analysis.Aggregate", _aggregate, 110);
-        AddLabeled(controls, "Analysis.DateBucket", _bucket, 110);
-        AddLabeled(controls, "Analysis.Sort", _sort, 130);
-        AddLabeled(controls, "Analysis.Chart", _chartKind, 110);
-        AddLabeled(controls, "Analysis.Conditional", _conditional, 130);
-        AddLabeled(controls, "Analysis.Slicer", _slicerField, 150);
+        // Three proportional columns keep the chart controls aligned
+        // while labels and inputs share each compact row.
+        var controls = new Grid();
+        for (var i = 0; i < 3; i++)
+            controls.ColumnDefinitions.Add(new ColumnDefinition
+                { Width = new GridLength(1, GridUnitType.Star), MinWidth = 180 });
+        for (var i = 0; i < 5; i++)
+            controls.RowDefinitions.Add(new RowDefinition
+                { Height = GridLength.Auto });
+
+        AddCompactLabeled(controls, 0, 0, "Analysis.Rows", _rowField, 150);
+        AddCompactLabeled(controls, 0, 1, "Analysis.Columns", _colField, 150);
+        AddCompactLabeled(controls, 0, 2, "Analysis.Measure", _measure, 150);
+        AddCompactLabeled(controls, 1, 0, "Analysis.Aggregate", _aggregate, 110);
+        AddCompactLabeled(controls, 1, 1, "Analysis.DateBucket", _bucket, 110);
+        AddCompactLabeled(controls, 1, 2, "Analysis.Sort", _sort, 130);
+        AddCompactLabeled(controls, 2, 0, "Analysis.Chart", _chartKind, 110);
+        AddCompactLabeled(controls, 2, 1, "Analysis.Conditional", _conditional, 130);
+        AddCompactLabeled(controls, 2, 2, "Analysis.Slicer", _slicerField, 150);
+
         _slicerValues.SelectionMode = SelectionMode.Multiple;
-        _slicerValues.Height = 58;
-        AddLabeled(controls, "Analysis.SlicerValues", _slicerValues, 170);
+        _slicerValues.Height = 38;
+        var slicerCell = AddCompactLabeled(
+            controls, 3, 0, "Analysis.SlicerValues", _slicerValues, 220);
+        Grid.SetColumnSpan(slicerCell, 2);
         StyleButton(_flip, "Analysis.FlipAxes");
         _flip.Click += (_, _) => FlipAxes();
+        _flip.VerticalAlignment = VerticalAlignment.Center;
+        _flip.Margin = new Thickness(4, 2, 4, 2);
+        Grid.SetRow(_flip, 3);
+        Grid.SetColumn(_flip, 2);
         controls.Children.Add(_flip);
-        // Wrap, never horizontal-scroll: shrinking the window must
-        // reflow the fields to the next line, not slide them off
-        // the edge where they disappear (Man 2026-12-25).
-        AddLabeled(controls, "Analysis.SavedView", _savedViews, 180);
-        AddLabeled(controls, "Analysis.ViewName", _viewName, 160);
-        _shared.VerticalAlignment = VerticalAlignment.Bottom;
-        _shared.Margin = new Thickness(0, 0, 8, 4);
-        controls.Children.Add(_shared);
+
+        AddCompactLabeled(controls, 4, 0, "Analysis.SavedView", _savedViews, 180);
+        AddCompactLabeled(controls, 4, 1, "Analysis.ViewName", _viewName, 160);
+        var viewActions = new WrapPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(2)
+        };
+        _shared.VerticalAlignment = VerticalAlignment.Center;
+        _shared.Margin = new Thickness(0, 0, 6, 0);
+        viewActions.Children.Add(_shared);
         StyleButton(_saveView, "Common.Save");
         _saveView.Click += async (_, _) => await SaveViewAsync();
-        controls.Children.Add(_saveView);
+        viewActions.Children.Add(_saveView);
         StyleButton(_deleteView, "Common.Delete");
         _deleteView.Click += async (_, _) => await DeleteViewAsync();
-        controls.Children.Add(_deleteView);
+        viewActions.Children.Add(_deleteView);
         StyleButton(_exportExcel, "Export.Excel");
         _exportExcel.Click += (_, _) => Export(pdf: false);
-        controls.Children.Add(_exportExcel);
+        viewActions.Children.Add(_exportExcel);
         StyleButton(_exportPdf, "Export.Pdf");
         _exportPdf.Click += (_, _) => Export(pdf: true);
-        controls.Children.Add(_exportPdf);
+        viewActions.Children.Add(_exportPdf);
+        Grid.SetRow(viewActions, 4);
+        Grid.SetColumn(viewActions, 2);
+        controls.Children.Add(viewActions);
 
         var header = new ScrollViewer
         {
             Content = controls,
-            MaxHeight = 82,
+            MaxHeight = 156,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Padding = new Thickness(0),
@@ -305,10 +323,7 @@ public sealed class RptAnV : UserControl
         if (width <= 0 || _splitGrid is null || _chartHost is null ||
             _rootGrid is null)
             return;
-        var fieldCap = Math.Max(84, Math.Min(180, width - 24));
-        foreach (var (control, preferred) in _fieldWidths)
-            control.Width = Math.Min(preferred, fieldCap);
-        _slicerValues.Height = height < 560 ? 40 : 58;
+        _slicerValues.Height = height < 560 ? 34 : 38;
         _rootGrid.RowDefinitions[3].Height =
             new GridLength(height < 560 ? 90 : 150);
         var narrow = width < 760;
@@ -344,23 +359,42 @@ public sealed class RptAnV : UserControl
         DrawChart();
     }
 
-    private void AddLabeled(Panel host, string key, Control control, double width)
+    private Grid AddCompactLabeled(Grid host, int row, int column,
+        string key, Control control, double preferredWidth)
     {
-        var stack = new StackPanel { Margin = new Thickness(0, 0, 8, 2) };
-        var label = new TextBlock { Text = T(key) };
+        var cell = new Grid { Margin = new Thickness(2, 1, 6, 1) };
+        cell.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = new GridLength(88) });
+        cell.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = new GridLength(1, GridUnitType.Star) });
+        var label = new TextBlock
+        {
+            Text = T(key),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            ToolTip = T(key)
+        };
         label.SetResourceReference(FrameworkElement.StyleProperty,
             "VisuTextBlockLabelStyle");
         label.SetResourceReference(TextBlock.ForegroundProperty,
             "TextSecondaryBrush");
         _labels.Add((label, key));
-        stack.Children.Add(label);
-        control.Width = width;
-        control.MinWidth = Math.Min(84, width);
-        control.MaxWidth = width;
-        _fieldWidths.Add((control, width));
+        Grid.SetColumn(label, 0);
+        cell.Children.Add(label);
+
+        control.Width = double.NaN;
+        control.MinWidth = 84;
+        control.MaxWidth = preferredWidth;
+        control.HorizontalAlignment = HorizontalAlignment.Stretch;
+        control.VerticalAlignment = VerticalAlignment.Center;
         F2Ui.ApplyFieldStyle(control);
-        stack.Children.Add(control);
-        host.Children.Add(stack);
+        Grid.SetColumn(control, 1);
+        cell.Children.Add(control);
+
+        Grid.SetRow(cell, row);
+        Grid.SetColumn(cell, column);
+        host.Children.Add(cell);
+        return cell;
     }
 
     private void StyleButton(Button button, string key)
