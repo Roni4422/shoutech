@@ -1466,7 +1466,6 @@ foreach (var (key, label) in SourceFilters)
                     Tag = flt.LabelTextKey,
                     IsChecked = flt.DefaultValue is not bool startChecked || startChecked,
                     VerticalAlignment = VerticalAlignment.Center,
-                    HorizontalAlignment = HorizontalAlignment.Left,
                     FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11)
                 },
                 RptFltKind.Unit => BuildCombo(LoadUnitChoices()),
