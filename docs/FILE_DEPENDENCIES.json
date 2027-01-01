@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "b3d3f86060da9d40abd2f5075cbeb5579964f19f",
+  "generated_from_commit": "46fa5ae758e6ad91dfe457182ee7d9ffe0b482c2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -465,20 +465,20 @@
     },
     {
       "path": "app/Resources/Errors/Ar.json",
-      "bytes": 99416,
+      "bytes": 99476,
       "lines": 1873,
-      "sha256": "52e1fff3dd34bb8660ae75e8326f6adbfe26b9be33a0537c63c9a7bce390d3e2",
-      "git_blob": "28b3e94f2d8ded5d8a6cdfbb26f76e39b5e202e0",
+      "sha256": "ec457eb2d1005d8b0022a09288076834d1b6b822fb067bef729b0013058c5516",
+      "git_blob": "6a4bc41c957cbb42aafbc480cd6f5bfda589b031",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/En.json",
-      "bytes": 80183,
+      "bytes": 80216,
       "lines": 1873,
-      "sha256": "a57f60be213dcab6abc81928375d1410b445b9d3b3ff01aa0a0df515b38dc53b",
-      "git_blob": "7fb2a86790bddf000bc13f87117c80a9dae434ab",
+      "sha256": "7e24d6edee624a86fc4ed9bb41ebb246e894978eb40d1ac3db22437edf2b88d7",
+      "git_blob": "28d2c9d8dd19620821079683f83b5a16728e0703",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -495,20 +495,20 @@
     },
     {
       "path": "app/Resources/Errors/Fr.json",
-      "bytes": 89316,
+      "bytes": 89364,
       "lines": 1873,
-      "sha256": "448cefaae6ac5d71d4b18224e4e9a57f54e436b8e720b68354b96849a7eb8744",
-      "git_blob": "d4722205a9991196e0494791de85169a10d9b29c",
+      "sha256": "7816d4220466228f566d5868e8e8da410222b7fea4cc59fa80fd2086c744c0e6",
+      "git_blob": "d835faf8f8d949e8f3f30b21d9af46d606835248",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/Tr.json",
-      "bytes": 82781,
+      "bytes": 82846,
       "lines": 1873,
-      "sha256": "3409abc066a51879cee54108ed08461d0f7dbc217e70bd7f3a1afb8a6a6c5932",
-      "git_blob": "71d6ddb0ad17ad7aaa1575556adfe4a1bf0face3",
+      "sha256": "cf226c6dd97df71b347151ddac785425147f94459ea00e9d788f7c163d86e6b0",
+      "git_blob": "6de16de8c15f6417ac4ce4487ae1f80a9318b6ef",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 484518,
+      "bytes": 484754,
       "lines": 8731,
-      "sha256": "40a815e1a518551ed53fd41f284246b2377808da9164cef30c2e4d5aaf0e4a17",
-      "git_blob": "9f3d66d229742013efd33cbd10f9ae89364d2fe9",
+      "sha256": "d43642b8981394da54e5218ea52653472b9f7addf4bc4d5883448831523640d3",
+      "git_blob": "1ebdf72a704f78f8e3b47e4da47aaaa5f890d741",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 365378,
+      "bytes": 365586,
       "lines": 8587,
-      "sha256": "47dc934b470fc9f71b7a806b5f0ac23fbe7252c1d1776cf1389d0b9b530f477c",
-      "git_blob": "2e830c013ab42aeb7e059e820eb5c5fd1cb18a5e",
+      "sha256": "482e9420164fefe2035041276d24e96d4301cc7f1e087d99f52224c98b998dc8",
+      "git_blob": "aa10189499e7dde21cdcf486ca0193d0903cd5e3",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 406127,
+      "bytes": 406370,
       "lines": 8598,
-      "sha256": "839d2e62c284ccb2074dfee902745568776905c5383a4bb270fb99b51039ace8",
-      "git_blob": "b3a73a32bf509fd12b8f0dfcd9b3e298506ee8dd",
+      "sha256": "ba2af6a56b0af96156ff4d1ef3cfb2c0f054b607b663b7598de9105bfb295cf4",
+      "git_blob": "94cbc87a3e8523752a7a31325702a97ea1287382",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 383747,
+      "bytes": 384044,
       "lines": 8598,
-      "sha256": "02c8c64a1fbb50568aea303e0f4ebc1fea1a0cc88539331321c5eea84433b292",
-      "git_blob": "f206af3e7a2c61aa723e4a98cb18bdacf944326b",
+      "sha256": "936ddbaaf934970e91ba5db82098a66395f42661d855d4474bc56726852d79b7",
+      "git_blob": "fcf8d1510707d9be184000b1a4b1f314ba658183",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -995,10 +995,10 @@
     },
     {
       "path": "app/SvcApp/Entitlements.cs",
-      "bytes": 88615,
+      "bytes": 88648,
       "lines": 1919,
-      "sha256": "34509c895de6a49aaaae4cd42d75234d5af6dc6b2eba16fb4a6dfdf06db16cb3",
-      "git_blob": "8dc1a9a97bb8a844b55a81eb4539d03d1fb215b8",
+      "sha256": "84d050765a09652272ccbf51b5e59bb15542c9dfaee7893bcc6159bf0b200f6c",
+      "git_blob": "68720caff152cdc1d70e87c1cf668c8043984457",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Immutable entitlement snapshot — the only license truth the shell and services consult."
@@ -1155,10 +1155,10 @@
     },
     {
       "path": "app/SvcApp/LicenseGate.cs",
-      "bytes": 10515,
+      "bytes": 10604,
       "lines": 217,
-      "sha256": "2394ce0cb75965b4becde319aff9c76dbd64167df54116ac1739c2ac148c1dff",
-      "git_blob": "a5586bf9de1180db1f8b58ace9545703688cda75",
+      "sha256": "86d943e70bcc7a153fdf6268ef7f334984400041598a963ff916cc1873b531c3",
+      "git_blob": "315913372814f26f9e9ab0e6f7f6af00e68a3bd8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The startup/company license gate. A usable license or active trial proceeds silently. Otherwise the dialog states the ACTUAL failure reason from the signed snapshot / trial evaluation (expired, tampered, binding mismatch, signature invalid,"
@@ -1545,10 +1545,10 @@
     },
     {
       "path": "app/SvcApp/Trial.cs",
-      "bytes": 51559,
-      "lines": 1128,
-      "sha256": "acb9a5f02491d3ae5ceaccef4ce02664bd5fd62329a65280e2eda402f872f4ba",
-      "git_blob": "41f1c0e1b50546f4f116eb97c8909db08c99fe06",
+      "bytes": 52047,
+      "lines": 1134,
+      "sha256": "dbdd4247531e47202cc0e57b73a4258b80fe7f75bd2124da58d40e7f98f9ac86",
+      "git_blob": "1dd847047c7ea22634ea58fddb537116a0b4ac71",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The signed trial payload. Serialized once, signed verbatim, carried in a LicenseEnvelope — a trial record means the same thing however it was stored."
@@ -4335,13 +4335,13 @@
     },
     {
       "path": "docs/DEMO_TRIAL_STUDY.md",
-      "bytes": 6960,
-      "lines": 133,
-      "sha256": "4e7dabad9d899b1b9fad040bada84bfb1b2d5ec77b5fd4e7efd6f3163a3c23cf",
-      "git_blob": "cf1f115e18c14da5c53efc6d3f402e62f5872595",
+      "bytes": 5511,
+      "lines": 99,
+      "sha256": "c886045f9f5753fb2f06caeff40487d9932d1bdcd43ac441cc0202456cc92cef",
+      "git_blob": "6d39746c34b265b6daf1d3da274a8b4e79466c81",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: Demo trial study — 15-day empty demo (feat/demo-trial-15)"
+      "description": "Documentation: Demo trial study — 50 issued vouchers (owner decision 2026-12-30)"
     },
     {
       "path": "docs/DEVELOPER_HANDBOOK.md",
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893112,
       "lines": 20531,
-      "sha256": "ffd6f8827fe3162c1b50c5b262064ef909683784f38cce99fafd339c32164887",
-      "git_blob": "d72cefaee6d8a67235081c4b9cf470d818cf1229",
+      "sha256": "452c9d11b6679829bcecda917fadc736c4f50db20ef07a21f89f344c754ecdb6",
+      "git_blob": "1bd0153cd37abed64882cd079c8603dd615d833f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "dd8ce5c33d09051304a22bc1892e8d3b3f880706f29a653c78b0408c0ee50921",
-      "git_blob": "c62faa52ccaa7b718b0c4fbcfc727ba4e2bfe31e",
+      "sha256": "a105ef5e5edaf97fc2ec6f48538386061039f62488f71fe31d09ca84004eb740",
+      "git_blob": "1fef10c909c5ed0c62459165d6006049d876333d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314599,
       "lines": 1167,
-      "sha256": "cfa1770c9245febeaa23e7b91019e5d092112e5c91cc82437414dfc5f187104e",
-      "git_blob": "e19bf7c4ba714567be570526d51f193ef13f47ae",
+      "sha256": "eeb9c5e6317a64515a5f6b278c036ee1b910f92579aaa9a37630235bbad19ca7",
+      "git_blob": "e366cc7bb9fa11217bee212d5a5f5b02752c826c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497749,
       "lines": 16117,
-      "sha256": "ea44ffd476f1e7850d744d2ed111efcdfa4334969e70ca23889e207d2be0ac9b",
-      "git_blob": "71b6ea95507681c809e373b62003134a8fcf1bbe",
+      "sha256": "6e3ef9fdab154c6403c171dc4ff67f12354e6ce588ace39752a2a7f1b76b3c80",
+      "git_blob": "79170ff9b68369071e0a6e236d6bfb7e2ae2c49f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5085,10 +5085,10 @@
     },
     {
       "path": "docs/QUICK_START.md",
-      "bytes": 3912,
-      "lines": 87,
-      "sha256": "3289ca19211207559b2a030e3679ff8206339fce4e5cb0bdcac095c82f61eea8",
-      "git_blob": "ad100211942274c992b2f02ba9bfe97a70ac7bb7",
+      "bytes": 4419,
+      "lines": 93,
+      "sha256": "a537109aa0396cb78f619679e04e589f944681c07e62bae6303fe1b61c00c0d8",
+      "git_blob": "dc7edbc3a3d74384244572093a51336d910c49b7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Quick Start"
@@ -5325,10 +5325,10 @@
     },
     {
       "path": "docs/SECURITY_SALE_CHECKLIST.md",
-      "bytes": 9457,
-      "lines": 164,
-      "sha256": "370e2c3933753d9df0c01bdc62d402dcb6d8c2df287b106062af853595cfa68a",
-      "git_blob": "edc55bb349f3107d5cfeb4e31bc21ad0ef8ae1d0",
+      "bytes": 9991,
+      "lines": 171,
+      "sha256": "ec98ab44e8a5cc27286100e812af1986ac2d6321efde433ed3543fe4d7af8986",
+      "git_blob": "fd1e94d38613096787469a67e8d955104bddae05",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Security, licensing & distribution — sale-readiness checklist"
@@ -5725,10 +5725,10 @@
     },
     {
       "path": "docs/ULTIMATE_PLAN_2026-12-30.md",
-      "bytes": 203136,
-      "lines": 481,
-      "sha256": "4c3542375792f7b9986dde9a40df60214961fb0ecdbeb7b3ccb49ff5308a2d0a",
-      "git_blob": "141559bd593c01167cd5b1e159d69d6ef09f1cb1",
+      "bytes": 203323,
+      "lines": 479,
+      "sha256": "44c169c13c9b8bb4d4fe98025a855f2bc1aecb8333bb69ab49c99d3832de5428",
+      "git_blob": "af2303132876632909fda03beb9b21e2df25d951",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: خطة Ultimate الكاملة — ShouTech ERP (2026-12-30)"
@@ -8175,10 +8175,10 @@
     },
     {
       "path": "tests/Kern.Tests/LicT.cs",
-      "bytes": 54838,
-      "lines": 1232,
-      "sha256": "04d4ffe015a57274a3651b86e7af90c70a05c54a3f2defd9e9e660d60fb5e21c",
-      "git_blob": "d34c9e81990fcacc14419984b09c362c1cd91e6b",
+      "bytes": 55546,
+      "lines": 1244,
+      "sha256": "4aee08c1968d9b2c32c66b522f25d60a767923055506ba82646c23248f298936",
+      "git_blob": "7e14500efc239d2658ff8230f4a476719795b02d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Licensing &amp; protection build (docs/LICENSING_BUILD.md). Pins, against the REAL injectable seams (no host composition): * the fingerprint matcher: identical → Match, one substantive component changed → Drift, two or more (or MachineGuid "
