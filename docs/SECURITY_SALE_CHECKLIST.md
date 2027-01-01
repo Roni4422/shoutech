@@ -10,8 +10,8 @@ made expensive to attack, never impossible.
 
 Settled owner decisions this checklist does not reopen: password
 minimum 4 characters; offline signed local licence with no heartbeat
-or time lock; trial 15 days or 100 journal vouchers; telemetry /
-backup-to-vendor (max 2 copies, owner 2026-12-30) as an EULA condition; dongle module
+or time lock; demo limit 50 issued vouchers total (posted journal
+vouchers + posted invoices), no time limit; telemetry / backup-to-vendor (max 2 copies, owner 2026-12-30) as an EULA condition; dongle module
 licensing postponed until the ribbon windows are finished; the
 vendor private key stays in the owner's offline custody and is never
 recorded in the repo; bundled mini PostgreSQL is installed/activated
@@ -96,10 +96,15 @@ only by ShouTech employees, never the end user.
    need awaiting the owner's channel decision (TOTP-local,
    server/branch approval, or Windows Hello) — not built, not
    claimed.
-8. **Licensing shape**: offline signed local licence, trial 15 days
-   or 100 journal vouchers, no heartbeat/time lock, developer
-   artifacts (dev folder, licence creator, developer licence)
-   fail the packaging audit if they reach the publish output.
+8. **Licensing shape**: offline signed local licence; demo permits
+   50 issued vouchers total across posted journal vouchers and posted
+   invoices, with no time limit. Drafts do not count; each posted
+   invoice counts once because posting emits its accounting voucher.
+   The signed usage counter is monotonic and the live journal count
+   reconciles it, so deleting transactions cannot restore allowance.
+   No heartbeat/time lock. Developer artifacts (dev folder, licence
+   creator, developer licence) fail the packaging audit if they reach
+   the publish output.
 
 ## Needs the owner / external parties (priority order)
 
@@ -151,9 +156,11 @@ only by ShouTech employees, never the end user.
 - Uninstall answering No (data kept), Yes+Yes (data deleted),
   silent uninstall (data kept), silent install without/with
   `/ACCEPTEULA`.
-- Trial/licence: unlicensed message, trial start and limits
-  (15 days / 100 journal vouchers), valid licence import, no dev
-  artifacts in the package.
+- Trial/licence: unlicensed message; demo start; 49 issued documents
+  still permits the next issuance, the 50th exhausts the demo, and
+  the 51st is refused; posted journal vouchers and posted invoices
+  share one counter; drafts do not consume it; valid licence import;
+  no dev artifacts in the package.
 - Signed build (once the certificate exists): SmartScreen
   behaviour, signature verification of every first-party binary
   and the setup exe, obfuscated build startup in all four
