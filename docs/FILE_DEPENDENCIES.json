@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6b7ce7712eec3254b265be84872e65bd9ab25071",
+  "generated_from_commit": "51367c74d94a786c551d4e1ec94ab299f806c6be",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2365,10 +2365,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 21927,
-      "lines": 462,
-      "sha256": "d32c276b0608fddabb0951ec998a892d7369656d4f28e9bacd4e58562f226ba5",
-      "git_blob": "03cc89eb6199535122945f0b0714dd174450c3c3",
+      "bytes": 21842,
+      "lines": 460,
+      "sha256": "7684f0077e0bc5340e9f1482da548316d44af24d8a13954e54e007e13880c279",
+      "git_blob": "4c62f5de7ecbbefc2e715eeb230af580adc5db33",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis (issue 39): ratios computed live and deterministically from the SAME FinalAccountsAsync data and FinClass formula-to-account mapping as the final statements, so every input ties to the balance sheet / P&amp;L under the sa"
@@ -3235,10 +3235,10 @@
     },
     {
       "path": "app/Views/RptAnV.cs",
-      "bytes": 40979,
-      "lines": 985,
-      "sha256": "baa1e795b98fd829602667e92175e3e85cc2f8273711a66aab41099954dbb291",
-      "git_blob": "9facb125f172e44ea8baee3a52010b61a2a00d42",
+      "bytes": 42526,
+      "lines": 1027,
+      "sha256": "fe7d2557af5a982f5692cf1f2ff89a6fa28305febff64b2bbb6c0b7a004c6e13",
+      "git_blob": "d6bb10f51afb0e04dac99f70a6369186425b46c4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Analysis tab hosted inside the existing report viewers (RptBase filtered dataset and the custom-report designer dataset): pivot matrix with row/column dimensions, measures, date buckets, slicer, sorting, conditional formatting, column/bar/l"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893119,
       "lines": 20531,
-      "sha256": "ea1e18a862b80845653af5323d906e56057b8637407f9009ee4ec1fcf6c87679",
-      "git_blob": "7370734e9213b88981c016359b5010218849ab6b",
+      "sha256": "7cce132de2489e6a7145aabb797478e93917c789e54c4d52b723d147f16d28a4",
+      "git_blob": "31bbd8977c5a7ae6cdc03867b955018adf11330d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "9ddde4e6f150041e57aca74e52a930a45d308bafca908385282a663cce0c466b",
-      "git_blob": "723257c67c0715fe752c2d0860c193357d4e9dbc",
+      "sha256": "2cb5cda7b3a0e0d472ae0e0911841e3b4461a24a744aa32803151c56964df9f2",
+      "git_blob": "cc96c379445095e4d8b2f5135b9b9958511505fe",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314606,
       "lines": 1167,
-      "sha256": "7f2bb02c17292e4b10979bd2f633ed815cc41938ab3df86648949f19ac99da93",
-      "git_blob": "fc185fe53f7ad360f62246e98aba124a9224304b",
+      "sha256": "bb3918655c90010e1f319afd666f0b5d5b737382b0d6c4995a547b5dc39771d7",
+      "git_blob": "938bbe7300f01175733c80fa17302281d36bde30",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497816,
       "lines": 16119,
-      "sha256": "6c1cc26e018136bba5ab93efca436955e47f7e9efb1cbacffb0505ab3f6ad829",
-      "git_blob": "d52b2f6abb3ee22d850d67ea163988aa30e2eecf",
+      "sha256": "bc9ce5b29bb6fa8a03edd0cf761712a87fb8ddceeac8793f84eb133cac65be0d",
+      "git_blob": "da0b7f4f60bf9493102f8c065477ce508afbea9a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8225,10 +8225,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 34552,
-      "lines": 661,
-      "sha256": "49306c0bd9c670de55405e5d62b362e1b2d20e58609c22efd4d7963dcdc3920a",
-      "git_blob": "d7db9f1430c5c76d5145d176f8f8536a108c7586",
+      "bytes": 34734,
+      "lines": 665,
+      "sha256": "77d87e8c8e2deddad40b50d933a0ee551c29fd18eb6f9cc1eab6a804d5211000",
+      "git_blob": "d8f3711d2a52965725c0c9a1d300f4a0f8df3d2a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
@@ -8765,10 +8765,10 @@
     },
     {
       "path": "tests/Kern.Tests/RptAuditUiT.cs",
-      "bytes": 6500,
-      "lines": 147,
-      "sha256": "55835379a35b664a11dc9fd808c6aa05aa1a0cacf5da73da24a4c40c3c2db2a5",
-      "git_blob": "428139a1bcd044403a6d98734c548e51220678e0",
+      "bytes": 7899,
+      "lines": 173,
+      "sha256": "66719b83ede8908d2b22ff1f2c97c333f7dacc11a09c2e003812e538fabeedf8",
+      "git_blob": "fd667fc422bae165162f8d7c58a825b38929f114",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Report row audit UI (Man 2026-12-30): right-mouse audit commands in RptBase, checkbox painted centrally by the row-number column, no extra report buttons. Source guards in the RowNumT style: WPF windows cannot instantiate headless here, so "
@@ -9155,20 +9155,20 @@
     },
     {
       "path": "tests/Kern.Tests/WhInvT.cs",
-      "bytes": 6676,
-      "lines": 154,
-      "sha256": "974d52d74b713938de0770616c536c87d52bc29ac0aed9ae28fc7b91e14d8859",
-      "git_blob": "3958cf0565fde11e61551678dcae18786953ab89",
+      "bytes": 6826,
+      "lines": 158,
+      "sha256": "99e36ec90f4d3c44628f967e34a335694b6fdde5e68430f0e4baccf2b7b4bd4b",
+      "git_blob": "9c1d24b36eaf2f055108da9703a9a1d323447ffc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse Inventory (جرد المستودعات) guards, owner 2026-12-18: rich top filters, header filter/sort, full main window bounds, no freeze (off-thread + cancellable + paged), click item opens movement, class filter without an items-group top f"
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 56810,
+      "bytes": 56809,
       "lines": 1102,
-      "sha256": "89883a001fbb60a190bf8fe81050353be5c8bd6537564b2218b2f08af63909a9",
-      "git_blob": "feb165c5143e97c1f3dad698c46ad9c57a478659",
+      "sha256": "473bc48e3f51158a77e63f16202ed7b9b077ac342ebf55426c6c5281a9becaaf",
+      "git_blob": "46a1f18e3eccf4a368017ccf16aa0dac8809cc3a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
