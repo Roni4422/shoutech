@@ -130,10 +130,10 @@ public sealed class RptAuditUiT
     {
         var source = Read("app", "Views", "RptAnV.cs");
         Assert.Contains("var header = new ScrollViewer", source);
-        Assert.Contains("MaxHeight = 82", source);
+        Assert.Contains("MaxHeight = 156", source);
         Assert.Contains("BorderThickness = new Thickness(0)", source);
         Assert.Contains("Background = Brushes.Transparent", source);
-        Assert.Contains("AddLabeled(controls, \"Analysis.SavedView\", _savedViews, 180)", source);
+        Assert.Contains("AddCompactLabeled(controls, 4, 0, \"Analysis.SavedView\", _savedViews, 180)", source);\n        Assert.Contains("for (var i = 0; i < 3; i++)", source);\n        Assert.Contains("AddCompactLabeled(controls, 2, 2, \"Analysis.Slicer\", _slicerField, 150)", source);
         Assert.DoesNotContain("var views = new WrapPanel", source);
         Assert.Contains("Grid.SetRow(split, 1)", source);
         Assert.Contains("_rootGrid.RowDefinitions[3].Height", source);
