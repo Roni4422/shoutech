@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "46fa5ae758e6ad91dfe457182ee7d9ffe0b482c2",
+  "generated_from_commit": "a8c6ec5a873fa27848ccc51d39b9345006b8fe6e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 82022,
-      "lines": 1947,
-      "sha256": "d0d4621a80d7b5df2650653987ecec8d8e1220c8e2a18ba9385b55e26b01f0c1",
-      "git_blob": "b273daba444fca7bc827a2089123a9a7a6ac31e7",
+      "bytes": 82247,
+      "lines": 1951,
+      "sha256": "98dc4f844419b2c4978b26d9c536c33f348cad7901cd8d6dbf1771a725e50823",
+      "git_blob": "7a6733a8c31fa8f844782de4a3031ba662a1a201",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -1165,10 +1165,10 @@
     },
     {
       "path": "app/SvcApp/Localization.cs",
-      "bytes": 43981,
-      "lines": 1113,
-      "sha256": "d9669c0aaaec04e539575463bbde8812f97a22f23b8c3553d0f5ed880d945236",
-      "git_blob": "c80364f727b3bf4289d1327eff60b764414a001f",
+      "bytes": 44360,
+      "lines": 1118,
+      "sha256": "f65be5df5e0a5fdb506fd21b385563d258edaf62d46cc4fa5f0f798609f7fb8c",
+      "git_blob": "7db4f3e7e98717c6dee5a2a42e4bb75276e7d10c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Resolves the one active language used by localization, window direction, and alignment. Live catalog state wins; the application command and persisted preference are bootstrap fallbacks only."
@@ -1485,10 +1485,10 @@
     },
     {
       "path": "app/SvcApp/ShellContext.cs",
-      "bytes": 22472,
-      "lines": 480,
-      "sha256": "7b972d645bbc258fa88eeb9709b7ada4e7db1b0bac98d9224e83bdf139cbda0e",
-      "git_blob": "556177dbe72a476f86287a5bea33b41c62744693",
+      "bytes": 21288,
+      "lines": 459,
+      "sha256": "65347868f011fe3440becddb876fc1f456d6e05922053efcc6830cebb0d57ad0",
+      "git_blob": "e8c79266462d0d1fc0ed13c1d65fbfbc5dee8d61",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "THE shell-context application point for every window in the application. Professional ERPs propagate the shell's live context to every window: language + direction, company, theme + accent, currency and number/date formats, and the current "
@@ -2835,10 +2835,10 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 115089,
-      "lines": 2875,
-      "sha256": "3c80a72f5a34fa46a416e3e51c1fdd0c9dcdb2a5ddaa51d933a3981c1d8e3185",
-      "git_blob": "2b8afb48a9ef6d944ac49282abb3e3c33293fe84",
+      "bytes": 115301,
+      "lines": 2873,
+      "sha256": "eea31dca8093b51fdcda9c78fa58bbd30b3e52097100ad69c6ddfc3939237395",
+      "git_blob": "2361a1bbd492a526c865b7bcd358146e8283521e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -4465,10 +4465,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 893112,
+      "bytes": 893119,
       "lines": 20531,
-      "sha256": "452c9d11b6679829bcecda917fadc736c4f50db20ef07a21f89f344c754ecdb6",
-      "git_blob": "1bd0153cd37abed64882cd079c8603dd615d833f",
+      "sha256": "a4fc6d6096a79dae943d7a7b279c85beff59cb3d3fef6cd364a9fee5936ee78b",
+      "git_blob": "99f27e06c7176127eb5db0eb030e312cb60f76b0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,18 +4477,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "a105ef5e5edaf97fc2ec6f48538386061039f62488f71fe31d09ca84004eb740",
-      "git_blob": "1fef10c909c5ed0c62459165d6006049d876333d",
+      "sha256": "413a0f2300cdf30a68aa05c8d66bcf791e146b38c0a15a656476f976e8812593",
+      "git_blob": "20d6eaa5622d31c9379b041b639c7062d1108485",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 314599,
+      "bytes": 314606,
       "lines": 1167,
-      "sha256": "eeb9c5e6317a64515a5f6b278c036ee1b910f92579aaa9a37630235bbad19ca7",
-      "git_blob": "e366cc7bb9fa11217bee212d5a5f5b02752c826c",
+      "sha256": "e24eb7062337cddcb7f8437912016132429f307c17be6bc7ea27eb6073a3a0cd",
+      "git_blob": "62f294ffaddfd61f67c030c5d5b2ecec2162c8ec",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497749,
       "lines": 16117,
-      "sha256": "6e3ef9fdab154c6403c171dc4ff67f12354e6ce588ace39752a2a7f1b76b3c80",
-      "git_blob": "79170ff9b68369071e0a6e236d6bfb7e2ae2c49f",
+      "sha256": "6c33f5fb721e57c1c9b83d2b3f590ffc814361bd06881b27532f38c011c31b83",
+      "git_blob": "0ebc1fbd544bff3b58cb4765b575d3197ac71d22",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
