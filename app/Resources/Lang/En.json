@@ -929,7 +929,7 @@
     "Title": "Inventory",
     "TransferItem": "Item Transfer",
     "WarehouseCard": "Warehouse Card",
-    "WarehouseInventory": "Warehouse Inventory",
+    "WarehouseInventory": "Items Inventory",
     "StockCountLiveQty": "Live quantity",
     "StockCountEnterCount": "Enter count",
     "StockCountMarkVerified": "Mark verified",
