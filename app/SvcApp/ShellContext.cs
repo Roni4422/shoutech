@@ -292,28 +292,18 @@ public static class ShellContext
     /// and BaseWin) remains the styling entry point.
     /// Safe to call repeatedly and on any window class.
     /// </summary>
-    public static void ApplyToWindow(Window window, bool remeasureFields = false)
+    private static void ApplyLanguageContextToWindow(Window window, string activeLang)
     {
-        if (window is null)
-            return;
-
-        var activeLang = LanguageCode;
         var mainWindow = System.Windows.Application.Current?.MainWindow;
         if (mainWindow is not null && !ReferenceEquals(window, mainWindow) &&
             mainWindow.FontFamily is not null)
             window.FontFamily = mainWindow.FontFamily;
 
-        // Language is application-wide. Never let a stale attached stamp on
-        // the main window override the live localization catalog.
+        // Language is application-wide. FlowDirection inherits from the
+        // window root; shared alignment resources are updated once by
+        // LangDirSv, while per-window metric aliases preserve Arabic sizing.
         LangDirSv.ApplyToWindow(window, activeLang);
-        // Owner metric 2026-12-25/26: fields 24 in Arabic, 22
-        // otherwise at 11pt; table rows/headers 22 at the 11pt
-        // bold base in every language, growing with font/text.
         var arabic = activeLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
-        // Aliases move with FieldHeight: a window resource that
-        // only overrode FieldHeight left AppTextInputHeight /
-        // AppComboBoxHeight pinned at the theme 22, clipping
-        // Arabic text in styles consuming the aliases.
         window.Resources["FieldHeight"] = arabic ? 24d : 22d;
         window.Resources["AppTextInputHeight"] = arabic ? 24d : 22d;
         window.Resources["AppComboBoxHeight"] = arabic ? 24d : 22d;
@@ -322,28 +312,34 @@ public static class ShellContext
         window.Resources["StartupFieldHeight"] = arabic ? 24d : 22d;
         window.Resources["MultilineFieldHeight"] = arabic ? 46d : 42d;
         window.Resources["StartupMultilineFieldHeight"] = arabic ? 72d : 68d;
-        // Buttons fit their text only (owner 2026-12-23/25):
-        // Arabic 24, non-Arabic 22 — same base as fields.
         window.Resources["PrimaryButtonHeight"] = arabic ? 24d : 22d;
         window.Resources["SecondaryButtonHeight"] = arabic ? 24d : 22d;
         window.Resources["ControlHeight"] = arabic ? 24d : 22d;
         window.Resources["SmallControlHeight"] = arabic ? 24d : 22d;
         window.Resources["LargeControlHeight"] = arabic ? 24d : 22d;
         window.Resources["IconButtonSize"] = arabic ? 24d : 22d;
+        Stamp(window);
+    }
 
-        // Startup windows (ComWin/LogWin) do not derive from BaseWin,
-        // so BaseWin's alignment re-run never reaches them. The shell
-        // context point is the one routine every window passes through
-        // at Loaded; run the central sense-and-flip + start-alignment pass
-        // so RTL geometry, popups, and text align right consistently.
+    public static void ApplyToWindow(Window window, bool remeasureFields = false)
+    {
+        if (window is null)
+            return;
+
+        var activeLang = LanguageCode;
+        ApplyLanguageContextToWindow(window, activeLang);
+
+        // Full visual-tree normalization is required when a window is first
+        // opened. During a live language switch, use the lightweight path
+        // below: BaseWin/MWin language subscribers already relocalize and
+        // remeasure their own controls. Rewalking every visual/logical tree
+        // here multiplied the same work across every open window and starved
+        // the WPF dispatcher (input, move, close and paint).
         LangDirSv.SenseAndFlipWindow(window, "ShellContext.ApplyToWindow");
         VisuId.ApplyTextAlignment(window);
-        // Live language/font change: re-measure field heights so
-        // they suit the new text metrics (owner 2026-12-25).
         if (remeasureFields && window.IsLoaded)
             UiScaleSvc.ApplyWindow(window);
 
-        Stamp(window);
         EnsureLiveSubscriptions();
     }
 
@@ -394,7 +390,7 @@ public static class ShellContext
     private static string? _lastSyncKey;
     private static long _lastSyncMs;
 
-    public static void SyncAllInternalWindowsWithMainWindow(Window? mainWindow = null)
+    public static void SyncAllInternalWindowsWithMainWindow(Window? mainWindow = null, bool languageOnly = false)
     {
         var app = System.Windows.Application.Current;
         if (app is null)
@@ -410,7 +406,8 @@ public static class ShellContext
         // switch are skipped. A real context change (language,
         // theme, accent, company, user) changes the key.
         var syncKey = string.Join("|",
-            LanguageCode, ThemeName, AccentKey, CompanyCode, CurrentUserId);
+            LanguageCode, ThemeName, AccentKey, CompanyCode, CurrentUserId,
+            languageOnly ? "language-only" : "full-context");
         var nowMs = AppClock.MonotonicMs;
         if (syncKey == _lastSyncKey &&
             nowMs - _lastSyncMs < 2000)
@@ -430,7 +427,13 @@ public static class ShellContext
             if (primary is not null && ReferenceEquals(window, primary))
                 continue;
 
-            try { ApplyToWindow(window, remeasureFields: true); }
+            try
+            {
+                if (languageOnly)
+                    ApplyLanguageContextToWindow(window, LanguageCode);
+                else
+                    ApplyToWindow(window, remeasureFields: true);
+            }
             catch (Exception ex) { AppHost.Logging?.LogError("ShellContext", "Internal window sync failed", ex); }
         }
     }
@@ -457,13 +460,6 @@ public static class ShellContext
         if (_liveSubscriptionsWired)
             return;
         _liveSubscriptionsWired = true;
-
-        try
-        {
-            if (System.Windows.Application.Current is App app)
-                app.Localization.LanguageChanged += (_, _) => SyncAllInternalWindowsWithMainWindow();
-        }
-        catch (Exception ex) { AppHost.Logging?.LogError("ShellContext", "LanguageChanged subscription for context restamp failed", ex); }
 
         try
         {
