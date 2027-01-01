@@ -110,6 +110,22 @@ public sealed class RptAuditUiT
     }
 
     [Fact]
+    public void ReportFiltersUseOneSharedCompactHeader()
+    {
+        var rpt = Read("app", "Views", "RptBase.cs");
+        Assert.Contains("var dates = filters.Where", rpt);
+        Assert.Contains("var other = filters.Where", rpt);
+        Assert.Contains("AddFilterFields(dateGrid, dates)", rpt);
+        Assert.Contains("AddFilterFields(otherGrid, other)", rpt);
+        Assert.Contains("MaxHeight = 132", rpt);
+        Assert.Contains("Content = T(flt.LabelTextKey)", rpt);
+        Assert.Contains("if (input is CheckBox)", rpt);
+        Assert.Contains("AddFormElement(bar, row, pair, filterCell)", rpt);
+        Assert.DoesNotContain("var sections = new WrapPanel", rpt);
+        Assert.DoesNotContain("Reports.Section.Main", rpt);
+    }
+
+    [Fact]
     public void CounterAndExportColumnAreWired()
     {
         var rpt = Read("app", "Views", "RptBase.cs");
