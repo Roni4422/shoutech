@@ -302,7 +302,7 @@ public static class ShellContext
         // Language is application-wide. FlowDirection inherits from the
         // window root; shared alignment resources are updated once by
         // LangDirSv, while per-window metric aliases preserve Arabic sizing.
-        LangDirSv.ApplyToWindow(window, activeLang);
+        LangDirSv.ApplyToWindow(window, activeLang, updateApplicationResources: false);
         var arabic = activeLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
         window.Resources["FieldHeight"] = arabic ? 24d : 22d;
         window.Resources["AppTextInputHeight"] = arabic ? 24d : 22d;
