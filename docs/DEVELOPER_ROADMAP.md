@@ -5,8 +5,8 @@
 
 **Status:** Living engineering plan  
 **Product:** ShouTech ERP Company  
-**Active stabilization branch:** `work/full-app-stabilization-2026-11-18`  
-**Last roadmap review:** 2026-11-20
+**Active stabilization branch:** `reduce-latest-2026-12-04`  
+**Last roadmap review:** 2027-01-01
 
 This is the canonical forward-looking engineering roadmap. It describes the order in which ShouTech should be stabilized, completed, expanded, tested, and prepared for commercial release. It is not a claim that every listed capability is already implemented.
 
