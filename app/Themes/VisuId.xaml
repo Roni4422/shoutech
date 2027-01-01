@@ -2370,14 +2370,7 @@
                                                   VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                                   RecognizesAccessKey="True"
                                                   SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-                                <Path x:Name="SortArrow"
-                                      Width="8" Height="5"
-                                      Margin="0,0,2,0"
-                                      HorizontalAlignment="Right"
-                                      VerticalAlignment="Center"
-                                      Data="M 0 5 L 4 0 L 8 5 Z"
-                                      Fill="{TemplateBinding Foreground}"
-                                      Visibility="Collapsed"/>
+                                
                             </Grid>
                         </Border>
                         <Thumb x:Name="PART_LeftHeaderGripper"
@@ -2387,20 +2380,7 @@
                                HorizontalAlignment="Right"
                                Style="{StaticResource VisuDataGridHeaderGripperStyle}"/>
                     </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="SortDirection" Value="Ascending">
-                            <Setter TargetName="SortArrow" Property="Visibility" Value="Visible"/>
-                        </Trigger>
-                        <Trigger Property="SortDirection" Value="Descending">
-                            <Setter TargetName="SortArrow" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="SortArrow" Property="RenderTransform">
-                                <Setter.Value>
-                                    <ScaleTransform ScaleY="-1"/>
-                                </Setter.Value>
-                            </Setter>
-                            <Setter TargetName="SortArrow" Property="RenderTransformOrigin" Value="0.5,0.5"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
+                    
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
