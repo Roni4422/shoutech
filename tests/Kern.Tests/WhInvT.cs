@@ -32,11 +32,15 @@ public sealed class WhInvT
         var win = StkBal();
         foreach (var key in new[]
                  {
-                     "Item", "Warehouse", "Class", "Unit", "State",
-                     "From", "To", "Ranking", "Top", "QtyFrom", "QtyTo",
-                     "PriceBasis", "PriceFrom", "PriceTo", "PageSize"
+                     "Item", "Warehouse", "Class", "State", "From", "To"
                  })
             Assert.Contains($"Key = \"{key}\"", win);
+        foreach (var removedKey in new[]
+                 {
+                     "Unit", "Ranking", "Top", "QtyFrom", "QtyTo",
+                     "PriceBasis", "PriceFrom", "PriceTo", "PageSize"
+                 })
+            Assert.DoesNotContain($"Key = \"{removedKey}\"", win);
         // Man 2026-12-18 10:14: no items-group top filter; class remains.
         Assert.DoesNotContain("Kind = RptFltKind.ItemGroup", win);
         Assert.Contains("Kind = RptFltKind.ItemClass", win);
