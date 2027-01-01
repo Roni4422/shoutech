@@ -1579,7 +1579,7 @@
   "LIC-8010": {
     "code": "LIC-8010",
     "name": "TrialExpired",
-    "message": "Demo sınırına ulaşıldı (50 kayıt veya fatura). Programı etkinleştirin.",
+    "message": "Demo sınırına ulaşıldı: 50 düzenlenmiş belge (kesinleştirilmiş yevmiye fişi veya fatura). Devam etmek için programı etkinleştirin.",
     "hint": "Verileriniz korunuyor. Çalışmaya devam etmek için bir lisans etkinleştirin."
   },
   "LIC-8011": {
