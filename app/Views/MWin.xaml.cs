@@ -764,7 +764,7 @@ namespace ShouTech.App.Views
             }
 
             BaseWin.ApplyAutomationNames(this);
-            ShellContext.SyncAllInternalWindowsWithMainWindow(this);
+            // App.SetApplicationLanguage owns the single context sync.
         }
 
         private void ApplyUiDirection()
