@@ -733,7 +733,7 @@ namespace ShouTech.App
                     AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL250, "App.xaml.SetApplicationLanguage"); }
                 try { UiLoczr.ScheduleApplyToAllWindows(); } catch (Exception exL251) {
                     AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL251, "App.xaml.SetApplicationLanguage"); }
-                try { ShellContext.SyncAllInternalWindowsWithMainWindow(languageOnly: true); } catch (Exception exSync) {
+                try { ShellContext.RestampAllOpenWindows(); } catch (Exception exSync) {
                     AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exSync, "App.xaml.SetApplicationLanguage.Sync"); }
             }
 
