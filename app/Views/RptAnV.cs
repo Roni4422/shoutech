@@ -313,11 +313,10 @@ public sealed class RptAnV : UserControl
     }
 
 
-    /// <summary>Responsive contract (Man 2026-12-25): fields wrap
-    /// and shrink with the window instead of disappearing; below
-    /// ~760px the chart stacks under the pivot instead of
-    /// squeezing it, and short windows shrink the drill area
-    /// before the controls.</summary>
+    /// <summary>Responsive contract: the compact three-column
+    /// filter surface remains aligned; below ~760px the chart
+    /// stacks under the pivot, and short windows shrink the drill
+    /// area before the filter controls.</summary>
     private void ApplyResponsive(double width, double height)
     {
         if (width <= 0 || _splitGrid is null || _chartHost is null ||
