@@ -82,12 +82,14 @@ jobs:
       - name: Build full solution and tests
         run: dotnet build tests/Kern.Tests/Kern.Tests.csproj --configuration Release --no-restore -warnaserror
 
-      - name: Verify offline license issuer artifact
+      - name: Verify offline license issuer artifact and secret exclusion
         shell: pwsh
         run: |
           $issuer = Get-Item dev/LicenseCreator.exe -ErrorAction Stop
           if ($issuer.Length -le 0) { throw "The developer-only offline license issuer artifact is empty" }
-          if (-not (Test-Path dev/developer-license.dat)) { throw "The developer-only license data fixture is missing" }
+          $trackedDeveloperLicense = git ls-files --error-unmatch dev/developer-license.dat 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "A developer license must never be tracked in the repository" }
+          Write-Host "License issuer artifact exists ($($issuer.Length) bytes); private developer license remains external and untracked."
 
       - name: Build device identity agent
         run: dotnet build tools/StDevId/StDevId.csproj --configuration Release -warnaserror
