@@ -2209,7 +2209,6 @@ public sealed class StkBalWin : RptBase
             // does not prove it essential here — class is the
             // stock classification). Items group remains only as
             // an optional hidden column in the chooser.
-            new() { Key = "Unit", LabelTextKey = "Reports.Col.Unit", Kind = RptFltKind.Unit },
             new()
             {
                 Key = "State",
@@ -2225,53 +2224,7 @@ public sealed class StkBalWin : RptBase
                 }
             },
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
-            new()
-            {
-                Key = "Ranking",
-                LabelTextKey = "Reports.Filter.Ranking",
-                Kind = RptFltKind.Choice,
-                Choices = new[]
-                {
-                    new KeyValuePair<string, string>("", "Reports.Filter.All"),
-                    new KeyValuePair<string, string>("MOST_QTY", "Reports.RankingChoice.MostSoldQty"),
-                    new KeyValuePair<string, string>("MOST_VALUE", "Reports.RankingChoice.MostSoldValue"),
-                    new KeyValuePair<string, string>("LEAST_QTY", "Reports.RankingChoice.LeastSold"),
-                    new KeyValuePair<string, string>("STAGNANT", "Reports.RankingChoice.Stagnant")
-                }
-            },
-            new() { Key = "Top", LabelTextKey = "Reports.Filter.Top", Kind = RptFltKind.Number },
-            new() { Key = "QtyFrom", LabelTextKey = "Reports.Filter.QtyFrom", Kind = RptFltKind.Number },
-            new() { Key = "QtyTo", LabelTextKey = "Reports.Filter.QtyTo", Kind = RptFltKind.Number },
-            new()
-            {
-                Key = "PriceBasis",
-                LabelTextKey = "Reports.Filter.PriceBasis",
-                Kind = RptFltKind.Choice,
-                Choices = new[]
-                {
-                    new KeyValuePair<string, string>("SALE", "Reports.Col.SalePrice"),
-                    new KeyValuePair<string, string>("COST", "Reports.Col.AvgCost"),
-                    new KeyValuePair<string, string>("VALUE", "Reports.Col.Value")
-                }
-            },
-            new() { Key = "PriceFrom", LabelTextKey = "Reports.Filter.PriceFrom", Kind = RptFltKind.Number },
-            new() { Key = "PriceTo", LabelTextKey = "Reports.Filter.PriceTo", Kind = RptFltKind.Number },
-            new()
-            {
-                Key = "PageSize",
-                LabelTextKey = "Reports.Filter.PageSize",
-                Kind = RptFltKind.Choice,
-                DefaultValue = "1000",
-                Choices = new[]
-                {
-                    new KeyValuePair<string, string>("500", "500"),
-                    new KeyValuePair<string, string>("1000", "1000"),
-                    new KeyValuePair<string, string>("2500", "2500"),
-                    new KeyValuePair<string, string>("5000", "5000"),
-                    new KeyValuePair<string, string>("0", "Reports.Filter.All")
-                }
-            }
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today }
         }
     };
 
