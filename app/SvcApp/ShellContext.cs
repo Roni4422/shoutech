@@ -292,17 +292,20 @@ public static class ShellContext
     /// and BaseWin) remains the styling entry point.
     /// Safe to call repeatedly and on any window class.
     /// </summary>
-    private static void ApplyLanguageContextToWindow(Window window, string activeLang)
+    public static void ApplyToWindow(Window window, bool remeasureFields = false)
     {
+        if (window is null)
+            return;
+
+        var activeLang = LanguageCode;
         var mainWindow = System.Windows.Application.Current?.MainWindow;
         if (mainWindow is not null && !ReferenceEquals(window, mainWindow) &&
             mainWindow.FontFamily is not null)
             window.FontFamily = mainWindow.FontFamily;
 
-        // Language is application-wide. FlowDirection inherits from the
-        // window root; shared alignment resources are updated once by
-        // LangDirSv, while per-window metric aliases preserve Arabic sizing.
-        LangDirSv.ApplyToWindow(window, activeLang, updateApplicationResources: false);
+        // Language is application-wide. Never let a stale attached stamp on
+        // the main window override the live localization catalog.
+        LangDirSv.ApplyToWindow(window, activeLang);
         var arabic = activeLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
         window.Resources["FieldHeight"] = arabic ? 24d : 22d;
         window.Resources["AppTextInputHeight"] = arabic ? 24d : 22d;
@@ -319,22 +322,12 @@ public static class ShellContext
         window.Resources["LargeControlHeight"] = arabic ? 24d : 22d;
         window.Resources["IconButtonSize"] = arabic ? 24d : 22d;
         Stamp(window);
-    }
 
-    public static void ApplyToWindow(Window window, bool remeasureFields = false)
-    {
-        if (window is null)
-            return;
-
-        var activeLang = LanguageCode;
-        ApplyLanguageContextToWindow(window, activeLang);
-
-        // Full visual-tree normalization is required when a window is first
-        // opened. During a live language switch, use the lightweight path
-        // below: BaseWin/MWin language subscribers already relocalize and
-        // remeasure their own controls. Rewalking every visual/logical tree
-        // here multiplied the same work across every open window and starved
-        // the WPF dispatcher (input, move, close and paint).
+        // Startup windows (ComWin/LogWin) do not derive from BaseWin,
+        // so BaseWin's alignment re-run never reaches them. The shell
+        // context point is the one routine every window passes through
+        // at Loaded; run the central sense-and-flip + start-alignment pass
+        // so RTL geometry, popups, and text align right consistently.
         LangDirSv.SenseAndFlipWindow(window, "ShellContext.ApplyToWindow");
         VisuId.ApplyTextAlignment(window);
         if (remeasureFields && window.IsLoaded)
@@ -390,7 +383,7 @@ public static class ShellContext
     private static string? _lastSyncKey;
     private static long _lastSyncMs;
 
-    public static void SyncAllInternalWindowsWithMainWindow(Window? mainWindow = null, bool languageOnly = false)
+    public static void SyncAllInternalWindowsWithMainWindow(Window? mainWindow = null)
     {
         var app = System.Windows.Application.Current;
         if (app is null)
@@ -406,8 +399,7 @@ public static class ShellContext
         // switch are skipped. A real context change (language,
         // theme, accent, company, user) changes the key.
         var syncKey = string.Join("|",
-            LanguageCode, ThemeName, AccentKey, CompanyCode, CurrentUserId,
-            languageOnly ? "language-only" : "full-context");
+            LanguageCode, ThemeName, AccentKey, CompanyCode, CurrentUserId);
         var nowMs = AppClock.MonotonicMs;
         if (syncKey == _lastSyncKey &&
             nowMs - _lastSyncMs < 2000)
@@ -427,13 +419,7 @@ public static class ShellContext
             if (primary is not null && ReferenceEquals(window, primary))
                 continue;
 
-            try
-            {
-                if (languageOnly)
-                    ApplyLanguageContextToWindow(window, LanguageCode);
-                else
-                    ApplyToWindow(window, remeasureFields: true);
-            }
+            try { ApplyToWindow(window, remeasureFields: true); }
             catch (Exception ex) { AppHost.Logging?.LogError("ShellContext", "Internal window sync failed", ex); }
         }
     }
