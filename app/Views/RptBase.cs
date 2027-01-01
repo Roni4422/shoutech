@@ -962,110 +962,50 @@ public abstract class RptBase : BaseWin, IDisposable
         _filterBar.Children.Clear();
         _filterControls.Clear();
 
-        // Sections SIDE BY SIDE and all visible (Man
-        // 2026-12-25): rich filters group by purpose — main /
-        // period / values / sources / search — as section cards
-        // in a wrapping host, never tabs hiding each other.
-        // Period from/to stay stacked in one column inside
-        // their card. The capped scroll host is preserved so
-        // rich filters never push the grid/actions off-screen.
-        if (PlainSimpleFilters ||
-            filters.Any(f => f.TabTextKey != null) || filters.Count > 6)
+        // Every report shares one compact filter layout. Date ranges
+        // remain visually distinct; all other report-specific and
+        // common filters share one responsive area with no section cards
+        // or headings. TabTextKey affects organization in the definition
+        // editor only, never the runtime report header.
+        var dates = filters.Where(f =>
+            f.Kind is RptFltKind.DateFrom or RptFltKind.DateTo).ToList();
+        var other = filters.Where(f =>
+            f.Kind is not (RptFltKind.DateFrom or RptFltKind.DateTo)).ToList();
+
+        var content = new WrapPanel
         {
-            var groups = filters.Any(f => f.TabTextKey != null)
-                ? filters.GroupBy(f => f.TabTextKey ?? string.Empty)
-                    .Select(g => (Key: g.Key, Items: g.ToList()))
-                    .ToList()
-                : SectionOrder
-                    .Select(section => (Key: section,
-                        Items: filters.Where(f => SectionOf(f) == section).ToList()))
-                    .Where(g => g.Items.Count > 0)
-                    .ToList();
-            var sections = new WrapPanel
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Top
+        };
+
+        if (dates.Count > 0)
+        {
+            var dateGrid = CreateFormGrid(1);
+            AddFilterFields(dateGrid, dates);
+            content.Children.Add(new Border
             {
-                Orientation = Orientation.Horizontal
-            };
-            foreach (var group in groups)
-            {
-                var pairs = group.Items.Count > 5 ? 2 : 1;
-                var bar = CreateFormGrid(pairs);
-                AddFilterFields(bar, group.Items);
-                var card = new StackPanel { Margin = new Thickness(0, 0, 4, 2) };
-                // Plain simple report: no section headings except
-                // Sources (the checkboxes need their name), and no
-                // coloured card background/border at all.
-                if (!PlainSimpleFilters ||
-                    group.Key == "Reports.Section.Sources")
-                {
-                    var heading = new TextBlock
-                    {
-                        Text = group.Key.Length == 0
-                            ? T("Reports.Filter.All")
-                            : T(group.Key),
-                        FontWeight = FontWeights.SemiBold,
-                        FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11),
-                        Margin = new Thickness(0, 0, 0, 3)
-                    };
-                    heading.SetResourceReference(
-                        TextBlock.ForegroundProperty, "TextSecondaryBrush");
-                    card.Children.Add(heading);
-                }
-                card.Children.Add(bar);
-                // Plain widths fit their text: the date pair is
-                // only as wide as a date beside its label, the
-                // main fields a little wider, sources two check
-                // columns. Rich reports keep the card widths.
-                var plainWidth = group.Key switch
-                {
-                    "Reports.Section.Period" => 252.0,
-                    "Reports.Section.Sources" => 316.0,
-                    _ => 344.0
-                };
-                var host = new Border
-                {
-                    Child = card,
-                    MinWidth = PlainSimpleFilters
-                        ? plainWidth
-                        : pairs == 2 ? 520 : 300,
-                    MaxWidth = PlainSimpleFilters
-                        ? plainWidth
-                        : pairs == 2 ? 680 : 430,
-                    Padding = PlainSimpleFilters
-                        ? new Thickness(0)
-                        : new Thickness(6, 3, 6, 3),
-                    Margin = new Thickness(0, 0, 4, 4),
-                    CornerRadius = new CornerRadius(6),
-                    BorderThickness = new Thickness(
-                        PlainSimpleFilters ? 0 : 1)
-                };
-                if (!PlainSimpleFilters)
-                {
-                    host.SetResourceReference(
-                        Border.BackgroundProperty, "SurfaceSecondaryBrush");
-                    host.SetResourceReference(
-                        Border.BorderBrushProperty, "BorderBrush");
-                }
-                sections.Children.Add(host);
-            }
-            _filterHost.Child = new ScrollViewer
-            {
-                Content = sections,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                MaxHeight = 170
-            };
-            _filtersReady = true;
-            return;
+                Child = dateGrid,
+                Padding = new Thickness(0, 0, 10, 0),
+                Margin = new Thickness(0, 0, 8, 0),
+                BorderThickness = new Thickness(0, 0, 1, 0),
+                BorderBrush = (System.Windows.Media.Brush)FindResource("BorderBrush")
+            });
+        }
+
+        if (other.Count > 0)
+        {
+            var otherGrid = CreateFormGrid(3);
+            AddFilterFields(otherGrid, other);
+            content.Children.Add(otherGrid);
         }
 
         _filterHost.Child = new ScrollViewer
         {
-            Content = _filterBar,
+            Content = content,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            MaxHeight = 150
+            MaxHeight = 132
         };
-        AddFilterFields(_filterBar, filters.ToList());
         _filtersReady = true;
     }
 
@@ -1520,8 +1460,11 @@ foreach (var (key, label) in SourceFilters)
                 RptFltKind.Currency => BuildCombo(LoadCurrencyChoices()),
                 RptFltKind.Check => new CheckBox
                 {
+                    Content = T(flt.LabelTextKey),
+                    Tag = flt.LabelTextKey,
                     IsChecked = flt.DefaultValue is not bool startChecked || startChecked,
                     VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Left,
                     FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11)
                 },
                 RptFltKind.Unit => BuildCombo(LoadUnitChoices()),
@@ -1602,7 +1545,10 @@ foreach (var (key, label) in SourceFilters)
                     { if (_filtersReady && !_optionsDialogOpen) _ = RefreshAsync(); };
                     break;
             }
-            AddFormField(bar, row, pair, flt.LabelTextKey, filterCell);
+            if (input is CheckBox)
+                AddFormElement(bar, row, pair, filterCell);
+            else
+                AddFormField(bar, row, pair, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
             AttachFilterEnter(input, flt.Kind == RptFltKind.Item);
     }
