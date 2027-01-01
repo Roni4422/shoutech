@@ -982,14 +982,16 @@ public abstract class RptBase : BaseWin, IDisposable
         {
             var dateGrid = CreateFormGrid(1);
             AddFilterFields(dateGrid, dates);
-            content.Children.Add(new Border
+            var dateGroup = new Border
             {
                 Child = dateGrid,
                 Padding = new Thickness(0, 0, 10, 0),
                 Margin = new Thickness(0, 0, 8, 0),
-                BorderThickness = new Thickness(0, 0, 1, 0),
-                BorderBrush = (System.Windows.Media.Brush)FindResource("BorderBrush")
-            });
+                BorderThickness = new Thickness(0, 0, 1, 0)
+            };
+            dateGroup.SetResourceReference(
+                Border.BorderBrushProperty, "BorderBrush");
+            content.Children.Add(dateGroup);
         }
 
         if (other.Count > 0)
