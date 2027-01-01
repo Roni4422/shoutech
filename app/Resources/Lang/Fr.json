@@ -167,7 +167,7 @@
       "ExportFailed": "Impossible d'exporter l'annuaire."
     },
     "SearchItem": "Rechercher une Article",
-    "WarehouseInventory": "Inventaire des Entrepôts",
+    "WarehouseInventory": "Inventaire des Articles",
     "ItemMovement": "Mouvement de Article",
     "ItemMovementChart": "Graphique de Mouvement",
     "ExpiredItems": "Articles Périmées",
