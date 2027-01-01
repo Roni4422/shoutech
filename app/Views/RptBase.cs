@@ -380,21 +380,21 @@ public abstract class RptBase : BaseWin, IDisposable
         _title.FontWeight = FontWeights.SemiBold;
         _title.Margin = new Thickness(0);
 
-        _filterHost.Padding = new Thickness(6, 2, 6, 2);
-        _filterHost.CornerRadius = new CornerRadius(6);
-        _filterHost.BorderThickness = new Thickness(1);
-        _filterHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
-        _filterHost.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        // Filters scroll vertically inside a capped host instead
-        // of pushing the grid/actions off a shrunken window
-        // (Man 2026-12-25: fields must respond to resize, never
-        // disappear when the window shrinks greatly).
+        // The filter area is part of the report surface, not a card:
+        // keep the application's own window background visible through it.
+        _filterHost.Padding = new Thickness(0);
+        _filterHost.CornerRadius = new CornerRadius(0);
+        _filterHost.BorderThickness = new Thickness(0);
+        _filterHost.Background = System.Windows.Media.Brushes.Transparent;
+        // Keep the filter header shallow so the result grid remains the
+        // dominant surface; scroll only when an unusually large report
+        // definition needs more than the compact two/three-column layout.
         _filterHost.Child = new ScrollViewer
         {
             Content = _filterBar,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            MaxHeight = 150
+            MaxHeight = 82
         };
         // WrapPanel: at the <=50% first-open width the bottom commands
         // must wrap, never slide off-screen (owner defect class).
@@ -962,51 +962,23 @@ public abstract class RptBase : BaseWin, IDisposable
         _filterBar.Children.Clear();
         _filterControls.Clear();
 
-        // Every report shares one compact filter layout. Date ranges
-        // remain visually distinct; all other report-specific and
-        // common filters share one responsive area with no section cards
-        // or headings. TabTextKey affects organization in the definition
-        // editor only, never the runtime report header.
-        var dates = filters.Where(f =>
-            f.Kind is RptFltKind.DateFrom or RptFltKind.DateTo).ToList();
-        var other = filters.Where(f =>
-            f.Kind is not (RptFltKind.DateFrom or RptFltKind.DateTo)).ToList();
-
-        var content = new WrapPanel
-        {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Top
-        };
-
-        if (dates.Count > 0)
-        {
-            var dateGrid = CreateFormGrid(1);
-            AddFilterFields(dateGrid, dates);
-            var dateGroup = new Border
-            {
-                Child = dateGrid,
-                Padding = new Thickness(0, 0, 10, 0),
-                Margin = new Thickness(0, 0, 8, 0),
-                BorderThickness = new Thickness(0, 0, 1, 0)
-            };
-            dateGroup.SetResourceReference(
-                Border.BorderBrushProperty, "BorderBrush");
-            content.Children.Add(dateGroup);
-        }
-
-        if (other.Count > 0)
-        {
-            var otherGrid = CreateFormGrid(3);
-            AddFilterFields(otherGrid, other);
-            content.Children.Add(otherGrid);
-        }
-
+        // One flat field wall: no nested cards, section borders or
+        // per-category backgrounds. Date filters stay first in reading
+        // order, followed by all other report-specific filters.
+        // The three equal form pairs are the only visual columns; each
+        // pair uses the shared label/field proportions and RTL mirroring.
+        var ordered = filters
+            .OrderBy(f => f.Kind is RptFltKind.DateFrom or RptFltKind.DateTo ? 0 : 1)
+            .ToList();
+        _filterBar.Children.Clear();
+        _filterBar.RowDefinitions.Clear();
+        AddFilterFields(_filterBar, ordered);
         _filterHost.Child = new ScrollViewer
         {
-            Content = content,
+            Content = _filterBar,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            MaxHeight = 132
+            MaxHeight = 82
         };
         _filtersReady = true;
     }
