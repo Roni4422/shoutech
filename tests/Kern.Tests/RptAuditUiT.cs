@@ -142,6 +142,22 @@ public sealed class RptAuditUiT
     }
 
     [Fact]
+    public void SpecialReportFiltersShareTheCompactTransparentHeader()
+    {
+        var financial = Read("app", "Views", "FinAnW.cs");
+        var tax = Read("app", "Views", "TaxReportWin.cs");
+        foreach (var source in new[] { financial, tax })
+        {
+            Assert.Contains("MaxHeight = 82", source);
+            Assert.Contains("VerticalScrollBarVisibility = ScrollBarVisibility.Auto", source);
+            Assert.Contains("BorderThickness = new Thickness(0)", source);
+            Assert.Contains("Background = Brushes.Transparent", source);
+        }
+        Assert.Contains("Content = filter", financial);
+        Assert.Contains("Content = filters", tax);
+    }
+
+    [Fact]
     public void FinancialAnalysisAddsItsFlatFilterGridOnlyOnce()
     {
         var source = Read("app", "Views", "FinAnW.cs");
