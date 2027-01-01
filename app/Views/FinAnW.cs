@@ -119,37 +119,30 @@ public sealed class FinancialAnalysisWin : BaseWin
             _refreshButton, _closeButton));
 
         var content = new DockPanel();
-        // Shared report-header layout: the period is kept in its own
-        // compact group; every other scope option uses one common grid.
-        var filter = new WrapPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Margin = new Thickness(0, 0, 0, 8)
-        };
-        var period = F2Ui.CreateFormGrid(1);
-        period.Margin = new Thickness(0, 0, 12, 0);
-        F2Ui.AddField(_labels, period, 0, 0, "FinAnalysis.From", _from);
-        F2Ui.AddField(_labels, period, 1, 0, "FinAnalysis.To", _to);
-        filter.Children.Add(period);
-
-        var scope = F2Ui.CreateFormGrid(3);
+        // One flat report filter surface with three equal field pairs.
+        // Period fields lead the reading order; no nested panels or cards.
+        var filter = F2Ui.CreateFormGrid(3);
+        filter.Margin = new Thickness(0, 0, 0, 4);
+        F2Ui.AddField(_labels, filter, 0, 0, "FinAnalysis.From", _from);
+        F2Ui.AddField(_labels, filter, 0, 1, "FinAnalysis.To", _to);
         _comparePrev.IsChecked = true;
         _comparePrev.Checked += async (_, _) => await RefreshAsync();
         _comparePrev.Unchecked += async (_, _) => await RefreshAsync();
-        F2Ui.AddField(_labels, scope, 0, 0, "AcctAn.ComparePrev",
+        F2Ui.AddField(_labels, filter, 0, 2, "AcctAn.ComparePrev",
             _comparePrev);
-        F2Ui.AddField(_labels, scope, 0, 1, "Reports.Final.Branch",
+        F2Ui.AddField(_labels, filter, 1, 0, "Reports.Final.Branch",
             _branch);
-        F2Ui.AddField(_labels, scope, 0, 2, "Reports.Filter.CostCenter",
+        F2Ui.AddField(_labels, filter, 1, 1, "Reports.Filter.CostCenter",
             _costCenter);
-        F2Ui.AddField(_labels, scope, 1, 0, "Reports.Filter.Currency",
+        F2Ui.AddField(_labels, filter, 1, 2, "Reports.Filter.Currency",
             _currency);
         foreach (var value in new[] { "Posted", "Draft", "Reversed", "All" })
             _status.Items.Add(new ComboBoxItem { Tag = value });
         _status.SelectedIndex = 0;
-        F2Ui.AddField(_labels, scope, 1, 1, "Reports.Filter.Status",
+        F2Ui.AddField(_labels, filter, 2, 0, "Reports.Filter.Status",
             _status);
-        filter.Children.Add(scope);
+        DockPanel.SetDock(filter, Dock.Top);
+        content.Children.Add(filter);
         foreach (var box in new[] { _branch, _costCenter, _currency })
             F2Ui.OnEnter(box, () => _ = RefreshAsync());
         DockPanel.SetDock(filter, Dock.Top);
