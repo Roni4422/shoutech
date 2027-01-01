@@ -929,14 +929,16 @@ namespace ShouTech.App.Services
             }
         }
 
-        /// <summary>Posted journal vouchers in the open company:
-        /// every journal entry at posted (1) or reversed (2)
-        /// status, reversal entries included — each is one
-        /// accounting operation collected in the main journal.
-        /// Drafts (0) do not count until posted. Company match
-        /// accepts the code or the companies-registry GUID.
-        /// Returns 0 when no company/schema is bound (the signed
-        /// payload count still governs).</summary>
+        /// <summary>Counts issued accounting vouchers in the open
+        /// company from their canonical journal rows. A posted general
+        /// journal voucher emits one row; a posted sales/purchase
+        /// invoice emits one row for its accounting voucher, so both
+        /// kinds consume the same single counter without counting the
+        /// invoice header a second time. Draft rows (status 0) do not
+        /// count. Reversal rows (status 2) are separately issued
+        /// vouchers and count once. Company match accepts its code or
+        /// companies-registry GUID. Returns 0 when no company/schema is
+        /// bound; the signed payload count still governs.</summary>
         public static long CountJournalVouchers()
         {
             if (string.IsNullOrWhiteSpace(AppState.CurrentCompanyCode))
@@ -987,7 +989,11 @@ namespace ShouTech.App.Services
 
         private static long CountOn(DbConnection connection)
         {
-            // companies registry present: match code or its GUID.
+            // Count the emitted accounting voucher, not the invoice
+            // header as a second record: both a posted invoice and a
+            // manual posted journal voucher produce one journal row.
+            // Drafts are deliberately excluded; reversals are new rows.
+            // Companies registry present: match code or its GUID.
             try
             {
                 using var command = connection.CreateCommand();
