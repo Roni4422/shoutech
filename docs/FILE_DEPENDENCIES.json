@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "51367c74d94a786c551d4e1ec94ab299f806c6be",
+  "generated_from_commit": "293af7ce1eb9c2010f65d5873f74d1ba3e85f784",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2365,10 +2365,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 21842,
-      "lines": 460,
-      "sha256": "7684f0077e0bc5340e9f1482da548316d44af24d8a13954e54e007e13880c279",
-      "git_blob": "4c62f5de7ecbbefc2e715eeb230af580adc5db33",
+      "bytes": 22285,
+      "lines": 471,
+      "sha256": "7894ba895b1eb4c46ac0baa196d4d7dd84b1c995ccf0b8354d4e111ebed5f3f2",
+      "git_blob": "63ea17df033efb00030e958b52250ae473fc8a91",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis (issue 39): ratios computed live and deterministically from the SAME FinalAccountsAsync data and FinClass formula-to-account mapping as the final statements, so every input ties to the balance sheet / P&amp;L under the sa"
@@ -3475,10 +3475,10 @@
     },
     {
       "path": "app/Views/TaxReportWin.cs",
-      "bytes": 9065,
-      "lines": 204,
-      "sha256": "864a895db6031a1d99c144914c52222985735eeea0a954c2a6732f7a1e3ad7db",
-      "git_blob": "fb029d06c9a3420ab3c5d553a2f1ff964abb1eaf",
+      "bytes": 9507,
+      "lines": 215,
+      "sha256": "814f1bff5352f70c033f94bd1c41d7ace1582116d88d461127ed5473b179b9f9",
+      "git_blob": "8b1fda315e50d86cca7cc2405d2efcd0041243e5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Tax transaction register and period summary. The report uses source document dates and keeps currencies separate to avoid invalid totals."
@@ -4465,10 +4465,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 893119,
+      "bytes": 893120,
       "lines": 20531,
-      "sha256": "7cce132de2489e6a7145aabb797478e93917c789e54c4d52b723d147f16d28a4",
-      "git_blob": "31bbd8977c5a7ae6cdc03867b955018adf11330d",
+      "sha256": "30a1aded5926c719dc4077310ebae5a0e0cecfa2b4460d8f4b4a7b00a6ab4e72",
+      "git_blob": "1a25cc96c56aca5dea2d00c9fe5533b8b1d1ae8e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,18 +4477,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "2cb5cda7b3a0e0d472ae0e0911841e3b4461a24a744aa32803151c56964df9f2",
-      "git_blob": "cc96c379445095e4d8b2f5135b9b9958511505fe",
+      "sha256": "fa2f8471e631602258c0e974fb5f3fae3779f696b9f448e8379c2a1c280ba236",
+      "git_blob": "b15439f8a9c4df9fdd1daeb9811e982527c54662",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 314606,
+      "bytes": 314607,
       "lines": 1167,
-      "sha256": "bb3918655c90010e1f319afd666f0b5d5b737382b0d6c4995a547b5dc39771d7",
-      "git_blob": "938bbe7300f01175733c80fa17302281d36bde30",
+      "sha256": "a2b2504808939db932af156038d5f15d889aa3d6f6d47224c460a9cae82da72c",
+      "git_blob": "21465cd04bfe403aa0b4f73541ef98595c9ec89a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497816,
       "lines": 16119,
-      "sha256": "bc9ce5b29bb6fa8a03edd0cf761712a87fb8ddceeac8793f84eb133cac65be0d",
-      "git_blob": "da0b7f4f60bf9493102f8c065477ce508afbea9a",
+      "sha256": "10d0f864bf6cbd0f932c7e53372b6a5672fbf279db7469a374503c77446eb761",
+      "git_blob": "d53e57005923d1881bb9368182387ec6f4543341",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8765,10 +8765,10 @@
     },
     {
       "path": "tests/Kern.Tests/RptAuditUiT.cs",
-      "bytes": 7899,
-      "lines": 173,
-      "sha256": "66719b83ede8908d2b22ff1f2c97c333f7dacc11a09c2e003812e538fabeedf8",
-      "git_blob": "fd667fc422bae165162f8d7c58a825b38929f114",
+      "bytes": 8602,
+      "lines": 189,
+      "sha256": "e17176f21f714075d961aa340eafd3cd04f1321d295901e6be438ccda6b671d7",
+      "git_blob": "abbefb4ea0f3b7754fed5de5d254267cb78bd25d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Report row audit UI (Man 2026-12-30): right-mouse audit commands in RptBase, checkbox painted centrally by the row-number column, no extra report buttons. Source guards in the RowNumT style: WPF windows cannot instantiate headless here, so "
@@ -9155,10 +9155,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhInvT.cs",
-      "bytes": 6826,
-      "lines": 158,
-      "sha256": "99e36ec90f4d3c44628f967e34a335694b6fdde5e68430f0e4baccf2b7b4bd4b",
-      "git_blob": "9c1d24b36eaf2f055108da9703a9a1d323447ffc",
+      "bytes": 7151,
+      "lines": 162,
+      "sha256": "e4ab8a2633daa422c899840efc2b7841bdbe1c311ddb2153a44c5f6f0ae5ea4c",
+      "git_blob": "e2f4eda4cc43917e57f9dcc9c910c6cfdedfdece",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse Inventory (جرد المستودعات) guards, owner 2026-12-18: rich top filters, header filter/sort, full main window bounds, no freeze (off-thread + cancellable + paged), click item opens movement, class filter without an items-group top f"
