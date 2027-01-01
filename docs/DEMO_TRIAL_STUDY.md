@@ -1,133 +1,96 @@
-# Demo trial study — 15-day empty demo (feat/demo-trial-15)
+# Demo trial study — 50 issued vouchers (owner decision 2026-12-30)
 
-Owner directive (2026-12-02): the demo starts **empty** (no seeded
-business data), works **fully for 15 days**, then turns off; keep
-hackers away as far as a desktop program honestly can.
+## Binding owner rule
 
-## Comparison (compare-first rule)
+The demo is **50 issued vouchers total**, with **no time limit**.
+The counter is combined across document types, not 50 per type:
 
-- **Al-Ameen** (owner-supplied help text,
-  `~/workspace/research/al-ameen-help-utf8.txt`): a trial version
-  (النسخة التجريبية) exists; backup is disabled in the trial
-  ("لا يمكن القيام بعملية النسخ الاحتياطي في حال استخدام النسخة
-  التجريبية للبرنامج"). ShouTech deliberately differs on that one
-  point: backup *creation* stays allowed (telemetry study §7.4 —
-  data safety outranks trial restriction); backup *restore* stays
-  gated like every other write.
-- **Phenix v10**: repo evidence (`docs/PHENIX_V10_EVIDENCE.md`)
-  documents no trial mechanism; no behavior is claimed.
-- **ERPNext / Odoo**: trials are server-side (hosted trial sites /
-  expiring trial databases), where the vendor clock is
-  authoritative. A desktop program has no authoritative clock, so
-  ShouTech's trial must defend its own time locally — the design
-  below is the desktop equivalent: signed start, device binding,
-  redundant records, rollback-proof effective time.
-- **Chosen pattern** (owner's spec): full features, empty start,
-  hard stop at day 15 into the existing view-only demo state with
-  an activation offer; data preserved untouched; a real license
-  revives the same data. No feature crippling during the trial.
+- One posted general journal voucher (سند قيد) consumes one.
+- One posted invoice (sales or purchase) consumes one. Posting the
+  invoice emits its accounting journal voucher; that is the one
+  counted for the invoice, not a second count for the same invoice.
+- Drafts, opening a window, viewing, printing, and editing an existing
+  draft consume nothing.
+- Editing an already-issued document does not issue another voucher.
+  Posted commercial documents are immutable; corrections follow the
+  separate reversal/return workflow. A separately issued reversal or
+  journal voucher is a new issued document and counts once.
+- The limit is installation-wide and cumulative across companies and
+  document kinds. At 50, the demo becomes view-only; the 51st issuance
+  is refused. Existing data remains available for viewing, printing,
+  export, and backup creation, and activation restores write access.
 
-## Close comparison — Phenix & Al-Ameen activation (2026-12-02)
+The implementation uses the signed, device-bound trial record plus the
+live posted journal count. The signed counter merges monotonically
+(maximum wins), so deleting a document or one local copy does not return
+allowance. The live count includes posted and reversed journal entries
+(status 1 and 2); drafts (status 0) are excluded. A posted invoice
+counts through the accounting journal entry created by its posting
+transaction. This avoids maintaining a second, divergent invoice counter.
 
-Evidence searched: `docs/PHENIX_V10_EVIDENCE.md`, the Phenix
-research notes, and the full Al-Ameen help text
-(`~/workspace/research/al-ameen-help-utf8.txt`).
+## Benchmark comparison (compare-first rule)
 
-**Al-Ameen (verified from its help text):**
+- **Microsoft Windows desktop patterns:** keep entitlement decisions
+  centralized at the application/service boundary and persist local
+  security state using Windows-protected storage. ShouTech uses one
+  entitlement provider chain and a signed local record protected by
+  the installation key/DPAPI on Windows. The trial is offline-first;
+  it does not depend on a vendor heartbeat or a local calendar expiry.
+- **Al-Ameen ERP v10:** the owner-supplied help text confirms a trial
+  version, a hardware protection circuit, and vendor-issued activation
+  files. It does not establish a 50-document counter. ShouTech retains
+  the familiar vendor-file activation path while defining its own
+  explicit, auditable 50-issued-voucher allowance. Al-Ameen disables
+  backup in trial; ShouTech deliberately keeps backup creation open
+  to protect customer data, while restore remains a write and is gated.
+- **Phenix ERP v10:** repository evidence in
+  `docs/PHENIX_V10_EVIDENCE.md` does not verify a trial or licensing
+  mechanism. No unsupported Phenix behavior is claimed.
+- **ERPNext and Odoo:** their hosted/server trial models can use a
+  server-controlled lifecycle and are not directly portable to an
+  offline Windows desktop installation. ShouTech adopts the useful
+  centralized entitlement gate and clear activation path, but uses a
+  local signed monotonic counter because the customer's installation
+  must continue working without internet access.
 
-- Protection is a hardware circuit (دارة الحماية — the dongle).
-  The circuit type gates modules: a POS-only or restaurants-only
-  circuit hides the other modules' options and buttons
-  (help, POS/restaurant fixes list).
-- Circuit upgrades are file-based: a new circuit programming
-  (v7.4.310) hides much of the program on an old circuit; the
-  customer runs the KeyViewer utility from the CD and applies a
-  file obtained by contacting SyrianSoft. That is the
-  vendor-file activation pattern: request the vendor, receive a
-  file, apply it locally.
-- Online registration exists (تسجيل البرنامج): a window
-  registers the using company at SyrianSoft's site.
-- The About window shows the protection-circuit number and the
-  license; in the trial it shows "Demo Version", and a key press
-  (S) shows detailed protection-circuit information — trial
-  identity is displayed openly, not hidden.
-- The trial version (النسخة التجريبية) disables backup.
-- EULA: license is per storage device, no concurrent use,
-  limited-feature licenses exist (the license may include only
-  some features), one permanent transfer allowed.
+## Existing implementation and enforcement
 
-**Phenix v10:** repo evidence documents no dongle, activation
-file, registration, or trial behavior (the only "protection"
-hit is the POS protection screen, شاشة الحماية — a till-lock
-screen, not licensing). **Phenix activation: unverified** — no
-behavior claimed.
+- `TrialStore.DemoDocumentLimit` is the single constant: 50.
+- `TrialProvider` is part of the canonical chain
+  Dongle → LicenseFile → Online → Trial → DevMode. A real usable
+  license outranks the demo.
+- The count is derived from the active company's posted accounting
+  journal entries and merged into the signed trial payload. Each
+  invoice posting emits its accounting journal entry; a manual posted
+  journal voucher emits its own entry.
+- `WriteGate` enforces the entitlement at the ADO.NET write boundary,
+  so repository writes cannot rely only on a window remembering to
+  check the license. The trial gate re-evaluates the current posted
+  count before business writes.
+- At the limit, the entitlement switches to the existing view-only
+  demo state. It does not delete or lock the customer's records.
+- A valid offline signed license restores write access to the same
+  company data. No heartbeat and no time-based trial expiry are used.
 
-**Adopted / kept, per item:**
+## Required regression evidence
 
-- Activation file: Al-Ameen's vendor-file pattern, improved —
-  the request and the import live inside LicenseWin (no
-  separate KeyViewer-style utility), the request is signed and
-  allowlist-only, and the returned file is verified (signature
-  + fingerprint) before it applies.
-- Online registration: matched by the online activation seam —
-  the same signed request goes to the server when one is
-  configured and the signed activation returns automatically.
-- Trial identity display: adopted — LicenseWin shows trial
-  start, end, and days left; the shell status carries the
-  countdown (Al-Ameen's About-window openness, in the shell).
-- Module gating: Al-Ameen hides unlicensed modules; ShouTech
-  keeps its owner-settled pattern (window opens view-only with
-  a LIC-8002 notice) — discoverability plus never bricking the
-  customer's own data outranks hiding.
-- Trial backup: Al-Ameen disables it; ShouTech keeps backup
-  creation allowed (data safety, telemetry study §7.4) and
-  gates restore like every write. Recorded difference, kept
-  deliberately.
-
-## Design
-
-- `TrialProvider` joins the entitlement chain after Online and
-  before DevMode (Dongle → LicenseFile → Online → Trial →
-  DevMode). A present license file always outranks the trial, so
-  an expired real license never restarts a trial.
-- The trial record is an RSA-PSS-signed envelope (same shape as a
-  license) signed with the per-installation key
-  (`InstallationKeyStore`, DPAPI-protected on Windows). Payload:
-  trial id, device fingerprint component hashes, start, expiry
-  (start + 15 days), last-seen UTC, sequence.
-- Three redundant copies: DPAPI-protected store
-  (`Security/trial.dat`), app-data copy (`cfg/trial.json`), and
-  the company database (`trial_state`, migration 127, synced
-  when a company is bound). Evaluation merges every readable
-  copy: the earliest signed start wins, the latest last-seen
-  wins, and all copies are rewritten converged — deleting one
-  copy restarts nothing.
-- Clock rollback: effective time is `max(now, lastSeen)`, so
-  turning the clock back never extends the trial; last-seen only
-  moves forward.
-- Fail-safe: a present copy that fails signature verification
-  with no valid copy beside it yields the expired state
-  (LIC-8011), never a fresh trial. A record bound to another
-  device yields LIC-8006. Zero copies anywhere is the genuine
-  first run and starts the trial — full deletion of every copy
-  including the company database is indistinguishable from a
-  first install, and the study records that limit honestly.
-- Expiry: day 16 yields an expired snapshot (LIC-8010); the
-  service-layer demo gate refuses writes; login presents the
-  expired screen offering license activation; the shell shows
-  remaining days during the trial. Activating a real license
-  (LicenseFile/Online outrank Trial) restores full work on the
-  same data.
-- Online seam: when a check-in server is configured, the
-  existing signed check-in cycle already reports the snapshot
-  (trial included) and can apply verdicts; no new network path.
+1. Fresh demo starts at 0 used / 50 remaining.
+2. At 49 issued vouchers, the next issuance is allowed and leaves 0.
+3. At 50 issued vouchers, the trial is expired/view-only and the next
+   business write is refused.
+4. A posted journal voucher and a posted invoice both consume exactly
+   one shared unit; issuing 25 of each exhausts the same 50-unit pool.
+5. A draft invoice or draft journal entry consumes zero.
+6. Editing an existing draft does not consume a unit.
+7. Deleting/reversing records cannot restore allowance; reversal entries
+   are themselves separately issued accounting records.
+8. The 50-document limit is unchanged by elapsed time or an offline
+   network connection.
 
 ## Honest limit
 
-A desktop program cannot be made uncrackable: whoever controls
-the machine can patch the binary or re-sign with a fresh
-installation key. The goal here is the licensing build's stated
-one — signed, device-bound, tamper-evident records that make
-casual resetting (delete a file, turn the clock back, copy the
-trial to another machine, edit a date) fail, and make real
-cracking deliberate, skilled work.
+A desktop application cannot be made uncrackable. The signed,
+device-bound, redundant record raises the cost of casual resetting and
+makes tampering evident; it cannot prevent a determined attacker with
+full control of the machine from patching the executable or erasing
+every local trace. The product must not claim otherwise.
