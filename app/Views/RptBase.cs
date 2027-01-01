@@ -1011,30 +1011,6 @@ public abstract class RptBase : BaseWin, IDisposable
         _filtersReady = true;
     }
 
-    private static readonly string[] SectionOrder =
-    {
-        "Reports.Section.Main", "Reports.Section.Period",
-        "Reports.Section.Values", "Reports.Section.Sources",
-        "Reports.Section.Search"
-    };
-
-    private static string SectionOf(RptFlt flt)
-    {
-        if (flt.Kind == RptFltKind.Check)
-            return "Reports.Section.Sources";
-        if (flt.Kind is RptFltKind.DateFrom or RptFltKind.DateTo)
-            return "Reports.Section.Period";
-        if (flt.Kind is RptFltKind.Item or RptFltKind.Warehouse or
-            RptFltKind.ItemClass or RptFltKind.ItemGroup or
-            RptFltKind.Customer or RptFltKind.Supplier or
-            RptFltKind.Rep or RptFltKind.CostCenter or
-            RptFltKind.Currency or RptFltKind.Unit)
-            return "Reports.Section.Main";
-        if (flt.Kind is RptFltKind.Number or RptFltKind.Choice)
-            return "Reports.Section.Values";
-        return "Reports.Section.Search";
-    }
-
     private static readonly string[] PriceColumns =
         { "SalePrice", "UnitPrice", "Price", "AvgCost" };
     private static readonly string[] QtyColumns = { "Qty", "OnHand" };
