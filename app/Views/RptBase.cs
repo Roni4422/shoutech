@@ -1362,35 +1362,6 @@ foreach (var (key, label) in SourceFilters)
         }
     }
 
-    // Owner 2026-12-25: field width suits its text, neither less
-    // nor more — a filter field never stretches across its star
-    // column (item-movement fields were huge). Width is measured
-    // from the longest choice/value text at the field font.
-    private double FitWidth(RptFlt flt, Control input)
-    {
-        var sample = flt.Kind switch
-        {
-            RptFltKind.DateFrom or RptFltKind.DateTo => "2026-12-25",
-            RptFltKind.Number => "123456789.00",
-            RptFltKind.Item => "123456 - Item name example text",
-            _ when input is ComboBox combo => combo.Items
-                .OfType<ComboBoxItem>()
-                .Select(i => i.Content?.ToString() ?? string.Empty)
-                .OrderByDescending(t => t.Length)
-                .FirstOrDefault() ?? "Choice",
-            _ => "Search text example"
-        };
-        var formatted = new System.Windows.Media.FormattedText(
-            sample, CultureInfo.CurrentUICulture, FlowDirection,
-            new System.Windows.Media.Typeface(
-                input.FontFamily, input.FontStyle,
-                input.FontWeight, input.FontStretch),
-            Math.Max(11, input.FontSize),
-            System.Windows.Media.Brushes.Black, 1.0);
-        var chrome = input is ComboBox ? 42 : input is DatePicker ? 34 : 16;
-        return Math.Clamp(formatted.Width + chrome, 104, 320);
-    }
-
     private void AddFilterField(Grid bar, int row, int pair, RptFlt flt)
     {
             Control input = flt.Kind switch
