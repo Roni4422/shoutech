@@ -389,15 +389,12 @@ public static class ShellContext
         if (app is null)
             return;
 
-        // One language switch reached this sync four times
-        // (LanguageChanged, the main window's own handler,
-        // App.SetApplicationLanguage, AlignmentCommanded), each
-        // re-running sense-and-flip + text-alignment + field
-        // re-measure over every open window — the live freeze
-        // report of 2026-12-31. The first sync already applied
-        // the live context; identical repeats inside the same
-        // switch are skipped. A real context change (language,
-        // theme, accent, company, user) changes the key.
+        // This full context sync is reserved for accent/alignment and
+        // other non-language context changes. Language changes are handled
+        // centrally by App.SetApplicationLanguage: root FlowDirection is
+        // inherited, BaseWin/MWin refresh their own controls, and this
+        // expensive visual/logical-tree normalization is not repeated for
+        // every open window during a language switch.
         var syncKey = string.Join("|",
             LanguageCode, ThemeName, AccentKey, CompanyCode, CurrentUserId);
         var nowMs = AppClock.MonotonicMs;
