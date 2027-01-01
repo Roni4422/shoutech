@@ -476,6 +476,7 @@ public abstract class RptBase : BaseWin, IDisposable
         // Only Preview / Print / Close are visible report buttons
         // (Man 2026-12-25). The other command objects stay alive
         // for the grid right-click menu, never as buttons.
+        toolbar.Children.Add(_refresh);
         toolbar.Children.Add(_preview);
         toolbar.Children.Add(_print);
         toolbar.Children.Add(_close);
@@ -557,6 +558,7 @@ public abstract class RptBase : BaseWin, IDisposable
         _grid.CanUserResizeColumns = true;
         _grid.CanUserReorderColumns = true;
         _grid.CanUserSortColumns = true;
+        _grid.Sorting += OnReportGridSorting;
         // Excel-like grids (owner spec item 1): numbered row
         // headers on every report grid — one central switch here
         // covers all 71 RptBase-derived report windows.
@@ -2177,6 +2179,7 @@ foreach (var (key, label) in SourceFilters)
         _refreshCts = cts;
         var seq = ++_refreshSeq;
         var ct = cts.Token;
+        ClearReportSort();
         _refresh.IsEnabled = false;
         // Preview/Print act on _data: while a refresh is in flight
         // they would print the stale (or half-replaced) dataset.
@@ -2377,9 +2380,7 @@ foreach (var (key, label) in SourceFilters)
         {
             var textCol = new DataGridTextColumn
             {
-                Header = HeaderFiltersEnabled
-                    ? BuildHeaderContent(col)
-                    : T(col.HeaderTextKey),
+                Header = T(col.HeaderTextKey),
                 Binding = new Binding($"[{col.Key}]"),
                 Width = col.Width
             };
@@ -2423,7 +2424,7 @@ foreach (var (key, label) in SourceFilters)
         var selectedIndex = _grid.SelectedIndex;
         _grid.ItemsSource = _data?.Rows;
         ApplyHeaderFilterPredicate();
-        ApplySavedSort();
+        ClearSortGlyphs();
         // Keep the highlighted row across refresh; land on the first
         // row when there is none, so the selected-row colour always
         // shows where the user is.
@@ -2632,6 +2633,38 @@ foreach (var (key, label) in SourceFilters)
                 ErrorCodes.WindowOperationFailed, exFilter, "RptBase.OpenHeaderFilter");
             ShowError("Report.LoadFailed", exFilter);
         }
+    }
+
+    private void OnReportGridSorting(object? sender, DataGridSortingEventArgs e)
+    {
+        e.Handled = true;
+        var key = (e.Column as DataGridTextColumn)?.Binding is Binding binding
+            ? binding.Path.Path.Trim('[', ']')
+            : e.Column.SortMemberPath;
+        if (string.IsNullOrWhiteSpace(key))
+            return;
+
+        var current = _grid.Items.SortDescriptions.FirstOrDefault();
+        var direction = string.Equals(current.PropertyName, key, StringComparison.Ordinal)
+            && current.Direction == ListSortDirection.Ascending
+                ? ListSortDirection.Descending
+                : ListSortDirection.Ascending;
+        _grid.Items.SortDescriptions.Clear();
+        _grid.Items.SortDescriptions.Add(new SortDescription(key, direction));
+        ClearSortGlyphs();
+    }
+
+    private void ClearSortGlyphs()
+    {
+        foreach (var column in _grid.Columns)
+            column.SortDirection = null;
+    }
+
+    private void ClearReportSort()
+    {
+        if (_grid.Items.SortDescriptions.Count > 0)
+            _grid.Items.SortDescriptions.Clear();
+        ClearSortGlyphs();
     }
 
     private void SortByColumn(string key, ListSortDirection direction)
