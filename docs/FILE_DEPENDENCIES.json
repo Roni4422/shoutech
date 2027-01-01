@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a8c6ec5a873fa27848ccc51d39b9345006b8fe6e",
+  "generated_from_commit": "b394a788759e049d6ebbfffab97bcfa72010723e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1835,10 +1835,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 284855,
-      "lines": 6459,
-      "sha256": "64dc781368a51cddef2376c2ca337193b4a2b8601885f9bfc26c85e6decde5af",
-      "git_blob": "8c79d835aaac9cd3800f3617c27de7baa8513070",
+      "bytes": 285426,
+      "lines": 6468,
+      "sha256": "25a4ca723c71863ee33617571180796686ccb55f720b61538ae16ccb7f587b46",
+      "git_blob": "8866251a32b61028d0cadbb44f84869378b4471d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893119,
       "lines": 20531,
-      "sha256": "a4fc6d6096a79dae943d7a7b279c85beff59cb3d3fef6cd364a9fee5936ee78b",
-      "git_blob": "99f27e06c7176127eb5db0eb030e312cb60f76b0",
+      "sha256": "d9001af795ea2c6b1ea87e0224ae67e692a5abff5482c87e87178a666cc7b2e4",
+      "git_blob": "e903dd77e36ec71bc5420bed464517cf71f4c4aa",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "413a0f2300cdf30a68aa05c8d66bcf791e146b38c0a15a656476f976e8812593",
-      "git_blob": "20d6eaa5622d31c9379b041b639c7062d1108485",
+      "sha256": "1642aa467070be475bba034000f81e37e3407a152004512a2c6c086fe8fee788",
+      "git_blob": "171d920ff2137f87c91939de105506198280f5ee",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314606,
       "lines": 1167,
-      "sha256": "e24eb7062337cddcb7f8437912016132429f307c17be6bc7ea27eb6073a3a0cd",
-      "git_blob": "62f294ffaddfd61f67c030c5d5b2ecec2162c8ec",
+      "sha256": "fb720ac34bd16a581e4a8791e8619aafbd26e1215fdc2a23904f263807dd802b",
+      "git_blob": "13d372075f792c9406c9bc48e43178de30db54b8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497749,
       "lines": 16117,
-      "sha256": "6c33f5fb721e57c1c9b83d2b3f590ffc814361bd06881b27532f38c011c31b83",
-      "git_blob": "0ebc1fbd544bff3b58cb4765b575d3197ac71d22",
+      "sha256": "b328cea36647b5a83bff758f03983dcc9313a93d7f5744dc1dc74248c32b5ccb",
+      "git_blob": "5a351385448d3fa90797ff6124c752c0eb83b245",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7975,10 +7975,10 @@
     },
     {
       "path": "tests/Kern.Tests/FldLblT.cs",
-      "bytes": 4972,
-      "lines": 129,
-      "sha256": "30bf264da63b3d8557299769c9f28a2d92c4b2204885557da6fc09b7aad7a4e9",
-      "git_blob": "c69abb58df81d1d2afe9e56eea8e045f8dc571c4",
+      "bytes": 6344,
+      "lines": 156,
+      "sha256": "5177fd730df3d588a4595f552164b5bfd7aa030894b68357ee0f62c3e6e21861",
+      "git_blob": "d1519474d318a59e8897511f24a84d2552887a8c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Field/label density guards (Man 2026-12-30): exactly 2px vertically between field rows, the field name beside its field with one small fixed horizontal gap and one colon at the end of the text in all four languages, label columns measured f"

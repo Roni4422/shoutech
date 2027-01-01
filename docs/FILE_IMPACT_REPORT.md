@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `a8c6ec5a873fa27848ccc51d39b9345006b8fe6e`
+Generated from commit: `b394a788759e049d6ebbfffab97bcfa72010723e`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
