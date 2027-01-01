@@ -126,6 +126,20 @@ public sealed class RptAuditUiT
     }
 
     [Fact]
+    public void GraphAnalysisUsesOneCompactFlatHeader()
+    {
+        var source = Read("app", "Views", "RptAnV.cs");
+        Assert.Contains("var header = new ScrollViewer", source);
+        Assert.Contains("MaxHeight = 82", source);
+        Assert.Contains("BorderThickness = new Thickness(0)", source);
+        Assert.Contains("Background = Brushes.Transparent", source);
+        Assert.Contains("AddLabeled(controls, \"Analysis.SavedView\", _savedViews, 180)", source);
+        Assert.DoesNotContain("var views = new WrapPanel", source);
+        Assert.Contains("Grid.SetRow(split, 1)", source);
+        Assert.Contains("_rootGrid.RowDefinitions[3].Height", source);
+    }
+
+    [Fact]
     public void FinancialAnalysisAddsItsFlatFilterGridOnlyOnce()
     {
         var source = Read("app", "Views", "FinAnW.cs");
