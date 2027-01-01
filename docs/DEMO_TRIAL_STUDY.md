@@ -15,10 +15,11 @@ The counter is combined across document types, not 50 per type:
   Posted commercial documents are immutable; corrections follow the
   separate reversal/return workflow. A separately issued reversal or
   journal voucher is a new issued document and counts once.
-- The limit is installation-wide and cumulative across companies and
-  document kinds. At 50, the demo becomes view-only; the 51st issuance
-  is refused. Existing data remains available for viewing, printing,
-  export, and backup creation, and activation restores write access.
+- The limit is one combined pool across the two document kinds in the
+  active company: 50 total, not 50 per kind. At 50, the demo becomes
+  view-only and the next issuance is refused. Existing data remains
+  available for viewing, printing, export, and backup creation; a valid
+  license restores write access.
 
 The implementation uses the signed, device-bound trial record plus the
 live posted journal count. The signed counter merges monotonically
@@ -85,7 +86,9 @@ transaction. This avoids maintaining a second, divergent invoice counter.
 7. Deleting/reversing records cannot restore allowance; reversal entries
    are themselves separately issued accounting records.
 8. The 50-document limit is unchanged by elapsed time or an offline
-   network connection.
+   network connection. The active-company scope must remain explicit;
+   do not describe this as an additive total across separate company
+   databases unless that aggregation is implemented and tested.
 
 ## Honest limit
 
