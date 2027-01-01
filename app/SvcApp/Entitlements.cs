@@ -1785,7 +1785,7 @@ namespace ShouTech.App.Services
             ErrorCodes.DongleNotFound => "The license is bound to a dongle that was not detected.",
             ErrorCodes.LicenseBindingMismatch => "The license does not match this device.",
             ErrorCodes.LicenseSignatureInvalid => "The license file signature is invalid.",
-            ErrorCodes.TrialExpired => "Demo limit reached (50 entries or invoices). Activate the program to continue.",
+            ErrorCodes.TrialExpired => "Demo limit reached: 50 issued vouchers (posted journal vouchers or invoices). Activate the program to continue.",
             ErrorCodes.TrialTampered => "The trial record could not be verified.",
             ErrorCodes.LicenseCredentialsInvalid => "The email or password does not match this license file.",
             _ => "This operation is not allowed while the program is in view-only mode."
