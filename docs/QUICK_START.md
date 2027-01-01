@@ -29,10 +29,15 @@ invoice. For day-to-day operations see `USER_GUIDE_EN.md`.
    - database location (SQLite file by default).
 3. Finish the wizard. The company now appears in the company list.
 4. If the program is not licensed yet, it says so after the splash
-   screen. Choose **Continue to trial** to start the 15-day trial on
-   your own empty company, or **License** to import a license file /
-   create an activation request. When the trial ends, your data is
-   preserved and the program asks for a license.
+   screen. Choose **Continue to trial** to start the demo on your company, or
+   **License** to import a license file / create an activation request.
+   The demo allows **50 issued vouchers in total**: each posted journal
+   voucher counts once, and each posted invoice counts once because it
+   issues its accounting voucher. The 50-document allowance is shared
+   across both kinds and has no time limit. Drafts and opening screens
+   do not consume a voucher; editing an existing draft does not consume
+   one either. Once 50 are issued, business data becomes view-only;
+   existing data is preserved and the program offers license activation.
 
 ## 3. Sign in
 
@@ -75,8 +80,9 @@ for identification and vendor comparison; the same valid file still
 works on another device. The vendor issues the file, the customer
 activates it from within the program, and the licensed modules and
 limits take effect immediately. Without an active license, the
-program offers the 15-day trial or license activation after the
-splash screen. Never edit a license file — a modified file is
+program offers the 50-issued-voucher demo or license activation after the
+splash screen. The allowance is combined across posted journal vouchers
+and posted invoices, with no time limit. Never edit a license file — a modified file is
 rejected and grants nothing.
 
 ## 7. If something fails
