@@ -93,13 +93,12 @@ public sealed class TaxReportWin : BaseWin
     private void BuildUi()
     {
         var root = new DockPanel { Margin = new Thickness(12) };
-        var filters = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-        filters.Children.Add(new TextBlock { Text = T("TaxReport.From"), Tag = "TaxReport.From", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
-        _from.Width = 140;
-        filters.Children.Add(_from);
-        filters.Children.Add(new TextBlock { Text = T("TaxReport.To"), Tag = "TaxReport.To", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 6, 0) });
-        _to.Width = 140;
-        filters.Children.Add(_to);
+        var filters = CreateFormGrid(2);
+        filters.Margin = new Thickness(0, 0, 0, 8);
+        _from.MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort;
+        _to.MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort;
+        AddFormField(filters, 0, 0, "TaxReport.From", _from);
+        AddFormField(filters, 0, 1, "TaxReport.To", _to);
         _refresh.Content = T("Common.Refresh");
         _refresh.Tag = "Common.Refresh";
         _refresh.MinWidth = 88;
