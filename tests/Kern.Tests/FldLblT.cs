@@ -79,6 +79,7 @@ public sealed class FldLblT
         var traversal = baseWin.Substring(
             traversalStart, traversalEnd - traversalStart);
 
+        Assert.Contains("current is FrameworkElement or FrameworkContentElement", traversal);
         Assert.Contains("LogicalTreeHelper.GetChildren(current)", traversal);
         Assert.Contains("current is not Visual", traversal);
         Assert.Contains("current is not System.Windows.Media.Media3D.Visual3D", traversal);
