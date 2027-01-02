@@ -514,7 +514,6 @@ public sealed class FinancialAnalysisWin : BaseWin
         var legend = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 0, 4, 3)
         };
         legend.Children.Add(new Rectangle
