@@ -9,7 +9,8 @@ namespace Kern.Tests;
 
 /// <summary>
 /// Invoice header layout and payment behavior regression checks:
-/// four aligned rows per side, a flat window-surface header, and
+/// two aligned rows per side for commercial headers, distinct
+/// document-family layouts, a flat window-surface header, and
 /// exactly three payment situations. Additional fields remain
 /// collapsed without losing persistence; table search is find-only
 /// and highlights every visible matching cell.
@@ -17,7 +18,7 @@ namespace Kern.Tests;
 public sealed class InvHdrT
 {
     [Fact]
-    public void Header_FourRows_LeftRightGroups_FlatSurface_AndThreePaymentChoices()
+    public void Header_TwoRows_LeftRightGroups_FlatSurface_AndThreePaymentChoices()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
@@ -32,24 +33,25 @@ public sealed class InvHdrT
         Assert.True(start >= 0 && end > start);
         var header = code[start..end];
 
-        // The header is a borderless two-column layout with four aligned rows.
+        // Sales, purchases and returns share two rows in each of two
+        // borderless sections, with the original business fields retained.
         Assert.Contains("var outer = new Grid", header);
-        Assert.Contains("var left = new Grid", header);
-        Assert.Contains("var right = new Grid", header);
+        Assert.Contains("var left = CreateFormGrid(1.2, 1.0, 1.0, 1.0)", header);
+        Assert.Contains("var right = CreateFormGrid(1.2, 1.0)", header);
         Assert.Contains("Grid.SetColumn(right, 0)", header);
         Assert.Contains("Grid.SetColumn(left, 1)", header);
         Assert.Contains("SharedSizeGroup = sharedRow", header);
-        Assert.Contains("for (var row = 0; row < 4; row++)", header);
+        Assert.Contains("for (var row = 0; row < 2; row++)", header);
         Assert.Contains("AddHeaderCell(left, 0, 0, Tf(PartyNameKey()", header);
+        Assert.Contains("AddHeaderCell(left, 0, 6, Tf(\"Invoice.Date\"", header);
         Assert.Contains("AddHeaderCell(left, 1, 0, Tf(\"Invoice.Currency\"", header);
         Assert.Contains("AddHeaderCell(left, 1, 2, Tf(\"Invoice.Equivalence\"", header);
-        Assert.Contains("AddHeaderCell(left, 2, 0, Tf(\"Invoice.Date\"", header);
-        Assert.Contains("AddHeaderCell(left, 2, 2, Tf(\"Invoice.PaymentMethod\"", header);
-        Assert.Contains("AddHeaderCell(left, 3, 0, Tf(\"Invoice.Statement\"", header);
+        Assert.Contains("AddHeaderCell(left, 1, 4, Tf(\"Invoice.PaymentMethod\"", header);
+        Assert.Contains("AddHeaderCell(left, 1, 6, Tf(\"Invoice.Statement\"", header);
         Assert.Contains("AddHeaderCell(right, 0, 0, Tf(\"Invoice.AutoNumber\"", header);
-        Assert.Contains("AddHeaderCell(right, 1, 0, Tf(\"Invoice.Warehouse\"", header);
-        Assert.Contains("AddHeaderCell(right, 2, 0, Tf(\"Invoice.GoodsAccount\"", header);
-        Assert.Contains("AddHeaderCell(right, 3, 0, Tf(PartyAccountLabelKey()", header);
+        Assert.Contains("AddHeaderCell(right, 0, 2, Tf(\"Invoice.Warehouse\"", header);
+        Assert.Contains("AddHeaderCell(right, 1, 0, Tf(\"Invoice.GoodsAccount\"", header);
+        Assert.Contains("AddHeaderCell(right, 1, 2, Tf(PartyAccountLabelKey()", header);
 
         var extraStart = code.IndexOf("private Expander BuildExtraFieldsSection()", StringComparison.Ordinal);
         var extraEnd = code.IndexOf("private DockPanel BuildTransferHeaderPanel()", StringComparison.Ordinal);
@@ -86,6 +88,33 @@ public sealed class InvHdrT
         Assert.Contains("Tf(\"Invoice.GridSearch\"", code);
         Assert.Contains("GridSearchBehavior.FindInGrid(_grid, text, next)", code);
         Assert.Contains("GridSearchBehavior.ClearSearch(_grid)", code);
+    }
+
+    [Fact]
+    public void Quotation_HasItsOwnTwoSectionHeaderWithoutSettlementFields()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var code = File.ReadAllText(Path.Combine(
+            new[] { dir!.FullName, "app", "Views", "InvoiceWin.cs" }.ToArray()))
+            .Replace("\r\n", "\n");
+
+        var start = code.IndexOf("private DockPanel BuildQuotationHeaderPanel()", StringComparison.Ordinal);
+        var end = code.IndexOf("private Grid BuildDocNoStrip()", start, StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var header = code[start..end];
+        Assert.Contains("for (var row = 0; row < 2; row++)", header);
+        Assert.Contains("Invoice.ValidTill", header);
+        Assert.Contains("Invoice.Reference", header);
+        Assert.Contains("Invoice.Branch", header);
+        Assert.Contains("Invoice.Warehouse", header);
+        Assert.Contains("Invoice.Statement", header);
+        Assert.DoesNotContain("_cmbPayment", header);
+        Assert.DoesNotContain("Invoice.GoodsAccount", header);
+        Assert.DoesNotContain("PartyAccountLabelKey", header);
+        Assert.Contains("if (_doc.Kind == InvDocKind.Quotation)", code);
     }
 
     /// <summary>
