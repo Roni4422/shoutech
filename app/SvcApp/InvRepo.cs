@@ -7746,12 +7746,13 @@ public static class InvRepo
         }
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = """
+        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0";
+        command.CommandText = $"""
             SELECT doc_no
             FROM purchase_documents
             WHERE (company_id=$company OR company_id=$guid)
               AND doc_kind='OPN'
-              AND is_deleted=0
+              AND is_deleted={notDeleted}
               AND doc_id<>$current
             ORDER BY doc_id
             LIMIT 1;
