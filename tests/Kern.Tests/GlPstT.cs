@@ -426,7 +426,7 @@ public class GlPostingTests
     }
 
     [Fact]
-    public async Task PostingIntoPeriodWithoutOpenPeriod_Fails_AndDocumentStaysDraft()
+    public async Task SavingDraftOutsideFiscalCoverage_FailsWithoutCreatingDocument()
     {
         using var db = await SeededAsync();
         var doc = new InvDoc
@@ -441,12 +441,60 @@ public class GlPostingTests
             CurrencyCode = "SAR",
             Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m, UnitPrice = 10m, WarehouseId = 1 } }
         };
-        InvRepo.SaveDraft(doc);
-        var error = Assert.Throws<AppError>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
+
+        var error = Assert.Throws<AppError>(() => InvRepo.SaveDraft(doc));
         Assert.Equal(ErrorCodes.PeriodClosedPosting, error.Code);
+        Assert.Equal(0, doc.DocId);
+
+        using var verify = new SqliteConnection(db.ConnectionString);
+        verify.Open();
+        using var count = verify.CreateCommand();
+        count.CommandText = "SELECT COUNT(*) FROM sales_documents WHERE doc_no = $number;";
+        count.Parameters.AddWithValue("$number", doc.DocNo);
+        Assert.Equal(0L, Convert.ToInt64(count.ExecuteScalar(), CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public async Task EditingDraftAfterFiscalPeriodCloses_FailsAndPreservesStoredDocument()
+    {
+        using var db = await SeededAsync();
+        var doc = new InvDoc
+        {
+            Kind = InvDocKind.SalesInvoice,
+            DocNo = InvRepo.NextDocNo(InvDocKind.SalesInvoice),
+            DocDate = new DateTime(2026, 3, 10),
+            PartyId = 7,
+            PartyCode = "CUST-1",
+            PartyName = "Customer One",
+            WarehouseId = 1,
+            CurrencyCode = "SAR",
+            Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m, UnitPrice = 10m, WarehouseId = 1 } }
+        };
+        InvRepo.SaveDraft(doc);
+
+        using (var close = new SqliteConnection(db.ConnectionString))
+        {
+            close.Open();
+            using var command = close.CreateCommand();
+            command.CommandText = """
+                UPDATE fiscal_periods
+                SET status = 'CLOSED'
+                WHERE fiscal_year_id IN (
+                    SELECT fiscal_year_id FROM fiscal_years WHERE company_id = $company
+                );
+                """;
+            command.Parameters.AddWithValue("$company", db.CompanyId.ToString("D"));
+            Assert.True(command.ExecuteNonQuery() > 0);
+        }
+
+        doc.Lines[0].UnitPrice = 11m;
+        var error = Assert.Throws<AppError>(() => InvRepo.SaveDraft(doc));
+        Assert.Equal(ErrorCodes.PeriodClosedPosting, error.Code);
+
         var loaded = InvRepo.Load(doc.DocId, InvDocKind.SalesInvoice);
-        Assert.Equal(InvDocStatus.Draft, loaded!.Status);
-        Assert.Equal(string.Empty, loaded.JournalDocNo);
+        Assert.NotNull(loaded);
+        Assert.Equal(10m, loaded!.Lines.Single().UnitPrice);
+        Assert.Equal(InvDocStatus.Draft, loaded.Status);
     }
 
     [Fact]

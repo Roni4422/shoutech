@@ -593,6 +593,13 @@ public static class InvRepo
         var headerTable = isSales ? "sales_documents" : "purchase_documents";
         var lineTable = isSales ? "sales_document_lines" : "purchase_document_lines";
         GuardLegalHold(connection, tx, doc.Kind, doc.DocId);
+
+        // Draft creation and edits are operational mutations too. Keep them
+        // inside the same fiscal-period boundary as posting; quotations are
+        // non-posting commercial offers and do not enter the operational ledgers.
+        if (doc.Kind != InvDocKind.Quotation)
+            StkPost.EnsurePeriodOpenForStock(connection, tx, doc.DocDate);
+
         if (doc.Kind == InvDocKind.OpeningStock)
             EnsureSingleOpeningStockDocument(connection, tx, doc.DocId);
 
