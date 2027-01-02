@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "10e53ec55782513992ce05f4270631e20dfb77c3",
+  "generated_from_commit": "e18bca2989d38471820892d5adbac0644eda83b1",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 622,
     "xaml_files": 28,
     "native_files": 25,
-    "resolved_symbol_nodes": 862319,
+    "resolved_symbol_nodes": 863984,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2360,7 +2360,9 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptNav.cs",
       "app/SvcApp/XptServ.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
@@ -8962,6 +8964,7 @@
       "tools/Tools/Program.cs"
     ],
     "app/SvcApp/RibbonNav.cs": [
+      "app/Views/FinAnW.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/ToolsWin.cs",
       "app/VwMdl/MainShVM.cs"
@@ -9008,6 +9011,7 @@
       "app/SvcApp/RbRpR.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/Views/CoaWin.xaml.cs",
+      "app/Views/FinAnW.cs",
       "app/Views/HrPayrollWin.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/ToolsWin.cs"
