@@ -1024,7 +1024,11 @@ public sealed class MatMoveChartWin : RptBase
             return;
         }
 
-        const double padLeft = 64, padRight = 12, padTop = 30, padBottom = 26;
+        const double padLeft = 64, padRight = 12, padBottom = 26;
+        var legendAvailable = Math.Max(80, width - padLeft - padRight);
+        var legendContentWidth = _series.Sum(s => 22 + T(s.LabelKey).Length * 7);
+        var legendRows = Math.Max(1, (int)Math.Ceiling(legendContentWidth / legendAvailable));
+        var padTop = 8 + legendRows * 18;
         var plotW = width - padLeft - padRight;
         var plotH = height - padTop - padBottom;
         decimal Value(IReadOnlyDictionary<string, object?> row, string key)
@@ -1065,16 +1069,22 @@ public sealed class MatMoveChartWin : RptBase
         Label(min.ToString("N0", CultureInfo.InvariantCulture), 4, padTop + plotH - 8, textBrush);
 
         var legendX = padLeft;
+        var legendY = 6d;
         foreach (var (_, labelKey, brush) in _series)
         {
+            var label = T(labelKey);
+            var labelWidth = 22 + label.Length * 7;
+            if (legendX + labelWidth > width - padRight && legendX > padLeft)
+            {
+                legendX = padLeft;
+                legendY += 18;
+            }
             var swatch = new Rectangle { Width = 10, Height = 10, Fill = brush };
             Canvas.SetLeft(swatch, legendX);
-            Canvas.SetTop(swatch, 8);
+            Canvas.SetTop(swatch, legendY);
             _chart.Children.Add(swatch);
-            var label = T(labelKey);
-            Label(label, legendX + 13, 5, textBrush);
-            legendX += 22 + label.Length * 7;
-            if (legendX > width - 80) break;
+            Label(label, legendX + 13, legendY - 2, textBrush);
+            legendX += labelWidth;
         }
 
         var slotW = plotW / Math.Max(1, _rows.Count);

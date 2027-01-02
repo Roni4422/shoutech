@@ -677,7 +677,10 @@ public sealed class AccMoveChartWin : RptBase
         }
 
         const double padLeft = 64, padRight = 12, padBottom = 24;
-        var padTop = _series.Count > 6 ? 44d : 26d;
+        var legendAvailable = Math.Max(80, width - padLeft - padRight);
+        var legendContentWidth = _series.Sum(s => 22 + T(s.LabelKey).Length * 7);
+        var legendRows = Math.Max(1, (int)Math.Ceiling(legendContentWidth / legendAvailable));
+        var padTop = 8 + legendRows * 18;
         var plotW = width - padLeft - padRight;
         var plotH = height - padTop - padBottom;
         decimal Value(IReadOnlyDictionary<string, object?> row, string key)
