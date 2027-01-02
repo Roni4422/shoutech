@@ -4002,7 +4002,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 || string.Equals(_doc.PartyAccountName, "Bank Account", StringComparison.OrdinalIgnoreCase)))
             _doc.PartyAccountName = InvDoc.DefaultBankAccountName();
         _doc.GoodsAccountName = IsOpening
-            ? doc.GoodsAccountName ?? string.Empty
+            ? string.Equals(doc.GoodsAccountName?.Trim(), "Opening Inventory Account",
+                StringComparison.OrdinalIgnoreCase)
+                    ? string.Empty
+                    : doc.GoodsAccountName ?? string.Empty
             : string.IsNullOrWhiteSpace(doc.GoodsAccountName)
                 ? InvDoc.DefaultGoodsAccountName(doc.Kind)
                 : doc.GoodsAccountName;
