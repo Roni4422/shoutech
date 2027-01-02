@@ -360,6 +360,8 @@ public sealed class CommAtomicTests
 
         var structure = new AccountingStructureRepository("SQLite", connectionString);
         await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
+        if (DateTime.Today.Year != 2026)
+            await structure.CreateFiscalYearAsync(companyId, DateTime.Today.Year, Actor);
 
         foreach (var (code, name) in new[]
         {
