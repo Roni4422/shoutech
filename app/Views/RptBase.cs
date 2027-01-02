@@ -476,7 +476,6 @@ public abstract class RptBase : BaseWin, IDisposable
         // Only Preview / Print / Close are visible report buttons
         // (Man 2026-12-25). The other command objects stay alive
         // for the grid right-click menu, never as buttons.
-        toolbar.Children.Add(_refresh);
         toolbar.Children.Add(_preview);
         toolbar.Children.Add(_print);
         toolbar.Children.Add(_close);
