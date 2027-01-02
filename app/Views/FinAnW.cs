@@ -592,9 +592,9 @@ public sealed class FinancialAnalysisWin : BaseWin
         host.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         host.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        var currentBrush = Application.Current?.TryFindResource("AccentBrush") as Brush
+        var currentBrush = System.Windows.Application.Current?.TryFindResource("AccentBrush") as Brush
             ?? Brushes.SteelBlue;
-        var previousBrush = Application.Current?.TryFindResource("TextTertiaryBrush") as Brush
+        var previousBrush = System.Windows.Application.Current?.TryFindResource("TextTertiaryBrush") as Brush
             ?? Brushes.Gray;
         var legend = new StackPanel
         {
@@ -726,9 +726,9 @@ public sealed class FinancialAnalysisWin : BaseWin
         var plotLeft = labelWidth;
         var plotWidth = Math.Max(20, canvas.ActualWidth - plotLeft - rightPadding);
         var baseline = plotLeft + (double)((0m - min) / (max - min)) * plotWidth;
-        var currentBrush = Application.Current?.TryFindResource("AccentBrush") as Brush
+        var currentBrush = System.Windows.Application.Current?.TryFindResource("AccentBrush") as Brush
             ?? Brushes.SteelBlue;
-        var previousBrush = Application.Current?.TryFindResource("TextTertiaryBrush") as Brush
+        var previousBrush = System.Windows.Application.Current?.TryFindResource("TextTertiaryBrush") as Brush
             ?? Brushes.Gray;
         var slot = Math.Max(17, (canvas.ActualHeight - 2) / rows.Count);
 

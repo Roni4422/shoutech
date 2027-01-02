@@ -855,7 +855,7 @@ public sealed class RptAnV : UserControl
                     ToolTip = Tip(points[i])
                 };
                 Canvas.SetLeft(legend, legendX + 14);
-                Canvas.SetTop(27 + i * 20);
+                Canvas.SetTop(legend, 27 + i * 20);
                 _chart.Children.Add(legend);
                 startAngle = endAngle;
             }
