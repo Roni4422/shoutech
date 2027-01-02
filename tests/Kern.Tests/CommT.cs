@@ -202,6 +202,32 @@ public sealed class CommAtomicTests
     }
 
     [Fact]
+    public async Task ChainDeliveryReversal_UsesCurrentOpenPeriodForStockMovement()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "CUST-DLV-REV-DATE");
+        var documents = new CommercialDocumentRepository("SQLite", db.ConnectionString);
+        var draft = new CommercialDocumentDraft(
+            db.CompanyId, CommercialDocKinds.DeliveryNote, "DLV-REV-DATE",
+            new DateOnly(2026, 3, 10), party.LedgerId, party.NameEn, 1,
+            "SAR", 1m, "Delivery before fiscal close",
+            new[] { new CommercialLineDraft(42, "MAT-42", "Item", "PCS", 1m, 10m, WarehouseId: 1) },
+            PartyCode: party.Code);
+        var docId = await documents.CreateSalesDraftAsync(draft, Actor);
+        await documents.PostSalesAsync(docId, Actor);
+
+        await documents.ReverseChainDocumentAsync(
+            db.CompanyId, docId, "Reverse in current period", Actor);
+
+        var expectedDate = DateOnly.FromDateTime(AppClock.Today)
+            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Assert.Equal(expectedDate, ScalarText(db,
+            "SELECT movement_date FROM item_stock_movements WHERE company_id = 'CMT1' AND document_no = 'DLV-REV-DATE-REV' AND qty_in > 0;"));
+        Assert.Equal(1000m, Scalar(db,
+            "SELECT available_qty FROM item_stock_balances WHERE company_id = 'CMT1' AND warehouse_id = 1 AND item_id = 42;"));
+    }
+
+    [Fact]
     public async Task RecurringAutoPost_InvoiceEarnsCommission()
     {
         using var db = await SeededAsync();

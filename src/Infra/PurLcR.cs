@@ -350,6 +350,8 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            GlPosting.EnsureOpenPeriodForDate(
+                connection, transaction, _provider, companyId, documentDate);
             var company = companyId.ToString("D");
             var fx = FxRates.Resolve(connection, transaction, _provider,
                 companyId, currencyCode, documentDate, exchangeRate);

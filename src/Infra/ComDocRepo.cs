@@ -719,7 +719,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             {
                 var gateFx = FxRates.Resolve(connection, transaction, _provider,
                     Guid.Parse(companyId), currencyCode,
-                    DateOnly.Parse(docDate, CultureInfo.InvariantCulture), exchangeRate);
+                    reversalDate, exchangeRate);
                 await ApprSvc.GateAsync(connection, transaction, _provider,
                     companyId, ApprKinds.SalesInvoice,
                     docId.ToString(CultureInfo.InvariantCulture), docNo,
@@ -1270,6 +1270,10 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 companyText, DocArchive.SalesTable,
                 docId.ToString(CultureInfo.InvariantCulture));
 
+            var reversalDate = DateOnly.FromDateTime(AppClock.Today);
+            GlPosting.EnsureOpenPeriodForDate(
+                connection, transaction, _provider, companyId, reversalDate);
+
             await using (var existing = CreateCommand(connection, transaction, """
                 SELECT COUNT(*) FROM document_reversals
                 WHERE company_id = @company AND original_doc_kind = @kind AND original_doc_id = @doc
@@ -1343,7 +1347,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                         continue;
                     StockValuationEngine.Apply(connection, transaction, _provider,
                         new StockMovementRequest(stockCompany, warehouseId, itemId,
-                            docDate, CommercialDocKinds.DeliveryNote, docNo + "-REV",
+                            reversalDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), CommercialDocKinds.DeliveryNote, docNo + "-REV",
                             QtyIn: qty, QtyOut: 0m,
                             ReceiptCostAmount: cost,
                             Note: $"Reversal of delivery note {docNo}: {reason}",
@@ -1437,7 +1441,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                             continue;
                         StockValuationEngine.Apply(connection, transaction, _provider,
                             new StockMovementRequest(stockCompany, warehouseId, itemId,
-                                docDate, CommercialDocKinds.SalesInvoice, docNo + "-REV",
+                                reversalDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), CommercialDocKinds.SalesInvoice, docNo + "-REV",
                                 QtyIn: qty, QtyOut: 0m,
                                 ReceiptCostAmount: cost,
                                 Note: $"Reversal of sales invoice {docNo}: {reason}",
@@ -1457,7 +1461,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 companyId, docKind, docId.ToString(CultureInfo.InvariantCulture));
             if (glEntryId is not null)
                 GlPosting.ReverseInTransaction(connection, transaction, _provider,
-                    glEntryId.Value, actor, $"Chain reversal of {docKind} {docNo}: {reason}");
+                    glEntryId.Value, actor, $"Chain reversal of {docKind} {docNo}: {reason}", reversalDate);
 
             if (docKind == CommercialDocKinds.SalesInvoice && partyId is not null)
             {
@@ -1471,7 +1475,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     connection, transaction, _provider, companyText, cancellationToken).ConfigureAwait(false);
                 PartyLedger.WriteEntry(connection, transaction, _provider,
                     ledgerCompany, "C", partyId.Value,
-                    CommercialDocKinds.SalesInvoice, docId, docNo, docDate,
+                    CommercialDocKinds.SalesInvoice, docId, docNo, reversalDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     0m, grandTotal, currencyCode,
                     $"Reversal of sales invoice {docNo}: {reason}",
                     exchangeRate: fx.Rate);

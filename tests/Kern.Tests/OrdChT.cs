@@ -1857,7 +1857,118 @@ namespace Kern.Tests
             finally { cleanup(); }
         }
 
+        [Fact]
+        public async Task OperationalOrderDraftEditAndPosting_RespectFiscalPeriod()
+        {
+            var (service, orders, companyId, connectionString, cleanup) = await CreateAsync();
+            try
+            {
+                var outside = Order(companyId, CommercialDocKinds.PurchaseOrder, "PO-OUTSIDE-PERIOD",
+                    new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 2m, 12m))
+                    with { DocDate = new DateOnly(2025, 5, 1) };
+                var outsideError = await Assert.ThrowsAsync<AppError>(() =>
+                    orders.CreateDraftAsync(CommercialDocSide.Purchase, outside, Actor));
+                Assert.Equal(ErrorCodes.PeriodClosedPosting, outsideError.Code);
+
+                var draft = Order(companyId, CommercialDocKinds.PurchaseOrder, "PO-CLOSED-PERIOD",
+                    new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 2m, 12m));
+                var orderId = await service.CreateOrderAsync(draft, Actor);
+                CloseFiscalPeriods(connectionString, companyId);
+
+                var editError = await Assert.ThrowsAsync<AppError>(() =>
+                    orders.UpdateDraftAsync(CommercialDocSide.Purchase, orderId,
+                        draft with { DocDate = new DateOnly(2026, 10, 21) }, Actor));
+                Assert.Equal(ErrorCodes.PeriodClosedPosting, editError.Code);
+
+                var postError = await Assert.ThrowsAsync<AppError>(() =>
+                    service.PostOrderAsync(CommercialDocSide.Purchase, orderId, Actor));
+                Assert.Equal(ErrorCodes.PeriodClosedPosting, postError.Code);
+                Assert.Equal(CommercialDocumentStatus.Draft,
+                    (await orders.FindByIdAsync(CommercialDocSide.Purchase, orderId))!.Status);
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
+        public async Task PurchaseReceiptCreationAfterPeriodClose_IsRejectedWithoutStockOrDocument()
+        {
+            var (service, _, companyId, connectionString, cleanup) = await CreateAsync();
+            try
+            {
+                var orderId = await service.CreateOrderAsync(
+                    Order(companyId, CommercialDocKinds.PurchaseOrder, "PO-RCV-CLOSED",
+                        new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 2m, 12m),
+                        partyId: 9, partyCode: "SUP-1"), Actor);
+                await service.PostOrderAsync(CommercialDocSide.Purchase, orderId, Actor);
+                CloseFiscalPeriods(connectionString, companyId);
+
+                var error = await Assert.ThrowsAsync<AppError>(() =>
+                    service.CreatePurchaseReceiptAsync(companyId, orderId, new DateOnly(2026, 11, 2),
+                        new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 2m, 12m) }, Actor));
+                Assert.Equal(ErrorCodes.PeriodClosedPosting, error.Code);
+                Assert.Equal(100m, BalanceQty(connectionString, 42));
+                Assert.Equal(0m, Scalar(connectionString,
+                    "SELECT COUNT(*) FROM purchase_documents WHERE doc_kind = 'RCV';"));
+                Assert.Equal(0m, Scalar(connectionString,
+                    "SELECT COUNT(*) FROM item_stock_movements WHERE document_no LIKE 'RCV-%';"));
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
+        public async Task PurchaseReceiptReturnAndReversalAfterPeriodClose_AreRejected()
+        {
+            var (service, _, companyId, connectionString, cleanup) = await CreateAsync();
+            try
+            {
+                var orderId = await service.CreateOrderAsync(
+                    Order(companyId, CommercialDocKinds.PurchaseOrder, "PO-RCR-CLOSED",
+                        new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 2m, 12m),
+                        partyId: 9, partyCode: "SUP-1"), Actor);
+                await service.PostOrderAsync(CommercialDocSide.Purchase, orderId, Actor);
+                var (receiptId, _) = await service.CreatePurchaseReceiptAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 2),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 2m, 12m) }, Actor);
+                var quantityAfterReceipt = BalanceQty(connectionString, 42);
+                CloseFiscalPeriods(connectionString, companyId);
+
+                var returnError = await Assert.ThrowsAsync<AppError>(() =>
+                    service.CreatePurchaseReceiptReturnAsync(companyId, receiptId, new DateOnly(2026, 11, 3),
+                        new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 1m, 12m, SourceLineNo: 1) }, Actor));
+                Assert.Equal(ErrorCodes.PeriodClosedPosting, returnError.Code);
+
+                var reversalError = await Assert.ThrowsAsync<AppError>(() =>
+                    service.ReversePurchaseReceiptDocumentAsync(companyId, receiptId,
+                        "Closed-period reversal", Actor, new DateOnly(2026, 11, 4)));
+                Assert.Equal(ErrorCodes.PeriodClosedPosting, reversalError.Code);
+
+                Assert.Equal(quantityAfterReceipt, BalanceQty(connectionString, 42));
+                Assert.Equal(0m, Scalar(connectionString,
+                    "SELECT COUNT(*) FROM purchase_documents WHERE doc_kind = 'RCR';"));
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
         // ------------------------------------------------------------ fixture
+
+        private static void CloseFiscalPeriods(string connectionString, Guid companyId)
+        {
+            using var connection = new SqliteConnection(connectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE fiscal_periods SET status = 'CLOSED' WHERE company_id = $company;";
+            command.Parameters.AddWithValue("$company", companyId.ToString("D"));
+            Assert.True(command.ExecuteNonQuery() > 0);
+        }
 
         private static CommercialDocumentDraft Order(
             Guid companyId, string kind, string docNo, CommercialLineDraft line,

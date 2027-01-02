@@ -239,6 +239,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            EnsureOperationalPeriodOpen(connection, transaction, draft.CompanyId, draft.DocKind, draft.DocDate);
             draft = draft with { DocNo = await ResolveNextDocNoAsync(connection, transaction, side, draft.CompanyId, draft.DocKind, allocate: true, cancellationToken).ConfigureAwait(false) };
             draft = ApplySalesPricing(connection, transaction, side, draft, priceOverride);
             var docId = await InsertDocumentAsync(connection, transaction, side, draft, CommercialDocumentStatus.Draft, userId, cancellationToken).ConfigureAwait(false);
@@ -272,6 +273,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            EnsureOperationalPeriodOpen(connection, transaction, draft.CompanyId, draft.DocKind, draft.DocDate);
             // Serialize conversions from the same supplier quotation. PostgreSQL
             // row-locks the source document; SQLite's write transaction provides
             // the corresponding single-writer protection. This closes the
@@ -370,6 +372,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 throw new InvalidOperationException($"Only draft documents can be edited; document '{existing.DocNo}' is '{existing.Status}'.");
             if (existing.CompanyId != draft.CompanyId)
                 throw new InvalidOperationException("Document belongs to a different company.");
+            EnsureOperationalPeriodOpen(connection, transaction, existing.CompanyId, existing.DocKind, draft.DocDate);
             DocArchive.GuardMutation(connection, transaction, _provider,
                 existing.CompanyId.ToString("D"),
                 side == CommercialDocSide.Sales ? DocArchive.SalesTable : DocArchive.PurchaseTable,
@@ -532,7 +535,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         try
         {
             string kind, status, companyText;
-            await using (var read = CreateCommand(connection, transaction, $"SELECT doc_kind, status, company_id FROM {docs} WHERE doc_id = @doc AND is_deleted = 0"))
+            DateOnly orderDate;
+            await using (var read = CreateCommand(connection, transaction, $"SELECT doc_kind, status, company_id, doc_date FROM {docs} WHERE doc_id = @doc AND is_deleted = 0"))
             {
                 Add(read, "@doc", docId);
                 await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -541,6 +545,12 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 kind = reader.GetString(0);
                 status = reader.GetString(1);
                 companyText = Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture)!;
+                orderDate = reader.GetValue(3) switch
+                {
+                    DateOnly date => date,
+                    DateTime dateTime => DateOnly.FromDateTime(dateTime),
+                    var value => DateOnly.Parse(Convert.ToString(value, CultureInfo.InvariantCulture)![..10], CultureInfo.InvariantCulture)
+                };
             }
 
             // P7: posting a purchase order is a commitment — run the
@@ -572,6 +582,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 throw new InvalidOperationException($"Document kind '{kind}' is not an order kind; use the invoice posting path.");
             if (status != CommercialDocumentStatus.Draft)
                 throw new InvalidOperationException($"Only draft orders can be posted; this document is '{status}'.");
+            EnsureOperationalPeriodOpen(connection, transaction, Guid.Parse(companyText), kind, orderDate);
 
             // Unified approval gate (migration 176): purchase orders
             // post only with an approved request when a PO policy tier
@@ -794,7 +805,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         try
         {
             string status, kind, companyId, docNo;
-            await using (var read = CreateCommand(connection, transaction, $"SELECT status, doc_kind, company_id, doc_no FROM {docs} WHERE doc_id = @doc AND is_deleted = 0"))
+            DateOnly documentDate;
+            await using (var read = CreateCommand(connection, transaction, $"SELECT status, doc_kind, company_id, doc_no, doc_date FROM {docs} WHERE doc_id = @doc AND is_deleted = 0"))
             {
                 Add(read, "@doc", docId);
                 await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -804,7 +816,14 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 kind = reader.GetString(1);
                 companyId = reader.GetString(2);
                 docNo = reader.GetString(3);
+                documentDate = reader.GetValue(4) switch
+                {
+                    DateOnly date => date,
+                    DateTime dateTime => DateOnly.FromDateTime(dateTime),
+                    var value => DateOnly.Parse(Convert.ToString(value, CultureInfo.InvariantCulture)![..10], CultureInfo.InvariantCulture)
+                };
             }
+            EnsureOperationalPeriodOpen(connection, transaction, Guid.Parse(companyId), kind, documentDate);
             // P1 legal hold freezes the record: no cancel/lost/expire/
             // close while held (bin/purge were already guarded).
             DocArchive.GuardMutation(connection, transaction, _provider,
@@ -1435,6 +1454,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            EnsureOperationalPeriodOpen(connection, transaction, companyId, CommercialDocKinds.PurchaseReceipt, receiptDate);
             // Serialize receipts for one PO so concurrent users cannot receive the same remaining quantity.
             await using (var orderLock = CreateCommand(connection, transaction,
                 _provider == "PostgreSQL"
@@ -1846,6 +1866,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            EnsureOperationalPeriodOpen(connection, transaction, companyId, CommercialDocKinds.PurchaseReceiptReturn, returnDate);
             // Resolve the source PO first, then lock it. Invoice conversion and
             // receipt returns serialize on this same row to prevent a race where
             // the same receipt quantity is both invoiced and returned.
@@ -2296,6 +2317,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
                     $"Document '{docNo}' cannot be reversed on {effectiveReversalDate:yyyy-MM-dd}, before its own date {docDate:yyyy-MM-dd}.",
                     docNo);
+            EnsureOperationalPeriodOpen(connection, transaction, companyId, docKind, effectiveReversalDate);
 
             if (await CountAsync("""
                     SELECT COUNT(*) FROM document_reversals
@@ -5284,6 +5306,19 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         return new SalesPickingSnapshot(
             foundId, foundCompany, foundOrderId, status, createdBy, createdAt,
             confirmedBy, confirmedAt, lines.AsReadOnly());
+    }
+
+    private void EnsureOperationalPeriodOpen(
+        DbConnection connection, DbTransaction transaction, Guid companyId,
+        string docKind, DateOnly documentDate)
+    {
+        if (docKind is CommercialDocKinds.SalesQuotation
+            or CommercialDocKinds.RequestForQuotation
+            or CommercialDocKinds.SupplierQuotation)
+            return;
+
+        GlPosting.EnsureOpenPeriodForDate(
+            connection, transaction, _provider, companyId, documentDate);
     }
 
     private DbConnection CreateConnection() => _provider == "SQLite"
