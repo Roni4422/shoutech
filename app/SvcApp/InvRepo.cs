@@ -7064,7 +7064,7 @@ public static class InvRepo
                 }
                 else
                 {
-                    Add(GlAccounts.Payable, grand - paid, 0);
+                    Add(supplierAccount, grand - paid, 0);
                     Add(settleAccount, paid, 0);
                 }
                 // A generated full reversal mirrors the original purchase
