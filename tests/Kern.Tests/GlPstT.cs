@@ -223,17 +223,18 @@ public class GlPostingTests
         var secondEntry = SingleEntry(db, "PUR", second.DocId);
         Assert.Equal("JRN-2", secondEntry.DocumentNumber);
 
+        var nextYear = Math.Max(2027, DateTime.Today.Year + 1);
         await new AccountingStructureRepository("SQLite", db.ConnectionString)
-            .CreateFiscalYearAsync(db.CompanyId, 2027, Actor);
+            .CreateFiscalYearAsync(db.CompanyId, nextYear, Actor);
         var nextPeriod = await journalStore.PostDocumentAsync(
-            new GlDocumentRequest(db.CompanyId, new DateOnly(2027, 3, 10), "New fiscal year", "MAN", "FY27-1",
-                "MAN-FY27-1", "SAR", 1m, new GlLineRequest[]
+            new GlDocumentRequest(db.CompanyId, new DateOnly(nextYear, 3, 10), "New fiscal year", "MAN", $"FY{nextYear}-1",
+                $"MAN-FY{nextYear}-1", "SAR", 1m, new GlLineRequest[]
                 {
                     new("131", 10m, 0m), new("301", 0m, 10m)
                 }), Actor);
         Assert.Equal("JRN-1", nextPeriod.DocumentNumber);
         var loadedNextPeriod = await journalStore.FindByDocumentNumberAsync(
-            db.CompanyId, "JRN-1", new DateOnly(2027, 3, 10));
+            db.CompanyId, $"JRN-1", new DateOnly(nextYear, 3, 10));
         Assert.NotNull(loadedNextPeriod);
         Assert.Equal("JRN-1", loadedNextPeriod!.DocumentNumber);
         Assert.Equal(200m, Line(entry, "301").Credit);
@@ -1030,6 +1031,8 @@ public class GlPostingTests
 
         var structure = new AccountingStructureRepository("SQLite", connectionString);
         await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
+        if (DateTime.Today.Year != 2026)
+            await structure.CreateFiscalYearAsync(companyId, DateTime.Today.Year, Actor);
 
         foreach (var (code, name) in new[]
         {
