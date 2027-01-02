@@ -236,6 +236,35 @@ var transferRefusal = CatchSync(() => StkPost.PostTransfer(1, 2, new DateTime(20
 Check("stock transfer refused into the closed period (ACC-5021)",
     transferRefusal is { Code: ErrorCodes.PeriodClosedPosting }, transferRefusal?.Code ?? "no error");
 
+// A company with configured fiscal years must not bypass period control
+// by choosing a date after the last configured period. This is especially
+// important for stock-only documents, which do not resolve a GL period.
+var outsideStock = new InvDoc
+{
+    Kind = InvDocKind.StockIn,
+    DocNo = "ENT-OUTSIDE-1",
+    DocDate = new DateTime(2027, 1, 12),
+    WarehouseId = 1,
+    Lines = new List<InvLine> { new() { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 2, UnitPrice = 10 } }
+};
+AppError? outsideStockRefusal;
+using (var connection = new SqliteConnection(cs))
+{
+    connection.Open();
+    using var tx = connection.BeginTransaction();
+    outsideStockRefusal = CatchSync(() => StkPost.ApplyDocument(connection, tx, outsideStock));
+}
+Check("stock-only document outside configured fiscal coverage is refused",
+    outsideStockRefusal is { Code: ErrorCodes.PeriodClosedPosting },
+    outsideStockRefusal?.Code ?? "no error");
+
+var outsideTransferRefusal = CatchSync(() => StkPost.PostTransfer(1, 2,
+    new DateTime(2027, 1, 20), "harness",
+    new List<StkPost.StockTransferLine> { new(42, "MAT-42", 1m) }));
+Check("stock transfer outside configured fiscal coverage is refused",
+    outsideTransferRefusal is { Code: ErrorCodes.PeriodClosedPosting },
+    outsideTransferRefusal?.Code ?? "no error");
+
 // -------------------------------------------------------------- isolation
 var yearsB = await ops.GetFiscalYearsAsync("PERB");
 var periodsB = await ops.GetFiscalPeriodsAsync("PERB", yearsB[0].Id);
