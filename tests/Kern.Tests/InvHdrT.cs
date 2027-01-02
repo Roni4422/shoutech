@@ -151,6 +151,48 @@ public sealed class InvHdrT
         Assert.DoesNotContain("_txtGoodsAccount", stock);
     }
 
+    [Fact]
+    public void OpeningStock_HasOnlySixHeaderFields_BlankGoodsAccount_AndOneTimeGuard()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(
+            Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()))
+            .Replace("\\r\\n", "\\n");
+
+        var win = Read("app", "Views", "InvoiceWin.cs");
+        Assert.Contains("GoodsAccountName = kind == InvDocKind.OpeningStock", win);
+        Assert.Contains("? string.Empty", win);
+        var start = win.IndexOf("private DockPanel BuildOpeningHeaderPanel()", StringComparison.Ordinal);
+        var end = win.IndexOf("private StackPanel BuildTaxField()", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var header = win[start..end];
+        Assert.Contains("for (var i = 0; i < 2; i++)", header);
+        Assert.Contains("Invoice.Warehouse", header);
+        Assert.Contains("Invoice.Date", header);
+        Assert.Contains("Invoice.AutoNumber", header);
+        Assert.Contains("Invoice.Currency", header);
+        Assert.Contains("Invoice.Equivalence", header);
+        Assert.Contains("Invoice.GoodsAccount", header);
+        Assert.DoesNotContain("Invoice.Reference", header);
+        Assert.DoesNotContain("Invoice.Branch", header);
+        Assert.DoesNotContain("Invoice.Statement", header);
+        Assert.DoesNotContain("_txtNotes", header);
+        Assert.Contains("_doc.GoodsAccountName = IsOpening", win);
+        Assert.Contains("_txtGoodsAccount.Text.Trim()", win);
+        Assert.Contains("_doc.CurrencyCode = IsServiceDoc", win);
+
+        var repo = Read("app", "SvcApp", "InvRepo.cs");
+        Assert.Contains("EnsureSingleOpeningStockDocument(connection, tx, doc.DocId)", repo);
+        Assert.Contains("doc.Kind == InvDocKind.OpeningStock", repo);
+        Assert.Contains("doc_kind='OPN'", repo);
+        Assert.Contains("Only one opening inventory document is allowed for this company.", repo);
+        Assert.Contains("pg_advisory_xact_lock", repo);
+        Assert.Contains("InvDocKind.OpeningStock => new Effects(false, false, true, false, false, false, 1)", repo);
+    }
+
     // P0-1/P0-3 (2026-12-30): behavioral types + homed header
     // facts. Hand-computed: 2 x 50 = 100, tax 5% = 5,
     // insurance 7, extra 3, discount 10 => total 105.
