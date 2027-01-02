@@ -271,7 +271,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var defaultPayment = companyDefaults.DefaultPaymentKind switch
         {
             "Credit" => InvPaymentMethod.Credit,
-            "Bank" or "Checks" => InvPaymentMethod.Checks,
+            "Bank" or "Checks" => InvPaymentMethod.Bank,
             _ => InvPaymentMethod.Cash
         };
         _doc = new InvDoc
@@ -294,7 +294,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             PaymentMethod = defaultPayment,
             PartyAccountName = defaultPayment switch
             {
-                InvPaymentMethod.Checks => InvDoc.DefaultBankAccountName(),
+                InvPaymentMethod.Bank or InvPaymentMethod.Checks => InvDoc.DefaultBankAccountName(),
                 InvPaymentMethod.Credit => string.Empty,
                 _ => InvDoc.DefaultCashAccountName()
             },
@@ -320,7 +320,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _syncingPayment = true;
         try
         {
-            var paymentTag = _doc.PaymentMethod.ToString();
+            var paymentTag = _doc.PaymentMethod == InvPaymentMethod.Checks
+                ? "Bank"
+                : _doc.PaymentMethod.ToString();
             var paymentIndex = _cmbPayment.Items.Cast<ComboBoxItem>()
                 .ToList().FindIndex(x => string.Equals(
                     x.Tag?.ToString(), paymentTag, StringComparison.Ordinal));
@@ -891,7 +893,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         return _doc.PaymentMethod switch
         {
             InvPaymentMethod.Cash => accounts.Where(AccRepo.IsCashAccount).ToList(),
-            InvPaymentMethod.Checks => accounts.Where(AccRepo.IsBankAccount).ToList(),
+            InvPaymentMethod.Bank or InvPaymentMethod.Checks => accounts.Where(AccRepo.IsBankAccount).ToList(),
             _ => accounts
         };
     }
@@ -973,7 +975,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _doc.PaymentMethod = tag switch
         {
             "Credit" => InvPaymentMethod.Credit,
-            "Checks" => InvPaymentMethod.Checks,
+            "Bank" => InvPaymentMethod.Bank,
             _ => InvPaymentMethod.Cash
         };
 
@@ -988,6 +990,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     ? string.Empty
                     : ResolvePartyAccountDisplay(_doc.PartyCode);
                 break;
+            case InvPaymentMethod.Bank:
             case InvPaymentMethod.Checks:
                 _txtPartyAccount.Text = InvDoc.DefaultBankAccountName();
                 break;
@@ -1961,9 +1964,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             ?? (_doc.PaymentMethod switch
             {
                 InvPaymentMethod.Credit => "Credit",
-                InvPaymentMethod.Checks => "Checks",
+                InvPaymentMethod.Bank or InvPaymentMethod.Checks => "Bank",
                 _ => "Cash"
             });
+        if (string.Equals(selected, "Checks", StringComparison.OrdinalIgnoreCase))
+            selected = "Bank";
         var wasSyncing = _syncingPayment;
         _syncingPayment = true;
         try
@@ -1982,7 +1987,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _cmbPayment.Items.Add(new ComboBoxItem
             {
                 Content = Tf("Invoice.PaymentBank", "Bank"),
-                Tag = "Checks"
+                Tag = "Bank"
             });
 
             var idx = _cmbPayment.Items.Cast<ComboBoxItem>()
