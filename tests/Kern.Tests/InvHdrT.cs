@@ -163,7 +163,9 @@ public sealed class InvHdrT
             .Replace("\r\n", "\n");
 
         var win = Read("app", "Views", "InvoiceWin.cs");
+        var docModel = Read("app", "InvDoc.cs");
         Assert.Contains("GoodsAccountName = kind == InvDocKind.OpeningStock", win);
+        Assert.Contains("InvDocKind.OpeningStock => string.Empty", docModel);
         Assert.Contains("? string.Empty", win);
         var start = win.IndexOf("private DockPanel BuildOpeningHeaderPanel()", StringComparison.Ordinal);
         var end = win.IndexOf("private StackPanel BuildTaxField()", StringComparison.Ordinal);
@@ -190,6 +192,8 @@ public sealed class InvHdrT
         Assert.Contains("doc_kind='OPN'", repo);
         Assert.Contains("Only one opening inventory document is allowed for this company.", repo);
         Assert.Contains("pg_advisory_xact_lock", repo);
+        Assert.Contains("var notDeleted = DatabaseRuntime.IsPostgreSql() ? \"FALSE\" : \"0\";", repo);
+        Assert.True(repo.Split("EnsureSingleOpeningStockDocument(connection, tx, doc.DocId)").Length - 1 >= 2);
         Assert.Contains("InvDocKind.OpeningStock => new Effects(false, false, true, false, false, false, 1)", repo);
     }
 
