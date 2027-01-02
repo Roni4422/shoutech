@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a0c264fea74857f99355816b34e3fb81500a10f0",
+  "generated_from_commit": "10e53ec55782513992ce05f4270631e20dfb77c3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893118,
       "lines": 20531,
-      "sha256": "30db23b6074faabb51637668c8e592c91b33c4d1be812897364cfaad28e41266",
-      "git_blob": "d1a4d3f02129732f6f4ffd1f779f38687dd7645b",
+      "sha256": "8f2f711721bd0c3723323dd9b1d7ac213500695c2443e73db4cc5ade14883d8b",
+      "git_blob": "7f50563f51df12ea89c04a1728e353ba406f2aa9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "7345fdb6e2a23dcf89a4a123a8f620e904d5f27a2c9fc50264004ad64895692f",
-      "git_blob": "596a5651ff51072b8bdb0d755fbc41f7d5fc71d3",
+      "sha256": "7fae860349adc92880d9aa44e3b7a0bcee5c7b2d259789184e8da6f0c4fecd59",
+      "git_blob": "763ec8f19bb78ddada348610594725e37f4fd5f8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,18 +4487,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314605,
       "lines": 1167,
-      "sha256": "af6efbbea5852773ddf7b6a444d51ca51d6bcc9a1e6debb0cc2b2a4d48b76811",
-      "git_blob": "fa11ff24b4176c53073b6569d20d67c010560a0e",
+      "sha256": "cbb6e1548c475681d7376018d5e786440a4caa0e4905ec2f8f7a3b7d83a7f2c1",
+      "git_blob": "dc1eae6f3e15a82ee6093b2ce5631b1af41febdc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 497813,
-      "lines": 16119,
-      "sha256": "04599b0c838382a4d7ac239888b7d589275586ccc32ec94e825fa112cf9fa570",
-      "git_blob": "21964d8f0323c002e8e697f85b24a4b10ad3ab6d",
+      "bytes": 497881,
+      "lines": 16121,
+      "sha256": "8949bdd22ddd1326275b9c24c141021433655a8ea66cc63dd4580da913852096",
+      "git_blob": "65bdd91c9b9d864408c016885dc2d63b69a7c275",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7025,10 +7025,10 @@
     },
     {
       "path": "src/Infra/ComDocRepo.cs",
-      "bytes": 209158,
-      "lines": 3360,
-      "sha256": "543cba513e7d9738317c550d0e83202157fbaf6560d757a8c2f09509de39395f",
-      "git_blob": "a2db7a21713cb2e5d9ebd544e160dd62bf366c9a",
+      "bytes": 209505,
+      "lines": 3364,
+      "sha256": "9b0fd4ca936aa4b4a5ea5ae42b3aab9f35833c949a645a8ff652f89bf0ae12f1",
+      "git_blob": "7426bd8de314d8fe9493c99716ec0290c3b81317",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral persistence for sales documents and document chain links (SQLite and PostgreSQL)."
@@ -7205,20 +7205,20 @@
     },
     {
       "path": "src/Infra/MfgOdR.cs",
-      "bytes": 144370,
-      "lines": 2182,
-      "sha256": "15e8f675bf5ac2dc45315553e1c4268a3b60cb0468b83db826b1e6c3dca6b840",
-      "git_blob": "195de5d3ae58cf9b924bf5b055e1b1a3ee012d56",
+      "bytes": 145352,
+      "lines": 2197,
+      "sha256": "a47d459fc94f5e93f33e510701516089d9856f99b42b1cf0821a69e3624fd923",
+      "git_blob": "c17d09b3ad266b84e874505ac6dfa8218134f882",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Manufacturing persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Posting follows the StkPost / CommercialDocumentRepository stock convention: on-hand is"
     },
     {
       "path": "src/Infra/MfgOpR.cs",
-      "bytes": 48282,
-      "lines": 783,
-      "sha256": "79d630f660f2b2f2f0dfe0a8e5fc92d50597de09d7527462fec9d8c82f5c59fb",
-      "git_blob": "ee59182e0a9481b8d4ec4ba022dceeaec6fb960d",
+      "bytes": 48916,
+      "lines": 794,
+      "sha256": "8bb98005521e2add87590072b615b52f1c4a05e96a03b4f664b159d2878618d2",
+      "git_blob": "f3da426001b17107eacb04a6a10015882b37617e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral manufacturing operations persistence (migration 147): work centers, job cards and time tracking. Parameterized SQL only, company scoping on every statement, single-transaction writes — the MfgOrderRepository conventions. Jo"
@@ -7255,10 +7255,10 @@
     },
     {
       "path": "src/Infra/OrdDcR.cs",
-      "bytes": 342319,
-      "lines": 5324,
-      "sha256": "f853f4333b30f59f164cdc45c0d6c942bc61239c439b47d7ba961d48d115911b",
-      "git_blob": "c47a97685144d8fadd83b4342bbd7e796920f4c4",
+      "bytes": 344552,
+      "lines": 5359,
+      "sha256": "c9b3145359b7cfc45394b69b868fb291b14058ea073f6d44ce3b80ce552490bb",
+      "git_blob": "f318637259f8076116e64d1a87d26e10d123d750",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral order persistence over the commercial document engine (SQLite + PostgreSQL). Mirrors CommercialDocumentRepository conventions: parameterized SQL only, company scoping, computed totals, and single-transaction writes. Table n"
@@ -7325,10 +7325,10 @@
     },
     {
       "path": "src/Infra/PurLcR.cs",
-      "bytes": 74282,
-      "lines": 1214,
-      "sha256": "1ebe59995cb048d151865d5a6342c5bf80351f0f3222b46e4e88a96379baeef2",
-      "git_blob": "22a2524b27212b8bd3f58815c5026ff7edf4393b",
+      "bytes": 74506,
+      "lines": 1217,
+      "sha256": "f23eeeadc0240ea14f6806eb3d7059618b97580f1f251f7e0533dd106f021638",
+      "git_blob": "c08fd47db4385fa6beb7cf86fed8a799e93de3bb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Transactional landed-cost vouchers. Draft allocations are based on the exact receipt stock movements; posting revalues the matching cost layers, recognizes the consumed portion in COGS, and posts AP/GL atomically. Completion (migration 108)"
@@ -7415,10 +7415,10 @@
     },
     {
       "path": "src/Infra/StkRecalcSvc.cs",
-      "bytes": 57786,
-      "lines": 1111,
-      "sha256": "3da8a6b478cfcc7f6cc244fb6539c28b3f38ec732ac2b1a85e03c803cc27f21c",
-      "git_blob": "c44fffd436202fdc79ba49a73193288865a2fdd5",
+      "bytes": 58383,
+      "lines": 1126,
+      "sha256": "06e9a009668d8187cd5a8a3371bcad680cda3a49f93f9ac4d0fc467b8f144d8f",
+      "git_blob": "9f77cba9abf606d38c87a7f3a15ee3ad03114b67",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Recalculate Costs (Fix Phase Step 6, Phase B design section 1, owner decision V2: posting-order valuation + on-demand recalculation, the Al-Ameen regenerate-costs / ERPNext repost pattern made manual and visible). Replays item_stock_movemen"
@@ -7785,10 +7785,10 @@
     },
     {
       "path": "tests/Kern.Tests/CommT.cs",
-      "bytes": 21911,
-      "lines": 465,
-      "sha256": "0a232df8feeac66815ab4c78c3b772450d2fa20dadf45753b91e859c04902f61",
-      "git_blob": "16dc1e630f7a8ba9ad0da9656b42667afc15a2e7",
+      "bytes": 23375,
+      "lines": 491,
+      "sha256": "d31b03f4a635168834e85bc7e5b2a034ef6ddcda130cceb5d00f8e5c8a7c159f",
+      "git_blob": "27b2276d19b6b57ee1009aecd40b30fbb0268120",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Sales-commission durability (audit fix): generation is ATOMIC with posting on every path — native invoice/return (InvRepo.Post, the seam InvoiceWin, the sales-return window and POS returns share), chain/recurring auto-post (PostSalesAsync) "
@@ -8265,10 +8265,10 @@
     },
     {
       "path": "tests/Kern.Tests/MfgBdT.cs",
-      "bytes": 53701,
-      "lines": 994,
-      "sha256": "9aeffd0fc60b19779ca229c72f85861a1628c9999899f4cfb396cc90b1e481a2",
-      "git_blob": "1c3404678bd20a7c0a73974037666a5df78ecd77",
+      "bytes": 55557,
+      "lines": 1034,
+      "sha256": "e54a60ba241265db4034f37302ddeaf643cc8435e8a12598d4001ef2f712fd8d",
+      "git_blob": "7fedd86e1d622416981beb129b7f21f7bd716cf0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "BUILD Manufacturing (migration 058) — pins, against real migrated SQLite databases: * BOM explosion over two levels is exact (quantities x scrap, unit-converted to base), and a self-referencing BOM (direct or transitive) is refused at save "
@@ -8415,10 +8415,10 @@
     },
     {
       "path": "tests/Kern.Tests/OrdChT.cs",
-      "bytes": 194639,
-      "lines": 3277,
-      "sha256": "335158f1183ea900e80868b3f1c2fc4ba4998410119c162da0bb492f89c72685",
-      "git_blob": "a2b5245b8df078f961c8c5faef3579072e424c14",
+      "bytes": 200766,
+      "lines": 3388,
+      "sha256": "7a4e338c345b82032867f61ce455025118065b724dc3e104df9a7555b6b18f33",
+      "git_blob": "cf2a84fd3cc0b3c3d5630db7e49af6653e247042",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 9 — order-chain wiring + DocSearch open: (a) DocSearch's load path returns THE stored document (id + totals) for order and invoice kinds, and search matches both company keys the document tables carry (Guid for the order/chai"
@@ -9105,10 +9105,10 @@
     },
     {
       "path": "tests/Kern.Tests/ValEnT.cs",
-      "bytes": 17806,
-      "lines": 392,
-      "sha256": "ae9f75f81be17a0df7062a6605170c904654494686352e2748fbd3f8d758068e",
-      "git_blob": "49bb9c337fd22dfe2dacbbd96d3e6693a1cc4179",
+      "bytes": 19656,
+      "lines": 435,
+      "sha256": "af56b2480e16998a45b18b390974a7c30aea8daa454c46620b8e402005da360f",
+      "git_blob": "9896bb700be1a885be79e7f23d5c503c61d537c1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 6 — valuation unification (Phase B migration 053). Pins, against real migrated SQLite databases: * the pure ValuationMath invariants (weighted average, FIFO/LIFO layer order, residue absorption, negative-layer settlement); * "
