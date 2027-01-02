@@ -2985,11 +2985,13 @@ public sealed class InvPostCorrectnessTests
 
         var structure = new AccountingStructureRepository("SQLite", connectionString);
         await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
+        if (DateTime.Today.Year != 2026)
+            await structure.CreateFiscalYearAsync(companyId, DateTime.Today.Year, Actor);
 
         foreach (var (code, name) in new[]
         {
             ("131", "Cash"), ("132", "Bank"), ("1201", "Receivable"), ("1203", "Inventory"),
-            ("1205", "Input VAT"), ("2201", "Payable"), ("2205", "Output VAT"), ("301", "Sales"), ("302", "Sales Returns"), ("401", "COGS"),
+            ("1205", "Input VAT"), ("2201", "Payable"), ("2203", "GRNI"), ("2205", "Output VAT"), ("301", "Sales"), ("302", "Sales Returns"), ("401", "COGS"),
             ("402", "Purchases"), ("403", "Purchase Returns"),
             ("2104", "Retained Earnings")
         })
