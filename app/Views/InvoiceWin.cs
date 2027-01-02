@@ -3971,9 +3971,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _doc.SalesRepName = doc.SalesRepName;
         _doc.CostCenter = doc.CostCenter;
         _doc.PartyAccountName = doc.PartyAccountName;
-        if (_doc.PaymentMethod == InvPaymentMethod.Credit && _doc.PartyId is > 0 &&
-            string.IsNullOrWhiteSpace(_doc.PartyAccountName))
-            _doc.PartyAccountName = ResolvePartyAccountDisplay(_doc.PartyCode);
+        if (_doc.PaymentMethod == InvPaymentMethod.Credit)
+            _doc.PartyAccountName = _doc.PartyId is > 0
+                ? ResolvePartyAccountDisplay(_doc.PartyCode)
+                : string.Empty;
         else if (_doc.PaymentMethod == InvPaymentMethod.Cash
             && (string.IsNullOrWhiteSpace(_doc.PartyAccountName)
                 || string.Equals(_doc.PartyAccountName, "Cash Account", StringComparison.OrdinalIgnoreCase)))
