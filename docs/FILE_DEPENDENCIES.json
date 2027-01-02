@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d09f01e3a8d38e3b3af48d7dd91dd8032f063316",
+  "generated_from_commit": "3fbeff51a757562ac7a6817ec8a72437c0cd1616",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2555,10 +2555,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 274603,
+      "bytes": 274611,
       "lines": 5745,
-      "sha256": "442cdde2e752bcffed003687f9651faa6918bb7cd095eb4c129bc34d9510f4d6",
-      "git_blob": "ab52916b1c53ff2f9cec0770602926dd3514a429",
+      "sha256": "81619f9025ec04c9534e7168d88b3f0e5a096ff32e2df6f487238b30c67e045c",
+      "git_blob": "52d9fd6df5e947b56897c4e8dd4e4206f3385802",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893118,
       "lines": 20531,
-      "sha256": "72747c0850e99422af6f9fc2cfb26f928d07798d6b43a88f03a46a126f8790da",
-      "git_blob": "684a81e717ec70346e42e590d96ec879ce48fce2",
+      "sha256": "6f1b88eea3445a02032ecd3dc4a63526c2d2b8744edb3411431e3e2cd8be72e3",
+      "git_blob": "eaddae0530a9c6a4f72ffa048274737a8b96c0cc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "57c42be23dc6a79a1e12489454389a5c7cdb47dfd7a1fc234c6a7bf418a93ec2",
-      "git_blob": "4ecf3a2b35859a1ab128ef835da2de53a0da5874",
+      "sha256": "0d821be93dadb191f5e1a0969c94ee4c3d321e1d40e7f01dff8233bfd3cdb1d0",
+      "git_blob": "6248dcc5a486225021265475af9dbc3b5a9a8773",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314605,
       "lines": 1167,
-      "sha256": "15244667b1abf7beb72bbe1ed546a04f45d11f1471e1d844b3403dc0da205b28",
-      "git_blob": "c1d08c74788a7a6feea518e21064471417ffd6b6",
+      "sha256": "cd3b6f32ce5907773260ecab1b953d34f0bc390b53771d8f7e137017d96517cd",
+      "git_blob": "c1cbbb5db05e3d38e4c7df7e9c9ef4abb3b344b0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497813,
       "lines": 16119,
-      "sha256": "c6f72094c46361b9af1194b0cae770c0040d7e34e979e36618cf59c8dc0e0205",
-      "git_blob": "54d061d3ec58f0e1100de763f36520df030c6470",
+      "sha256": "c44fda93c6e3424ca735a49d20e52a3429e6139a003c85f100d02cf04a61f1bd",
+      "git_blob": "9636a564efb43b5e7427638816dc5177db36bc2e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
