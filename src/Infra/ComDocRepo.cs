@@ -686,6 +686,14 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             if (status != CommercialDocumentStatus.Draft)
                 throw new InvalidOperationException("Sales document was not found or is not in draft status.");
 
+            // Delivery notes can be stock-only and therefore may not reach
+            // the GL period resolver. Revalidate the fiscal date at posting
+            // time so a period closed after draft creation blocks the movement.
+            if (docKind is CommercialDocKinds.DeliveryNote or CommercialDocKinds.SalesInvoice)
+                GlPosting.EnsureOpenPeriodForDate(
+                    connection, transaction, _provider, Guid.Parse(companyId),
+                    DateOnly.Parse(docDate, CultureInfo.InvariantCulture));
+
             InvoiceTotalGuard.RequirePositiveTotal(docKind, grandTotal, docNo);
 
             // Central tax-system governance: a legacy draft stored

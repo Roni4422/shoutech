@@ -170,6 +170,38 @@ public sealed class CommAtomicTests
     }
 
     [Fact]
+    public async Task DeliveryPostingAfterFiscalPeriodCloses_IsBlockedWithoutStockMovement()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "CUST-DLV-PERIOD");
+        var documents = new CommercialDocumentRepository("SQLite", db.ConnectionString);
+        var draft = new CommercialDocumentDraft(
+            db.CompanyId, CommercialDocKinds.DeliveryNote, "DLV-CLOSED",
+            new DateOnly(2026, 3, 10), party.LedgerId, party.NameEn, 1,
+            "SAR", 1m, "Delivery draft before close",
+            new[] { new CommercialLineDraft(42, "MAT-42", "Item", "PCS", 1m, 10m, WarehouseId: 1) },
+            PartyCode: party.Code);
+        var docId = await documents.CreateSalesDraftAsync(draft, Actor);
+
+        Exec(db, """
+            UPDATE fiscal_periods
+            SET status = 'CLOSED'
+            WHERE fiscal_year_id IN (
+                SELECT fiscal_year_id FROM fiscal_years WHERE company_id = $company
+            );
+            """.Replace("$company", $"'{db.CompanyId:D}'"));
+
+        var error = await Assert.ThrowsAsync<AppError>(() => documents.PostSalesAsync(docId, Actor));
+        Assert.Equal(ErrorCodes.PeriodClosedPosting, error.Code);
+        Assert.Equal("Draft", ScalarText(db,
+            $"SELECT status FROM sales_documents WHERE doc_id = {docId}"));
+        Assert.Equal(1000m, Scalar(db,
+            $"SELECT available_qty FROM item_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND item_id = 42"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = 'DLV-CLOSED'"));
+    }
+
+    [Fact]
     public async Task RecurringAutoPost_InvoiceEarnsCommission()
     {
         using var db = await SeededAsync();
