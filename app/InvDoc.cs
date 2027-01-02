@@ -573,7 +573,7 @@ public sealed class InvDoc
         InvDocKind.StockIn => "Inventory Account",
         InvDocKind.StockOut => "Inventory Account",
         InvDocKind.StockTransfer => "Inventory Account",
-        InvDocKind.OpeningStock => "Opening Inventory Account",
+        InvDocKind.OpeningStock => string.Empty,
         _ => "Goods Account"
     };
 
