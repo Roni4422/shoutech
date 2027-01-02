@@ -593,6 +593,8 @@ public static class InvRepo
         var headerTable = isSales ? "sales_documents" : "purchase_documents";
         var lineTable = isSales ? "sales_document_lines" : "purchase_document_lines";
         GuardLegalHold(connection, tx, doc.Kind, doc.DocId);
+        if (doc.Kind == InvDocKind.OpeningStock)
+            EnsureSingleOpeningStockDocument(connection, tx, doc.DocId);
 
         // W6 (migration 100): sales-return workflow stamps. Computed
         // here, at save time, from the line conditions and the company
@@ -1639,6 +1641,9 @@ public static class InvRepo
                         $"Document '{doc.DocNo}' stored grand_total {storedGrand} != recomputed {recomputed} (lines subtotal {doc.Subtotal} - discount {doc.LinesDiscountAmount} + extra {doc.LinesExtraAmount} + tax {doc.TaxAmount}); posting uses the stored total."),
                     "InvRepo.Post");
         }
+
+        if (kind == InvDocKind.OpeningStock)
+            EnsureSingleOpeningStockDocument(connection, tx, doc.DocId);
 
         // Step 7 (J-5): resolve the document's effective exchange rate
         // ONCE, through the one path (FxRates): the stored document rate
@@ -7725,6 +7730,31 @@ public static class InvRepo
         Add(upd, "$company", Company);
         Add(upd, "$guid", guidKey);
         upd.ExecuteNonQuery();
+    }
+
+    private static void EnsureSingleOpeningStockDocument(
+        DbConnection connection, DbTransaction transaction, long currentDocId)
+    {
+        var guidKey = ResolveCompanyGuidOrNull(connection, transaction)?.ToString("D") ?? Company;
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            SELECT doc_no
+            FROM purchase_documents
+            WHERE (company_id=$company OR company_id=$guid)
+              AND doc_kind='OPN'
+              AND is_deleted=0
+              AND doc_id<>$current
+            ORDER BY doc_id
+            LIMIT 1;
+            """;
+        Add(command, "$company", Company);
+        Add(command, "$guid", guidKey);
+        Add(command, "$current", currentDocId);
+        var existing = command.ExecuteScalar();
+        if (existing is not null and not DBNull)
+            throw new InvalidOperationException(
+                $"Opening inventory has already been entered as document '{Convert.ToString(existing, CultureInfo.InvariantCulture)}'. Only one opening inventory document is allowed for this company.");
     }
 
     private static void EnsureUniqueSupplierInvoiceReference(DbConnection connection, DbTransaction transaction, InvDoc doc)
