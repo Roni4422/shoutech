@@ -442,7 +442,8 @@ public class GlPostingTests
             Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m, UnitPrice = 10m, WarehouseId = 1 } }
         };
         InvRepo.SaveDraft(doc);
-        Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
+        var error = Assert.Throws<AppError>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
+        Assert.Equal(ErrorCodes.PeriodClosedPosting, error.Code);
         var loaded = InvRepo.Load(doc.DocId, InvDocKind.SalesInvoice);
         Assert.Equal(InvDocStatus.Draft, loaded!.Status);
         Assert.Equal(string.Empty, loaded.JournalDocNo);
