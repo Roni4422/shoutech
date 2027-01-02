@@ -171,6 +171,11 @@ public sealed class InvHdrT
         var end = win.IndexOf("private StackPanel BuildTaxField()", StringComparison.Ordinal);
         Assert.True(start >= 0 && end > start);
         var header = win[start..end];
+        Assert.Contains("var outer = new Grid", header);
+        Assert.Contains("var left = CreateFormGrid", header);
+        Assert.Contains("var right = CreateFormGrid", header);
+        Assert.Contains("Grid.SetColumn(right, 0)", header);
+        Assert.Contains("Grid.SetColumn(left, 1)", header);
         Assert.Contains("for (var i = 0; i < 2; i++)", header);
         Assert.Contains("Invoice.Warehouse", header);
         Assert.Contains("Invoice.Date", header);
