@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "36e3fcc4191a0d2de0086a519df4b73cd9ba0df0",
+  "generated_from_commit": "507d628e9d96f1d9606cd69e1b939d4f5628f61b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1125,10 +1125,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 513008,
-      "lines": 8874,
-      "sha256": "d79b05f7e7359aa413855f8bb0718048aa8edbb891545deec6501ebd80f6eac9",
-      "git_blob": "3cff6e381327d5e3ce36afe713d999eeaf9b4aad",
+      "bytes": 513248,
+      "lines": 8877,
+      "sha256": "6b6f515c4afb7df727636722067dbc5b4acbf50e4765657975f144d5bf97919c",
+      "git_blob": "b2efd55d86d16b9d87669071975b323d7e8490ef",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -2555,10 +2555,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 266026,
-      "lines": 5571,
-      "sha256": "a9e25e28c3232bbf1a381a2649763493d4d0ccf9d5fdc77728f4b7e8df1f1135",
-      "git_blob": "421a169ba3e13c2ccb64176d5ba9d3f956eee01a",
+      "bytes": 266459,
+      "lines": 5578,
+      "sha256": "f10e42d6d55e31ce9bedd601ae2d172b550592f8c0d1837d50383c7894ba8e59",
+      "git_blob": "8986457f7e49183c5b8b369084e75852f2fef6e2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -4465,10 +4465,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 893120,
+      "bytes": 893118,
       "lines": 20531,
-      "sha256": "b861b30de57b12de0ba63dbdd856cd7b13fc2e893b497311e1aff4fd837209cc",
-      "git_blob": "7502632936d32cd13e2c070ca456fd954408f472",
+      "sha256": "5a6fb4ffea6c52f436cd017e78f9fc80bbae53f368d56f7f1c360f17aed4b355",
+      "git_blob": "562881e9a306a1724d49aa0e247444ae41976d6e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,28 +4477,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "560a5fc028871d34cd5c1a00c57ddb9f7c605403fc8ee25abb00f2bc4f8ee447",
-      "git_blob": "ba76cc6d26122a5f66da53292e8665bc2e675a80",
+      "sha256": "8023c222e8c49505c200313621d39ef7fcbf568aba7ec08104d04d8ed9b9bc18",
+      "git_blob": "9fb00311c34a5dbaa71d5eee05cbe8b75c943098",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 314607,
+      "bytes": 314605,
       "lines": 1167,
-      "sha256": "151ca4d44ee0e2a9dec75853077c5eb6027b4029e8139d45edb9560654e44d08",
-      "git_blob": "7f5a33f7833f46282ab032b0c39375d84ad02758",
+      "sha256": "1a6bad03bc5eca18f651ecb7fc052fc843a8ee6d086d175a2f39c4cd98f88ab9",
+      "git_blob": "0f96c179385b977ef0405a3421cb659a619b26e6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 497816,
-      "lines": 16119,
-      "sha256": "a1411f39bd718370daeb5362df9a356eb58c159dd64e5ce2013f43b05a658a97",
-      "git_blob": "d7a9c21a4228c2f6537f615d12ebd6ae1bfe67e8",
+      "bytes": 497747,
+      "lines": 16117,
+      "sha256": "513af203c4dfa62e591b0104bff08257361f36b4b8ac337cf2e61c04c4d0cded",
+      "git_blob": "989cb75ec5846fe66a0d8d161c9fa57af6c2df1e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7145,10 +7145,10 @@
     },
     {
       "path": "src/Infra/GlPosting.cs",
-      "bytes": 86496,
-      "lines": 1449,
-      "sha256": "2316e6165c8b9d42d4179d0fd7e679697c957adc3e87134db66143add80c77d5",
-      "git_blob": "4a85ae7c6c4876f596c42e02ac2f989609b22a1b",
+      "bytes": 89635,
+      "lines": 1512,
+      "sha256": "7d4062d8a84c8df2e34c568a7ec3b3bfe17d8c136b6b3d45096b3ac8eb5c4385",
+      "git_blob": "81eaa608e71bf6783531ed3c55f8b2558eae263a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Canonical GL account codes of the seeded chart templates (cod/app/src/Resources/COA/*.shc — every template carries these codes). Per-item acc_* columns override the inventory / sales / COGS legs when they hold an account CODE; these constan"
@@ -8095,20 +8095,20 @@
     },
     {
       "path": "tests/Kern.Tests/InvHdrT.cs",
-      "bytes": 11319,
-      "lines": 222,
-      "sha256": "2f626d8aa50ba739d74d53b0c54f1d9b8c450349a3a3fee45eb59455fded2091",
-      "git_blob": "30988c7c6c3bdd39c8cec83627b16e31ffed4459",
+      "bytes": 11610,
+      "lines": 225,
+      "sha256": "3eac69909b9e506c3bf5c5b733cc66437eb12074f4687e1829d235faf038a1c2",
+      "git_blob": "a2eab5fcb2448c147b05f54e106005111cc0b026",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Invoice header layout and payment behavior regression checks: four aligned rows per side, a flat window-surface header, and exactly three payment situations. Additional fields remain collapsed without losing persistence; table search is fin"
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
-      "bytes": 158554,
-      "lines": 3017,
-      "sha256": "efaabab2193144799808f171d8f2aa9595cd5499fbecbaea951c6ba0ac472eb6",
-      "git_blob": "264dbda9c50b557ea6d3ff087757466d171e6bba",
+      "bytes": 159997,
+      "lines": 3049,
+      "sha256": "56232f5aee07ec992058bb516e0c78b8718a7867ece66ad851bce158cb084ace",
+      "git_blob": "4451a75e36e0159718be4b8d80f9e8b1b042dfc2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
