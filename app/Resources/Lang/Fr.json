@@ -3252,6 +3252,7 @@
     "PaymentCash": "Espèces",
     "PaymentCredit": "À crédit",
     "PaymentChecks": "Chèques",
+    "PaymentBank": "Banque",
     "ReceiptNo": "N° reçu",
     "Reference": "Référence",
     "Branch": "Agence",
