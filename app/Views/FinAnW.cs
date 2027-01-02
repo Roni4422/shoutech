@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Domain;
@@ -44,7 +45,9 @@ public sealed class FinancialAnalysisWin : BaseWin
         public string PrevValue { get; set; } = string.Empty;
         public string Change { get; set; } = string.Empty;
         public string Inputs { get; set; } = string.Empty;
+        public string Key { get; set; } = string.Empty;
         public decimal? Numeric { get; set; }
+        public decimal? PreviousNumeric { get; set; }
         public bool IsPercent { get; set; }
     }
 
@@ -66,6 +69,20 @@ public sealed class FinancialAnalysisWin : BaseWin
     private readonly Button _printButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
+    private readonly Canvas[] _chartCanvases = new Canvas[4];
+    private readonly TextBlock[] _chartTitles = new TextBlock[4];
+    private static readonly string[] ChartCategories =
+    {
+        "AcctAn.Liquidity", "AcctAn.Solvency",
+        "AcctAn.Profitability", "AcctAn.Efficiency"
+    };
+    private static readonly string[][] ChartRatioKeys =
+    {
+        new[] { "FinAnalysis.CurrentRatio", "AcctAn.QuickRatio", "AcctAn.CashRatio" },
+        new[] { "FinAnalysis.DebtEquity", "AcctAn.DebtRatio" },
+        new[] { "FinAnalysis.GrossMargin", "FinAnalysis.NetMargin", "AcctAn.Roa", "AcctAn.Roe" },
+        new[] { "FinAnalysis.ReceivablesDays", "AcctAn.PayablesDays", "FinAnalysis.InventoryDays" }
+    };
 
     private static bool Allowed => AppHost.Permissions.Has(
         PermCat.Accounting.FinancialAnalysisView);
@@ -162,6 +179,10 @@ public sealed class FinancialAnalysisWin : BaseWin
         DockPanel.SetDock(_note, Dock.Top);
         content.Children.Add(_note);
 
+        var chartGrid = BuildFinancialCharts();
+        DockPanel.SetDock(chartGrid, Dock.Top);
+        content.Children.Add(chartGrid);
+
         F2Ui.ConfigureGrid(_grid);
         _grid.IsReadOnly = true;
         _grid.Columns.Add(F2Ui.TextCol(_headers, "AcctAn.Group",
@@ -214,6 +235,10 @@ public sealed class FinancialAnalysisWin : BaseWin
         F2Ui.ApplyTexts(_labels, _headers,
             new[] { _previewButton, _printButton, _refreshButton,
                     _closeButton }, T);
+        for (var i = 0; i < _chartTitles.Length; i++)
+            if (_chartTitles[i] is not null)
+                _chartTitles[i].Text = T(ChartCategories[i]);
+        DrawFinancialCharts();
         var keys = new[]
         {
             "Reports.DocStatusPosted", "Reports.DocStatusDraft",
@@ -260,6 +285,7 @@ public sealed class FinancialAnalysisWin : BaseWin
                 for (var i = 0; i < rows.Count && i < prev.Count; i++)
                 {
                     rows[i].PrevValue = prev[i].Value;
+                    rows[i].PreviousNumeric = prev[i].Numeric;
                     rows[i].Change = rows[i].Numeric is { } cur
                         && prev[i].Numeric is { } old
                         ? (cur - old >= 0 ? "+" : "") + (rows[i].IsPercent
@@ -271,6 +297,7 @@ public sealed class FinancialAnalysisWin : BaseWin
             _rows.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _rows;
+            DrawFinancialCharts();
             _statusBar.Text = $"{from:yyyy-MM-dd} - {to:yyyy-MM-dd}"
                 + ScopeText();
         }
@@ -360,7 +387,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         RatioRow Row(string cat, string ratio, decimal? value, bool pct,
             string inputs) => new()
             {
-                Category = T(cat), Ratio = T(ratio), Numeric = value,
+                Category = T(cat), Key = ratio, Ratio = T(ratio), Numeric = value,
                 IsPercent = pct,
                 Value = value is null ? "n/a"
                     : pct ? Percent(value.Value) : F2Ui.Fmt(value.Value),
@@ -463,7 +490,203 @@ public sealed class FinancialAnalysisWin : BaseWin
                 !a.HasInventory ? Missing("INVENTORY")
                     : $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(a.CostOfSales)}; "
                       + $"{T("FinAnalysis.Inventory")} = {F2Ui.Fmt(a.Inventory)}"),
+            Row("AcctAn.Efficiency", "FinAnalysis.InventoryDays",
+                a.HasInventory && a.CostOfSales != 0
+                    ? a.AvgInventory / a.CostOfSales * periodDays : null,
+                false,
+                !a.HasInventory ? Missing("INVENTORY")
+                    : $"{T("FinAnalysis.Inventory")} = {F2Ui.Fmt(a.Inventory)}; "
+                      + $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(a.CostOfSales)}; "
+                      + $"{T("FinAnalysis.PeriodDays")} = {periodDays}"),
         };
+    }
+
+    private Grid BuildFinancialCharts()
+    {
+        var host = new Grid { Height = 246, Margin = new Thickness(0, 0, 0, 8) };
+        host.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        host.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+        var currentBrush = Application.Current?.TryFindResource("AccentBrush") as Brush
+            ?? Brushes.SteelBlue;
+        var previousBrush = Application.Current?.TryFindResource("TextTertiaryBrush") as Brush
+            ?? Brushes.Gray;
+        var legend = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 0, 4, 3)
+        };
+        legend.Children.Add(new Rectangle
+        {
+            Width = 9, Height = 9, Fill = currentBrush,
+            Margin = new Thickness(4, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center
+        });
+        var currentLabel = new TextBlock
+        {
+            Text = T("FinAnalysis.CurrentPeriod"),
+            FontSize = 11,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        currentLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        legend.Children.Add(currentLabel);
+        legend.Children.Add(new Rectangle
+        {
+            Width = 9, Height = 9, Fill = previousBrush,
+            Margin = new Thickness(12, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center
+        });
+        var previousLabel = new TextBlock
+        {
+            Text = T("AcctAn.PrevValue"),
+            FontSize = 11,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        previousLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        legend.Children.Add(previousLabel);
+        Grid.SetRow(legend, 0);
+        host.Children.Add(legend);
+
+        var panels = new Grid();
+        panels.RowDefinitions.Add(new RowDefinition());
+        panels.RowDefinitions.Add(new RowDefinition());
+        panels.ColumnDefinitions.Add(new ColumnDefinition());
+        panels.ColumnDefinitions.Add(new ColumnDefinition());
+        Grid.SetRow(panels, 1);
+        host.Children.Add(panels);
+
+        for (var i = 0; i < 4; i++)
+        {
+            var index = i;
+            var panel = new Border
+            {
+                Margin = new Thickness(3),
+                Padding = new Thickness(7),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5)
+            };
+            panel.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+            panel.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+            var body = new Grid();
+            body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var title = new TextBlock
+            {
+                Text = T(ChartCategories[index]),
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 0, 3)
+            };
+            title.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            _chartTitles[index] = title;
+            body.Children.Add(title);
+            var canvas = new Canvas { ClipToBounds = true, MinHeight = 72 };
+            Grid.SetRow(canvas, 1);
+            body.Children.Add(canvas);
+            _chartCanvases[index] = canvas;
+            canvas.SizeChanged += (_, _) => DrawFinancialChart(index);
+            panel.Child = body;
+            Grid.SetRow(panel, index / 2);
+            Grid.SetColumn(panel, index % 2);
+            panels.Children.Add(panel);
+        }
+        return host;
+    }
+
+    private void DrawFinancialCharts()
+    {
+        for (var i = 0; i < _chartCanvases.Length; i++)
+            DrawFinancialChart(i);
+    }
+
+    private void DrawFinancialChart(int index)
+    {
+        if (index < 0 || index >= _chartCanvases.Length)
+            return;
+        var canvas = _chartCanvases[index];
+        if (canvas is null || canvas.ActualWidth < 100 || canvas.ActualHeight < 40)
+            return;
+        canvas.Children.Clear();
+
+        var keys = ChartRatioKeys[index];
+        var rows = _rows.Where(row => keys.Contains(row.Key, StringComparer.Ordinal)
+                && row.Numeric.HasValue)
+            .ToList();
+        if (rows.Count == 0)
+        {
+            var empty = new TextBlock
+            {
+                Text = T("Messages.NoData"),
+                FontSize = 11,
+                TextAlignment = TextAlignment.Center,
+                Width = canvas.ActualWidth
+            };
+            empty.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            Canvas.SetTop(empty, Math.Max(4, canvas.ActualHeight / 2 - 8));
+            canvas.Children.Add(empty);
+            return;
+        }
+
+        var showPrevious = _comparePrev.IsChecked == true
+            && rows.Any(row => row.PreviousNumeric.HasValue);
+        var values = rows.SelectMany(row => showPrevious
+                ? new[] { row.Numeric!.Value, row.PreviousNumeric ?? row.Numeric.Value }
+                : new[] { row.Numeric!.Value })
+            .ToList();
+        var min = Math.Min(0m, values.Min());
+        var max = Math.Max(0m, values.Max());
+        if (max == min)
+            max = min + 1m;
+
+        const double labelWidth = 112;
+        const double rightPadding = 8;
+        var plotLeft = labelWidth;
+        var plotWidth = Math.Max(20, canvas.ActualWidth - plotLeft - rightPadding);
+        var baseline = plotLeft + (double)((0m - min) / (max - min)) * plotWidth;
+        var currentBrush = Application.Current?.TryFindResource("AccentBrush") as Brush
+            ?? Brushes.SteelBlue;
+        var previousBrush = Application.Current?.TryFindResource("TextTertiaryBrush") as Brush
+            ?? Brushes.Gray;
+        var slot = Math.Max(17, (canvas.ActualHeight - 2) / rows.Count);
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            var y = 2 + i * slot;
+            var label = new TextBlock
+            {
+                Text = row.Ratio,
+                FontSize = 11,
+                MaxWidth = labelWidth - 8,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                ToolTip = row.Inputs
+            };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            Canvas.SetLeft(label, 2);
+            Canvas.SetTop(label, y + 2);
+            canvas.Children.Add(label);
+
+            void AddBar(decimal value, Brush brush, double top, string seriesName)
+            {
+                var end = plotLeft + (double)((value - min) / (max - min)) * plotWidth;
+                var bar = new Rectangle
+                {
+                    Width = Math.Max(1, Math.Abs(end - baseline)),
+                    Height = 5,
+                    Fill = brush,
+                    ToolTip = $"{row.Ratio} · {seriesName}: "
+                        + (row.IsPercent ? Percent(value) : F2Ui.Fmt(value))
+                        + Environment.NewLine + row.Inputs
+                };
+                Canvas.SetLeft(bar, Math.Min(baseline, end));
+                Canvas.SetTop(bar, top);
+                canvas.Children.Add(bar);
+            }
+
+            AddBar(row.Numeric!.Value, currentBrush, y + 2,
+                T("FinAnalysis.CurrentPeriod"));
+            if (showPrevious && row.PreviousNumeric is { } previous)
+                AddBar(previous, previousBrush, y + 10, T("AcctAn.PrevValue"));
+        }
     }
 
     private static string Percent(decimal value)
