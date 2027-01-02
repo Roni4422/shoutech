@@ -1410,28 +1410,38 @@ public static class GlPosting
     }
 
     /// <summary>
-    /// The period-close guard for posting paths that do NOT resolve a GL
-    /// period (the stock engine's stock-only documents — study SS3): refuses
-    /// with ACC-5021 when the date falls inside a CLOSED/LOCKED period (or a
-    /// closed fiscal year). Where NO period covers the date the guard stays
-    /// silent — companies that never defined fiscal years keep posting
-    /// stock exactly as before; the GL resolver above keeps its stricter
-    /// refusal for journal-bearing postings.
+    /// Period-close guard for stock-only operations that do not create a GL
+    /// entry. If a company has configured fiscal years, every operational
+    /// movement must belong to an existing OPEN period. A missing covering
+    /// period is not a bypass: it is outside the company's approved fiscal
+    /// coverage and is refused. Legacy companies with no fiscal-year setup
+    /// retain their pre-period behavior until fiscal periods are configured.
     /// </summary>
     public static void EnsureOpenPeriodForDate(
         DbConnection connection, DbTransaction? transaction, string prov, Guid companyId, DateOnly entryDate)
     {
-        // Stock-only documents carry no actor here, so the ops
-        // lock enforces for every poster on this path.
         EnsureOpsLock(connection, transaction, prov, companyId, entryDate, null);
         object entryDateValue = prov == "PostgreSQL"
             ? entryDate
             : entryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var covering = FindCoveringPeriod(connection, transaction, prov, companyId, entryDateValue);
-        if (covering is null)
+        if (covering is not null)
+        {
+            if (covering.Value.Status != "OPEN" || covering.Value.YearClosed)
+                throw PeriodClosedError(covering.Value);
             return;
-        if (covering.Value.Status != "OPEN" || covering.Value.YearClosed)
-            throw PeriodClosedError(covering.Value);
+        }
+
+        using var configured = CreateCommand(connection, transaction,
+            "SELECT COUNT(*) FROM fiscal_years WHERE CAST(company_id AS TEXT) = @company");
+        Add(configured, "@company", companyId.ToString("D"));
+        if (Convert.ToInt64(configured.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
+        {
+            var date = entryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            throw new AppError(ErrorCodes.PeriodClosedPosting,
+                $"Posting is not allowed: no open fiscal period covers {date}.",
+                "OUTSIDE COVERAGE", date, date, "NOT CONFIGURED");
+        }
     }
 
     private readonly record struct CoveringPeriod(string Name, string StartDate, string EndDate, string Status, bool YearClosed);
