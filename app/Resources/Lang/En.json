@@ -3343,7 +3343,8 @@
     "CtxSelectAll": "Select all",
     "CtxFitColumns": "Fit columns",
     "ReturnReason": "Return reason",
-    "SupplierCreditNoteRef": "Supplier credit note reference"
+    "SupplierCreditNoteRef": "Supplier credit note reference",
+    "ReturnReasonRequired": "Select a return reason."
   },
   "Vouchers": {
     "Amount": "Amount",
