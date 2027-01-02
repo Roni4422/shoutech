@@ -1362,9 +1362,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         outer.Children.Add(left);
         outer.Children.Add(right);
 
+        var headerStack = new StackPanel();
+        headerStack.Children.Add(outer);
+        headerStack.Children.Add(BuildExtraFieldsSection());
         var panel = new DockPanel { LastChildFill = true };
-        panel.Children.Add(outer);
-        panel.Children.Add(BuildExtraFieldsSection());
+        panel.Children.Add(headerStack);
         return panel;
     }
 
