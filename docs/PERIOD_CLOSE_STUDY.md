@@ -179,3 +179,29 @@ Functional scope adopted (IP rule — our own form, no copied layout):
   bounds with the next year's. This is the deliberate reconciliation of the
   Phenix pattern with our schema, recorded here rather than shipping a
   dangerous fake edit.
+
+## 8. Owner ruling — strict fiscal coverage and program read-only mode (2027-01-02)
+
+This ruling supersedes the earlier checkbox/roll-forward interpretation in §7.
+The fiscal option controls whether the company may extend its approved fiscal
+coverage. Extension is user-directed and has no fixed maximum number of months,
+periods, or years; it must create real fiscal-year and fiscal-period rows rather
+than silently accepting dates outside the ledger calendar.
+
+When extension is disabled, the configured accounting periods are authoritative:
+all financial, inventory, manufacturing, payroll, sales, purchasing, and other
+operational writes must belong to a matching OPEN period. A missing period is a
+hard refusal whenever the company has fiscal-year configuration; stock-only
+operations must not retain the old no-period bypass. When the active fiscal
+coverage expires, the entire application enters read-only mode: users may view,
+search, report, print, and export, but may not add, edit, delete, save, import,
+post, or execute operational changes. This is a company-wide policy, not a
+window-specific button state.
+
+A closed period remains immutable. Reopening is allowed only through the
+existing authorized, reason-required, audited reopen workflow. The policy must
+be enforced in shared application services and persistence/database boundaries,
+not merely by disabling controls in windows. The current implementation still
+needs the company-level extension setting, end-of-coverage read-only state,
+central window behavior, and write-path coverage tests before this ruling can
+be considered fully implemented.
