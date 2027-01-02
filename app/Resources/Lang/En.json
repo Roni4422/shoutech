@@ -3245,6 +3245,7 @@
     "PaymentCash": "Cash",
     "PaymentCredit": "Credit",
     "PaymentChecks": "Checks",
+    "PaymentBank": "Bank",
     "ReceiptNo": "Receipt no.",
     "Reference": "Reference",
     "Branch": "Branch",
