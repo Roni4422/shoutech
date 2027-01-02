@@ -73,7 +73,7 @@ public sealed class InvHdrT
         Assert.Contains("BuildExtraFieldsSection()", header);
         Assert.Contains("IsExpanded = false", code);
         Assert.Contains("Visibility = Visibility.Collapsed", code[extraStart..extraEnd]);
-        Assert.Contains("StyleButton(_btnAdditionalFields, \\"Invoice.AdditionalFields\\")", code);
+        Assert.Contains("StyleButton(_btnAdditionalFields, \"Invoice.AdditionalFields\")", code);
         Assert.Contains("_btnAdditionalFields.Visibility = _extraFields is null", code);
         Assert.Contains("_extraFields.Visibility = hasAdditionalData", code);
         Assert.Contains("_extraFields.Collapsed +=", code);
