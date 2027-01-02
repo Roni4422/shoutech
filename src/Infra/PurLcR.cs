@@ -867,6 +867,7 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
             status = Text(reader.GetValue(8)) ?? "";
         }
         if (status != "Draft") throw new InvalidOperationException("Only a draft landed-cost voucher can be posted.");
+        GlPosting.EnsureOpenPeriodForDate(connection, transaction, _provider, companyId, date);
         if (supplierId <= 0) throw new InvalidOperationException("The receipt must identify a supplier before landed costs can be posted.");
 
         var charges = new List<ChargePosting>();

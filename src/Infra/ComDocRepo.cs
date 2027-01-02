@@ -1470,7 +1470,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 // so GlPosting's journal mirror does not touch them).
                 var fx = FxRates.Resolve(connection, transaction, _provider,
                     companyId, currencyCode,
-                    DateOnly.Parse(docDate, CultureInfo.InvariantCulture), exchangeRate);
+                    reversalDate, exchangeRate);
                 var ledgerCompany = await PartyLedger.ResolveCompanyCodeAsync(
                     connection, transaction, _provider, companyText, cancellationToken).ConfigureAwait(false);
                 PartyLedger.WriteEntry(connection, transaction, _provider,
