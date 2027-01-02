@@ -160,7 +160,7 @@ public sealed class InvHdrT
         Assert.NotNull(dir);
         string Read(params string[] parts) => File.ReadAllText(
             Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()))
-            .Replace("\\r\\n", "\\n");
+            .Replace("\r\n", "\n");
 
         var win = Read("app", "Views", "InvoiceWin.cs");
         Assert.Contains("GoodsAccountName = kind == InvDocKind.OpeningStock", win);
