@@ -719,7 +719,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             {
                 var gateFx = FxRates.Resolve(connection, transaction, _provider,
                     Guid.Parse(companyId), currencyCode,
-                    reversalDate, exchangeRate);
+                    DateOnly.Parse(docDate, CultureInfo.InvariantCulture), exchangeRate);
                 await ApprSvc.GateAsync(connection, transaction, _provider,
                     companyId, ApprKinds.SalesInvoice,
                     docId.ToString(CultureInfo.InvariantCulture), docNo,
