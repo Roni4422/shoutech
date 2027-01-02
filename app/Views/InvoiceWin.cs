@@ -1469,10 +1469,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             LookupField(_txtSalesRep, () => ResolveLookupField(_txtSalesRep, CardStore.LoadSalesReps(), useCode: false, fromSearch: true)));
         if (_doc.Kind == InvDocKind.PurchaseInvoice)
             AddHeaderCell(grid, 1, 2, Tf("Invoice.DueDate", "Due date"), _dtDueDate);
-        AddHeaderCell(grid, 1, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
+        if (_doc.Kind != InvDocKind.Quotation)
+            AddHeaderCell(grid, 1, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
 
         AddHeaderCell(grid, 2, 0, Tf("Invoice.ReceiptNo", "Receipt no."), _txtReceiptNo);
-        AddHeaderCell(grid, 2, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
+        if (_doc.Kind != InvDocKind.Quotation)
+            AddHeaderCell(grid, 2, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
         AddHeaderCell(grid, 2, 4, Tf("Invoice.Insurance", "Insurance"), _txtInsurance);
         AddHeaderCell(grid, 3, 0, Tf("Invoice.PrintCount", "Print count"), _txtPrintCount);
 
@@ -4154,9 +4156,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 || doc.ValidTill is not null
                 || !string.IsNullOrWhiteSpace(doc.SalesRepName)
                 || !string.IsNullOrWhiteSpace(doc.CostCenter)
-                || !string.IsNullOrWhiteSpace(doc.Reference)
+                || (doc.Kind != InvDocKind.Quotation
+                    && (!string.IsNullOrWhiteSpace(doc.Reference)
+                        || !string.IsNullOrWhiteSpace(doc.BranchName)))
                 || !string.IsNullOrWhiteSpace(doc.ReceiptNo)
-                || !string.IsNullOrWhiteSpace(doc.BranchName)
                 || !string.Equals(_doc.GoodsAccountName,
                     InvDoc.DefaultGoodsAccountName(doc.Kind),
                     StringComparison.OrdinalIgnoreCase);
