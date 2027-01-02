@@ -194,6 +194,46 @@ public sealed class InvPostCorrectnessTests
     }
 
     [Fact]
+    public async Task OpeningStock_IsSingleCompanyDocumentAndPostsStockWithoutJournal()
+    {
+        using var db = await SeededAsync();
+
+        InvDoc BuildOpening()
+        {
+            var doc = BuildDoc(InvDocKind.OpeningStock, null, string.Empty,
+                qty: 5m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m,
+                paid: 0m, method: InvPaymentMethod.Cash);
+            doc.PartyId = null;
+            doc.PartyCode = string.Empty;
+            doc.PartyName = string.Empty;
+            doc.PartyAccountName = string.Empty;
+            doc.GoodsAccountName = string.Empty;
+            return doc;
+        }
+
+        var first = BuildOpening();
+        InvRepo.SaveDraft(first);
+
+        var duplicate = BuildOpening();
+        var duplicateError = Assert.Throws<InvalidOperationException>(
+            () => InvRepo.SaveDraft(duplicate));
+        Assert.Contains("already been entered", duplicateError.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, duplicate.DocId);
+
+        InvRepo.Post(first.DocId, InvDocKind.OpeningStock, Actor);
+
+        var posted = InvRepo.Load(first.DocId, InvDocKind.OpeningStock)!;
+        Assert.Equal(InvDocStatus.Posted, posted.Status);
+        Assert.Equal(string.Empty, posted.GoodsAccountName);
+        Assert.Equal(string.Empty, posted.JournalDocNo);
+        Assert.Equal(1005m, StockQty(db));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'OPN' AND source_doc_id = '{first.DocId}';"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM party_ledger WHERE doc_id = {first.DocId};"));
+    }
+
+    [Fact]
     public async Task SalesInvoice_FormattedCashAccountResolvesToChartCodeDuringPosting()
     {
         using var db = await SeededAsync();
