@@ -199,6 +199,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
             DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderHeaderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
+            EnsurePeriodOpen(connection, transaction, companyId, order.DocDate);
             if (order.Status is not (MfgOrderStatuses.Confirmed or MfgOrderStatuses.InProcess))
                 throw StageError(order, "generate job cards");
             await GenerateCardsInTransactionAsync(connection, transaction, _provider, companyId, order, userId, cancellationToken).ConfigureAwait(false);
@@ -227,6 +228,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
                 ?? throw new InvalidOperationException("Job card was not found for this company.");
             var order = await LoadOrderHeaderAsync(connection, transaction, companyId, card.OrderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
+            EnsurePeriodOpen(connection, transaction, companyId, order.DocDate);
             if (order.Status is not (MfgOrderStatuses.Confirmed or MfgOrderStatuses.InProcess))
                 throw StageError(order, "start a job card");
             if (card.Status != JobCardStatuses.Pending)
@@ -274,6 +276,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
                 ?? throw new InvalidOperationException("Job card was not found for this company.");
             var order = await LoadOrderHeaderAsync(connection, transaction, companyId, card.OrderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
+            EnsurePeriodOpen(connection, transaction, companyId, order.DocDate);
             if (order.Status is not (MfgOrderStatuses.Confirmed or MfgOrderStatuses.InProcess))
                 throw StageError(order, "record operation time");
             if (card.Status != JobCardStatuses.InProgress)
@@ -374,6 +377,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
                 ?? throw new InvalidOperationException("Job card was not found for this company.");
             var order = await LoadOrderHeaderAsync(connection, transaction, companyId, card.OrderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
+            EnsurePeriodOpen(connection, transaction, companyId, order.DocDate);
             if (order.Status is not (MfgOrderStatuses.Confirmed or MfgOrderStatuses.InProcess))
                 throw StageError(order, "complete a job card");
             if (card.Status != JobCardStatuses.InProgress)
@@ -645,6 +649,13 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
         => GlPosting.TryResolveAccount(connection, transaction, _provider, companyGuid, preferred) is not null
             ? preferred
             : fallback;
+
+    private void EnsurePeriodOpen(
+        DbConnection connection, DbTransaction transaction, string companyCode, DateOnly date)
+    {
+        GlPosting.EnsureOpenPeriodForDate(
+            connection, transaction, _provider, ResolveCompanyGuid(connection, transaction, companyCode), date);
+    }
 
     private Guid ResolveCompanyGuid(DbConnection connection, DbTransaction transaction, string companyCode)
     {

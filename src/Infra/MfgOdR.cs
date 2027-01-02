@@ -111,6 +111,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            EnsurePeriodOpen(connection, transaction, companyId, order.DocDate);
             DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, order.Id.ToString("D"));
             string? existingStatus = null;
             await using (var check = CreateCommand(connection, transaction,
@@ -222,6 +223,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
+            EnsurePeriodOpen(connection, transaction, companyId, order.DocDate);
             if (order.Status != MfgOrderStatuses.Draft)
                 throw new InvalidOperationException($"Only a draft manufacturing order can be posted (current status: '{order.Status}').");
             if (order.Lines.Count == 0)
@@ -446,6 +448,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
+            EnsurePeriodOpen(connection, transaction, companyId, DateOnly.FromDateTime(AppClock.Today));
             if (order.Status == MfgOrderStatuses.Cancelled)
                 throw new InvalidOperationException("Manufacturing order is already cancelled.");
             if (order.Status == MfgOrderStatuses.Closed)
@@ -670,6 +673,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
+            EnsurePeriodOpen(connection, transaction, companyId, order.DocDate);
             if (order.Status != MfgOrderStatuses.Draft)
                 throw StageError(order, "confirm");
             if (order.Lines.Count == 0)
@@ -717,6 +721,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
+            EnsurePeriodOpen(connection, transaction, companyId, order.DocDate);
             if (order.Status is not (MfgOrderStatuses.Confirmed or MfgOrderStatuses.InProcess))
                 throw StageError(order, "issue items");
             var seq = await NextEventSeqAsync(connection, transaction, order.Id, cancellationToken).ConfigureAwait(false);
@@ -843,6 +848,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
+            EnsurePeriodOpen(connection, transaction, companyId, order.DocDate);
             if (order.Status is not (MfgOrderStatuses.InProcess or MfgOrderStatuses.Completed))
                 throw StageError(order, "return items");
             // Aggregate duplicate instructions for one line before the
@@ -956,6 +962,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
+            EnsurePeriodOpen(connection, transaction, companyId, order.DocDate);
             if (order.Status != MfgOrderStatuses.InProcess)
                 throw StageError(order, "finish production");
             // Job-card scrap: units scrapped on completed cards can
@@ -1317,6 +1324,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
+            EnsurePeriodOpen(connection, transaction, companyId, order.DocDate);
             if (order.Status is not (MfgOrderStatuses.InProcess or MfgOrderStatuses.Completed))
                 throw StageError(order, "close");
             var seq = await NextEventSeqAsync(connection, transaction, order.Id, cancellationToken).ConfigureAwait(false);
@@ -2149,6 +2157,13 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
 
         /// <summary>Resolves the company Guid for GL posting from the
     /// company CODE this repository is keyed by.</summary>
+    private void EnsurePeriodOpen(
+        DbConnection connection, DbTransaction transaction, string companyCode, DateOnly date)
+    {
+        GlPosting.EnsureOpenPeriodForDate(
+            connection, transaction, _provider, ResolveCompanyGuid(connection, transaction, companyCode), date);
+    }
+
     private Guid ResolveCompanyGuid(DbConnection connection, DbTransaction transaction, string companyCode)
     {
         using var cmd = CreateCommand(connection, transaction,

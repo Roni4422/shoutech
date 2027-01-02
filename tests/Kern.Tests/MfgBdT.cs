@@ -131,6 +131,44 @@ public class ManufacturingBuildTests
         Assert.Equal(ErrorCodes.BomCycleDetected, transitive.Code);
     }
 
+    [Fact]
+    public async Task ManufacturingSaveAndIssue_RespectFiscalPeriod()
+    {
+        using var db = await SeededAsync();
+        var repo = new MfgOrderRepository("SQLite", db.ConnectionString);
+
+        var outside = new MfgOrder
+        {
+            DocDate = new DateOnly(2025, 5, 1),
+            ItemCode = "FG-1",
+            Qty = 1m,
+            UnitCode = "PCS",
+            Lines = new List<MfgOrderLine>
+            {
+                new() { LineKind = MfgLineKinds.Raw, ItemCode = "RM-1", Qty = 1m, UnitCode = "KG" }
+            }
+        };
+        var saveError = await Assert.ThrowsAsync<AppError>(() =>
+            repo.SaveDraftAsync(Company, outside, Actor));
+        Assert.Equal(ErrorCodes.PeriodClosedPosting, saveError.Code);
+
+        SeedItem(db, 1, "RM-1", "KG", 1m, null, 0m);
+        SeedItem(db, 2, "FG-1", "PCS", 1m, null, 0m);
+        SeedBalance(db, itemId: 1, qty: 100m, avg: 2m);
+        var order = await SaveStagedOrderAsync(repo, qty: 10m, rawQty: 20m,
+            overhead: 0m, stdUnitCost: 0m, withByProduct: false);
+        var rawLine = order.Lines.Single(line => line.LineKind == MfgLineKinds.Raw);
+        await repo.ConfirmAsync(Company, order.Id, Actor);
+
+        Exec(db, "UPDATE fiscal_periods SET status = 'CLOSED';");
+        var issueError = await Assert.ThrowsAsync<AppError>(() =>
+            repo.IssueAsync(Company, order.Id, new[] { new MfgIssueLine(rawLine.Id, 10m) }, Actor));
+        Assert.Equal(ErrorCodes.PeriodClosedPosting, issueError.Code);
+        Assert.Equal(100m, OnHand(db, 1));
+        Assert.Equal(MfgOrderStatuses.Confirmed,
+            (await repo.GetByDocNoAsync(Company, order.DocNo))!.Status);
+    }
+
     // ------------------------------------------------------------------
     // (b) Staged workflow: WIP + variance exact
     // ------------------------------------------------------------------
@@ -965,6 +1003,8 @@ public class ManufacturingBuildTests
 
         var structure = new AccountingStructureRepository("SQLite", connectionString);
         await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
+        if (DateTime.Today.Year != 2026)
+            await structure.CreateFiscalYearAsync(companyId, DateTime.Today.Year, Actor);
         foreach (var (code, name) in new[]
         {
             ("1203", "Inventory"), ("1211", "Work in Progress"), ("1212", "Finished Goods"),
