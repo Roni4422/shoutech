@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9ec1617c0ce97eca8f521318ee3ffd3292fba4b4",
+  "generated_from_commit": "d09f01e3a8d38e3b3af48d7dd91dd8032f063316",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893118,
       "lines": 20531,
-      "sha256": "1e694c865fd7e8c289f632e8736fbb6b20dbfca994ad241282ed1c3867fb4f23",
-      "git_blob": "f01dfee65ed6c89080ee9d44364f7f023ba077e1",
+      "sha256": "72747c0850e99422af6f9fc2cfb26f928d07798d6b43a88f03a46a126f8790da",
+      "git_blob": "684a81e717ec70346e42e590d96ec879ce48fce2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "023bbe59341f532380ac018bac943f3d9b84153a0c48ef6f5bcecfbaffd57958",
-      "git_blob": "2ad5a9f9bea8872afca203e1eed9bf463e5731fb",
+      "sha256": "57c42be23dc6a79a1e12489454389a5c7cdb47dfd7a1fc234c6a7bf418a93ec2",
+      "git_blob": "4ecf3a2b35859a1ab128ef835da2de53a0da5874",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,18 +4487,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314605,
       "lines": 1167,
-      "sha256": "1fe4aff36c1ffd2208476226e060049390eb7e326a2d23c92515953d8ab793eb",
-      "git_blob": "0805ab1453c0f49b1b42736306f397112a0fe385",
+      "sha256": "15244667b1abf7beb72bbe1ed546a04f45d11f1471e1d844b3403dc0da205b28",
+      "git_blob": "c1d08c74788a7a6feea518e21064471417ffd6b6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 497747,
-      "lines": 16117,
-      "sha256": "c808b78d4676b8990acc54e115f87b1de2d93a3a64a9bd8dd80320fc67561de7",
-      "git_blob": "934bc9afb3000e9013b5ba42ebb9c42685621e08",
+      "bytes": 497813,
+      "lines": 16119,
+      "sha256": "c6f72094c46361b9af1194b0cae770c0040d7e34e979e36618cf59c8dc0e0205",
+      "git_blob": "54d061d3ec58f0e1100de763f36520df030c6470",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8095,10 +8095,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvHdrT.cs",
-      "bytes": 19364,
+      "bytes": 19313,
       "lines": 351,
-      "sha256": "b256628441e0bcbbb29c1566efd3b0b13d4192b30020a387828e4631c6b96681",
-      "git_blob": "a30737211917776dd384cefd25565c854848b89a",
+      "sha256": "a4ebd5fc584fb71a93603e70a4570979668215ca638e0b024d86d29245e017f5",
+      "git_blob": "14da1e50ced7d34c2ca088e944b717ef85a35099",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Invoice header layout and payment behavior regression checks: two aligned rows per side for commercial headers, distinct document-family layouts, a flat window-surface header, and exactly three payment situations. Additional fields remain c"
@@ -9175,10 +9175,10 @@
     },
     {
       "path": "tests/Kern.Tests/WinLayT.cs",
-      "bytes": 23582,
+      "bytes": 23557,
       "lines": 508,
-      "sha256": "6430efd481c8a4a130c65085208c0fed5e321c8e01557de7159da2a054730c46",
-      "git_blob": "2610f3da107a792ecdaaf24ce2be621d79fbc636",
+      "sha256": "fe514dc6e47dc3293bde194a96ca7ed063d919113be818847902d0d0a3d487a3",
+      "git_blob": "5b4e1cda2d98401f3a85cdfe5609de3f86edb4fb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window layout/opening contract (Man 2026-12-30): * top/bottom sections shrink to their fields; in invoices and vouchers (every grid work window) the table is the largest section at open and takes all remaining height; * every window opens i"
