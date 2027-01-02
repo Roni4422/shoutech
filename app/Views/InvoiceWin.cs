@@ -447,7 +447,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     && !string.IsNullOrWhiteSpace(party.NameAr)
                     ? party.NameAr
                     : party.NameEn;
-                ApplyParty(party.LedgerId > 0 ? party.LedgerId : null, party.Code, name);
+                ApplyParty(party.LedgerId > 0 ? party.LedgerId : null, party.Code, name, party.GlAccountCode);
             },
             query => ContextSearch.Party(
                 this,
