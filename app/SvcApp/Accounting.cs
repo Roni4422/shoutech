@@ -677,21 +677,19 @@ internal static class AccRepo
                     string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-            var preferred = postable.FirstOrDefault(account =>
-                string.Equals(account.Code, preferredCode, StringComparison.OrdinalIgnoreCase));
-            if (preferred is not null)
-                return FormatAccountDisplay(preferred);
-
             var matches = postable.Where(account =>
+                account.Code.StartsWith(preferredCode, StringComparison.OrdinalIgnoreCase) ||
                 nameTerms.Any(term =>
                     account.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
                     account.NameEn.Contains(term, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 
             var defaults = matches.Where(account => account.IsDefault).ToList();
+            var preferred = matches.FirstOrDefault(account =>
+                string.Equals(account.Code, preferredCode, StringComparison.OrdinalIgnoreCase));
             var selected = defaults.Count == 1
                 ? defaults[0]
-                : matches.Count == 1 ? matches[0] : null;
+                : preferred ?? (matches.Count == 1 ? matches[0] : null);
             return FormatAccountDisplay(selected);
         }
         catch (Exception ex)
