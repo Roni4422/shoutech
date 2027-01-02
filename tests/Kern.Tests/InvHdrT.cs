@@ -113,6 +113,7 @@ public sealed class InvHdrT
         // Credit: party account follows the party's linked GL account.
         Assert.Contains("ResolvePartyAccountDisplay(code, glAccountCode)", win);
         Assert.Contains("party.GlAccountCode", win);
+        Assert.Contains("accountCode = _doc.IsSalesSide ? \"1201\" : \"2201\"", win);
         Assert.Contains("InvPaymentMethod.Bank", win);
         Assert.Contains("Bank = 4", doc);
         Assert.Contains("_txtPartyAccount.IsReadOnly = false;", win);
