@@ -161,7 +161,9 @@ public sealed class RptAuditUiT
     public void FinancialAnalysisAddsItsFlatFilterGridOnlyOnce()
     {
         var source = Read("app", "Views", "FinAnW.cs");
-        Assert.Single(Regex.Matches(source, @"content\.Children\.Add\(filter\);"));
+        Assert.Single(Regex.Matches(source, @"content\.Children\.Add\(filterHost\);"));
+        Assert.Contains("Content = filter", source);
+        Assert.Contains("MaxHeight = 82", source);
         Assert.Contains("F2Ui.CreateFormGrid(3)", source);
         Assert.Contains("F2Ui.AddField(_labels, filter, 0, 0, \"FinAnalysis.From\", _from)", source);
         Assert.Contains("F2Ui.AddField(_labels, filter, 0, 1, \"FinAnalysis.To\", _to)", source);
