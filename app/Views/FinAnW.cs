@@ -560,6 +560,11 @@ public sealed class FinancialAnalysisWin : BaseWin
                 Padding = new Thickness(5, 1, 5, 1)
             };
             F2Ui.StyleButton(button, labelKey);
+            button.Height = 22;
+            button.MinHeight = 22;
+            button.MaxHeight = 22;
+            button.Margin = new Thickness(0, 1, 0, 1);
+            button.Padding = new Thickness(4, 0, 4, 0);
             button.Click += (_, _) =>
             {
                 if (!Allowed)
