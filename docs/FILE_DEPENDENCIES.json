@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3fbeff51a757562ac7a6817ec8a72437c0cd1616",
+  "generated_from_commit": "785bb7f216e04a49fcd7e9ad4ab0b25f70fdd068",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893118,
       "lines": 20531,
-      "sha256": "6f1b88eea3445a02032ecd3dc4a63526c2d2b8744edb3411431e3e2cd8be72e3",
-      "git_blob": "eaddae0530a9c6a4f72ffa048274737a8b96c0cc",
+      "sha256": "01c6d5d56093e06872b9def5448dbd9007640ffa7fa498017a9cca20cc1924e9",
+      "git_blob": "86a17083c576e396218049466a9b7119ea13aaf4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "0d821be93dadb191f5e1a0969c94ee4c3d321e1d40e7f01dff8233bfd3cdb1d0",
-      "git_blob": "6248dcc5a486225021265475af9dbc3b5a9a8773",
+      "sha256": "a6fed91b2090adc5f7c00a1e0a628729d15de42aae41c9d4011f2f090cbf1257",
+      "git_blob": "345f17d69ab527fd997cf2554b55498ca08c78da",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314605,
       "lines": 1167,
-      "sha256": "cd3b6f32ce5907773260ecab1b953d34f0bc390b53771d8f7e137017d96517cd",
-      "git_blob": "c1cbbb5db05e3d38e4c7df7e9c9ef4abb3b344b0",
+      "sha256": "16ae44f481e6269813e8d9002b7ad63cd65408ce364a7f461dacff32d19b7438",
+      "git_blob": "3ff942fceaa619b287206bd2ee95a763e4d32a37",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497813,
       "lines": 16119,
-      "sha256": "c44fda93c6e3424ca735a49d20e52a3429e6139a003c85f100d02cf04a61f1bd",
-      "git_blob": "9636a564efb43b5e7427638816dc5177db36bc2e",
+      "sha256": "6b4e63286fc06cd1b4703ed58e100b7912e8c883d84d3857601bbb3fa3abfe10",
+      "git_blob": "de38d414fe411d2c2adb84aef915a468f2b3bde9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7785,10 +7785,10 @@
     },
     {
       "path": "tests/Kern.Tests/CommT.cs",
-      "bytes": 18844,
-      "lines": 405,
-      "sha256": "9cc46331b610e89d63ff463dbc0380d1b713ca2397b927acffae41851ee3c5b8",
-      "git_blob": "3182101c84934b8bc25f6d7b26e686579433f080",
+      "bytes": 18977,
+      "lines": 407,
+      "sha256": "5e5d99c03aa0f25ebe229b615821de4341569c37f73b37f5c9e2453c17696508",
+      "git_blob": "02629304b071cd74732fbf775acbc53712f64be2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Sales-commission durability (audit fix): generation is ATOMIC with posting on every path — native invoice/return (InvRepo.Post, the seam InvoiceWin, the sales-return window and POS returns share), chain/recurring auto-post (PostSalesAsync) "
@@ -8005,10 +8005,10 @@
     },
     {
       "path": "tests/Kern.Tests/GlPstT.cs",
-      "bytes": 53369,
-      "lines": 1077,
-      "sha256": "53e8c8ab3bbad4945ffe078ba07373c246ded23ecf2557fa6a14c060a0bc20a3",
-      "git_blob": "2755cfd9fd9f656b56f0a16eddfe6dd6f4fda20f",
+      "bytes": 53598,
+      "lines": 1080,
+      "sha256": "44bf0941f7af9ee1a962720cca0b524fc56cdba839078b2d86a8a82926ba7d50",
+      "git_blob": "d0d4441be8633769e98469e9931c727617a87a70",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 3 — real GL posting for operational documents (sweep J-2 + J-3). Pins, against real migrated SQLite databases: * posting a sales / purchase invoice, sales / purchase return or POS sale through InvRepo creates a REAL, balanced"
@@ -8105,10 +8105,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
-      "bytes": 161712,
-      "lines": 3089,
-      "sha256": "c6cb5fcbff7f6090b7fa027a97c910dfb6a01d119f8e7849959f54802480c1c6",
-      "git_blob": "f7a11832f5dc2f0b5ca7166e6eec02bc9eb2ae16",
+      "bytes": 161863,
+      "lines": 3091,
+      "sha256": "96dea7ba4ec1d9335021e4d1953937c05a95e56c740d2296646f8b4c7ffd92eb",
+      "git_blob": "462c10093ac3ee525f5ce4754fa4607ff8fe6606",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
@@ -8415,10 +8415,10 @@
     },
     {
       "path": "tests/Kern.Tests/OrdChT.cs",
-      "bytes": 193392,
-      "lines": 3262,
-      "sha256": "6ab7e4640875fcba3a585c246d0b7aadb39651ee3bc74fcf43b9662195540fbc",
-      "git_blob": "dc5993b9ef55484bee439a9ef9803bb9e96b5338",
+      "bytes": 194639,
+      "lines": 3277,
+      "sha256": "335158f1183ea900e80868b3f1c2fc4ba4998410119c162da0bb492f89c72685",
+      "git_blob": "a2b5245b8df078f961c8c5faef3579072e424c14",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 9 — order-chain wiring + DocSearch open: (a) DocSearch's load path returns THE stored document (id + totals) for order and invoice kinds, and search matches both company keys the document tables carry (Guid for the order/chai"
@@ -8545,10 +8545,10 @@
     },
     {
       "path": "tests/Kern.Tests/PosBdT.cs",
-      "bytes": 100134,
-      "lines": 1807,
-      "sha256": "a421f829002ac7743e1d01c9184fd4aaf966db8b47fb35ec3b0fb7ebf3158a8a",
-      "git_blob": "9db7095bbbe67d1de71fa8a0fa2f9f3cfdd0ccb8",
+      "bytes": 100100,
+      "lines": 1809,
+      "sha256": "7471cd14e9044c4e0ba424ed9d7a7bd2f702262ec65b8bf39bc2482f0302c97e",
+      "git_blob": "8657d0f9759211bd7a2b67f92f186fbda8a35129",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "BUILD POS (migration 066) — pins, against real migrated SQLite databases: * the pure tender math: a 60 cash / 40 card split settles a 100 bill with no change; cash tendered 70 applied 60 gives 10 change; a mismatch is POS-1004; on-account f"
@@ -8645,10 +8645,10 @@
     },
     {
       "path": "tests/Kern.Tests/PtyUnT.cs",
-      "bytes": 76285,
-      "lines": 1227,
-      "sha256": "6359674fec9ef53abb728eca23fac2d8b168d75eb37666a173fd2767538238c0",
-      "git_blob": "d44d7c48af79c42db2e1c1b03c8eaff16ce16580",
+      "bytes": 76418,
+      "lines": 1229,
+      "sha256": "a069645fa0b5d2e7e9c18541d86a0071e5d8afe6e78ee87136639102f6c96657",
+      "git_blob": "ad54e183650a790335b73dd6b734fbaa9b8fd357",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 4 (party unification + settlement chain, migration 061): - a customer created in the card's store (parties) resolves in the operational invoice lookup (TaxSvc) — the scenario that failed while two party masters existed (sweep"
@@ -9205,10 +9205,10 @@
     },
     {
       "path": "tests/Kern.Tests/WthTxT.cs",
-      "bytes": 28322,
-      "lines": 423,
-      "sha256": "6868e90165b0a0b3b96f5651f4443e54d72e7aca257750e38a9e7bf40238a412",
-      "git_blob": "16d1a30b01c01f025ffa9f0db767aff12b795b31",
+      "bytes": 28455,
+      "lines": 425,
+      "sha256": "bcd4a2bbb9c58e575c3a220a16c85bd049fbf20b972bb690301e1caabcb38ba8",
+      "git_blob": "b8ca289d4404b84b948c5d2d7cf539a028b77265",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "W1 — Withholding tax / TDS (migration 114). The same scenarios are EXECUTED headlessly on Linux by tools/W1Harness (36/36 PASS, see docs/PURCHASE_CYCLE_COMPLETION.md §4 W1); these facts are the Windows-suite mirror (execution owed on Window"
