@@ -896,7 +896,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         };
     }
 
-    private void ResolveAccountField(TextBox field, bool fromSearch)
+    private bool ResolveAccountField(TextBox field, bool fromSearch)
     {
         var text = field.Text.Trim();
         var partyAccount = ReferenceEquals(field, _txtPartyAccount);
@@ -912,12 +912,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 && IsEligible(match.Account))
             {
                 field.Text = AccRepo.FormatAccountDisplay(match.Account);
-                return;
+                return true;
             }
         }
         else if (!fromSearch && text.Length == 0)
         {
-            return;
+            return false;
         }
 
         var choices = candidates
@@ -926,12 +926,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var pick = PickWin.ShowPicker(this,
             partyAccount ? Tf("Invoice.PartyAccount", "Party account") : Tf("Invoice.GoodsAccount", "Goods account"),
             choices, text);
-        if (pick is not null)
-        {
-            var selected = AccRepo.MatchAccount(pick.Code).Account;
-            if (IsEligible(selected))
-                field.Text = AccRepo.FormatAccountDisplay(selected);
-        }
+        if (pick is null)
+            return false;
+
+        var selected = AccRepo.MatchAccount(pick.Code).Account;
+        if (!IsEligible(selected))
+            return false;
+
+        field.Text = AccRepo.FormatAccountDisplay(selected);
+        return true;
     }
 
     // Man 2026-12-25: cash defaults the party account to the
