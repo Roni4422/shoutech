@@ -43,10 +43,12 @@ public enum InvPaymentMethod
     Cash = 0,
     /// <summary>Credit - party account cleared until party is chosen, then follows party AR/AP account.</summary>
     Credit = 1,
-    /// <summary>Checks - party account defaults to bank; still editable.</summary>
+    /// <summary>Legacy cheque settlement retained for existing documents.</summary>
     Checks = 2,
     /// <summary>Card - bank card networks (K-Net, Visa, ...); settles through the bank.</summary>
-    Card = 3
+    Card = 3,
+    /// <summary>Bank transfer or bank settlement; party account defaults to a bank ledger.</summary>
+    Bank = 4
 }
 
 /// <summary>One line on a commercial invoice / return.</summary>
@@ -642,9 +644,8 @@ public sealed class InvDoc
             case InvPaymentMethod.Credit:
                 if (!partyJustResolved)
                     PartyAccountName = string.Empty;
-                else if (!string.IsNullOrWhiteSpace(PartyName))
-                    PartyAccountName = PartyName;
                 break;
+            case InvPaymentMethod.Bank:
             case InvPaymentMethod.Checks:
                 if (string.IsNullOrWhiteSpace(PartyAccountName) ||
                     string.Equals(PartyAccountName, DefaultCashAccountName(), StringComparison.OrdinalIgnoreCase) ||
