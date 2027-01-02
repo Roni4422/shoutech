@@ -53,7 +53,8 @@ public sealed class InvHdrT
         Assert.True(extraStart >= 0 && extraEnd > extraStart);
         Assert.DoesNotContain("Invoice.GoodsAccount", code[extraStart..extraEnd]);
         Assert.Contains("new GridLength(3, GridUnitType.Star)", code);
-        Assert.DoesNotContain("headerHost = new Border", code);
+        Assert.Contains("headerHost = new Border", code);
+        Assert.Contains("BorderThickness = new Thickness(0)", code);
         Assert.Contains("Background = Brushes.Transparent", code);
 
         var paymentStart = code.IndexOf("private void BuildPaymentCombo()", StringComparison.Ordinal);
