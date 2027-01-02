@@ -6733,6 +6733,9 @@ public static class InvRepo
         var customerAccount = doc.Kind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn
             ? GlPosting.ResolveCustomerAccount(connection, tx, provider, companyGuid, Company, doc.PartyId, doc.PartyCode)
             : GlAccounts.Receivable;
+        var supplierAccount = doc.Kind is InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn
+            ? GlPosting.ResolveSupplierAccount(connection, tx, provider, companyGuid, Company, doc.PartyId, doc.PartyCode)
+            : GlAccounts.Payable;
 
         // Settlement account for any amount paid at the document: cash
         // box for Cash, bank for Bank/legacy cheque/Card; a credit document is never
@@ -7015,12 +7018,12 @@ public static class InvRepo
                             Add(alloc.CommissionAccountCode, alloc.CommissionAmount, 0);
                         paidGross += alloc.Amount;
                     }
-                    Add(GlAccounts.Payable, 0, grand - paidGross);
+                    Add(supplierAccount, 0, grand - paidGross);
                 }
                 else
                 {
                     Add(settleAccount, 0, paid);
-                    Add(GlAccounts.Payable, 0, grand - paid);
+                    Add(supplierAccount, 0, grand - paid);
                 }
                 // Withholding (W1): AP was credited GROSS above; the
                 // deduction leg moves the withheld part out of AP into
@@ -7028,7 +7031,7 @@ public static class InvRepo
                 // NET while the gross credit stays visible in the entry.
                 if (withholding is { Amount: > 0m } wht && wht.AccountCode is not null)
                 {
-                    Add(GlAccounts.Payable, wht.Amount, 0);
+                    Add(supplierAccount, wht.Amount, 0);
                     Add(wht.AccountCode, 0, wht.Amount);
                 }
                 break;
@@ -7057,7 +7060,7 @@ public static class InvRepo
                             Add(alloc.CommissionAccountCode, 0, alloc.CommissionAmount);
                         refundedGross += alloc.Amount;
                     }
-                    Add(GlAccounts.Payable, grand - refundedGross, 0);
+                    Add(supplierAccount, grand - refundedGross, 0);
                 }
                 else
                 {
@@ -7123,7 +7126,7 @@ public static class InvRepo
                 if (reversalWithholding.Amount > 0m && reversalWithholding.Account is not null)
                 {
                     Add(reversalWithholding.Account, reversalWithholding.Amount, 0);
-                    Add(GlAccounts.Payable, 0, reversalWithholding.Amount);
+                    Add(supplierAccount, 0, reversalWithholding.Amount);
                 }
                 break;
             }
