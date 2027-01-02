@@ -115,6 +115,10 @@ public sealed class InvHdrT
         Assert.DoesNotContain("Invoice.GoodsAccount", header);
         Assert.DoesNotContain("PartyAccountLabelKey", header);
         Assert.Contains("if (_doc.Kind == InvDocKind.Quotation)", code);
+        var extraStart = code.IndexOf("private Expander BuildExtraFieldsSection()", StringComparison.Ordinal);
+        var extraEnd = code.IndexOf("private DockPanel BuildTransferHeaderPanel()", extraStart, StringComparison.Ordinal);
+        var extra = code[extraStart..extraEnd];
+        Assert.Contains("if (_doc.Kind != InvDocKind.Quotation)", extra);
     }
 
     /// <summary>
@@ -171,6 +175,11 @@ public sealed class InvHdrT
         var stock = win[start..end];
         Assert.Contains("Invoice.Warehouse", stock);
         Assert.Contains("Invoice.Date", stock);
+        Assert.Contains("var left = CreateFormGrid(1.2)", stock);
+        Assert.Contains("var right = CreateFormGrid(1.2)", stock);
+        Assert.Contains("for (var row = 0; row < 2; row++)", stock);
+        Assert.Contains("Grid.SetColumn(right, 0)", stock);
+        Assert.Contains("Grid.SetColumn(left, 1)", stock);
         Assert.DoesNotContain("_cmbPayment", stock);
         Assert.DoesNotContain("_txtParty", stock);
         Assert.DoesNotContain("_txtReference", stock);
