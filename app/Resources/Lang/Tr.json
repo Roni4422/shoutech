@@ -3353,7 +3353,8 @@
     "CtxSelectAll": "Tümünü seç",
     "CtxFitColumns": "Sütunları sığdır",
     "ReturnReason": "İade nedeni",
-    "SupplierCreditNoteRef": "Tedarikçi alacak dekontu referansı"
+    "SupplierCreditNoteRef": "Tedarikçi alacak dekontu referansı",
+    "ReturnReasonRequired": "Bir iade nedeni seçin."
   },
   "CompanyWizard": {
     "Creating": {
