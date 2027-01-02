@@ -3515,6 +3515,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private string ResolvePartyAccountDisplay(string partyCode, string? glAccountCode = null)
     {
+        if (string.IsNullOrWhiteSpace(partyCode))
+            return string.Empty;
+
         var accountCode = glAccountCode?.Trim();
         if (string.IsNullOrWhiteSpace(accountCode))
         {
@@ -3524,8 +3527,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             accountCode = party?.GlAccountCode?.Trim();
         }
 
+        // Match the posting resolver: use the party-specific ledger when
+        // configured, otherwise the company control account (AR 1201 / AP 2201).
         if (string.IsNullOrWhiteSpace(accountCode))
-            return string.Empty;
+            accountCode = _doc.IsSalesSide ? "1201" : "2201";
 
         var account = AccRepo.MatchAccount(accountCode).Account;
         if (account is null ||
