@@ -22,7 +22,7 @@ namespace Kern.Tests;
 public sealed class InvHdrT
 {
     [Fact]
-    public void Header_EightFields_FourLargeFourSmall_RestFolded()
+    public void Header_FourRows_LeftRightGroups_FlatSurface_AndThreePaymentChoices()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
@@ -37,33 +37,43 @@ public sealed class InvHdrT
         Assert.True(start >= 0 && end > start);
         var header = code[start..end];
 
-        // Four rows, large column twice the small column: the
-        // four large fields are equal, the four small are equal.
-        Assert.Contains("var grid = CreateFormGrid(2.0, 1.0);", header);
-        Assert.Contains("for (var i = 0; i < 4; i++)", header);
-        Assert.DoesNotContain("AddHeaderCell(grid, 4,", header);
+        // The header is a borderless two-column layout with four aligned rows.
+        Assert.Contains("var outer = new Grid", header);
+        Assert.Contains("var left = new Grid", header);
+        Assert.Contains("var right = new Grid", header);
+        Assert.Contains("for (var row = 0; row < 4; row++)", header);
+        Assert.Contains("AddHeaderCell(left, 0, 0, Tf(PartyNameKey()", header);
+        Assert.Contains("AddHeaderCell(left, 1, 0, Tf(\"Invoice.Currency\"", header);
+        Assert.Contains("AddHeaderCell(left, 1, 2, Tf(\"Invoice.Equivalence\"", header);
+        Assert.Contains("AddHeaderCell(left, 2, 0, Tf(\"Invoice.Date\"", header);
+        Assert.Contains("AddHeaderCell(left, 2, 2, Tf(\"Invoice.PaymentMethod\"", header);
+        Assert.Contains("AddHeaderCell(left, 3, 0, Tf(\"Invoice.Statement\"", header);
+        Assert.Contains("AddHeaderCell(right, 0, 0, Tf(\"Invoice.AutoNumber\"", header);
+        Assert.Contains("AddHeaderCell(right, 1, 0, Tf(\"Invoice.Warehouse\"", header);
+        Assert.Contains("AddHeaderCell(right, 2, 0, Tf(\"Invoice.GoodsAccount\"", header);
+        Assert.Contains("AddHeaderCell(right, 3, 0, Tf(PartyAccountLabelKey()", header);
 
-        // The eight fields, large at label column 0, small at 2.
-        Assert.Contains("AddHeaderCell(grid, 0, 0, Tf(PartyNameKey()", header);
-        Assert.Contains("AddHeaderCell(grid, 0, 2, Tf(\"Invoice.Date\"", header);
-        Assert.Contains("AddHeaderCell(grid, 1, 0, Tf(\"Invoice.Warehouse\"", header);
-        Assert.Contains("AddHeaderCell(grid, 1, 2, Tf(\"Invoice.PaymentMethod\"", header);
-        Assert.Contains("AddHeaderCell(grid, 2, 0, Tf(PartyAccountLabelKey()", header);
-        Assert.Contains("AddHeaderCell(grid, 2, 2, Tf(\"Invoice.Currency\"", header);
-        Assert.Contains("AddHeaderCell(grid, 3, 0, Tf(\"Invoice.Statement\"", header);
-        Assert.Contains("AddHeaderCell(grid, 3, 2, Tf(\"Invoice.Equivalence\"", header);
+        var extraStart = code.IndexOf("private Expander BuildExtraFieldsSection()", StringComparison.Ordinal);
+        var extraEnd = code.IndexOf("private DockPanel BuildTransferHeaderPanel()", StringComparison.Ordinal);
+        Assert.True(extraStart >= 0 && extraEnd > extraStart);
+        Assert.DoesNotContain("Invoice.GoodsAccount", code[extraStart..extraEnd]);
+        Assert.Contains("new GridLength(3, GridUnitType.Star)", code);
+        Assert.DoesNotContain("headerHost = new Border", code);
+        Assert.Contains("Background = Brushes.Transparent", code);
 
-        // Nothing beyond the eight in the visible header: the
-        // rest folds, collapsed, and opens for a loaded document
-        // that carries any folded field.
-        Assert.DoesNotContain("Invoice.GoodsAccount", header);
-        Assert.DoesNotContain("Invoice.SalesRep", header);
-        Assert.DoesNotContain("Invoice.Reference", header);
-        Assert.DoesNotContain("Invoice.Tax\"", header);
+        var paymentStart = code.IndexOf("private void BuildPaymentCombo()", StringComparison.Ordinal);
+        var paymentEnd = code.IndexOf("private Grid BuildFooterPanel()", StringComparison.Ordinal);
+        Assert.True(paymentStart >= 0 && paymentEnd > paymentStart);
+        var payment = code[paymentStart..paymentEnd];
+        Assert.Contains("Tag = \"Cash\"", payment);
+        Assert.Contains("Tag = \"Credit\"", payment);
+        Assert.Contains("Tag = \"Checks\"", payment);
+        Assert.Contains("Invoice.PaymentBank", payment);
+        Assert.DoesNotContain("LoadPaymentSituations", payment);
+
         Assert.Contains("BuildExtraFieldsSection()", header);
         Assert.Contains("IsExpanded = false", code);
         Assert.Contains("_extraFields.IsExpanded =", code);
-        Assert.Contains("Invoice.GoodsAccount", code);
         Assert.Contains("Invoice.DueDate", code);
         Assert.Contains("Invoice.ValidTill", code);
 
@@ -104,8 +114,13 @@ public sealed class InvHdrT
         var win = Read("app", "Views", "InvoiceWin.cs");
         // Cash: party account is the cash box by default.
         Assert.Contains("_txtPartyAccount.Text = InvDoc.DefaultCashAccountName();", win);
-        // Credit: party account follows the entered party name.
-        Assert.Contains("_txtPartyAccount.Text = name;", win);
+        // Credit: party account follows the party's linked GL account.
+        Assert.Contains("ResolvePartyAccountDisplay(code, glAccountCode)", win);
+        Assert.Contains("party.GlAccountCode", win);
+        Assert.Contains("_txtPartyAccount.IsReadOnly = false;", win);
+        var accounting = Read("app", "SvcApp", "Accounting.cs");
+        Assert.Contains("IsCashAccount", accounting);
+        Assert.Contains("IsBankAccount", accounting);
         // Credit requires the party on all four commercial kinds.
         Assert.Contains(
             "InvDocKind.SalesInvoice or InvDocKind.SalesReturn\n                or InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn",
