@@ -6715,12 +6715,10 @@ public static class InvRepo
         if (doc.Kind != InvDocKind.OpeningStock && usesHeaderSettlement && doc.PaymentAllocations.Count == 0 &&
             !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
             throw new InvalidOperationException($"The party account '{doc.PartyAccountName.Trim()}' does not match exactly one postable chart account.");
-        // Legacy opening inventory: the header field was the
-        // opening counterpart account. Its legacy default caption
-        // ("Opening Inventory Account") is not a chart account;
-        // it means the default opening equity counterpart, so it
-        // must not refuse posting. Any other unresolved name is
-        // still refused loudly below.
+        // Legacy compatibility only: older opening inventory
+        // drafts may still carry the former default caption. New
+        // opening inventory documents leave this optional field blank,
+        // and their posting policy never creates a journal voucher.
         var openingLegacyDefault = doc.Kind == InvDocKind.OpeningStock &&
             (string.IsNullOrWhiteSpace(doc.GoodsAccountName)
                 || string.Equals(doc.GoodsAccountName.Trim(), "Opening Inventory Account",
