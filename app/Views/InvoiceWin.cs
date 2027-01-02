@@ -1508,7 +1508,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private void LoadReturnReasonOptions()
     {
-        _cmbReturnReason.IsEditable = true;
+        _cmbReturnReason.IsEditable = false;
         _cmbReturnReason.IsTextSearchEnabled = true;
         _cmbReturnReason.Items.Clear();
         var language = LangDirSv.GetEffectiveLanguageCode();
@@ -3987,8 +3987,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
         _doc.ReceiptNo = IsOpening ? string.Empty : _txtReceiptNo.Text.Trim();
         if (_doc.Kind == InvDocKind.SalesReturn)
-            _doc.ReturnReasonCode = (_cmbReturnReason.SelectedItem as ComboBoxItem)?.Tag?.ToString()
-                ?? _cmbReturnReason.Text.Trim();
+        {
+            var returnReason = (_cmbReturnReason.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+            if (string.IsNullOrWhiteSpace(returnReason))
+                throw new InvalidOperationException(Tf("Invoice.ReturnReasonRequired", "Select a return reason."));
+            _doc.ReturnReasonCode = returnReason;
+        }
         if (_doc.Kind == InvDocKind.PurchaseReturn)
             _doc.SupplierCreditNoteRef = _txtSupplierCreditNoteRef.Text.Trim();
         _doc.Reference = IsOpening ? string.Empty : _txtReference.Text.Trim();
