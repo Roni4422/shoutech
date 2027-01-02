@@ -3486,7 +3486,8 @@
     "CtxSelectAll": "تحديد الكل",
     "CtxFitColumns": "ملاءمة الأعمدة",
     "ReturnReason": "سبب المرتجع",
-    "SupplierCreditNoteRef": "مرجع الإشعار الدائن للمورد"
+    "SupplierCreditNoteRef": "مرجع الإشعار الدائن للمورد",
+    "ReturnReasonRequired": "اختر سبب المرتجع."
   },
   "Vouchers": {
     "Amount": "المبلغ",
