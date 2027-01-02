@@ -894,6 +894,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             InvPaymentMethod.Cash => accounts.Where(AccRepo.IsCashAccount).ToList(),
             InvPaymentMethod.Bank or InvPaymentMethod.Checks => accounts.Where(AccRepo.IsBankAccount).ToList(),
+            InvPaymentMethod.Credit => accounts.Where(account =>
+                string.Equals(account.Code,
+                    AccRepo.MatchAccount(_doc.PartyAccountName).Account?.Code,
+                    StringComparison.OrdinalIgnoreCase)).ToList(),
             _ => accounts
         };
     }
@@ -4611,7 +4615,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         };
         var allowed = AppHost.Permissions.HasDoc(PermCat.Documents.Key(docCode, "ACCOUNT"), generic);
         _txtPartyAccount.IsEnabled = allowed;
-        _txtPartyAccount.IsReadOnly = false;
+        // Credit is bound to the party's configured receivable/payable
+        // ledger; Cash and Bank remain editable settlement-account choices.
+        _txtPartyAccount.IsReadOnly = _doc.PaymentMethod == InvPaymentMethod.Credit;
         _txtGoodsAccount.IsEnabled = allowed;
     }
 
