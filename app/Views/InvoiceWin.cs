@@ -3962,13 +3962,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _doc.SalesRepName = doc.SalesRepName;
         _doc.CostCenter = doc.CostCenter;
         _doc.PartyAccountName = doc.PartyAccountName;
-        if (_doc.PaymentMethod == InvPaymentMethod.Credit && _doc.PartyId is > 0)
-            _doc.PartyAccountName = _doc.PartyName;
+        if (_doc.PaymentMethod == InvPaymentMethod.Credit && _doc.PartyId is > 0 &&
+            string.IsNullOrWhiteSpace(_doc.PartyAccountName))
+            _doc.PartyAccountName = ResolvePartyAccountDisplay(_doc.PartyCode);
         else if (_doc.PaymentMethod == InvPaymentMethod.Cash
             && (string.IsNullOrWhiteSpace(_doc.PartyAccountName)
                 || string.Equals(_doc.PartyAccountName, "Cash Account", StringComparison.OrdinalIgnoreCase)))
             _doc.PartyAccountName = InvDoc.DefaultCashAccountName();
-        else if (_doc.PaymentMethod == InvPaymentMethod.Checks
+        else if (_doc.PaymentMethod is InvPaymentMethod.Bank or InvPaymentMethod.Checks
             && (string.IsNullOrWhiteSpace(_doc.PartyAccountName)
                 || string.Equals(_doc.PartyAccountName, "Bank Account", StringComparison.OrdinalIgnoreCase)))
             _doc.PartyAccountName = InvDoc.DefaultBankAccountName();
@@ -4064,7 +4065,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             var tag = doc.PaymentMethod switch
             {
                 InvPaymentMethod.Credit => "Credit",
-                InvPaymentMethod.Checks => "Checks",
+                InvPaymentMethod.Bank or InvPaymentMethod.Checks => "Bank",
                 _ => "Cash"
             };
             var idx = _cmbPayment.Items.Cast<ComboBoxItem>()
@@ -4646,7 +4647,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.PaymentMethod = tag switch
             {
                 "Credit" => InvPaymentMethod.Credit,
-                "Checks" => InvPaymentMethod.Checks,
+                "Bank" => InvPaymentMethod.Bank,
                 _ => InvPaymentMethod.Cash
             };
         }
