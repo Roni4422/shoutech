@@ -1474,7 +1474,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (_doc.Kind != InvDocKind.Quotation)
             AddHeaderCell(grid, 1, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
 
-        AddHeaderCell(grid, 2, 0, Tf("Invoice.ReceiptNo", "Receipt no."), _txtReceiptNo);
+        if (_doc.Kind != InvDocKind.Quotation)
+            AddHeaderCell(grid, 2, 0, Tf("Invoice.ReceiptNo", "Receipt no."), _txtReceiptNo);
         if (_doc.Kind != InvDocKind.Quotation)
             AddHeaderCell(grid, 2, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
         AddHeaderCell(grid, 2, 4, Tf("Invoice.Insurance", "Insurance"), _txtInsurance);
@@ -1507,6 +1508,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private void LoadReturnReasonOptions()
     {
+        _cmbReturnReason.IsEditable = true;
+        _cmbReturnReason.IsTextSearchEnabled = true;
         _cmbReturnReason.Items.Clear();
         var language = LangDirSv.GetEffectiveLanguageCode();
         foreach (var reason in SrtRepo.ListReasons())
@@ -3984,7 +3987,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
         _doc.ReceiptNo = IsOpening ? string.Empty : _txtReceiptNo.Text.Trim();
         if (_doc.Kind == InvDocKind.SalesReturn)
-            _doc.ReturnReasonCode = (_cmbReturnReason.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? string.Empty;
+            _doc.ReturnReasonCode = (_cmbReturnReason.SelectedItem as ComboBoxItem)?.Tag?.ToString()
+                ?? _cmbReturnReason.Text.Trim();
         if (_doc.Kind == InvDocKind.PurchaseReturn)
             _doc.SupplierCreditNoteRef = _txtSupplierCreditNoteRef.Text.Trim();
         _doc.Reference = IsOpening ? string.Empty : _txtReference.Text.Trim();
