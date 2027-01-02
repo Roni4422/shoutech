@@ -1310,6 +1310,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // Left side: party; currency + exchange rate; date + payment; statement.
         // Right side: serial navigator; warehouse; goods account; party account.
         var outer = new Grid { Margin = new Thickness(0) };
+        Grid.SetIsSharedSizeScope(outer, true);
         outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
         outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
@@ -1325,8 +1326,17 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         for (var row = 0; row < 4; row++)
         {
-            left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var sharedRow = $"InvoiceHeaderRow{row}";
+            left.RowDefinitions.Add(new RowDefinition
+            {
+                Height = GridLength.Auto,
+                SharedSizeGroup = sharedRow
+            });
+            right.RowDefinitions.Add(new RowDefinition
+            {
+                Height = GridLength.Auto,
+                SharedSizeGroup = sharedRow
+            });
         }
 
         AddHeaderCell(left, 0, 0, Tf(PartyNameKey(), "Customer"),
