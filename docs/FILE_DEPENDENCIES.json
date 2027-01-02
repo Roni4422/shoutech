@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4d43f5d9efbbf5abd68f92ba9879355b6e3c7fa6",
+  "generated_from_commit": "36e3fcc4191a0d2de0086a519df4b73cd9ba0df0",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -185,10 +185,10 @@
     },
     {
       "path": "app/InvDoc.cs",
-      "bytes": 32488,
-      "lines": 656,
-      "sha256": "e3e081e22c2057bdbae67bc5bf98a1807af3d7a479dc86d6fe0ddac6621a3c74",
-      "git_blob": "c388bbeb9783063529401dbbb5daa557d522a492",
+      "bytes": 32532,
+      "lines": 657,
+      "sha256": "615a934abaa3d08e4d3354633bbb83cdaf6796a5231cd3da7b1e93bd409987aa",
+      "git_blob": "5c6e785805c1dd05ccf76c107cba77654915186e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Commercial document kinds used across sales and purchases."
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 484746,
-      "lines": 8731,
-      "sha256": "2595eeb1ca902a43d509de8ba84ebb7aa9d0ada9dda99f597c294650c698050e",
-      "git_blob": "d4210a5a0ef6a0e51b21675c51075bd5a97caeac",
+      "bytes": 484776,
+      "lines": 8732,
+      "sha256": "da6784743f9b21fafff5bb5642d96edd1230d51c8864520e18ec56b60f9262da",
+      "git_blob": "0a13597e52148cd8cfda77c3ede580b757d25d61",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 365582,
-      "lines": 8587,
-      "sha256": "d79fcca7d9b01d4acd38ffdb195f57054157be9c1d7b596ebb47a527605dce48",
-      "git_blob": "9faa1f0b6605438834a8b64f7569212bd74873d7",
+      "bytes": 365610,
+      "lines": 8588,
+      "sha256": "7925025900ccd52936705c4344d86b8c3dadde0ae06ab37460827f6b4c531981",
+      "git_blob": "45a084bb2c29651af380e5c55fcb17a77ae1b413",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 406368,
-      "lines": 8598,
-      "sha256": "064c4424b697f18b8de9e4914367111d2026b6a4a37f5a747a049c72fb4888a6",
-      "git_blob": "bff6d0284f9230e366ffe9e68c5317897ac32ac2",
+      "bytes": 406398,
+      "lines": 8599,
+      "sha256": "5614124989b8c3fac9a9e6ada6bc90c746a7cc72691fa449f5bc843c14954fdb",
+      "git_blob": "6f2bffe522d4dfb9f548c12e0d86628e62f71929",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 384047,
-      "lines": 8598,
-      "sha256": "7c4ff7215e4e5e268f5eda7ad3a9bb10291f38fa2001c02e398b6e7a9f5fc16f",
-      "git_blob": "d7650c49936b2140f425ebd95da93a2126e56af9",
+      "bytes": 384076,
+      "lines": 8599,
+      "sha256": "6794699eeda2a133d81b9d5bf2a7afb775775bec93683e5e8ed087b8545880ab",
+      "git_blob": "cc476c868d96e041bc5056b9d380e8253299440e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -705,10 +705,10 @@
     },
     {
       "path": "app/SvcApp/Accounting.cs",
-      "bytes": 77752,
-      "lines": 1563,
-      "sha256": "9da948693b70a6587768969c829c4ff5d88ac16d4eed8fe063652eafa50b1eab",
-      "git_blob": "9c10376cca9457f94e3f063d1ddb6ef1518263ca",
+      "bytes": 79213,
+      "lines": 1591,
+      "sha256": "45692e2abb4b9097b686a3cf8ba671b92d093bd27a5d920bf2225a97d6f5fe85",
+      "git_blob": "62bd3561c72ff4ee57045cb96d3c0a7941e11a8e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Accounting service interface (Journal entries)."
@@ -1125,10 +1125,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 512656,
-      "lines": 8869,
-      "sha256": "321f628909952899692bc72ead5ddde6665a8b44862f1bd4bdc19be28935ee4f",
-      "git_blob": "edd80bcaabe8615fbdbd3efcc9e246cb1fe8dab9",
+      "bytes": 513008,
+      "lines": 8874,
+      "sha256": "d79b05f7e7359aa413855f8bb0718048aa8edbb891545deec6501ebd80f6eac9",
+      "git_blob": "3cff6e381327d5e3ce36afe713d999eeaf9b4aad",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -2555,10 +2555,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 263526,
-      "lines": 5510,
-      "sha256": "53c5b542a01468117f093274a8024b067857f9f11e4965f60358649338ee4650",
-      "git_blob": "447a930ee6efac0217c568d65e30b7086e4d18ef",
+      "bytes": 266026,
+      "lines": 5571,
+      "sha256": "a9e25e28c3232bbf1a381a2649763493d4d0ccf9d5fdc77728f4b7e8df1f1135",
+      "git_blob": "421a169ba3e13c2ccb64176d5ba9d3f956eee01a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893120,
       "lines": 20531,
-      "sha256": "8ba12a705f44b0b15e12d1e5052ccf198ed8b84b5d0b9b9c3d59bf7556254047",
-      "git_blob": "4ce7e141bc151fea558519ab4bddb57d379d48e5",
+      "sha256": "b861b30de57b12de0ba63dbdd856cd7b13fc2e893b497311e1aff4fd837209cc",
+      "git_blob": "7502632936d32cd13e2c070ca456fd954408f472",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "7211417e6757684be250a0035ddb270c068e3997e7c31c7ca51f073d5e234313",
-      "git_blob": "c1677a599738efa679700e7826295f5bee87ba3e",
+      "sha256": "560a5fc028871d34cd5c1a00c57ddb9f7c605403fc8ee25abb00f2bc4f8ee447",
+      "git_blob": "ba76cc6d26122a5f66da53292e8665bc2e675a80",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314607,
       "lines": 1167,
-      "sha256": "287d707ef9f0562f053cb7f6f37f3bfb58166b78bad61a420b7209dfb405d652",
-      "git_blob": "52c8f5a4d344af9120c40af056e26dd63ff7c9e0",
+      "sha256": "151ca4d44ee0e2a9dec75853077c5eb6027b4029e8139d45edb9560654e44d08",
+      "git_blob": "7f5a33f7833f46282ab032b0c39375d84ad02758",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497816,
       "lines": 16119,
-      "sha256": "5c2aee997eb6b26101699a126f5f13ac6acfed090aee0bc592b8184caefccfff",
-      "git_blob": "a4cc6d8137333d5d1c6f020fff6ed470989a64e4",
+      "sha256": "a1411f39bd718370daeb5362df9a356eb58c159dd64e5ce2013f43b05a658a97",
+      "git_blob": "d7a9c21a4228c2f6537f615d12ebd6ae1bfe67e8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8095,20 +8095,20 @@
     },
     {
       "path": "tests/Kern.Tests/InvHdrT.cs",
-      "bytes": 10054,
-      "lines": 206,
-      "sha256": "a13df306557fdb8d5aa9ee37b81b28a903a0663e03f9c297e1af5951013bf13a",
-      "git_blob": "ec9107325098fa1b5aa1ef61c936808810956dfa",
+      "bytes": 11319,
+      "lines": 222,
+      "sha256": "2f626d8aa50ba739d74d53b0c54f1d9b8c450349a3a3fee45eb59455fded2091",
+      "git_blob": "30988c7c6c3bdd39c8cec83627b16e31ffed4459",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
-      "description": "Man 2026-12-26, from the Al-Ameen sales invoice: power in simplicity — the commercial invoice header shows exactly eight fields, four large and equal (party, warehouse, party account, statement), four small and equal (date, payment, currenc"
+      "description": "Invoice header layout and payment behavior regression checks: four aligned rows per side, a flat window-surface header, and exactly three payment situations. Additional fields remain collapsed without losing persistence; table search is fin"
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
-      "bytes": 158430,
-      "lines": 3015,
-      "sha256": "94aaf02ff27c00f9dcc704be76f58a809bf59e3ce473fc666dd5fcd15857f4af",
-      "git_blob": "fb03c6c8e933b53fab0af52ac9d927dbb61c6618",
+      "bytes": 158554,
+      "lines": 3017,
+      "sha256": "efaabab2193144799808f171d8f2aa9595cd5499fbecbaea951c6ba0ac472eb6",
+      "git_blob": "264dbda9c50b557ea6d3ff087757466d171e6bba",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
