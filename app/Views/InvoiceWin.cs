@@ -1334,62 +1334,48 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             return BuildStockDocHeaderPanel();
         if (IsOpening)
             return BuildOpeningHeaderPanel();
+        if (_doc.Kind == InvDocKind.Quotation)
+            return BuildQuotationHeaderPanel();
 
         BuildPaymentCombo();
 
-        // Left side: party; currency + exchange rate; date + payment; statement.
-        // Right side: serial navigator; warehouse; goods account; party account.
+        // Sales, purchase and return documents share one two-section,
+        // two-row header while retaining their kind-specific field labels.
         var outer = new Grid { Margin = new Thickness(0) };
         Grid.SetIsSharedSizeScope(outer, true);
         outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
         outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var left = new Grid { Margin = new Thickness(0) };
-        left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        var right = new Grid { Margin = new Thickness(0) };
-        right.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        right.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        for (var row = 0; row < 4; row++)
+        var left = CreateFormGrid(1.2, 1.0, 1.0, 1.0);
+        var right = CreateFormGrid(1.2, 1.0);
+        for (var row = 0; row < 2; row++)
         {
             var sharedRow = $"InvoiceHeaderRow{row}";
-            left.RowDefinitions.Add(new RowDefinition
-            {
-                Height = GridLength.Auto,
-                SharedSizeGroup = sharedRow
-            });
-            right.RowDefinitions.Add(new RowDefinition
-            {
-                Height = GridLength.Auto,
-                SharedSizeGroup = sharedRow
-            });
+            left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto, SharedSizeGroup = sharedRow });
+            right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto, SharedSizeGroup = sharedRow });
         }
 
         AddHeaderCell(left, 0, 0, Tf(PartyNameKey(), "Customer"),
-            LookupField(_txtParty, OpenPartyPicker), fieldSpan: 3);
+            LookupField(_txtParty, OpenPartyPicker), fieldSpan: 5);
+        AddHeaderCell(left, 0, 6, Tf("Invoice.Date", "Date"), _dtDate);
         AddHeaderCell(left, 1, 0, Tf("Invoice.Currency", "Currency"),
             LookupField(_txtCurrency, () => ResolveCurrencyField(fromSearch: true)));
         AddHeaderCell(left, 1, 2, Tf("Invoice.Equivalence", "Exchange rate"), _txtEquivalence);
-        AddHeaderCell(left, 2, 0, Tf("Invoice.Date", "Date"), _dtDate);
-        AddHeaderCell(left, 2, 2, Tf("Invoice.PaymentMethod", "Payment method"), _cmbPayment);
+        AddHeaderCell(left, 1, 4, Tf("Invoice.PaymentMethod", "Payment method"), _cmbPayment);
         _txtNotes.AcceptsReturn = false;
         _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
-        AddHeaderCell(left, 3, 0, Tf("Invoice.Statement", "Statement"), _txtNotes, fieldSpan: 3);
+        AddHeaderCell(left, 1, 6, Tf("Invoice.Statement", "Statement"), _txtNotes);
 
         AddHeaderCell(right, 0, 0, Tf("Invoice.AutoNumber", "Serial number"), BuildDocNoField());
-        AddHeaderCell(right, 1, 0, Tf("Invoice.Warehouse", "Warehouse"),
+        AddHeaderCell(right, 0, 2, Tf("Invoice.Warehouse", "Warehouse"),
             LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
-        AddHeaderCell(right, 2, 0, Tf("Invoice.GoodsAccount", "Goods account"),
+        AddHeaderCell(right, 1, 0, Tf("Invoice.GoodsAccount", "Goods account"),
             LookupField(_txtGoodsAccount, () => ResolveAccountField(_txtGoodsAccount, fromSearch: true)));
-        AddHeaderCell(right, 3, 0, Tf(PartyAccountLabelKey(), "Party account"),
+        AddHeaderCell(right, 1, 2, Tf(PartyAccountLabelKey(), "Party account"),
             LookupField(_txtPartyAccount, () => ResolveAccountField(_txtPartyAccount, fromSearch: true)));
 
-        // Column zero is the reading-direction start: right in Arabic,
-        // left in English/French/Turkish. Keep both groups mirrored by language.
+        // Grid column zero is the reading-direction start: right in Arabic,
+        // left in English, French and Turkish.
         Grid.SetColumn(right, 0);
         Grid.SetColumn(left, 1);
         outer.Children.Add(left);
@@ -1400,6 +1386,55 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         headerStack.Children.Add(BuildExtraFieldsSection());
         var panel = new DockPanel { LastChildFill = true };
         panel.Children.Add(headerStack);
+        return panel;
+    }
+
+    /// <summary>Quotation has its own non-settlement header. It keeps
+    /// customer, dates, currency, warehouse and statement data without
+    /// showing payment or posting-account fields.</summary>
+    private DockPanel BuildQuotationHeaderPanel()
+    {
+        var outer = new Grid { Margin = new Thickness(0) };
+        Grid.SetIsSharedSizeScope(outer, true);
+        outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+        outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var left = CreateFormGrid(1.2, 1.0, 1.0, 1.0);
+        var right = CreateFormGrid(1.2, 1.0);
+        for (var row = 0; row < 2; row++)
+        {
+            var sharedRow = $"QuotationHeaderRow{row}";
+            left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto, SharedSizeGroup = sharedRow });
+            right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto, SharedSizeGroup = sharedRow });
+        }
+
+        AddHeaderCell(left, 0, 0, Tf(PartyNameKey(), "Customer"),
+            LookupField(_txtParty, OpenPartyPicker), fieldSpan: 5);
+        AddHeaderCell(left, 0, 6, Tf("Invoice.Date", "Date"), _dtDate);
+        AddHeaderCell(left, 1, 0, Tf("Invoice.Currency", "Currency"),
+            LookupField(_txtCurrency, () => ResolveCurrencyField(fromSearch: true)));
+        AddHeaderCell(left, 1, 2, Tf("Invoice.Equivalence", "Exchange rate"), _txtEquivalence);
+        AddHeaderCell(left, 1, 4, Tf("Invoice.ValidTill", "Valid till"), _dtValidTill);
+        _txtNotes.AcceptsReturn = false;
+        _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        AddHeaderCell(left, 1, 6, Tf("Invoice.Statement", "Statement"), _txtNotes);
+
+        AddHeaderCell(right, 0, 0, Tf("Invoice.AutoNumber", "Serial number"), BuildDocNoField());
+        AddHeaderCell(right, 0, 2, Tf("Invoice.Warehouse", "Warehouse"),
+            LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
+        AddHeaderCell(right, 1, 0, Tf("Invoice.Reference", "Reference"), _txtReference);
+        AddHeaderCell(right, 1, 2, Tf("Invoice.Branch", "Branch"), _txtBranch);
+
+        Grid.SetColumn(right, 0);
+        Grid.SetColumn(left, 1);
+        outer.Children.Add(left);
+        outer.Children.Add(right);
+
+        var stack = new StackPanel();
+        stack.Children.Add(outer);
+        stack.Children.Add(BuildExtraFieldsSection());
+        var panel = new DockPanel { LastChildFill = true };
+        panel.Children.Add(stack);
         return panel;
     }
 
@@ -1434,8 +1469,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             LookupField(_txtSalesRep, () => ResolveLookupField(_txtSalesRep, CardStore.LoadSalesReps(), useCode: false, fromSearch: true)));
         if (_doc.Kind == InvDocKind.PurchaseInvoice)
             AddHeaderCell(grid, 1, 2, Tf("Invoice.DueDate", "Due date"), _dtDueDate);
-        if (_doc.Kind == InvDocKind.Quotation)
-            AddHeaderCell(grid, 1, 2, Tf("Invoice.ValidTill", "Valid till"), _dtValidTill);
         AddHeaderCell(grid, 1, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
 
         AddHeaderCell(grid, 2, 0, Tf("Invoice.ReceiptNo", "Receipt no."), _txtReceiptNo);
@@ -1498,16 +1531,35 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// else: there are no amounts and no journal voucher.</summary>
     private DockPanel BuildStockDocHeaderPanel()
     {
-        var grid = CreateFormGrid(1.5, 1.0, 1.0);
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        // Stock input and output share the same inventory-only fields.
+        // The two sections retain a two-row rhythm without adding
+        // commercial, settlement or accounting fields.
+        var outer = new Grid { Margin = new Thickness(0) };
+        Grid.SetIsSharedSizeScope(outer, true);
+        outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        AddHeaderCell(grid, 0, 0, Tf("Invoice.Warehouse", "Warehouse"),
+        var left = CreateFormGrid(1.2);
+        var right = CreateFormGrid(1.2);
+        for (var row = 0; row < 2; row++)
+        {
+            var sharedRow = $"StockHeaderRow{row}";
+            left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto, SharedSizeGroup = sharedRow });
+            right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto, SharedSizeGroup = sharedRow });
+        }
+
+        AddHeaderCell(left, 0, 0, Tf("Invoice.Warehouse", "Warehouse"),
             LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
-        AddHeaderCell(grid, 0, 2, Tf("Invoice.Date", "Date"), _dtDate);
-        AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Auto No."), BuildDocNoField());
+        AddHeaderCell(left, 1, 0, Tf("Invoice.Date", "Date"), _dtDate);
+        AddHeaderCell(right, 0, 0, Tf("Invoice.AutoNumber", "Serial number"), BuildDocNoField());
+
+        Grid.SetColumn(right, 0);
+        Grid.SetColumn(left, 1);
+        outer.Children.Add(left);
+        outer.Children.Add(right);
 
         var panel = new DockPanel { LastChildFill = true };
-        panel.Children.Add(grid);
+        panel.Children.Add(outer);
         return panel;
     }
 
