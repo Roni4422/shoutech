@@ -6698,7 +6698,8 @@ public static class InvRepo
         // own account. Unresolved legacy free text keeps the previous
         // constant behavior, so old documents post exactly as before.
         var usesHeaderSettlement = doc.PaymentMethod == InvPaymentMethod.Cash ||
-            doc.PaymentMethod == InvPaymentMethod.Checks;
+            doc.PaymentMethod == InvPaymentMethod.Checks ||
+            doc.PaymentMethod == InvPaymentMethod.Bank;
         var headerSettleAccount = usesHeaderSettlement
             ? GlPosting.ResolveHeaderAccount(connection, tx, provider, companyGuid, doc.PartyAccountName)
             : null;
@@ -6742,7 +6743,7 @@ public static class InvRepo
         // legs; non-POS documents never carry those stamps.
         var settleAccount = doc.PaymentMethod switch
         {
-            InvPaymentMethod.Checks => headerSettleAccount ?? doc.PosBankAccountCode ?? GlAccounts.Bank,
+            InvPaymentMethod.Checks or InvPaymentMethod.Bank => headerSettleAccount ?? doc.PosBankAccountCode ?? GlAccounts.Bank,
             InvPaymentMethod.Card => doc.PosBankAccountCode ?? GlAccounts.Bank,
             _ => headerSettleAccount ?? doc.PosCashAccountCode ?? GlAccounts.Cash
         };
@@ -6773,7 +6774,8 @@ public static class InvRepo
             {
                 var paid = Math.Min(Math.Max(doc.PaidAmount, 0m), grand);
                 if (doc.Kind == InvDocKind.SalesInvoice && paid > 0m && doc.PaymentAllocations.Count == 0 &&
-                    (doc.PaymentMethod == InvPaymentMethod.Cash || doc.PaymentMethod == InvPaymentMethod.Checks) &&
+                    (doc.PaymentMethod == InvPaymentMethod.Cash || doc.PaymentMethod == InvPaymentMethod.Checks ||
+                     doc.PaymentMethod == InvPaymentMethod.Bank) &&
                     headerSettleAccount is null)
                     throw new InvalidOperationException("Select a valid cash or bank account from the chart of accounts before posting the paid amount.");
                 if (doc.Kind == InvDocKind.SalesInvoice && doc.PaymentAllocations.Count > 0)
@@ -6929,7 +6931,8 @@ public static class InvRepo
                 // header settlement account; only a plain collected
                 // return settling through the header does.
                 if (paid > 0m && doc.PaymentAllocations.Count == 0 &&
-                    (doc.PaymentMethod == InvPaymentMethod.Cash || doc.PaymentMethod == InvPaymentMethod.Checks) &&
+                    (doc.PaymentMethod == InvPaymentMethod.Cash || doc.PaymentMethod == InvPaymentMethod.Checks ||
+                     doc.PaymentMethod == InvPaymentMethod.Bank) &&
                     headerSettleAccount is null &&
                     doc.PosTenderLegs is null &&
                     !(doc.PosCashApplied is decimal && doc.PosCardApplied is decimal))
@@ -7947,6 +7950,8 @@ public static class InvRepo
             return InvPaymentMethod.Credit;
         if (string.Equals(value, "Checks", StringComparison.OrdinalIgnoreCase))
             return InvPaymentMethod.Checks;
+        if (string.Equals(value, "Bank", StringComparison.OrdinalIgnoreCase))
+            return InvPaymentMethod.Bank;
         if (string.Equals(value, "Card", StringComparison.OrdinalIgnoreCase)
             || string.Equals(value, "K-Net", StringComparison.OrdinalIgnoreCase)
             || string.Equals(value, "Visa", StringComparison.OrdinalIgnoreCase))
