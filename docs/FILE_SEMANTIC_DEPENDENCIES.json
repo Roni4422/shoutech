@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "6a0f0d108e89b562392c9aae05679b4dbb26f4a2",
+  "generated_from_commit": "9ec1617c0ce97eca8f521318ee3ffd3292fba4b4",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 622,
     "xaml_files": 28,
     "native_files": 25,
-    "resolved_symbol_nodes": 860914,
+    "resolved_symbol_nodes": 861128,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2600,6 +2600,7 @@
       "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/ShellContext.cs",
+      "app/SvcApp/SrtRepo.cs",
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/TaxEngine.cs",
       "app/SvcApp/TaxSvc.cs",
@@ -9140,6 +9141,7 @@
     ],
     "app/SvcApp/SrtRepo.cs": [
       "app/SvcApp/InvRepo.cs",
+      "app/Views/InvoiceWin.cs",
       "app/Views/OptWin.cs",
       "app/Views/RmaWin.cs",
       "app/Views/SalRtW.cs",
