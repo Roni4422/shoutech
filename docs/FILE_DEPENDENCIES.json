@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "785bb7f216e04a49fcd7e9ad4ab0b25f70fdd068",
+  "generated_from_commit": "d98b383981d1f08d27c5fdc5697d03a65a0cf1c7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1505,10 +1505,10 @@
     },
     {
       "path": "app/SvcApp/StkPost.cs",
-      "bytes": 77904,
-      "lines": 1568,
-      "sha256": "f503ab6b15c3d6916df96d8f64d3747656b2402e3358c21ce48e4aa297a60772",
-      "git_blob": "c6301b6a146587791ab11040693bde149225f125",
+      "bytes": 77842,
+      "lines": 1567,
+      "sha256": "7ffa4cb4921fdf68e55748f4911439534de01a0f8e119a7cc58aae6098927bed",
+      "git_blob": "2600dc75f6db879aedeb458a24500383fb880e8e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Posts inventory effects for commercial documents. Sales: qty out; Sales return: qty in; Purchase: qty in; Purchase return: qty out. Updates the item stock ledger and appends movement audit rows."
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893118,
       "lines": 20531,
-      "sha256": "01c6d5d56093e06872b9def5448dbd9007640ffa7fa498017a9cca20cc1924e9",
-      "git_blob": "86a17083c576e396218049466a9b7119ea13aaf4",
+      "sha256": "2d91cbdecec8cbc4070ab56ea3fe8cb2c5fea97e923f3dd91f682ac4259373d7",
+      "git_blob": "cbaaaa3d7437b7acf08add489fbc485ec7aa3d2d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "a6fed91b2090adc5f7c00a1e0a628729d15de42aae41c9d4011f2f090cbf1257",
-      "git_blob": "345f17d69ab527fd997cf2554b55498ca08c78da",
+      "sha256": "cd9d82014543de587466bcc15b6e7b4363af20ce9ee1ec8332c329a9c5742395",
+      "git_blob": "3f2fecc99732f97aa3734520a321b2f2c2483248",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314605,
       "lines": 1167,
-      "sha256": "16ae44f481e6269813e8d9002b7ad63cd65408ce364a7f461dacff32d19b7438",
-      "git_blob": "3ff942fceaa619b287206bd2ee95a763e4d32a37",
+      "sha256": "baf3461f0423de60f5cab73c202726f11131dfde0d15969f1a0f312e9c6ef5bc",
+      "git_blob": "f8e209ff1e226c6ed85cd6227abb8b45a60bb88c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497813,
       "lines": 16119,
-      "sha256": "6b4e63286fc06cd1b4703ed58e100b7912e8c883d84d3857601bbb3fa3abfe10",
-      "git_blob": "de38d414fe411d2c2adb84aef915a468f2b3bde9",
+      "sha256": "cbdf6932b198b0abbec37ea8ee85780b0174503a50a1908ec93a532cd5aa1dce",
+      "git_blob": "cb0512f5d94146ab32de449adecbb8c411bf64bc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4935,10 +4935,10 @@
     },
     {
       "path": "docs/PERIOD_CLOSE_STUDY.md",
-      "bytes": 12622,
-      "lines": 181,
-      "sha256": "aa4bb322e38956677625ea12ca7a07f83d417b30dc7e77a41212cc8cadc501ff",
-      "git_blob": "675a29efd1076f73a22e4ec66d9ef337c150a53e",
+      "bytes": 14127,
+      "lines": 205,
+      "sha256": "74964112e306567518295c2798a415f607c38cf090fe9cdeb2cdd5a1ed6e4e39",
+      "git_blob": "43aa0c8bc6955b5018ad0889ebd212dfc7f656da",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Period Close — study and as-built design"
@@ -7145,10 +7145,10 @@
     },
     {
       "path": "src/Infra/GlPosting.cs",
-      "bytes": 89635,
-      "lines": 1512,
-      "sha256": "7d4062d8a84c8df2e34c568a7ec3b3bfe17d8c136b6b3d45096b3ac8eb5c4385",
-      "git_blob": "81eaa608e71bf6783531ed3c55f8b2558eae263a",
+      "bytes": 90146,
+      "lines": 1522,
+      "sha256": "9db16388126d5b0047b4be94e545c443d901eaf7f8e484b73518bed4a648d89c",
+      "git_blob": "9ebb220544ef9f8815b03775fb3f20cfcd4ad1c6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Canonical GL account codes of the seeded chart templates (cod/app/src/Resources/COA/*.shc — every template carries these codes). Per-item acc_* columns override the inventory / sales / COGS legs when they hold an account CODE; these constan"
@@ -9785,10 +9785,10 @@
     },
     {
       "path": "tools/Period/Program.cs",
-      "bytes": 20818,
-      "lines": 319,
-      "sha256": "1423eee58045216ec6ac300c120996e8e956b0644af9e4736b5c99090b486723",
-      "git_blob": "57f4f1db2073655132750cfded522ecf69fc485c",
+      "bytes": 22542,
+      "lines": 355,
+      "sha256": "15a7e98affb1e92144fc54fa006482843ec94a2c3beedcf6bad1b66d8e3be68f",
+      "git_blob": "66b47a78b5df056255524da1a0035697b4e9017d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
