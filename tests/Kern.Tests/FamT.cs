@@ -160,7 +160,9 @@ public sealed class FamT
         Assert.Contains("CmnSrcPurchases", rpt);
         Assert.Contains("CmnSrcStockOut", rpt);
         Assert.Contains("CmnStagnantDays", rpt);
-        Assert.Contains("Reports.Section.Sources", rpt);
+        Assert.Contains("CreateFormGrid(3)", rpt);
+        Assert.Contains("AddFilterFields(_filterBar, ordered)", rpt);
+        Assert.DoesNotContain("Reports.Section.Sources", rpt);
         Assert.Contains("Math.Min(920", rpt);
         Assert.Contains("\"Reports.Filter.ShowTotals\"", rpt);
         Assert.Contains("Key = \"CmnShowTotals\"", rpt);
@@ -370,7 +372,8 @@ public sealed class FamT
         Assert.DoesNotContain("Common.More", rptSch);
         var rptBase = File.ReadAllText(Path.Combine(
             root, "app", "Views", "RptBase.cs"));
-        Assert.Contains("Sections SIDE BY SIDE", rptBase);
+        Assert.Contains("CreateFormGrid(3)", rptBase);
+        Assert.Contains("AddFilterFields(_filterBar, ordered)", rptBase);
         Assert.DoesNotContain("_filterHost.Child = tabs", rptBase);
     }
 
