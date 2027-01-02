@@ -985,7 +985,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 _txtPartyAccount.Text = InvDoc.DefaultCashAccountName();
                 break;
             case InvPaymentMethod.Credit:
-                // Clears the customer account; when a customer is selected it is filled with their name
+                // Credit uses the selected party's linked receivable or payable account.
                 _txtPartyAccount.Text = string.IsNullOrWhiteSpace(_doc.PartyCode)
                     ? string.Empty
                     : ResolvePartyAccountDisplay(_doc.PartyCode);
@@ -3969,7 +3969,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             && (string.IsNullOrWhiteSpace(_doc.PartyAccountName)
                 || string.Equals(_doc.PartyAccountName, "Cash Account", StringComparison.OrdinalIgnoreCase)))
             _doc.PartyAccountName = InvDoc.DefaultCashAccountName();
-        else if (_doc.PaymentMethod is InvPaymentMethod.Bank or InvPaymentMethod.Checks
+        else if ((_doc.PaymentMethod is InvPaymentMethod.Bank or InvPaymentMethod.Checks)
             && (string.IsNullOrWhiteSpace(_doc.PartyAccountName)
                 || string.Equals(_doc.PartyAccountName, "Bank Account", StringComparison.OrdinalIgnoreCase)))
             _doc.PartyAccountName = InvDoc.DefaultBankAccountName();
