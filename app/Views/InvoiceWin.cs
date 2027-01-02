@@ -1450,7 +1450,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     /// <summary>Every commercial header field beyond Man's eight,
     /// folded collapsed under them: tax, cost center, sales rep, the
-    /// kind-conditional due/valid date, receipt, reference,
+    /// purchase due date, receipt, reference,
     /// branch, and the export section. Nothing is deleted: each
     /// field keeps loading, saving and posting exactly as
     /// before, and ApplyDoc opens this section when a loaded
@@ -4153,7 +4153,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             var hasAdditionalData =
                 doc.IsExport
                 || doc.DueDate is not null
-                || doc.ValidTill is not null
+                || (doc.Kind != InvDocKind.Quotation && doc.ValidTill is not null)
                 || !string.IsNullOrWhiteSpace(doc.SalesRepName)
                 || !string.IsNullOrWhiteSpace(doc.CostCenter)
                 || (doc.Kind != InvDocKind.Quotation
