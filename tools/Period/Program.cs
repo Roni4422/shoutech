@@ -265,6 +265,13 @@ Check("stock transfer outside configured fiscal coverage is refused",
     outsideTransferRefusal is { Code: ErrorCodes.PeriodClosedPosting },
     outsideTransferRefusal?.Code ?? "no error");
 
+var outsideCountRefusal = CatchSync(() => StkPost.PostCount(
+    1, new DateTime(2027, 1, 22), "Outside fiscal coverage",
+    new[] { new StkPost.StockCountLine(42, "MAT-42", 5m, 10m) }));
+Check("inventory count outside configured fiscal coverage is refused",
+    outsideCountRefusal is { Code: ErrorCodes.PeriodClosedPosting },
+    outsideCountRefusal?.Code ?? "no error");
+
 // -------------------------------------------------------------- isolation
 var yearsB = await ops.GetFiscalYearsAsync("PERB");
 var periodsB = await ops.GetFiscalPeriodsAsync("PERB", yearsB[0].Id);
