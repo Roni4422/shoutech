@@ -1002,8 +1002,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // 20 / 60 / 20 ratio. Header and footer scroll internally when
         // the window is reduced below their natural content height.
         var root = new Grid { Margin = new Thickness(0) };
-        // Invoice work area: 20% header, 60% lines, 20% footer and actions.
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        // The four-row header takes only its natural field height.
+        // The remaining area is split 3:1 between lines and footer/actions,
+        // keeping the practical work-area balance near 60% / 20% / 20%.
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(3, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
