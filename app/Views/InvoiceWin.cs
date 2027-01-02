@@ -291,7 +291,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             WarehouseName = string.IsNullOrWhiteSpace(companyDefaults.DefaultWarehouseName)
                 ? InvDoc.DefaultWarehouseName()
                 : companyDefaults.DefaultWarehouseName.Trim(),
-            GoodsAccountName = InvDoc.DefaultGoodsAccountName(kind),
+            GoodsAccountName = kind == InvDocKind.OpeningStock
+                ? string.Empty
+                : InvDoc.DefaultGoodsAccountName(kind),
             PaymentMethod = defaultPayment,
             PartyAccountName = defaultPayment switch
             {
@@ -1512,33 +1514,27 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         return panel;
     }
 
-    /// <summary>Opening inventory header (Man 2026-12-26): only
-    /// what entering opening items needs, proportional and calm —
-    /// warehouse wide beside the document number, date, the
-    /// company currency with its equivalence, reference, branch,
-    /// and the statement full width. No account field: opening
-    /// goods have no account and no journal voucher; the
-    /// inventory balance sits in the opening journal among every
-    /// account balance. No payment, supplier or tax fields.</summary>
+    /// <summary>Opening inventory is a one-time stock initialization.
+    /// Its header contains only warehouse, date, currency, exchange
+    /// rate, serial number and an optional goods account. The goods
+    /// account starts blank because its opening value is already
+    /// represented in the opening journal; this document posts stock
+    /// quantities only and never creates a second journal voucher.</summary>
     private DockPanel BuildOpeningHeaderPanel()
     {
         var grid = CreateFormGrid(1.5, 1.0, 1.0);
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < 2; i++)
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         AddHeaderCell(grid, 0, 0, Tf("Invoice.Warehouse", "Warehouse"),
             LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
         AddHeaderCell(grid, 0, 2, Tf("Invoice.Date", "Date"), _dtDate);
-        AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Auto No."), BuildDocNoField());
+        AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Serial number"), BuildDocNoField());
 
         AddHeaderCell(grid, 1, 0, Tf("Invoice.Currency", "Currency"), BuildCurrencyField());
-        AddHeaderCell(grid, 1, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
-        AddHeaderCell(grid, 1, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
-
-        _txtNotes.Height = VisuId.MultilineFieldHeight;
-        _txtNotes.AcceptsReturn = true;
-        _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        AddHeaderCell(grid, 2, 2, Tf("Invoice.Statement", "Statement"), _txtNotes, fieldSpan: 3);
+        AddHeaderCell(grid, 1, 2, Tf("Invoice.Equivalence", "Exchange rate"), _txtEquivalence);
+        AddHeaderCell(grid, 1, 4, Tf("Invoice.GoodsAccount", "Goods account"),
+            LookupField(_txtGoodsAccount, () => ResolveAccountField(_txtGoodsAccount, fromSearch: true)));
 
         var panel = new DockPanel { LastChildFill = true };
         panel.Children.Add(grid);
@@ -3883,9 +3879,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             : _txtWarehouse.Text.Trim();
         _doc.CostCenter = _txtCostCenter.Text.Trim();
         _doc.PartyAccountName = _txtPartyAccount.Text.Trim();
-        _doc.GoodsAccountName = string.IsNullOrWhiteSpace(_txtGoodsAccount.Text)
-            ? InvDoc.DefaultGoodsAccountName(_doc.Kind)
-            : _txtGoodsAccount.Text.Trim();
+        _doc.GoodsAccountName = IsOpening
+            ? _txtGoodsAccount.Text.Trim()
+            : string.IsNullOrWhiteSpace(_txtGoodsAccount.Text)
+                ? InvDoc.DefaultGoodsAccountName(_doc.Kind)
+                : _txtGoodsAccount.Text.Trim();
         _doc.LinesDiscountAmount = IsCalmDoc ? 0m : ParseDec(_txtLinesDiscount.Text, 0);
         _doc.LinesExtraAmount = IsCalmDoc ? 0m : ParseDec(_txtLinesExtra.Text, 0);
         _doc.PaidAmount = IsCalmDoc ? 0m : ParseDec(_txtPaid.Text, 0);
@@ -4006,9 +4004,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             && (string.IsNullOrWhiteSpace(_doc.PartyAccountName)
                 || string.Equals(_doc.PartyAccountName, "Bank Account", StringComparison.OrdinalIgnoreCase)))
             _doc.PartyAccountName = InvDoc.DefaultBankAccountName();
-        _doc.GoodsAccountName = string.IsNullOrWhiteSpace(doc.GoodsAccountName)
-            ? InvDoc.DefaultGoodsAccountName(doc.Kind)
-            : doc.GoodsAccountName;
+        _doc.GoodsAccountName = IsOpening
+            ? doc.GoodsAccountName ?? string.Empty
+            : string.IsNullOrWhiteSpace(doc.GoodsAccountName)
+                ? InvDoc.DefaultGoodsAccountName(doc.Kind)
+                : doc.GoodsAccountName;
         _doc.LinesDiscountAmount = doc.LinesDiscountAmount;
         _doc.LinesExtraAmount = doc.LinesExtraAmount;
         _doc.PaidAmount = doc.PaidAmount;
