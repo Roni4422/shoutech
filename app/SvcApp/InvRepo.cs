@@ -7736,6 +7736,14 @@ public static class InvRepo
         DbConnection connection, DbTransaction transaction, long currentDocId)
     {
         var guidKey = ResolveCompanyGuidOrNull(connection, transaction)?.ToString("D") ?? Company;
+        if (DatabaseRuntime.IsPostgreSql())
+        {
+            using var openingLock = connection.CreateCommand();
+            openingLock.Transaction = transaction;
+            openingLock.CommandText = "SELECT pg_advisory_xact_lock(hashtext($lock_key)::bigint);";
+            Add(openingLock, "$lock_key", Company + ":OPENING_STOCK");
+            openingLock.ExecuteNonQuery();
+        }
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
