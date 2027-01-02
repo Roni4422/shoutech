@@ -170,7 +170,10 @@ public sealed class FieldAuditT
         var src = Read("app", "Views", "RptBase.cs");
         Assert.Contains("AddFilterFields", src, StringComparison.Ordinal);
         Assert.Contains("occupied.Add((row + 1, pair))", src, StringComparison.Ordinal);
-        Assert.Contains("input.MinWidth = FitWidth(flt, input)", src, StringComparison.Ordinal);
+        Assert.Contains("input.MinWidth = 104", src, StringComparison.Ordinal);
+        Assert.Contains("input.Width = double.NaN", src, StringComparison.Ordinal);
+        Assert.Contains("occupied.Add((row + 1, pair))", src, StringComparison.Ordinal);
+        Assert.DoesNotContain("FitWidth(flt, input)", src, StringComparison.Ordinal);
     }
 
     [Fact]
