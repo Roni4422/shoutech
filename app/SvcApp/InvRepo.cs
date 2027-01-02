@@ -6693,7 +6693,7 @@ public static class InvRepo
         // Header accounts (owner header spec 2026-12-01): the account
         // and goods-account fields are honored when they resolve to a
         // real chart account. The settlement leg uses the header
-        // account for cash/checks documents; the goods legs use the
+        // account for cash/bank documents; the goods legs use the
         // header goods account as the fallback behind each item's
         // own account. Unresolved legacy free text keeps the previous
         // constant behavior, so old documents post exactly as before.
@@ -6705,8 +6705,8 @@ public static class InvRepo
             : null;
         var headerGoodsAccount = GlPosting.ResolveHeaderAccount(
             connection, tx, provider, companyGuid, doc.GoodsAccountName);
-        // Cash and cheque documents carry a chart account in this field;
-        // credit documents carry the selected party name instead.
+        // Cash and bank documents carry a chart account in this field;
+        // credit documents carry the selected party ledger account.
         if (doc.Kind != InvDocKind.OpeningStock && usesHeaderSettlement && doc.PaymentAllocations.Count == 0 &&
             !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
             throw new InvalidOperationException($"The party account '{doc.PartyAccountName.Trim()}' does not match exactly one postable chart account.");
@@ -6735,7 +6735,7 @@ public static class InvRepo
             : GlAccounts.Receivable;
 
         // Settlement account for any amount paid at the document: cash
-        // box for cash, bank for checks/card; a credit document is never
+        // box for Cash, bank for Bank/legacy cheque/Card; a credit document is never
         // paid at posting, so its paid portion is 0 and this is unused.
         // A POS document's single paid leg settles through its
         // terminal's configured cash/bank account when stamped
