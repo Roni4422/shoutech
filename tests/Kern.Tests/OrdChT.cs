@@ -3237,6 +3237,21 @@ namespace Kern.Tests
                     ("$name", $"2026-{m:D2}"), ("$s", $"2026-{m:D2}-01"),
                     ("$e", new DateTime(2026, m, 1).AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd")));
             }
+            var currentYear = DateTime.Today.Year;
+            if (currentYear != 2026)
+            {
+                Exec("INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed) VALUES ($c, $year, '', $start, $end, 1, 0);",
+                    ("$c", companyId.ToString("D")), ("$year", currentYear),
+                    ("$start", $"{currentYear}-01-01"), ("$end", $"{currentYear}-12-31"));
+                using (var q = connection.CreateCommand()) { q.CommandText = "SELECT last_insert_rowid();"; yearId = (long)q.ExecuteScalar()!; }
+                for (var m = 1; m <= 12; m++)
+                {
+                    Exec("INSERT INTO fiscal_periods (fiscal_period_id, company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status) VALUES ($id, $c, $y, $n, $name, $s, $e, 'OPEN');",
+                        ("$id", Guid.NewGuid().ToString("D")), ("$c", companyId.ToString("D")), ("$y", yearId), ("$n", m),
+                        ("$name", $"{currentYear}-{m:D2}"), ("$s", $"{currentYear}-{m:D2}-01"),
+                        ("$e", new DateTime(currentYear, m, 1).AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd")));
+                }
+            }
             Exec("INSERT INTO parties (id, company_id, kind, code, name_en, credit_limit, is_active, is_deleted, created_by, ledger_id) VALUES ($id, $company, 'S', 'SUP-1', 'Step9 Supplier', 0, 1, 0, $actor, 9);",
                 ("$id", Guid.NewGuid().ToString("D")), ("$company", companyCode), ("$actor", Actor));
             foreach (var (code, name, type) in new[]
