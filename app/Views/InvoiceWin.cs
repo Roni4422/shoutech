@@ -1007,7 +1007,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private void BuildUi()
     {
-        // The four-row header consumes only its measured field height.
+        // The two-row header consumes only its measured field height.
         // The remaining window height is shared 3:1 by the lines grid
         // and footer/actions. The header and footer scroll only when
         // their content exceeds the available space.
@@ -1305,9 +1305,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>
-    /// The commercial invoice header uses four compact rows on both
-    /// sides: party/currency-rate/date-payment/statement on the left,
-    /// and serial/warehouse/goods-account/party-account on the right.
+    /// The commercial invoice header uses two compact rows on both
+    /// sides: party/date then currency/rate/payment/statement on the left,
+    /// and serial/warehouse then goods-account/party-account on the right.
     /// Additional fields remain collapsed without changing persistence.
     /// </summary>
     private DockPanel BuildHeaderPanel()
