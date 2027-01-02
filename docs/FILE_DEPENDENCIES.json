@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d9c097698b8d95885c4530b01198668eb0a22d75",
+  "generated_from_commit": "6a0f0d108e89b562392c9aae05679b4dbb26f4a2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2555,10 +2555,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 268749,
-      "lines": 5626,
-      "sha256": "56337fca9c0543ba0be5a07077ea5dbf9528dbc4143e831725342c12087359f6",
-      "git_blob": "33bd2c0bf46a32ccd9a2e6e291a083e938c1c4ba",
+      "bytes": 271845,
+      "lines": 5681,
+      "sha256": "80ef0360f9d7e8d904d52bedd5e8a54ae81d66f1e792776342f9d4b0902a8afe",
+      "git_blob": "501755ce513d5b0143879e805c2c547b6b842d8d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893118,
       "lines": 20531,
-      "sha256": "09a59785399d6e02c8f31797ec577370a8b82263baab052f6d840f83af45e62f",
-      "git_blob": "348897d7006e8f4a6506bf3515130b5b85cd7101",
+      "sha256": "56068a80647eea13a8668031825805f9baf0db7ea2f21cecacf9e1f9a11a9326",
+      "git_blob": "7ee0dc5a7821e6016b03e6ccd4fc6047b5ab771c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "80d9eb57d7a54557d423fa24f734186baed62ef243e8b309cea5c38968174aee",
-      "git_blob": "c942ac8eab7b6851fe54298bc25d691cfeb79e77",
+      "sha256": "5a2823e3333791bcfdf1691aa594b3009a76781e8a16ef38987d5681127e24b4",
+      "git_blob": "f66535d9e63cb07af08aaef3e684edeeb1fa6dcf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314605,
       "lines": 1167,
-      "sha256": "7e0f06a18633c21155c94108a97ef932d5bcf6c09d44b70d967abf1d53274a4c",
-      "git_blob": "c859be9dc850e21a6983fa5cb39816bd102fa166",
+      "sha256": "01087dd911e0ce687fe0b9783b3fc3e9fafd32531c681c01b19c2863b897a2bd",
+      "git_blob": "390423fd02f73117615f708dfca8025a8aed1608",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497747,
       "lines": 16117,
-      "sha256": "2fa141818d8f0a0f2a10bf409d7c696c9aa8a14f8749d989fc1e3f828a6dd315",
-      "git_blob": "50b3fbdd822c85b74975dbc343dce31c00176c87",
+      "sha256": "89bc7d7005ca6c664d3934f6de33a98efe8f09cde0d1c1017f8d832edf3a1b37",
+      "git_blob": "4453507211e8e293fba2963aa7afe076c30c17d2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8095,13 +8095,13 @@
     },
     {
       "path": "tests/Kern.Tests/InvHdrT.cs",
-      "bytes": 15061,
-      "lines": 281,
-      "sha256": "0ec83520c42adaf590164b56c145c2ec309ba1b498aaa95fc48871cc9b51b17a",
-      "git_blob": "d14ac79b47897201db9bcd8a0a94313a2faf564e",
+      "bytes": 17516,
+      "lines": 321,
+      "sha256": "1878ea70fb11c8b090f6a7171cab8d26677b851174996a49127e326e9f5c16ff",
+      "git_blob": "d75a966c7d9795dcf95d0d97f75526ac0120f6fb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
-      "description": "Invoice header layout and payment behavior regression checks: four aligned rows per side, a flat window-surface header, and exactly three payment situations. Additional fields remain collapsed without losing persistence; table search is fin"
+      "description": "Invoice header layout and payment behavior regression checks: two aligned rows per side for commercial headers, distinct document-family layouts, a flat window-surface header, and exactly three payment situations. Additional fields remain c"
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
