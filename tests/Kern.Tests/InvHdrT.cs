@@ -117,6 +117,9 @@ public sealed class InvHdrT
         var accounting = Read("app", "SvcApp", "Accounting.cs");
         Assert.Contains("IsCashAccount", accounting);
         Assert.Contains("IsBankAccount", accounting);
+        Assert.Contains("private bool ResolveAccountField", win);
+        Assert.Contains("accounts.Where(AccRepo.IsCashAccount)", win);
+        Assert.Contains("accounts.Where(AccRepo.IsBankAccount)", win);
         // Credit requires the party on all four commercial kinds.
         Assert.Contains(
             "InvDocKind.SalesInvoice or InvDocKind.SalesReturn\n                or InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn",
