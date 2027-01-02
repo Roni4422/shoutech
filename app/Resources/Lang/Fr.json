@@ -3353,7 +3353,8 @@
     "CtxSelectAll": "Tout sélectionner",
     "CtxFitColumns": "Ajuster les colonnes",
     "ReturnReason": "Motif du retour",
-    "SupplierCreditNoteRef": "Référence de l'avoir fournisseur"
+    "SupplierCreditNoteRef": "Référence de l'avoir fournisseur",
+    "ReturnReasonRequired": "Sélectionnez un motif de retour."
   },
   "CompanyWizard": {
     "Creating": {
