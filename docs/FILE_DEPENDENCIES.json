@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "febb5499280f2ee9a7892c5ca2251ef1d7f183b0",
+  "generated_from_commit": "e4cbde3a80e2cb2120968adedef2948fbbb2180e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1125,10 +1125,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 515086,
-      "lines": 8914,
-      "sha256": "d76d2c239cc28dd588c524d4e7a589166daf9caeae29cc092a5949979cc57138",
-      "git_blob": "83b5d6db7b9e212f9358cabc2405d3474bb72e36",
+      "bytes": 515453,
+      "lines": 8921,
+      "sha256": "87b36cd3324456da8a283141e7f23eb5fdc5cafb9fd2cbedb7f72564c8f478d2",
+      "git_blob": "83f1c8cd3a60029598528ec879ea732c5f5baa4b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893118,
       "lines": 20531,
-      "sha256": "56b0cc51a3709c1e4548db2dd8370b25e26c4436f8ab4f89c3a560f456707298",
-      "git_blob": "489d57052ae85af6f64db41583392510b675689f",
+      "sha256": "2dbc37524b85b556b2e4c378ddc52485662f634d7308022b4c32b2b3d884ce87",
+      "git_blob": "0718d349a3e9365e19387a8d51802b31e57ddf37",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "c6a8c049592300c272dad5a734440f7caf5e371e38fd84fcf5d915094ace1d28",
-      "git_blob": "9a864fe63ac099872d6ca8390bf22f1dbf6bad4f",
+      "sha256": "3bc3848ab37f743b7eecaa1d37a656f6025a2ddd913e58f501170865cf1db5fc",
+      "git_blob": "d8abf577e7cb37f8b87563000f8836f1b25d1c39",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314605,
       "lines": 1167,
-      "sha256": "81ae6187b2e7fd4968afe72c3350d03d858755e2c1d48f6074698360485057f7",
-      "git_blob": "e61d4c4015ae393c4fb7573b999a2e55da6d1b65",
+      "sha256": "8547630ee4dacc8fc692948c6b65db7df1982f3b50f3ef80141da6f95224f213",
+      "git_blob": "a4b3036e806b7555146df8b9ab34029b84705dcc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497813,
       "lines": 16119,
-      "sha256": "4dd6973017bab2efaafc283b3d40d0d8115a3ab0d6b86980caf9f19f495591dd",
-      "git_blob": "90624ccc50764ae0889f7fb0013d4a1e017c92ca",
+      "sha256": "4b80f3327b4495d4ae91d323b3b70d788d518144cab1c066c26311354d49d54b",
+      "git_blob": "debb628602670c24f6c03e3316e657a67d73dc69",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8005,10 +8005,10 @@
     },
     {
       "path": "tests/Kern.Tests/GlPstT.cs",
-      "bytes": 53660,
-      "lines": 1081,
-      "sha256": "0b448fb2bdb006b49869a8a0162ade0ec5b5a88cee07d8ca8b92668cbf5bf0b9",
-      "git_blob": "f175d7d4554adbb694a8f9842891f636f3272e69",
+      "bytes": 55590,
+      "lines": 1129,
+      "sha256": "d56c626a4729f37c6e80afd39a4ea82a75717efcdedba071149c5ceafed2a93b",
+      "git_blob": "a74997d51eabc40dabd351e89adf7c655d5ebf86",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 3 — real GL posting for operational documents (sweep J-2 + J-3). Pins, against real migrated SQLite databases: * posting a sales / purchase invoice, sales / purchase return or POS sale through InvRepo creates a REAL, balanced"
