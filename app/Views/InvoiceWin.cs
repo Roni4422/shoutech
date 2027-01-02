@@ -1519,22 +1519,41 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// quantities only and never creates a second journal voucher.</summary>
     private DockPanel BuildOpeningHeaderPanel()
     {
-        var grid = CreateFormGrid(1.5, 1.0, 1.0);
+        // Keep the opening header in two side-by-side sections, each
+        // with exactly two compact rows. The four-field section gets
+        // more width; the two-field section holds the serial and goods account.
+        var outer = new Grid { Margin = new Thickness(0) };
+        Grid.SetIsSharedSizeScope(outer, true);
+        outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+
+        var left = CreateFormGrid(1.5, 1.0, 1.0);
+        var right = CreateFormGrid(1.5, 1.0);
         for (var i = 0; i < 2; i++)
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        {
+            left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        }
 
-        AddHeaderCell(grid, 0, 0, Tf("Invoice.Warehouse", "Warehouse"),
+        AddHeaderCell(left, 0, 0, Tf("Invoice.Warehouse", "Warehouse"),
             LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
-        AddHeaderCell(grid, 0, 2, Tf("Invoice.Date", "Date"), _dtDate);
-        AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Serial number"), BuildDocNoField());
+        AddHeaderCell(left, 0, 2, Tf("Invoice.Date", "Date"), _dtDate);
+        AddHeaderCell(left, 1, 0, Tf("Invoice.Currency", "Currency"), BuildCurrencyField());
+        AddHeaderCell(left, 1, 2, Tf("Invoice.Equivalence", "Exchange rate"), _txtEquivalence);
 
-        AddHeaderCell(grid, 1, 0, Tf("Invoice.Currency", "Currency"), BuildCurrencyField());
-        AddHeaderCell(grid, 1, 2, Tf("Invoice.Equivalence", "Exchange rate"), _txtEquivalence);
-        AddHeaderCell(grid, 1, 4, Tf("Invoice.GoodsAccount", "Goods account"),
+        AddHeaderCell(right, 0, 0, Tf("Invoice.AutoNumber", "Serial number"), BuildDocNoField());
+        AddHeaderCell(right, 1, 0, Tf("Invoice.GoodsAccount", "Goods account"),
             LookupField(_txtGoodsAccount, () => ResolveAccountField(_txtGoodsAccount, fromSearch: true)));
 
+        // Column zero is the reading-direction start: right in Arabic,
+        // left in English/French/Turkish, matching the rest of the window.
+        Grid.SetColumn(right, 0);
+        Grid.SetColumn(left, 1);
+        outer.Children.Add(left);
+        outer.Children.Add(right);
+
         var panel = new DockPanel { LastChildFill = true };
-        panel.Children.Add(grid);
+        panel.Children.Add(outer);
         return panel;
     }
 
