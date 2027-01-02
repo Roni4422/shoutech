@@ -9,6 +9,7 @@ using ShouTech.App.Configuration;
 using ShouTech.App.Reporting.Invoices;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 using ShouTech.Infrastructure;
 using Xunit;
@@ -141,6 +142,31 @@ public sealed class CommAtomicTests
             Assert.Equal(25m, restored.Sum(e => e.CommissionAmount));
             Assert.Equal(cycle + 1, restored.Count(e => e.SourceDocKind == CommSourceKinds.SalesBinRestore));
         }
+    }
+
+    [Fact]
+    public async Task ChainInvoiceAndDeliveryDraftsOutsideFiscalCoverage_AreRejected()
+    {
+        using var db = await SeededAsync();
+        var documents = new CommercialDocumentRepository("SQLite", db.ConnectionString);
+        var party = await SavePartyAsync(db, "CUST-PERIOD");
+
+        foreach (var kind in new[] { CommercialDocKinds.DeliveryNote, CommercialDocKinds.SalesInvoice })
+        {
+            var draft = new CommercialDocumentDraft(
+                db.CompanyId, kind, $"{kind}-OUTSIDE",
+                new DateOnly(2025, 5, 1), party.LedgerId, party.NameEn, 1,
+                "SAR", 1m, "Outside configured fiscal coverage",
+                new[] { new CommercialLineDraft(42, "MAT-42", "Item", "PCS", 1m, 10m, WarehouseId: 1) },
+                PartyCode: party.Code);
+
+            var error = await Assert.ThrowsAsync<AppError>(
+                () => documents.CreateSalesDraftAsync(draft, Actor));
+            Assert.Equal(ErrorCodes.PeriodClosedPosting, error.Code);
+        }
+
+        Assert.Equal(0m, Scalar(db,
+            "SELECT COUNT(*) FROM sales_documents WHERE doc_no IN ('DLV-OUTSIDE', 'SAL-OUTSIDE');"));
     }
 
     [Fact]

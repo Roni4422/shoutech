@@ -426,6 +426,13 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         string userId,
         CancellationToken cancellationToken)
     {
+        // Delivery notes and sales invoices are operational documents.
+        // Validate their dates at draft creation as well as posting so a
+        // closed or uncovered fiscal period cannot receive new mutations.
+        if (draft.DocKind is CommercialDocKinds.DeliveryNote or CommercialDocKinds.SalesInvoice)
+            GlPosting.EnsureOpenPeriodForDate(
+                connection, transaction, _provider, draft.CompanyId, draft.DocDate);
+
         // W7a pricing: a SALES INVOICE draft earns its BXGY free lines
         // at save (zero-price companions), and the price/margin/discount
         // guard hard-blocks below-limit lines at save (SAL-7018/7019/
