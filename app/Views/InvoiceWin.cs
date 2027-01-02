@@ -1447,16 +1447,17 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var stack = new StackPanel();
         stack.Children.Add(grid);
         stack.Children.Add(BuildExportSection());
-        _extraFields = new Expander
+        var expander = new Expander
         {
             Header = Tf("Invoice.AdditionalFields", "Additional fields"),
             IsExpanded = false,
             Visibility = Visibility.Collapsed,
             Content = stack
         };
-        _extraFields.Collapsed += (_, _) =>
-            _extraFields.Visibility = Visibility.Collapsed;
-        return _extraFields;
+        expander.Collapsed += (_, _) =>
+            expander.Visibility = Visibility.Collapsed;
+        _extraFields = expander;
+        return expander;
     }
 
     /// <summary>Transfer header (Man 2026-12-25): only what a
