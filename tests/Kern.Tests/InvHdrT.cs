@@ -66,7 +66,7 @@ public sealed class InvHdrT
         var payment = code[paymentStart..paymentEnd];
         Assert.Contains("Tag = \"Cash\"", payment);
         Assert.Contains("Tag = \"Credit\"", payment);
-        Assert.Contains("Tag = \"Checks\"", payment);
+        Assert.Contains("Tag = \"Bank\"", payment);
         Assert.Contains("Invoice.PaymentBank", payment);
         Assert.DoesNotContain("LoadPaymentSituations", payment);
 
@@ -113,6 +113,8 @@ public sealed class InvHdrT
         // Credit: party account follows the party's linked GL account.
         Assert.Contains("ResolvePartyAccountDisplay(code, glAccountCode)", win);
         Assert.Contains("party.GlAccountCode", win);
+        Assert.Contains("InvPaymentMethod.Bank", win);
+        Assert.Contains("Bank = 4", doc);
         Assert.Contains("_txtPartyAccount.IsReadOnly = false;", win);
         var accounting = Read("app", "SvcApp", "Accounting.cs");
         Assert.Contains("IsCashAccount", accounting);
