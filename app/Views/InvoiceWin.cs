@@ -3826,10 +3826,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             if (string.IsNullOrWhiteSpace(_doc.PartyCode))
                 _doc.PartyCode = _txtParty.Text.Trim();
         }
-        // Transfer/stock/opening-goods carry no currency choice:
-        // the company currency is stored (Man 2026-12-30: opening
-        // goods fell back to a preference and showed SAR for a KWD
-        // company). Commercial documents: explicit field wins,
+        // Transfer and stock entry/exit carry no currency choice:
+        // they use the company currency. Opening inventory exposes
+        // currency and exchange rate explicitly, like a commercial
+        // document. Commercial documents: explicit field wins,
         // blank means company currency, missing company currency
         // fails closed.
         _doc.CurrencyCode = IsServiceDoc
@@ -3866,7 +3866,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.GrossWeight = ParseWeight(_txtGrossWeight.Text);
             _doc.NetWeight = ParseWeight(_txtNetWeight.Text);
         }
-        _doc.ReceiptNo = _txtReceiptNo.Text.Trim();
+        _doc.ReceiptNo = IsOpening ? string.Empty : _txtReceiptNo.Text.Trim();
         _doc.Reference = IsOpening ? string.Empty : _txtReference.Text.Trim();
         _doc.BranchName = IsOpening ? string.Empty : _txtBranch.Text.Trim();
         _doc.InsuranceAmount = IsCalmDoc ? 0m : ParseDec(_txtInsurance.Text, 0);
