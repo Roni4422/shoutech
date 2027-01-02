@@ -60,10 +60,9 @@ public static class StkPost
 
     // Period-close guard (docs/PERIOD_CLOSE_STUDY.md SS3): stock-only
     // postings never resolve a GL period, so they consult the same fiscal
-    // calendar here. Refuses with ACC-5021 naming the period when the
-    // movement date falls inside a CLOSED/LOCKED period (or a closed
-    // fiscal year); silent when no period covers the date, so companies
-    // that never defined fiscal years keep posting stock as before.
+    // calendar here. Refuses with ACC-5021 for CLOSED/LOCKED periods and
+    // for dates outside configured fiscal coverage. Only legacy companies
+    // with no fiscal-year setup retain the old no-period compatibility.
     internal static void EnsurePeriodOpenForStock(DbConnection connection, DbTransaction tx, DateTime date)
     {
         var companyCode = AppState.CurrentCompanyCode?.Trim();
