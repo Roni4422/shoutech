@@ -528,9 +528,9 @@ public abstract class RptBase : BaseWin, IDisposable
         Grid.SetRow(_status, 4 + rowShift);
         _root.Children.Add(_status);
 
-        // Action bar at the BOTTOM of the window (layout rule): the report
-        // commands (Refresh / Columns / Export / Print) live under the status
-        // line instead of in the title row.
+        // Action bar at the BOTTOM of the window (layout rule): only
+        // Preview / Print / Close are visible; secondary commands remain
+        // available from the report grid context menu.
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
         {
