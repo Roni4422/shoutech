@@ -271,7 +271,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var defaultPayment = companyDefaults.DefaultPaymentKind switch
         {
             "Credit" => InvPaymentMethod.Credit,
-            "Checks" => InvPaymentMethod.Checks,
+            "Bank" or "Checks" => InvPaymentMethod.Checks,
             _ => InvPaymentMethod.Cash
         };
         _doc = new InvDoc
@@ -459,40 +459,29 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                         && !string.IsNullOrWhiteSpace(party.NameAr)
                         ? party.NameAr
                         : party.NameEn;
-                    ApplyParty(party.LedgerId > 0 ? party.LedgerId : null, party.Code, name);
+                    ApplyParty(party.LedgerId > 0 ? party.LedgerId : null, party.Code, name, party.GlAccountCode);
                 }));
 
         _txtParty.LostFocus += (_, _) => ResolveParty();
 
-        Task<IReadOnlyList<AccRepo.AccRec>> SearchAccountsAsync(string query)
+        Task<IReadOnlyList<AccRepo.AccRec>> SearchAccountsAsync(string query, bool partyAccount)
             => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
-            {
-                IReadOnlyList<AccRepo.AccRec> accounts;
-                lock (_lookupCacheLock)
-                {
-                    _accountLookupCache ??= AccRepo.LoadAll()
-                        .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
-                        .ToList();
-                    accounts = _accountLookupCache;
-                }
-                return LookupSearch.Rank(
-                    accounts,
+                LookupSearch.Rank(
+                    GetAccountCandidates(partyAccount),
                     query,
                     account => $"{account.Code} {account.Name} {account.NameEn}",
                     account => account.Code,
-                    take: 8);
-            });
+                    take: 8));
 
         _ = new LookupSuggest<AccRepo.AccRec>(
             _txtPartyAccount,
-            SearchAccountsAsync,
+            query => SearchAccountsAsync(query, partyAccount: true),
             account => AccRepo.FormatAccountDisplay(account),
             account => _txtPartyAccount.Text = AccRepo.FormatAccountDisplay(account),
-            query => ContextSearch.Account(this, query,
-                account => _txtPartyAccount.Text = AccRepo.FormatAccountDisplay(account)));
+            query => ResolveAccountField(_txtPartyAccount, fromSearch: true));
         _ = new LookupSuggest<AccRepo.AccRec>(
             _txtGoodsAccount,
-            SearchAccountsAsync,
+            query => SearchAccountsAsync(query, partyAccount: false),
             account => AccRepo.FormatAccountDisplay(account),
             account => _txtGoodsAccount.Text = AccRepo.FormatAccountDisplay(account),
             query => ContextSearch.Account(this, query,
@@ -780,8 +769,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// document date from the currency_rates master (FxRates).</summary>
     private void RefreshEquivalence()
     {
-        var rate = CardStore.ResolveEquivalence(_doc.CurrencyCode, _doc.DocDate);
-        if (rate is decimal value)
+        var rate = string.Equals(_doc.CurrencyCode, CoCcy.Code(), StringComparison.OrdinalIgnoreCase)
+            ? 1m
+            : CardStore.ResolveEquivalence(_doc.CurrencyCode, _doc.DocDate);
+        if (rate is decimal value && value > 0m)
         {
             _doc.ExchangeRate = value;
             _txtEquivalence.Text = value.ToString("0.########", CultureInfo.InvariantCulture);
@@ -881,27 +872,65 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// exact or unique partial match applies; otherwise the chart of
     /// accounts opens as the search window.
     /// </summary>
+    private IReadOnlyList<AccRepo.AccRec> GetAccountCandidates(bool partyAccount)
+    {
+        IReadOnlyList<AccRepo.AccRec> accounts;
+        lock (_lookupCacheLock)
+        {
+            _accountLookupCache ??= AccRepo.LoadAll()
+                .Where(account =>
+                    string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            accounts = _accountLookupCache;
+        }
+
+        if (!partyAccount)
+            return accounts;
+
+        return _doc.PaymentMethod switch
+        {
+            InvPaymentMethod.Cash => accounts.Where(AccRepo.IsCashAccount).ToList(),
+            InvPaymentMethod.Checks => accounts.Where(AccRepo.IsBankAccount).ToList(),
+            _ => accounts
+        };
+    }
+
     private void ResolveAccountField(TextBox field, bool fromSearch)
     {
         var text = field.Text.Trim();
-        if (!fromSearch)
+        var partyAccount = ReferenceEquals(field, _txtPartyAccount);
+        var candidates = GetAccountCandidates(partyAccount);
+        bool IsEligible(AccRepo.AccRec? account)
+            => account is not null && candidates.Any(x =>
+                string.Equals(x.Code, account.Code, StringComparison.OrdinalIgnoreCase));
+
+        if (!fromSearch && text.Length > 0)
         {
-            if (text.Length == 0)
-                return;
             var match = AccRepo.MatchAccount(text);
-            if (match is { Kind: AccRepo.AccountMatchKind.Exact or AccRepo.AccountMatchKind.UniquePartial, Account: not null })
+            if (match is { Kind: AccRepo.AccountMatchKind.Exact or AccRepo.AccountMatchKind.UniquePartial, Account: not null }
+                && IsEligible(match.Account))
             {
                 field.Text = AccRepo.FormatAccountDisplay(match.Account);
                 return;
             }
         }
-        var pick = CoaWin.ShowPicker(this, text);
+        else if (!fromSearch && text.Length == 0)
+        {
+            return;
+        }
+
+        var choices = candidates
+            .Select(account => new CardStore.LookupRec(account.Code, AccRepo.FormatAccountDisplay(account)))
+            .ToList();
+        var pick = PickWin.ShowPicker(this,
+            partyAccount ? Tf("Invoice.PartyAccount", "Party account") : Tf("Invoice.GoodsAccount", "Goods account"),
+            choices, text);
         if (pick is not null)
         {
             var selected = AccRepo.MatchAccount(pick.Code).Account;
-            field.Text = selected is not null
-                ? AccRepo.FormatAccountDisplay(selected)
-                : pick.DisplayName;
+            if (IsEligible(selected))
+                field.Text = AccRepo.FormatAccountDisplay(selected);
         }
     }
 
@@ -952,9 +981,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 break;
             case InvPaymentMethod.Credit:
                 // Clears the customer account; when a customer is selected it is filled with their name
-                _txtPartyAccount.Text = string.IsNullOrWhiteSpace(_doc.PartyName)
+                _txtPartyAccount.Text = string.IsNullOrWhiteSpace(_doc.PartyCode)
                     ? string.Empty
-                    : _doc.PartyName;
+                    : ResolvePartyAccountDisplay(_doc.PartyCode);
                 break;
             case InvPaymentMethod.Checks:
                 _txtPartyAccount.Text = InvDoc.DefaultBankAccountName();
@@ -975,18 +1004,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // once; the header and bottom bands scroll internally when
         // squeezed to the 660x360 minimum — nothing is ever clipped
         // and no header field is removed.
-        var root = new Grid { Margin = new Thickness(4) };
-        // A transfer has a three-row header and no totals band, so
-        // its schedule takes the space the commercial header and
-        // totals would have used.
-        // Man 2026-12-30: header and totals shrink to their fields
-        // (Auto); the lines table is the largest section and takes
-        // every remaining pixel. Star header/totals bands stretched
-        // with the window and starved the table.
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // header band (fields only)
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // lines schedule (dominant)
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // totals band (fields only)
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // action bar
+        var root = new Grid { Margin = new Thickness(0) };
+        // Invoice work area: 20% header, 60% lines, 20% footer and actions.
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(3, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
         // ---- Toolbar ----
         var toolbar = new StackPanel
@@ -1052,22 +1074,16 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             Margin = new Thickness(0, 2, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        Grid.SetRow(actionBar, 3);
-        root.Children.Add(actionBar);
-
-        // ---- Top 30%: header fields (compact, no large gaps) ----
-        var headerHost = new Border
+        // The header is part of the window surface, not a bordered card.
+        var headerHost = new ScrollViewer
         {
-            Child = new ScrollViewer { Content = BuildHeaderPanel(), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled },
-            Padding = new Thickness(2),
-            Margin = new Thickness(0, 0, 0, 2),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(3)
+            Content = BuildHeaderPanel(),
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Padding = new Thickness(0),
+            Margin = new Thickness(0),
+            Background = Brushes.Transparent
         };
-        try { headerHost.SetResourceReference(Border.BorderBrushProperty, "BorderBrush"); } catch (Exception exL279) {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL279, "InvoiceWin.BuildUi"); headerHost.BorderBrush = Brushes.LightGray; }
-        try { headerHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush"); } catch (Exception exL280) {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL280, "InvoiceWin.BuildUi"); }
         Grid.SetRow(headerHost, 0);
         root.Children.Add(headerHost);
 
@@ -1249,8 +1265,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL356, "InvoiceWin.BuildUi"); bottomHost.BorderBrush = Brushes.LightGray; }
         try { bottomHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush"); } catch (Exception exL357) {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL357, "InvoiceWin.BuildUi"); }
-        Grid.SetRow(bottomHost, 2);
-        root.Children.Add(bottomHost);
+        var bottomArea = new Grid();
+        bottomArea.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        bottomArea.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(bottomHost, 0);
+        bottomArea.Children.Add(bottomHost);
+        Grid.SetRow(actionBar, 1);
+        bottomArea.Children.Add(actionBar);
+        Grid.SetRow(bottomArea, 2);
+        root.Children.Add(bottomArea);
 
         Content = root;
     }
@@ -1266,34 +1289,23 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// </summary>
     private DockPanel BuildHeaderPanel()
     {
-        // Heights and padding come from the central styles (ControlHeight
-        // 32); fields only opt into stretching inside their form cell.
         static void Size(Control c)
         {
-            c.Width = double.NaN; // stretch within cell
+            c.Width = double.NaN;
             c.MinWidth = 60;
             c.HorizontalAlignment = HorizontalAlignment.Stretch;
             c.VerticalContentAlignment = VerticalAlignment.Center;
             c.Margin = new Thickness(0);
         }
 
-        Size(_cmbPayment);
-        Size(_dtDate);
-        Size(_dtValidTill);
-        Size(_dtDueDate);
-        Size(_txtCurrency);
-        Size(_txtEquivalence);
-        Size(_txtTax);
-        Size(_txtReceiptNo);
-        Size(_txtReference);
-        Size(_txtBranch);
-        Size(_txtParty);
-        Size(_txtSalesRep);
-        Size(_txtWarehouse);
-        Size(_txtTargetWarehouse);
-        Size(_txtCostCenter);
-        Size(_txtPartyAccount);
-        Size(_txtGoodsAccount);
+        foreach (var control in new Control[]
+        {
+            _cmbPayment, _dtDate, _dtValidTill, _dtDueDate, _txtCurrency,
+            _txtEquivalence, _txtTax, _txtReceiptNo, _txtReference, _txtBranch,
+            _txtParty, _txtSalesRep, _txtWarehouse, _txtTargetWarehouse,
+            _txtCostCenter, _txtPartyAccount, _txtGoodsAccount, _txtNotes
+        })
+            Size(control);
 
         if (IsTransfer)
             return BuildTransferHeaderPanel();
@@ -1304,59 +1316,58 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         BuildPaymentCombo();
 
-        // Man 2026-12-26, from the Al-Ameen sales invoice: power
-        // in simplicity — the commercial header shows exactly
-        // eight fields, four large and equal, four small and
-        // equal. Large (start column, weight 2): party,
-        // warehouse, party account, statement. Small (end
-        // column, weight 1): date, payment, currency,
-        // equivalence. The document number rides its navigator
-        // strip above them, as in Al-Ameen. Every other header
-        // field (goods account, tax, cost center, sales rep,
-        // due/valid date, receipt, reference, branch, export)
-        // keeps its value, persistence and posting, folded into
-        // the collapsed additional-fields section below — folded,
-        // never deleted — and that section opens by itself when
-        // a loaded document carries any of them.
-        var grid = CreateFormGrid(2.0, 1.0);
-        for (var i = 0; i < 4; i++)
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        // Left side: party; currency + exchange rate; date + payment; statement.
+        // Right side: serial navigator; warehouse; goods account; party account.
+        var outer = new Grid { Margin = new Thickness(0) };
+        outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+        outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        AddHeaderCell(grid, 0, 0, Tf(PartyNameKey(), "Supplier"), LookupField(_txtParty, OpenPartyPicker));
-        AddHeaderCell(grid, 0, 2, Tf("Invoice.Date", "Date"), _dtDate);
+        var left = new Grid { Margin = new Thickness(0) };
+        left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        AddHeaderCell(grid, 1, 0, Tf("Invoice.Warehouse", "Warehouse"),
-            LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
-        AddHeaderCell(grid, 1, 2, Tf("Invoice.PaymentMethod", "Payment method"), _cmbPayment);
+        var right = new Grid { Margin = new Thickness(0) };
+        right.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        right.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        AddHeaderCell(grid, 2, 0, Tf(PartyAccountLabelKey(), "Supplier account"),
-            LookupField(_txtPartyAccount, () => ResolveAccountField(_txtPartyAccount, fromSearch: true)));
-        AddHeaderCell(grid, 2, 2, Tf("Invoice.Currency", "Currency"),
+        for (var row = 0; row < 4; row++)
+        {
+            left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        }
+
+        AddHeaderCell(left, 0, 0, Tf(PartyNameKey(), "Customer"),
+            LookupField(_txtParty, OpenPartyPicker), fieldSpan: 3);
+        AddHeaderCell(left, 1, 0, Tf("Invoice.Currency", "Currency"),
             LookupField(_txtCurrency, () => ResolveCurrencyField(fromSearch: true)));
+        AddHeaderCell(left, 1, 2, Tf("Invoice.Equivalence", "Exchange rate"), _txtEquivalence);
+        AddHeaderCell(left, 2, 0, Tf("Invoice.Date", "Date"), _dtDate);
+        AddHeaderCell(left, 2, 2, Tf("Invoice.PaymentMethod", "Payment method"), _cmbPayment);
+        _txtNotes.AcceptsReturn = false;
+        _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        AddHeaderCell(left, 3, 0, Tf("Invoice.Statement", "Statement"), _txtNotes, fieldSpan: 3);
 
-        // Statement is one of the four large fields, same height
-        // as its row neighbours; a multi-line note still scrolls
-        // inside it instead of stretching the header.
-        _txtNotes.Height = double.NaN;
-        _txtNotes.AcceptsReturn = true;
-        _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        AddHeaderCell(grid, 3, 0, Tf("Invoice.Statement", "Statement"), _txtNotes);
-        AddHeaderCell(grid, 3, 2, Tf("Invoice.Equivalence", "Equivalence"), _txtEquivalence);
+        AddHeaderCell(right, 0, 0, Tf("Invoice.AutoNumber", "Serial number"), BuildDocNoField());
+        AddHeaderCell(right, 1, 0, Tf("Invoice.Warehouse", "Warehouse"),
+            LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
+        AddHeaderCell(right, 2, 0, Tf("Invoice.GoodsAccount", "Goods account"),
+            LookupField(_txtGoodsAccount, () => ResolveAccountField(_txtGoodsAccount, fromSearch: true)));
+        AddHeaderCell(right, 3, 0, Tf(PartyAccountLabelKey(), "Party account"),
+            LookupField(_txtPartyAccount, () => ResolveAccountField(_txtPartyAccount, fromSearch: true)));
 
-        var headerStack = new StackPanel();
-        headerStack.Children.Add(BuildDocNoStrip());
-        headerStack.Children.Add(grid);
-        headerStack.Children.Add(BuildExtraFieldsSection());
+        Grid.SetColumn(left, 0);
+        Grid.SetColumn(right, 1);
+        outer.Children.Add(left);
+        outer.Children.Add(right);
+
         var panel = new DockPanel { LastChildFill = true };
-        panel.Children.Add(headerStack);
+        panel.Children.Add(outer);
+        panel.Children.Add(BuildExtraFieldsSection());
         return panel;
     }
 
-    /// <summary>The document-number navigator strip above the
-    /// eight header fields, number at the end side with its
-    /// record arrows — the Al-Ameen arrangement Man pointed to
-    /// (2026-12-26); the number is the record strip, not one of
-    /// the eight fields.</summary>
     private Grid BuildDocNoStrip()
     {
         // The navigator host is wider than a small field, so the
@@ -1381,9 +1392,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         for (var i = 0; i < 4; i++)
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        AddHeaderCell(grid, 0, 0, Tf("Invoice.GoodsAccount", "Goods account"),
-            LookupField(_txtGoodsAccount, () => ResolveAccountField(_txtGoodsAccount, fromSearch: true)));
-        AddHeaderCell(grid, 0, 2, Tf("Invoice.Tax", "Tax"), BuildTaxField());
+        AddHeaderCell(grid, 0, 0, Tf("Invoice.Tax", "Tax"), BuildTaxField());
         AddHeaderCell(grid, 0, 4, Tf("Invoice.CostCenter", "Cost center"),
             LookupField(_txtCostCenter, () => ResolveLookupField(_txtCostCenter, CardStore.LoadCostCenters(), useCode: true, fromSearch: true)));
 
@@ -1582,13 +1591,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // English/French/Turkish) — same as BaseWin.AddFormCell.
         labelBlock.SetResourceReference(StyleProperty, "VisuTextBlockLabelStyle");
         labelBlock.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-        labelBlock.SetResourceReference(FrameworkElement.MarginProperty, "MarginFormLabel");
+        labelBlock.Margin = new Thickness(0);
         Grid.SetRow(labelBlock, row);
         Grid.SetColumn(labelBlock, labelColumn);
         grid.Children.Add(labelBlock);
 
         ApplyFieldStyle(control);
-        control.SetResourceReference(FrameworkElement.MarginProperty, "MarginFormField");
+        control.Margin = new Thickness(0);
         Grid.SetRow(control, row);
         Grid.SetColumn(control, labelColumn + 1);
         if (fieldSpan > 1)
@@ -1937,29 +1946,33 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private void BuildPaymentCombo()
     {
-        // The three situations come from the payment_methods schedule
-        // (Cash/Cheque kinds) plus Credit, the party-ledger situation;
-        // tags are exactly the stored payment_method values.
+        // The invoice selector has exactly three payment situations.
+        // "Checks" is retained internally as the legacy bank-settlement token.
         var selected = (_cmbPayment.SelectedItem as ComboBoxItem)?.Tag?.ToString();
-        // Rebuilding captions (language switch) is not a user choice
-        // of a single situation: guard it so a payment-method split
-        // (migration 189) survives.
         var wasSyncing = _syncingPayment;
         _syncingPayment = true;
         try
         {
-        _cmbPayment.Items.Clear();
-        foreach (var situation in CardStore.LoadPaymentSituations())
-        {
+            _cmbPayment.Items.Clear();
             _cmbPayment.Items.Add(new ComboBoxItem
             {
-                Content = Tf($"Invoice.Payment{situation}", situation),
-                Tag = situation
+                Content = Tf("Invoice.PaymentCash", "Cash"),
+                Tag = "Cash"
             });
-        }
-        var idx = _cmbPayment.Items.Cast<ComboBoxItem>()
-            .ToList().FindIndex(x => string.Equals(x.Tag?.ToString(), selected, StringComparison.Ordinal));
-        _cmbPayment.SelectedIndex = idx >= 0 ? idx : 0;
+            _cmbPayment.Items.Add(new ComboBoxItem
+            {
+                Content = Tf("Invoice.PaymentCredit", "Credit"),
+                Tag = "Credit"
+            });
+            _cmbPayment.Items.Add(new ComboBoxItem
+            {
+                Content = Tf("Invoice.PaymentBank", "Bank"),
+                Tag = "Checks"
+            });
+
+            var idx = _cmbPayment.Items.Cast<ComboBoxItem>()
+                .ToList().FindIndex(x => string.Equals(x.Tag?.ToString(), selected, StringComparison.Ordinal));
+            _cmbPayment.SelectedIndex = idx >= 0 ? idx : 0;
         }
         finally { _syncingPayment = wasSyncing; }
     }
@@ -3468,7 +3481,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         ApplyParty(found.Value.Id, found.Value.Code, found.Value.Name);
     }
 
-    private void ApplyParty(long? id, string code, string name)
+    private void ApplyParty(long? id, string code, string name, string? glAccountCode = null)
     {
         _doc.PartyId = id;
         _doc.PartyCode = code;
@@ -3476,8 +3489,26 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _txtParty.Text = name;
 
         if (_doc.PaymentMethod == InvPaymentMethod.Credit)
-            _txtPartyAccount.Text = name;
+            _txtPartyAccount.Text = ResolvePartyAccountDisplay(code, glAccountCode);
         PublishInfoSelection();
+    }
+
+    private string ResolvePartyAccountDisplay(string partyCode, string? glAccountCode = null)
+    {
+        var accountCode = glAccountCode?.Trim();
+        if (string.IsNullOrWhiteSpace(accountCode))
+        {
+            var kind = _doc.IsSalesSide ? PartyKinds.Customer : PartyKinds.Supplier;
+            var party = AppHost.MasterCards?.GetPartyByCodeAsync(CurrentCompanyCode, kind, partyCode)
+                .GetAwaiter().GetResult();
+            accountCode = party?.GlAccountCode?.Trim();
+        }
+
+        if (string.IsNullOrWhiteSpace(accountCode))
+            return string.Empty;
+
+        var account = AccRepo.MatchAccount(accountCode).Account;
+        return account is null ? accountCode : AccRepo.FormatAccountDisplay(account);
     }
 
     /// <summary>Opens the party search window (the customer field's
@@ -4550,7 +4581,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         };
         var allowed = AppHost.Permissions.HasDoc(PermCat.Documents.Key(docCode, "ACCOUNT"), generic);
         _txtPartyAccount.IsEnabled = allowed;
-        _txtPartyAccount.IsReadOnly = _doc.PaymentMethod == InvPaymentMethod.Credit;
+        _txtPartyAccount.IsReadOnly = false;
         _txtGoodsAccount.IsEnabled = allowed;
     }
 
