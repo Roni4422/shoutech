@@ -192,6 +192,32 @@ public sealed class InvHdrT
     }
 
     [Fact]
+    public void ReturnSpecificHeaderFields_AreEditableAndRoundTrip()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var code = File.ReadAllText(Path.Combine(
+            new[] { dir!.FullName, "app", "Views", "InvoiceWin.cs" }.ToArray()))
+            .Replace("\r\n", "\n");
+
+        Assert.Contains("if (_doc.Kind == InvDocKind.SalesReturn)", code);
+        Assert.Contains("LoadReturnReasonOptions();", code);
+        Assert.Contains("SrtRepo.ListReasons()", code);
+        Assert.Contains("reason.DisplayName(language)", code);
+        Assert.Contains("SelectReturnReason(doc.ReturnReasonCode);", code);
+        Assert.Contains("_doc.ReturnReasonCode = (_cmbReturnReason.SelectedItem as ComboBoxItem)?.Tag?.ToString()", code);
+
+        Assert.Contains("else if (_doc.Kind == InvDocKind.PurchaseReturn)", code);
+        Assert.Contains("Invoice.SupplierCreditNoteRef", code);
+        Assert.Contains("_txtSupplierCreditNoteRef.Text = doc.SupplierCreditNoteRef;", code);
+        Assert.Contains("_doc.SupplierCreditNoteRef = _txtSupplierCreditNoteRef.Text.Trim();", code);
+        Assert.Contains("!string.IsNullOrWhiteSpace(doc.ReturnReasonCode)", code);
+        Assert.Contains("!string.IsNullOrWhiteSpace(doc.SupplierCreditNoteRef)", code);
+    }
+
+    [Fact]
     public void OpeningStock_HasOnlySixHeaderFields_BlankGoodsAccount_AndOneTimeGuard()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
