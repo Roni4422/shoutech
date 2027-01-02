@@ -3518,7 +3518,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             return string.Empty;
 
         var account = AccRepo.MatchAccount(accountCode).Account;
-        return account is null ? accountCode : AccRepo.FormatAccountDisplay(account);
+        if (account is null ||
+            !string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            return string.Empty;
+        return AccRepo.FormatAccountDisplay(account);
     }
 
     /// <summary>Opens the party search window (the customer field's
