@@ -1010,7 +1010,7 @@ public sealed class MatMoveChartWin : RptBase
             var message = new TextBlock
             {
                 Text = _rows.Count == 0
-                    ? T("Reports.NoData")
+                    ? T("Messages.NoData")
                     : T("Reports.Chart.SelectSeries"),
                 FontSize = 11,
                 TextWrapping = TextWrapping.Wrap,
