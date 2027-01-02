@@ -65,15 +65,13 @@ Posting-path trace (every path lands on a traced choke point):
    (ACC-5022) until posted or removed. This matches the engine's existing
    draft-journal philosophy and the Al-Ameen pre-close pattern.
 3. **The guard speaks the catalog and names the period.**
-   `ResolveOpenPeriod` keeps its contract, but when the date is covered
-   by a CLOSED/LOCKED period (or a closed year) it now throws
-   `AppError` **ACC-5021** naming the period and its date range, instead
-   of the generic message. A new `GlPosting.EnsureOpenPeriodForDate`
-   carries the same closed-period refusal to the stock paths
-   (`StkPost`), with one deliberate difference: where **no** period
-   covers the date at all, the stock guard stays silent (legacy
-   companies without fiscal years keep posting stock, exactly as
-   today); the GL resolver keeps its stricter existing refusal there.
+   `ResolveOpenPeriod` throws `AppError` **ACC-5021** when the date is
+   covered by a CLOSED/LOCKED period (or a closed year). The stock guard
+   (`GlPosting.EnsureOpenPeriodForDate`) applies the same refusal to
+   stock-only paths. If a company has configured fiscal years, a date
+   outside every configured period is also refused with ACC-5021; only
+   legacy companies with no fiscal-year setup retain the old stock-only
+   no-period compatibility behavior.
 4. **Permissions.** Two new protected catalog keys, modelled on
    `ACC.FISCAL.ROLL_FORWARD`: `ACC.PERIOD.CLOSE` and
    `ACC.PERIOD.REOPEN` (seeded by the existing runtime seeder; withheld
