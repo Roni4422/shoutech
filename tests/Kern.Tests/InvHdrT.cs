@@ -36,6 +36,9 @@ public sealed class InvHdrT
         Assert.Contains("var outer = new Grid", header);
         Assert.Contains("var left = new Grid", header);
         Assert.Contains("var right = new Grid", header);
+        Assert.Contains("Grid.SetColumn(right, 0)", header);
+        Assert.Contains("Grid.SetColumn(left, 1)", header);
+        Assert.Contains("SharedSizeGroup = sharedRow", header);
         Assert.Contains("for (var row = 0; row < 4; row++)", header);
         Assert.Contains("AddHeaderCell(left, 0, 0, Tf(PartyNameKey()", header);
         Assert.Contains("AddHeaderCell(left, 1, 0, Tf(\"Invoice.Currency\"", header);
