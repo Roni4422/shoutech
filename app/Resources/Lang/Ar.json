@@ -3388,6 +3388,7 @@
     "PaymentCash": "نقداً",
     "PaymentCredit": "آجل",
     "PaymentChecks": "شيكات",
+    "PaymentBank": "بنك",
     "ReceiptNo": "رقم الإيصال",
     "Reference": "المرجع",
     "Branch": "الفرع",
