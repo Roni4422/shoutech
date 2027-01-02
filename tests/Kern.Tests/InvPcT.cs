@@ -1177,6 +1177,22 @@ public sealed class InvPostCorrectnessTests
     }
 
     [Fact]
+    public async Task PurchaseInvoice_UsesSupplierSpecificPayableAccount()
+    {
+        using var db = await SeededAsync();
+        var supplier = await SavePartyAsync(db, "S", "SUP-CUSTOM-AP", 100000m, "2203");
+        var doc = BuildDoc(InvDocKind.PurchaseInvoice, supplier.LedgerId, supplier.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Credit);
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        var lines = SingleEntry(db, "PUR", doc.DocId).Lines;
+        Assert.Equal(100m, lines.Where(line => line.Code == "2203").Sum(line => line.Credit));
+        Assert.DoesNotContain(lines, line => line.Code == "2201");
+    }
+
+    [Fact]
     public async Task PurchaseDiscount_Stored1050_Posts1050_ToPayableAndGl()
     {
         using var db = await SeededAsync();
@@ -2782,10 +2798,18 @@ public sealed class InvPostCorrectnessTests
             Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = qty, UnitPrice = price, TaxCode = taxRate > 0m ? "IP5-VAT15" : string.Empty, TaxRate = taxRate, WarehouseId = 1 } }
         };
 
-    private static async Task<Party> SavePartyAsync(TestDb db, string kind, string code, decimal creditLimit)
+    private static async Task<Party> SavePartyAsync(
+        TestDb db, string kind, string code, decimal creditLimit, string? glAccountCode = null)
     {
         var repo = new MasterCardRepository("SQLite", db.ConnectionString);
-        var party = new Party { Kind = kind, Code = code, NameEn = "Posting Party", CreditLimit = creditLimit };
+        var party = new Party
+        {
+            Kind = kind,
+            Code = code,
+            NameEn = "Posting Party",
+            CreditLimit = creditLimit,
+            GlAccountCode = glAccountCode
+        };
         await repo.SavePartyAsync(CompanyCode, party, Actor);
         Assert.True(party.LedgerId > 0);
         return party;
