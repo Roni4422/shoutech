@@ -217,6 +217,8 @@ public sealed class InvHdrT
         Assert.Contains("_doc.SupplierCreditNoteRef = _txtSupplierCreditNoteRef.Text.Trim();", code);
         Assert.Contains("!string.IsNullOrWhiteSpace(doc.ReturnReasonCode)", code);
         Assert.Contains("!string.IsNullOrWhiteSpace(doc.SupplierCreditNoteRef)", code);
+        Assert.Contains("if (_doc.Kind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn)", code);
+        Assert.Contains("expander.IsExpanded = true;", code);
     }
 
     [Fact]
