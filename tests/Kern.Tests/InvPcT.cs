@@ -1433,7 +1433,8 @@ public sealed class InvPostCorrectnessTests
         var stockBefore = StockQty(db);
 
         var doc = BuildDoc(InvDocKind.Quotation, party.LedgerId, "CUST-1",
-            qty: 5m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+            qty: 5m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m,
+            paid: 500m, method: InvPaymentMethod.Cash);
         InvRepo.SaveDraft(doc);
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
@@ -1443,6 +1444,8 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM party_ledger WHERE doc_id = {doc.DocId};"));
         Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'QUO' AND source_doc_id = '{doc.DocId}';"));
         Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM item_stock_movements WHERE document_no = '{doc.DocNo}';"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_id = '{doc.DocId}';"));
         Assert.Equal(stockBefore, StockQty(db));
     }
 
@@ -1534,11 +1537,16 @@ public sealed class InvPostCorrectnessTests
         var stockBefore = StockQty(db);
 
         var doc = BuildDoc(InvDocKind.StockIn, party.LedgerId, "SUP-1",
-            qty: 5m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+            qty: 5m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m,
+            paid: 50m, method: InvPaymentMethod.Cash);
         InvRepo.SaveDraft(doc);
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
         Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM party_ledger WHERE doc_id = {doc.DocId};"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_id = '{doc.DocId}';"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_id = '{doc.DocId}' AND source_doc_type IN ('SAL', 'PUR');"));
         Assert.Equal(stockBefore + 5m, StockQty(db));
     }
 
