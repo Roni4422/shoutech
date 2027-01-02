@@ -1687,7 +1687,8 @@
       "Type": "Chart type",
       "Offers": "Offers",
       "SalesOrders": "Sales orders",
-      "PurchaseOrders": "Purchase orders"
+      "PurchaseOrders": "Purchase orders",
+      "SelectSeries": "Select at least one data series."
     },
     "MfgOperations": "Manufacturing Operations",
     "ServiceUnavailable": "The report service is not initialized; check the database connection.",
@@ -5297,6 +5298,10 @@
     "ColumnChart": "Column",
     "BarChart": "Bar",
     "LineChart": "Line",
+    "PieChart": "Pie",
+    "NoChartData": "No chart data is available for these filters.",
+    "PieRequiresNonNegative": "Pie charts require non-negative values. Use a column, bar or line chart to include negative values.",
+    "NoPositivePieData": "There are no positive values to display.",
     "Conditional": "Formatting",
     "None": "None",
     "DataBars": "Data bars",

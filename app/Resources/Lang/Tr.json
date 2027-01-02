@@ -804,7 +804,8 @@
       "Type": "Grafik türü",
       "Offers": "Teklifler",
       "SalesOrders": "Satış siparişleri",
-      "PurchaseOrders": "Satın alma siparişleri"
+      "PurchaseOrders": "Satın alma siparişleri",
+      "SelectSeries": "En az bir veri serisi seçin."
     },
     "MfgOperations": "Uretim Operasyonlari",
     "ServiceUnavailable": "Rapor hizmeti başlatılmamış; veritabanı bağlantısını kontrol edin.",
@@ -5288,6 +5289,10 @@
     "ColumnChart": "Sütun",
     "BarChart": "Çubuk",
     "LineChart": "Çizgi",
+    "PieChart": "Pasta",
+    "NoChartData": "Bu filtreler için grafik verisi bulunamadı.",
+    "PieRequiresNonNegative": "Pasta grafikler negatif olmayan değerler gerektirir. Negatif değerleri göstermek için sütun, çubuk veya çizgi grafik kullanın.",
+    "NoPositivePieData": "Gösterilecek pozitif değer yok.",
     "Conditional": "Koşullu biçim",
     "None": "Yok",
     "DataBars": "Veri çubukları",

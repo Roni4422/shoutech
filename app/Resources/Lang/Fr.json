@@ -804,7 +804,8 @@
       "Type": "Type de graphique",
       "Offers": "Offres",
       "SalesOrders": "Commandes de vente",
-      "PurchaseOrders": "Commandes d'achat"
+      "PurchaseOrders": "Commandes d'achat",
+      "SelectSeries": "Sélectionnez au moins une série de données."
     },
     "MfgOperations": "Operations de fabrication",
     "ServiceUnavailable": "Le service de rapports n’est pas initialisé ; vérifiez la connexion à la base de données.",
@@ -5288,6 +5289,10 @@
     "ColumnChart": "Colonnes",
     "BarChart": "Barres",
     "LineChart": "Ligne",
+    "PieChart": "Circulaire",
+    "NoChartData": "Aucune donnée de graphique n'est disponible pour ces filtres.",
+    "PieRequiresNonNegative": "Un graphique circulaire exige des valeurs non négatives. Utilisez un graphique en colonnes, barres ou lignes pour inclure les valeurs négatives.",
+    "NoPositivePieData": "Aucune valeur positive à afficher.",
     "Conditional": "Mise en forme",
     "None": "Aucun",
     "DataBars": "Barres de données",

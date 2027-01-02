@@ -805,7 +805,8 @@
       "Type": "نوع المخطط",
       "Offers": "العروض",
       "SalesOrders": "طلبات البيع",
-      "PurchaseOrders": "طلبات الشراء"
+      "PurchaseOrders": "طلبات الشراء",
+      "SelectSeries": "حدد سلسلة بيانات واحدة على الأقل."
     },
     "MfgOperations": "عمليات التصنيع",
     "ServiceUnavailable": "خدمة التقارير غير مهيأة؛ تحقق من اتصال قاعدة البيانات.",
@@ -5440,6 +5441,10 @@
     "ColumnChart": "أعمدة",
     "BarChart": "أشرطة",
     "LineChart": "خطي",
+    "PieChart": "دائري",
+    "NoChartData": "لا توجد بيانات مخطط لهذه المرشحات.",
+    "PieRequiresNonNegative": "يتطلب المخطط الدائري قيماً غير سالبة. استخدم الأعمدة أو الأشرطة أو المخطط الخطي لعرض القيم السالبة.",
+    "NoPositivePieData": "لا توجد قيم موجبة لعرضها.",
     "Conditional": "التنسيق الشرطي",
     "None": "بدون",
     "DataBars": "أشرطة بيانات",
