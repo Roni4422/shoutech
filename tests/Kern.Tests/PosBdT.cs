@@ -1140,7 +1140,9 @@ public class PosBuildTests
         PosPosting.CompleteSale(doc, session.Id, tenders, Actor, NoCapture);
         await service.RecordSessionExpenseAsync(CompanyCode, session.Id, 10m, "Till supplies", null, Actor);
 
-        var rows = await repo.GetPerformanceAsync(CompanyCode, new DateTime(2026, 1, 1), new DateTime(2027, 1, 1), null, null);
+        var from = new DateTime(2026, 1, 1);
+        var to = DateTime.Today.AddYears(1);
+        var rows = await repo.GetPerformanceAsync(CompanyCode, from, to, null, null);
         var row = Assert.Single(rows);
         Assert.Equal("T1", row.TerminalCode);
         Assert.Equal("Cashier", row.Cashier);
@@ -1150,8 +1152,8 @@ public class PosBuildTests
         Assert.Equal(10m, row.PaidOuts);
         Assert.Equal(100m, row.AverageBasket);
 
-        Assert.Empty(await repo.GetPerformanceAsync(CompanyCode, new DateTime(2026, 1, 1), new DateTime(2027, 1, 1), "T2", null));
-        Assert.Single(await repo.GetPerformanceAsync(CompanyCode, new DateTime(2026, 1, 1), new DateTime(2027, 1, 1), null, "Cashier"));
+        Assert.Empty(await repo.GetPerformanceAsync(CompanyCode, from, to, "T2", null));
+        Assert.Single(await repo.GetPerformanceAsync(CompanyCode, from, to, null, "Cashier"));
     }
 
 
