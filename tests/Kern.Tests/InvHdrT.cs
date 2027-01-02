@@ -8,16 +8,11 @@ using Xunit;
 namespace Kern.Tests;
 
 /// <summary>
-/// Man 2026-12-26, from the Al-Ameen sales invoice: power in
-/// simplicity — the commercial invoice header shows exactly
-/// eight fields, four large and equal (party, warehouse, party
-/// account, statement), four small and equal (date, payment,
-/// currency, equivalence), the document number on its navigator
-/// strip above them. Every other header field folds into a
-/// collapsed additional-fields section with its persistence
-/// unchanged, opening by itself when a loaded document carries
-/// any of them. The search field above the grid header searches
-/// the data in the table.
+/// Invoice header layout and payment behavior regression checks:
+/// four aligned rows per side, a flat window-surface header, and
+/// exactly three payment situations. Additional fields remain
+/// collapsed without losing persistence; table search is find-only
+/// and highlights every visible matching cell.
 /// </summary>
 public sealed class InvHdrT
 {
@@ -85,12 +80,9 @@ public sealed class InvHdrT
     }
 
     /// <summary>
-    /// Man 2026-12-25: cash defaults the party account to the
-    /// cash box and the goods account to sales/purchases;
-    /// credit requires the party name and the party account is
-    /// that party's own account; returns follow the same
-    /// situation. Stock entry/exit have no cash/credit field
-    /// and no other commercial fields — warehouse and date.
+    /// Cash and bank default to their eligible settlement accounts;
+    /// credit uses the selected party's linked GL account. Stock
+    /// entry/exit retain their inventory-only header.
     /// </summary>
     [Fact]
     public void CashCreditDefaults_AndStockDocHeader()
