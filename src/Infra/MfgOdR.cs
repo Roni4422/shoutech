@@ -2155,8 +2155,6 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         };
     }
 
-        /// <summary>Resolves the company Guid for GL posting from the
-    /// company CODE this repository is keyed by.</summary>
     private void EnsurePeriodOpen(
         DbConnection connection, DbTransaction transaction, string companyCode, DateOnly date)
     {
@@ -2164,6 +2162,8 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             connection, transaction, _provider, ResolveCompanyGuid(connection, transaction, companyCode), date);
     }
 
+    /// <summary>Resolves the company Guid for GL posting from the
+    /// company CODE this repository is keyed by.</summary>
     private Guid ResolveCompanyGuid(DbConnection connection, DbTransaction transaction, string companyCode)
     {
         using var cmd = CreateCommand(connection, transaction,

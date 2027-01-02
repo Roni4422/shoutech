@@ -23,8 +23,8 @@ namespace ShouTech.Infrastructure;
 /// from the replayed balance/queue; linked sales returns re-enter at
 /// the replayed rate of their original issue. Movements before the
 /// from-date are read (to build the opening state) but never
-/// rewritten, and the job refuses to run when its range touches a
-/// closed fiscal period (INV-6004). GL entries of already-posted
+/// rewritten, and the job refuses to run when an affected movement is in a
+/// closed or uncovered fiscal period (INV-6004). GL entries of already-posted
 /// documents are NOT restated — see docs/FIX_PHASE_STEP1.md flag F-2.
 ///
 /// GL restatement (feat/recalc-costs-gl) closes flag F-2 without
