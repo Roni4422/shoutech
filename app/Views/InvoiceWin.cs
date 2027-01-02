@@ -1006,13 +1006,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private void BuildUi()
     {
-        // The three work-area bands share the available height in a
-        // 20 / 60 / 20 ratio. Header and footer scroll internally when
-        // the window is reduced below their natural content height.
+        // The four-row header consumes only its measured field height.
+        // The remaining window height is shared 3:1 by the lines grid
+        // and footer/actions. The header and footer scroll only when
+        // their content exceeds the available space.
         var root = new Grid { Margin = new Thickness(0) };
-        // The four-row header takes only its natural field height.
-        // The remaining area is split 3:1 between lines and footer/actions,
-        // keeping the practical work-area balance near 60% / 20% / 20%.
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(3, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -1114,7 +1112,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             ? Visibility.Collapsed
             : Visibility.Visible;
 
-        // ---- Middle 40%: lines grid ----
+        // ---- Invoice lines grid ----
         ConfigureGrid();
         // The schedule always offers the next line: filling the last
         // row appends a fresh blank one (central behavior; the window
