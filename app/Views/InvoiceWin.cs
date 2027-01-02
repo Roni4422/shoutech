@@ -4152,7 +4152,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             var hasAdditionalData =
                 doc.IsExport
-                || doc.DueDate is not null
+                || (doc.Kind == InvDocKind.PurchaseInvoice && doc.DueDate is not null)
                 || (doc.Kind != InvDocKind.Quotation && doc.ValidTill is not null)
                 || !string.IsNullOrWhiteSpace(doc.SalesRepName)
                 || !string.IsNullOrWhiteSpace(doc.CostCenter)
