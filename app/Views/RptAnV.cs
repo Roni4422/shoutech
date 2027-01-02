@@ -449,7 +449,8 @@ public sealed class RptAnV : UserControl
         {
             new Opt(nameof(PivotChart.Column), T("Analysis.ColumnChart")),
             new Opt(nameof(PivotChart.Bar), T("Analysis.BarChart")),
-            new Opt(nameof(PivotChart.Line), T("Analysis.LineChart"))
+            new Opt(nameof(PivotChart.Line), T("Analysis.LineChart")),
+            new Opt(nameof(PivotChart.Pie), T("Analysis.PieChart"))
         });
         SetItems(_conditional, new[]
         {
@@ -725,17 +726,21 @@ public sealed class RptAnV : UserControl
         _chart.Children.Clear();
         if (_result is null || _chart.ActualWidth < 60 || _chart.ActualHeight < 60)
             return;
+
         var spec = CurrentSpec();
         var points = _result.RowLabels
             .Select(l => (Label: DisplayLabel(l),
                 Value: _result.RowTotals.GetValueOrDefault(l) ?? 0m))
             .Take(24).ToList();
         if (points.Count == 0)
+        {
+            AddChartMessage(T("Analysis.NoChartData"));
             return;
+        }
+
         var width = _chart.ActualWidth;
         var height = _chart.ActualHeight;
         var accent = VisuId.ResolveBrushResource("AccentBrush", "#51708E");
-        var max = Math.Max(1m, points.Max(p => Math.Abs(p.Value)));
         const double pad = 28;
         var plotW = width - pad * 2;
         var plotH = height - pad * 2;
@@ -743,27 +748,158 @@ public sealed class RptAnV : UserControl
         var title = new TextBlock
         {
             Text = $"{HeaderOf(spec.MeasureField)} · {_context?.CurrencyCode}",
-            FontWeight = FontWeights.SemiBold
+            FontWeight = FontWeights.SemiBold,
+            FontSize = 11
         };
         Canvas.SetLeft(title, pad);
         Canvas.SetTop(title, 4);
         _chart.Children.Add(title);
+
+        if (spec.Chart == PivotChart.Pie)
+        {
+            if (points.Any(p => p.Value < 0m))
+            {
+                AddChartMessage(T("Analysis.PieRequiresNonNegative"));
+                return;
+            }
+
+            var total = points.Sum(p => p.Value);
+            if (total <= 0m)
+            {
+                AddChartMessage(T("Analysis.NoPositivePieData"));
+                return;
+            }
+
+            var palette = new[]
+            {
+                "#51708E", "#2E7D32", "#1565C0", "#8E24AA", "#EF6C00",
+                "#00838F", "#AD1457", "#6D4C41", "#546E7A", "#7CB342",
+                "#3949AB", "#C0CA33"
+            };
+            var radius = Math.Max(12, Math.Min(plotH * 0.43, width * 0.22));
+            var center = new Point(Math.Max(radius + 8, width * 0.32),
+                pad + plotH * 0.52);
+            var legendX = Math.Min(width - 120, center.X + radius + 18);
+            var legendWidth = Math.Max(70, width - legendX - 8);
+            var startAngle = -90d;
+
+            for (var i = 0; i < points.Count; i++)
+            {
+                var sweep = (double)(points[i].Value / total * 360m);
+                var endAngle = startAngle + sweep;
+                var color = (Color)ColorConverter.ConvertFromString(
+                    palette[i % palette.Length]);
+                var brush = new SolidColorBrush(color);
+
+                if (sweep >= 359.999d)
+                {
+                    var circle = new Ellipse
+                    {
+                        Width = radius * 2,
+                        Height = radius * 2,
+                        Fill = brush,
+                        Stroke = Brushes.White,
+                        StrokeThickness = 1,
+                        ToolTip = Tip(points[i])
+                    };
+                    Canvas.SetLeft(circle, center.X - radius);
+                    Canvas.SetTop(circle, center.Y - radius);
+                    _chart.Children.Add(circle);
+                }
+                else if (sweep > 0.001d)
+                {
+                    Point OnCircle(double angle)
+                    {
+                        var radians = angle * Math.PI / 180d;
+                        return new Point(center.X + radius * Math.Cos(radians),
+                            center.Y + radius * Math.Sin(radians));
+                    }
+
+                    var figure = new PathFigure
+                    {
+                        StartPoint = center,
+                        IsClosed = true,
+                        IsFilled = true
+                    };
+                    figure.Segments.Add(new LineSegment(OnCircle(startAngle), true));
+                    figure.Segments.Add(new ArcSegment(
+                        OnCircle(endAngle), new Size(radius, radius), 0,
+                        sweep > 180d, SweepDirection.Clockwise, true));
+                    var geometry = new PathGeometry();
+                    geometry.Figures.Add(figure);
+                    _chart.Children.Add(new System.Windows.Shapes.Path
+                    {
+                        Data = geometry,
+                        Fill = brush,
+                        Stroke = Brushes.White,
+                        StrokeThickness = 1,
+                        ToolTip = Tip(points[i])
+                    });
+                }
+
+                var swatch = new Rectangle
+                {
+                    Width = 9, Height = 9, Fill = brush,
+                    ToolTip = Tip(points[i])
+                };
+                Canvas.SetLeft(swatch, legendX);
+                Canvas.SetTop(swatch, 30 + i * 20);
+                _chart.Children.Add(swatch);
+
+                var legend = new TextBlock
+                {
+                    Text = $"{points[i].Label}: {points[i].Value.ToString("N2", CultureInfo.CurrentCulture)}",
+                    FontSize = 11,
+                    MaxWidth = legendWidth,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    ToolTip = Tip(points[i])
+                };
+                Canvas.SetLeft(legend, legendX + 14);
+                Canvas.SetTop(27 + i * 20);
+                _chart.Children.Add(legend);
+                startAngle = endAngle;
+            }
+            return;
+        }
+
+        var min = Math.Min(0m, points.Min(p => p.Value));
+        var max = Math.Max(0m, points.Max(p => p.Value));
+        if (max == min)
+            max = min + 1m;
+        double Y(decimal value) => pad + plotH
+            - (double)((value - min) / (max - min)) * plotH;
+        double X(decimal value) => pad
+            + (double)((value - min) / (max - min)) * plotW;
+        var zeroY = Y(0m);
+        var zeroX = X(0m);
+        var axis = new Line
+        {
+            X1 = spec.Chart == PivotChart.Bar ? zeroX : pad,
+            X2 = spec.Chart == PivotChart.Bar ? zeroX : pad + plotW,
+            Y1 = spec.Chart == PivotChart.Bar ? pad : zeroY,
+            Y2 = spec.Chart == PivotChart.Bar ? pad + plotH : zeroY,
+            Stroke = VisuId.ResolveBrushResource("BorderBrush", "#B0BEC5"),
+            StrokeThickness = 1
+        };
+        _chart.Children.Add(axis);
 
         if (spec.Chart == PivotChart.Bar)
         {
             var slot = plotH / points.Count;
             for (var i = 0; i < points.Count; i++)
             {
-                var w = plotW * (double)(Math.Abs(points[i].Value) / max);
+                var valueX = X(points[i].Value);
                 var bar = new Rectangle
                 {
-                    Width = Math.Max(1, w), Height = Math.Max(2, slot - 4),
-                    Fill = accent, ToolTip = Tip(points[i])
+                    Width = Math.Max(1, Math.Abs(valueX - zeroX)),
+                    Height = Math.Max(2, slot - 4),
+                    Fill = accent,
+                    ToolTip = Tip(points[i])
                 };
-                Canvas.SetLeft(bar, pad);
+                Canvas.SetLeft(bar, Math.Min(zeroX, valueX));
                 Canvas.SetTop(bar, pad + i * slot + 2);
                 _chart.Children.Add(bar);
-                AddChartLabel(points[i].Label, pad, pad + i * slot + 2);
+                AddChartLabel(points[i].Label, 2, pad + i * slot + 2);
             }
             return;
         }
@@ -773,41 +909,60 @@ public sealed class RptAnV : UserControl
         {
             var line = new Polyline
             {
-                Stroke = accent, StrokeThickness = 2,
-                Points = new PointCollection(points.Select((p, i) => new Point(
-                    pad + slotW * (i + 0.5),
-                    pad + plotH - plotH * (double)(Math.Abs(p.Value) / max))))
+                Stroke = accent,
+                StrokeThickness = 2,
+                Points = new PointCollection(points.Select((p, i) =>
+                    new Point(pad + slotW * (i + 0.5), Y(p.Value))))
             };
             _chart.Children.Add(line);
             for (var i = 0; i < points.Count; i++)
             {
                 var dot = new Ellipse
                 {
-                    Width = 6, Height = 6, Fill = accent,
+                    Width = 8, Height = 8, Fill = accent,
                     ToolTip = Tip(points[i])
                 };
-                Canvas.SetLeft(dot, pad + slotW * (i + 0.5) - 3);
-                Canvas.SetTop(dot,
-                    pad + plotH - plotH * (double)(Math.Abs(points[i].Value) / max) - 3);
+                Canvas.SetLeft(dot, pad + slotW * (i + 0.5) - 4);
+                Canvas.SetTop(dot, Y(points[i].Value) - 4);
                 _chart.Children.Add(dot);
-                AddChartLabel(points[i].Label, pad + slotW * i, height - pad + 4);
+                AddChartLabel(points[i].Label, pad + slotW * i,
+                    height - pad + 4);
             }
             return;
         }
 
         for (var i = 0; i < points.Count; i++)
         {
-            var h = plotH * (double)(Math.Abs(points[i].Value) / max);
+            var valueY = Y(points[i].Value);
             var bar = new Rectangle
             {
-                Width = Math.Max(2, slotW - 6), Height = Math.Max(1, h),
-                Fill = accent, ToolTip = Tip(points[i])
+                Width = Math.Max(2, slotW - 6),
+                Height = Math.Max(1, Math.Abs(zeroY - valueY)),
+                Fill = accent,
+                ToolTip = Tip(points[i])
             };
             Canvas.SetLeft(bar, pad + slotW * i + 3);
-            Canvas.SetTop(bar, pad + plotH - h);
+            Canvas.SetTop(bar, Math.Min(zeroY, valueY));
             _chart.Children.Add(bar);
-            AddChartLabel(points[i].Label, pad + slotW * i, height - pad + 4);
+            AddChartLabel(points[i].Label, pad + slotW * i,
+                height - pad + 4);
         }
+    }
+
+    private void AddChartMessage(string message)
+    {
+        var block = new TextBlock
+        {
+            Text = message,
+            FontSize = 11,
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center,
+            MaxWidth = Math.Max(100, _chart.ActualWidth - 32),
+            Foreground = VisuId.ResolveBrushResource("TextBrush", "#263238")
+        };
+        Canvas.SetLeft(block, 16);
+        Canvas.SetTop(block, Math.Max(24, _chart.ActualHeight / 2 - 12));
+        _chart.Children.Add(block);
     }
 
     private string Tip((string Label, decimal Value) point)
@@ -817,7 +972,7 @@ public sealed class RptAnV : UserControl
     {
         var label = new TextBlock
         {
-            Text = text, FontSize = 9,
+            Text = text, FontSize = 11,
             TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 90
         };
         Canvas.SetLeft(label, left);

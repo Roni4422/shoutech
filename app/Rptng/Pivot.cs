@@ -27,7 +27,7 @@ namespace ShouTech.App.Reporting
     public enum PivotAgg { Sum, Count, Average, Min, Max }
     public enum PivotBucket { None, Day, Week, Month, Quarter, Year }
     public enum PivotSort { LabelAscending, LabelDescending, ValueDescending, ValueAscending }
-    public enum PivotChart { Column, Bar, Line }
+    public enum PivotChart { Column, Bar, Line, Pie }
     public enum PivotCond { None, DataBars, ColorScale, NegativeRed }
 
     /// <summary>Serializable analysis specification; persisted verbatim

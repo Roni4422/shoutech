@@ -108,13 +108,13 @@ public sealed class PivotT
         {
             RowField = "City", ColField = "Channel", MeasureField = "Amount",
             Aggregate = PivotAgg.Average, Bucket = PivotBucket.Month,
-            Chart = PivotChart.Line, Conditional = PivotCond.ColorScale,
+            Chart = PivotChart.Pie, Conditional = PivotCond.ColorScale,
             SlicerField = "Channel", SlicerValues = new() { "Retail" }
         };
         var loaded = PivotSpec.FromJson(spec.ToJson());
         Assert.Equal("City", loaded.RowField);
         Assert.Equal(PivotAgg.Average, loaded.Aggregate);
-        Assert.Equal(PivotChart.Line, loaded.Chart);
+        Assert.Equal(PivotChart.Pie, loaded.Chart);
         Assert.Equal(new[] { "Retail" }, loaded.SlicerValues);
     }
 

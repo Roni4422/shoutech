@@ -1003,75 +1003,125 @@ public sealed class MatMoveChartWin : RptBase
         _chart.Children.Clear();
         var width = _chart.ActualWidth;
         var height = _chart.ActualHeight;
-        if (width < 80 || height < 60 || _rows.Count == 0 || _series.Count == 0)
+        if (width < 80 || height < 60)
             return;
-        const double padLeft = 56, padRight = 12, padTop = 26, padBottom = 22;
+        if (_rows.Count == 0 || _series.Count == 0)
+        {
+            var message = new TextBlock
+            {
+                Text = _rows.Count == 0
+                    ? T("Reports.NoData")
+                    : T("Reports.Chart.SelectSeries"),
+                FontSize = 11,
+                TextWrapping = TextWrapping.Wrap,
+                TextAlignment = TextAlignment.Center,
+                MaxWidth = Math.Max(120, width - 32),
+                Foreground = VisuId.ResolveBrushResource("TextBrush", "#263238")
+            };
+            Canvas.SetLeft(message, 16);
+            Canvas.SetTop(message, Math.Max(24, height / 2 - 12));
+            _chart.Children.Add(message);
+            return;
+        }
+
+        const double padLeft = 64, padRight = 12, padTop = 30, padBottom = 26;
         var plotW = width - padLeft - padRight;
         var plotH = height - padTop - padBottom;
         decimal Value(IReadOnlyDictionary<string, object?> row, string key)
             => RptWinUtil.Dec(row.GetValueOrDefault(key));
-        var max = _rows.SelectMany(r => _series.Select(s => Value(r, s.Key)))
-            .DefaultIfEmpty(0m).Max();
-        var min = Math.Min(0m, _rows
-            .SelectMany(r => _series.Select(s => Value(r, s.Key)))
-            .DefaultIfEmpty(0m).Min());
-        if (max == min) max = min + 1;
+        var values = _rows.SelectMany(r => _series.Select(s => Value(r, s.Key))).ToList();
+        var max = Math.Max(0m, values.DefaultIfEmpty(0m).Max());
+        var min = Math.Min(0m, values.DefaultIfEmpty(0m).Min());
+        if (max == min) max = min + 1m;
         double Y(decimal v) => padTop + plotH
             - (double)((v - min) / (max - min)) * plotH;
         var axisBrush = VisuId.ResolveBrushResource("BorderBrush", "#B0BEC5");
         var textBrush = VisuId.ResolveBrushResource("TextBrush", "#263238");
-        // Zero line + max/min labels (Western digits always).
         var zero = new Line
         {
-            X1 = padLeft, X2 = padLeft + plotW, Y1 = Y(0), Y2 = Y(0),
+            X1 = padLeft, X2 = padLeft + plotW,
+            Y1 = Y(0m), Y2 = Y(0m),
             Stroke = axisBrush, StrokeThickness = 1
         };
         _chart.Children.Add(zero);
-        void Label(string text, double x, double y, Brush brush, double size = 10)
+
+        void Label(string text, double x, double y, Brush brush, double size = 11)
         {
             var block = new TextBlock
             {
-                Text = text, Foreground = brush,
-                FontSize = VisuId.ResolveFontSize(size)
+                Text = text,
+                Foreground = brush,
+                FontSize = VisuId.ResolveFontSize(size),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxWidth = Math.Max(28, plotW / Math.Max(1, _rows.Count))
             };
             Canvas.SetLeft(block, x);
             Canvas.SetTop(block, y);
             _chart.Children.Add(block);
         }
+
         Label(max.ToString("N0", CultureInfo.InvariantCulture), 4, padTop - 6, textBrush);
         Label(min.ToString("N0", CultureInfo.InvariantCulture), 4, padTop + plotH - 8, textBrush);
-        // Legend across the top.
+
         var legendX = padLeft;
         foreach (var (_, labelKey, brush) in _series)
         {
             var swatch = new Rectangle { Width = 10, Height = 10, Fill = brush };
             Canvas.SetLeft(swatch, legendX);
-            Canvas.SetTop(swatch, 6);
+            Canvas.SetTop(swatch, 8);
             _chart.Children.Add(swatch);
             var label = T(labelKey);
-            Label(label, legendX + 13, 4, textBrush);
-            legendX += 20 + label.Length * 7;
+            Label(label, legendX + 13, 5, textBrush);
+            legendX += 22 + label.Length * 7;
             if (legendX > width - 80) break;
         }
+
         var slotW = plotW / Math.Max(1, _rows.Count);
         for (var i = 0; i < _rows.Count; i++)
         {
             var month = Convert.ToString(_rows[i].GetValueOrDefault("Month"),
                 CultureInfo.InvariantCulture) ?? string.Empty;
             Label(month.Length >= 7 ? month[5..] : month,
-                padLeft + slotW * i + 2, padTop + plotH + 4, textBrush, 9);
+                padLeft + slotW * i + 2, padTop + plotH + 4, textBrush);
         }
+
+        string PointTip(IReadOnlyDictionary<string, object?> row,
+            (string Key, string LabelKey, Brush Brush) series)
+        {
+            var month = Convert.ToString(row.GetValueOrDefault("Month"),
+                CultureInfo.InvariantCulture) ?? string.Empty;
+            var item = Convert.ToString(row.GetValueOrDefault("ItemName"),
+                CultureInfo.CurrentCulture) ?? string.Empty;
+            var value = Value(row, series.Key).ToString("N3", CultureInfo.CurrentCulture);
+            return $"{month} · {item} · {T(series.LabelKey)}: {value}";
+        }
+
         if (_line)
         {
-            foreach (var (key, _, brush) in _series)
+            foreach (var series in _series)
             {
-                var line = new Polyline
+                var points = _rows.Select((row, i) =>
+                    new Point(padLeft + slotW * (i + 0.5), Y(Value(row, series.Key))))
+                    .ToList();
+                _chart.Children.Add(new Polyline
                 {
-                    Stroke = brush, StrokeThickness = 2,
-                    Points = new PointCollection(_rows.Select((row, i) =>
-                        new Point(padLeft + slotW * (i + 0.5), Y(Value(row, key)))))
-                };
-                _chart.Children.Add(line);
+                    Stroke = series.Brush,
+                    StrokeThickness = 2,
+                    Points = new PointCollection(points)
+                });
+                for (var i = 0; i < points.Count; i++)
+                {
+                    var dot = new Ellipse
+                    {
+                        Width = 8,
+                        Height = 8,
+                        Fill = series.Brush,
+                        ToolTip = PointTip(_rows[i], series)
+                    };
+                    Canvas.SetLeft(dot, points[i].X - 4);
+                    Canvas.SetTop(dot, points[i].Y - 4);
+                    _chart.Children.Add(dot);
+                }
             }
         }
         else
@@ -1085,8 +1135,10 @@ public sealed class MatMoveChartWin : RptBase
                     var bottom = Y(Math.Min(v, 0m));
                     var bar = new Rectangle
                     {
-                        Width = barW, Height = Math.Max(1, bottom - top),
-                        Fill = _series[j].Brush
+                        Width = barW,
+                        Height = Math.Max(1, bottom - top),
+                        Fill = _series[j].Brush,
+                        ToolTip = PointTip(_rows[i], _series[j])
                     };
                     Canvas.SetLeft(bar, padLeft + slotW * i + slotW * 0.1 + barW * j);
                     Canvas.SetTop(bar, top);
