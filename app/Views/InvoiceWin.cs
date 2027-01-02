@@ -104,6 +104,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly TextBox _txtReference = new();
     private readonly TextBox _txtBranch = new();
     private readonly TextBox _txtInsurance = new();
+    private readonly TextBox _txtSupplierCreditNoteRef = new();
+    private readonly ComboBox _cmbReturnReason = new();
     private readonly TextBox _txtPrintCount = new() { IsReadOnly = true };
     /// <summary>G4: quotation validity deadline — shown ONLY for the
     /// Quotation kind (the StockTransfer target-warehouse pattern) and
@@ -1321,8 +1323,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         foreach (var control in new Control[]
         {
-            _cmbPayment, _dtDate, _dtValidTill, _dtDueDate, _txtCurrency,
-            _txtEquivalence, _txtTax, _txtReceiptNo, _txtReference, _txtBranch,
+            _cmbPayment, _cmbReturnReason, _dtDate, _dtValidTill, _dtDueDate, _txtCurrency,
+            _txtEquivalence, _txtTax, _txtReceiptNo, _txtReference, _txtBranch, _txtSupplierCreditNoteRef,
             _txtParty, _txtSalesRep, _txtWarehouse, _txtTargetWarehouse,
             _txtCostCenter, _txtPartyAccount, _txtGoodsAccount, _txtNotes
         })
@@ -1477,6 +1479,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             AddHeaderCell(grid, 2, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
         AddHeaderCell(grid, 2, 4, Tf("Invoice.Insurance", "Insurance"), _txtInsurance);
         AddHeaderCell(grid, 3, 0, Tf("Invoice.PrintCount", "Print count"), _txtPrintCount);
+        if (_doc.Kind == InvDocKind.SalesReturn)
+        {
+            LoadReturnReasonOptions();
+            AddHeaderCell(grid, 3, 2, Tf("Invoice.ReturnReason", "Return reason"), _cmbReturnReason);
+        }
+        else if (_doc.Kind == InvDocKind.PurchaseReturn)
+        {
+            AddHeaderCell(grid, 3, 2, Tf("Invoice.SupplierCreditNoteRef", "Supplier credit note reference"), _txtSupplierCreditNoteRef);
+        }
 
         var stack = new StackPanel();
         stack.Children.Add(grid);
@@ -1492,6 +1503,38 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             expander.Visibility = Visibility.Collapsed;
         _extraFields = expander;
         return expander;
+    }
+
+    private void LoadReturnReasonOptions()
+    {
+        _cmbReturnReason.Items.Clear();
+        var language = LangDirSv.GetEffectiveLanguageCode();
+        foreach (var reason in SrtRepo.ListReasons())
+        {
+            _cmbReturnReason.Items.Add(new ComboBoxItem
+            {
+                Content = reason.DisplayName(language),
+                Tag = reason.Code
+            });
+        }
+    }
+
+    private void SelectReturnReason(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            _cmbReturnReason.SelectedIndex = -1;
+            return;
+        }
+
+        var item = _cmbReturnReason.Items.Cast<ComboBoxItem>()
+            .FirstOrDefault(x => string.Equals(x.Tag?.ToString(), code, StringComparison.OrdinalIgnoreCase));
+        if (item is null)
+        {
+            item = new ComboBoxItem { Content = code, Tag = code };
+            _cmbReturnReason.Items.Add(item);
+        }
+        _cmbReturnReason.SelectedItem = item;
     }
 
     /// <summary>Transfer header (Man 2026-12-25): only what a
@@ -3940,6 +3983,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.NetWeight = ParseWeight(_txtNetWeight.Text);
         }
         _doc.ReceiptNo = IsOpening ? string.Empty : _txtReceiptNo.Text.Trim();
+        if (_doc.Kind == InvDocKind.SalesReturn)
+            _doc.ReturnReasonCode = (_cmbReturnReason.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? string.Empty;
+        if (_doc.Kind == InvDocKind.PurchaseReturn)
+            _doc.SupplierCreditNoteRef = _txtSupplierCreditNoteRef.Text.Trim();
         _doc.Reference = IsOpening ? string.Empty : _txtReference.Text.Trim();
         _doc.BranchName = IsOpening ? string.Empty : _txtBranch.Text.Trim();
         _doc.InsuranceAmount = IsCalmDoc ? 0m : ParseDec(_txtInsurance.Text, 0);
@@ -4114,6 +4161,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _doc.InspectionStatus = doc.InspectionStatus;
         _doc.ApprovalStatus = doc.ApprovalStatus;
         _doc.SupplierCreditNoteRef = doc.SupplierCreditNoteRef;
+        SelectReturnReason(doc.ReturnReasonCode);
         _doc.OriginalDocId = doc.OriginalDocId;
         _doc.OriginalDocKind = doc.OriginalDocKind;
         _doc.OriginalDocNo = doc.OriginalDocNo;
@@ -4136,6 +4184,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _txtReceiptNo.Text = doc.ReceiptNo;
         _txtReference.Text = doc.Reference;
         _txtBranch.Text = doc.BranchName;
+        _txtSupplierCreditNoteRef.Text = doc.SupplierCreditNoteRef;
         _txtInsurance.Text = doc.InsuranceAmount.ToString("0.##", CultureInfo.InvariantCulture);
         _txtPrintCount.Text = doc.PrintCount.ToString(CultureInfo.InvariantCulture);
         _txtSalesRep.Text = doc.SalesRepName;
@@ -4160,6 +4209,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     && (!string.IsNullOrWhiteSpace(doc.Reference)
                         || !string.IsNullOrWhiteSpace(doc.BranchName)))
                 || !string.IsNullOrWhiteSpace(doc.ReceiptNo)
+                || !string.IsNullOrWhiteSpace(doc.ReturnReasonCode)
+                || !string.IsNullOrWhiteSpace(doc.SupplierCreditNoteRef)
                 || !string.Equals(_doc.GoodsAccountName,
                     InvDoc.DefaultGoodsAccountName(doc.Kind),
                     StringComparison.OrdinalIgnoreCase);
