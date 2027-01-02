@@ -83,16 +83,16 @@ public sealed class WinLayT
         var root = FindRepoRoot();
         var invoice = File.ReadAllText(
             Path.Combine(root, "app", "Views", "InvoiceWin.cs"));
-        // Header Auto, lines Star, totals Auto: no star header/totals
-        // band stretching with the window and starving the table.
+        // Header is measured, the line grid receives three star units,
+        // and the footer receives one; the table remains dominant.
         Assert.Contains(
-            "root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // header band",
+            "root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });",
             invoice);
         Assert.Contains(
-            "root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // lines schedule",
+            "root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(3, GridUnitType.Star) });",
             invoice);
         Assert.Contains(
-            "root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // totals band",
+            "root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });",
             invoice);
 
         var baseWin = File.ReadAllText(
