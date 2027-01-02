@@ -6722,9 +6722,9 @@ public static class InvRepo
         // must not refuse posting. Any other unresolved name is
         // still refused loudly below.
         var openingLegacyDefault = doc.Kind == InvDocKind.OpeningStock &&
-            string.Equals(doc.GoodsAccountName?.Trim(),
-                InvDoc.DefaultGoodsAccountName(InvDocKind.OpeningStock),
-                StringComparison.OrdinalIgnoreCase);
+            (string.IsNullOrWhiteSpace(doc.GoodsAccountName)
+                || string.Equals(doc.GoodsAccountName.Trim(), "Opening Inventory Account",
+                    StringComparison.OrdinalIgnoreCase));
         if (!string.IsNullOrWhiteSpace(doc.GoodsAccountName) && headerGoodsAccount is null
             && !openingLegacyDefault)
             throw new InvalidOperationException($"The goods account '{doc.GoodsAccountName.Trim()}' does not match exactly one postable chart account.");
