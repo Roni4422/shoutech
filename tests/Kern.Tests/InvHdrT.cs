@@ -119,6 +119,7 @@ public sealed class InvHdrT
         var extraEnd = code.IndexOf("private DockPanel BuildTransferHeaderPanel()", extraStart, StringComparison.Ordinal);
         var extra = code[extraStart..extraEnd];
         Assert.Contains("if (_doc.Kind != InvDocKind.Quotation)", extra);
+        Assert.Contains("if (_doc.Kind != InvDocKind.Quotation)\n            AddHeaderCell(grid, 2, 0, Tf(\"Invoice.ReceiptNo\"", extra);
         Assert.Contains("doc.Kind != InvDocKind.Quotation && doc.ValidTill is not null", code);
         Assert.Contains("doc.Kind == InvDocKind.PurchaseInvoice && doc.DueDate is not null", code);
     }
