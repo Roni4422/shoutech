@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "293af7ce1eb9c2010f65d5873f74d1ba3e85f784",
+  "generated_from_commit": "4d43f5d9efbbf5abd68f92ba9879355b6e3c7fa6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3245,10 +3245,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 130516,
-      "lines": 3031,
-      "sha256": "d3cfaffc2424b872e956a158059d6e10a85894e70d31aebd5d3e7f85d1a9676d",
-      "git_blob": "2d7105b55ee9269ac5f363b28c8784085a458eb8",
+      "bytes": 130475,
+      "lines": 3030,
+      "sha256": "810d3cf78fde76beeeb0c52d2645ce6d8e4542190d2db75b0c14d9aaa42149fd",
+      "git_blob": "f3331d6601f3a7d13e98a621765b6e096ccb8f02",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893120,
       "lines": 20531,
-      "sha256": "30a1aded5926c719dc4077310ebae5a0e0cecfa2b4460d8f4b4a7b00a6ab4e72",
-      "git_blob": "1a25cc96c56aca5dea2d00c9fe5533b8b1d1ae8e",
+      "sha256": "8ba12a705f44b0b15e12d1e5052ccf198ed8b84b5d0b9b9c3d59bf7556254047",
+      "git_blob": "4ce7e141bc151fea558519ab4bddb57d379d48e5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "fa2f8471e631602258c0e974fb5f3fae3779f696b9f448e8379c2a1c280ba236",
-      "git_blob": "b15439f8a9c4df9fdd1daeb9811e982527c54662",
+      "sha256": "7211417e6757684be250a0035ddb270c068e3997e7c31c7ca51f073d5e234313",
+      "git_blob": "c1677a599738efa679700e7826295f5bee87ba3e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314607,
       "lines": 1167,
-      "sha256": "a2b2504808939db932af156038d5f15d889aa3d6f6d47224c460a9cae82da72c",
-      "git_blob": "21465cd04bfe403aa0b4f73541ef98595c9ec89a",
+      "sha256": "287d707ef9f0562f053cb7f6f37f3bfb58166b78bad61a420b7209dfb405d652",
+      "git_blob": "52c8f5a4d344af9120c40af056e26dd63ff7c9e0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497816,
       "lines": 16119,
-      "sha256": "10d0f864bf6cbd0f932c7e53372b6a5672fbf279db7469a374503c77446eb761",
-      "git_blob": "d53e57005923d1881bb9368182387ec6f4543341",
+      "sha256": "5c2aee997eb6b26101699a126f5f13ac6acfed090aee0bc592b8184caefccfff",
+      "git_blob": "a4cc6d8137333d5d1c6f020fff6ed470989a64e4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7945,10 +7945,10 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 38839,
-      "lines": 756,
-      "sha256": "cbd379d5d80de5033bd306709a253582e8bc62a6695e88471d1cbed37ea6aa9e",
-      "git_blob": "cb349ecd7b6fe40020531a523b2fe9f4e3dda440",
+      "bytes": 39039,
+      "lines": 759,
+      "sha256": "9d307d77e1485ca421c7fe86a9d76ab10cb8e9d99a568eaa2a4921ce6e47437b",
+      "git_blob": "de649269ed6b7dd3347bb96f346cfd7e02c82291",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"
@@ -8765,10 +8765,10 @@
     },
     {
       "path": "tests/Kern.Tests/RptAuditUiT.cs",
-      "bytes": 8602,
-      "lines": 189,
-      "sha256": "e17176f21f714075d961aa340eafd3cd04f1321d295901e6be438ccda6b671d7",
-      "git_blob": "abbefb4ea0f3b7754fed5de5d254267cb78bd25d",
+      "bytes": 8712,
+      "lines": 191,
+      "sha256": "85ca53148f2db3f580799692be0ff051f2ecd1fc052e51a691ad054e156345f4",
+      "git_blob": "badf8a3bd2676682736d74ae1c835289234a8d6f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Report row audit UI (Man 2026-12-30): right-mouse audit commands in RptBase, checkbox painted centrally by the row-number column, no extra report buttons. Source guards in the RowNumT style: WPF windows cannot instantiate headless here, so "
@@ -9055,10 +9055,10 @@
     },
     {
       "path": "tests/Kern.Tests/UiScaleMetricsT.cs",
-      "bytes": 9712,
-      "lines": 233,
-      "sha256": "2130886fbd0991ff7912622a61263bc0fc83e1431d5907aa2be205ad2a8b280c",
-      "git_blob": "d6d868b0f8e905587001603e440617903cb55eb7",
+      "bytes": 9957,
+      "lines": 236,
+      "sha256": "9cc60da8238660536d422609413977cfd222c7684e09fe67a4f15e49ca68ea9f",
+      "git_blob": "ccba3ced2f8602c108c52e27a4a40ccaeaa64dd3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UiScaleMetricsT, FieldAuditT"
@@ -9155,10 +9155,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhInvT.cs",
-      "bytes": 7151,
-      "lines": 162,
-      "sha256": "e4ab8a2633daa422c899840efc2b7841bdbe1c311ddb2153a44c5f6f0ae5ea4c",
-      "git_blob": "e2f4eda4cc43917e57f9dcc9c910c6cfdedfdece",
+      "bytes": 7282,
+      "lines": 164,
+      "sha256": "f0e826a7d5de96422e6051ce6a33bfcaba6c1c17a649edaad880d3bc38615a57",
+      "git_blob": "016b78bfac0c4c3c329381f4a7d8025085cdec74",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse Inventory (جرد المستودعات) guards, owner 2026-12-18: rich top filters, header filter/sort, full main window bounds, no freeze (off-thread + cancellable + paged), click item opens movement, class filter without an items-group top f"
