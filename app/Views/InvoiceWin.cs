@@ -97,6 +97,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly TextBox _txtQuickSearch = new();
     private string _lastGridSearch = string.Empty;
     private Expander? _extraFields;
+    private readonly Button _btnAdditionalFields = new();
     private readonly TextBlock _lblAudit = new() { Margin = new Thickness(8, 4, 0, 0), VerticalAlignment = VerticalAlignment.Center };
     private IReadOnlyList<TaxSvc.TaxCodeRec> _taxCodes = Array.Empty<TaxSvc.TaxCodeRec>();
     private readonly TextBox _txtReceiptNo = new();
@@ -1044,6 +1045,23 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         StyleButton(_btnAddLine, "Invoice.AddLine");
         StyleButton(_btnRemoveLine, "Invoice.RemoveLine");
         StyleButton(_btnFindItem, "Invoice.FindItem");
+        StyleButton(_btnAdditionalFields, "Invoice.AdditionalFields");
+        _btnAdditionalFields.Visibility = Visibility.Collapsed;
+        _btnAdditionalFields.Click += (_, _) =>
+        {
+            if (_extraFields is null)
+                return;
+            if (_extraFields.Visibility == Visibility.Visible)
+            {
+                _extraFields.IsExpanded = false;
+                _extraFields.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                _extraFields.Visibility = Visibility.Visible;
+                _extraFields.IsExpanded = true;
+            }
+        };
         StyleButton(_btnCollect, "Invoice.Collect");
         _btnCollect.Click += (_, _) => OpenCollect();
         StyleButton(_btnSubmitApproval, "SalesDoc.SubmitApproval");
@@ -1060,7 +1078,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnAddLine.Click += (_, _) => AddInvoiceLine();
         _btnRemoveLine.Click += (_, _) => RemoveSelectedInvoiceLine();
         _btnFindItem.Click += (_, _) => PickItem();
-        foreach (var b in new[] { _btnNew, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindItem, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnClose })
+        foreach (var b in new[] { _btnNew, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindItem, _btnAdditionalFields, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnClose })
             toolbar.Children.Add(b);
         if (IsCalmDoc)
         {
@@ -1092,6 +1110,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         };
         Grid.SetRow(headerHost, 0);
         root.Children.Add(headerHost);
+        _btnAdditionalFields.Visibility = _extraFields is null
+            ? Visibility.Collapsed
+            : Visibility.Visible;
 
         // ---- Middle 40%: lines grid ----
         ConfigureGrid();
@@ -1432,6 +1453,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             Header = Tf("Invoice.AdditionalFields", "Additional fields"),
             IsExpanded = false,
+            Visibility = Visibility.Collapsed,
             Content = stack
         };
         return _extraFields;
@@ -4053,7 +4075,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // carries any folded field opens the section so nothing
         // it holds is silently hidden (Man 2026-12-26).
         if (_extraFields is not null)
-            _extraFields.IsExpanded =
+        {
+            var hasAdditionalData =
                 doc.IsExport
                 || doc.DueDate is not null
                 || doc.ValidTill is not null
@@ -4065,6 +4088,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 || !string.Equals(_doc.GoodsAccountName,
                     InvDoc.DefaultGoodsAccountName(doc.Kind),
                     StringComparison.OrdinalIgnoreCase);
+            _extraFields.Visibility = hasAdditionalData
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            _extraFields.IsExpanded = hasAdditionalData;
+        }
         _txtLinesDiscount.Text = FormatAmt(doc.LinesDiscountAmount);
         _txtLinesExtra.Text = FormatAmt(doc.LinesExtraAmount);
         _txtPaid.Text = FormatAmt(doc.PaidAmount);
