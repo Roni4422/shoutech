@@ -120,6 +120,7 @@ public sealed class InvHdrT
         var extra = code[extraStart..extraEnd];
         Assert.Contains("if (_doc.Kind != InvDocKind.Quotation)", extra);
         Assert.Contains("doc.Kind != InvDocKind.Quotation && doc.ValidTill is not null", code);
+        Assert.Contains("doc.Kind == InvDocKind.PurchaseInvoice && doc.DueDate is not null", code);
     }
 
     /// <summary>
