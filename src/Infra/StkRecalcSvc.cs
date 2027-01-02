@@ -579,7 +579,7 @@ public sealed class StockRecalculationService
         DateOnly fromDate, string fromText, string jobId, string? toText,
         List<KeyDetail>? details, CancellationToken ct)
     {
-            await EnsurePeriodOpenAsync(connection, transaction, company, fromDate, fromText, ct).ConfigureAwait(false);
+            await EnsurePeriodOpenAsync(connection, transaction, company, warehouseFilter, itemFilter, fromDate, fromText, ct).ConfigureAwait(false);
             if (toText is not null)
                 await EnsureNoMovementsAfterAsync(connection, transaction, company, warehouseFilter, itemFilter, toText, ct).ConfigureAwait(false);
 
@@ -1007,34 +1007,49 @@ public sealed class StockRecalculationService
 
     private async Task EnsurePeriodOpenAsync(
         DbConnection connection, DbTransaction transaction, string company,
-        DateOnly fromDate, string fromText, CancellationToken ct)
+        long? warehouseFilter, long? itemFilter, DateOnly fromDate, string fromText, CancellationToken ct)
     {
         // Fiscal periods key the company by Guid; stock keys it by code.
-        // No companies row / no periods at all means the company runs
-        // without fiscal setup and there is nothing closed to protect.
-        Guid companyGuid = Guid.Empty;
-        await using (var cmd = CreateCommand(connection, transaction,
-            "SELECT company_id FROM companies WHERE company_code = @c LIMIT 1"))
-        {
-            Add(cmd, "@c", company);
-            var value = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
-            if (value is not null and not DBNull)
-                Guid.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out companyGuid);
-        }
+        // A company with no fiscal years has no configured period control.
+        var companyGuid = await ResolveCompanyGuidAsync(
+            connection, transaction, company, ct).ConfigureAwait(false);
         if (companyGuid == Guid.Empty) return;
 
         await using var check = CreateCommand(connection, transaction, $"""
-            SELECT COUNT(*) FROM fiscal_periods fp
-            JOIN fiscal_years fy ON fy.fiscal_year_id = fp.fiscal_year_id
-            WHERE fp.company_id = @company AND fp.end_date >= @from
-              AND (fp.status <> 'OPEN' OR fy.is_closed = {(IsPg ? "TRUE" : "1")})
+            SELECT COUNT(*)
+            FROM item_stock_movements m
+            WHERE m.company_id = @stockCompany AND m.{(IsPg ? "is_deleted = FALSE" : "is_deleted = 0")}
+              AND m.movement_date >= @from
+              AND (@w IS NULL OR m.warehouse_id = @w)
+              AND (@item IS NULL OR m.item_id = @item)
+              AND EXISTS (
+                  SELECT 1 FROM fiscal_years configured
+                  WHERE configured.company_id = @company
+              )
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM fiscal_periods fp
+                  JOIN fiscal_years fy ON fy.fiscal_year_id = fp.fiscal_year_id
+                  WHERE fp.company_id = @company
+                    AND fp.status = 'OPEN'
+                    AND fy.is_closed = {(IsPg ? "FALSE" : "0")}
+                    AND m.movement_date >= fp.start_date
+                    AND m.movement_date <= fp.end_date
+              )
             """);
+        Add(check, "@stockCompany", company);
         Add(check, "@company", IsPg ? (object)companyGuid : companyGuid.ToString("D"));
-        Add(check, "@from", IsPg ? (object)DateTime.SpecifyKind(fromDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc) : fromText);
-        var closed = Convert.ToInt64(await check.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
-        if (closed > 0)
+        Add(check, "@from", IsPg
+            ? (object)DateTime.SpecifyKind(fromDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc)
+            : fromText);
+        Add(check, "@w", (object?)warehouseFilter ?? DBNull.Value);
+        Add(check, "@item", (object?)itemFilter ?? DBNull.Value);
+        var blocked = Convert.ToInt64(
+            await check.ExecuteScalarAsync(ct).ConfigureAwait(false),
+            CultureInfo.InvariantCulture);
+        if (blocked > 0)
             throw new AppError(ErrorCodes.RecalculationClosedPeriod,
-                $"Recalculate Costs cannot rewrite movements in a closed fiscal period (from date '{fromText}').",
+                $"Recalculate Costs cannot rewrite stock movements outside open fiscal periods (from date '{fromText}').",
                 fromText);
     }
 

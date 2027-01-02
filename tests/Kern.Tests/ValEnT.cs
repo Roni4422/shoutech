@@ -206,6 +206,46 @@ public class ValuationEngineTests
     }
 
     [Fact]
+    public async Task RecalculateCosts_RejectsMovementsOutsideFiscalCoverage()
+    {
+        using var db = await SeededAsync();
+        SeedItem(db, 48, "WeightedAvg");
+        Apply(db, Req(48, "2027-01-05", "PUR", "P-OUTSIDE", qtyIn: 2m, receiptCost: 10m));
+        db.Commit();
+
+        var service = new StockRecalculationService("SQLite", db.ConnectionString);
+        var error = await Assert.ThrowsAsync<AppError>(() =>
+            service.RecalculateAsync(CompanyCode, null, 48,
+                new DateOnly(2026, 1, 1), "outside fiscal coverage", "test"));
+
+        Assert.Equal(ErrorCodes.RecalculationClosedPeriod, error.Code);
+        Assert.Equal(2m, BalanceFresh(db, 48).Qty);
+    }
+
+    [Fact]
+    public async Task RecalculateCosts_RejectsMovementsInClosedPeriods()
+    {
+        using var db = await SeededAsync();
+        SeedItem(db, 49, "WeightedAvg");
+        Apply(db, Req(49, "2026-01-05", "PUR", "P-CLOSED", qtyIn: 2m, receiptCost: 10m));
+        using (var close = db.Connection.CreateCommand())
+        {
+            close.Transaction = db.Tx;
+            close.CommandText = "UPDATE fiscal_periods SET status = 'CLOSED';";
+            close.ExecuteNonQuery();
+        }
+        db.Commit();
+
+        var service = new StockRecalculationService("SQLite", db.ConnectionString);
+        var error = await Assert.ThrowsAsync<AppError>(() =>
+            service.RecalculateAsync(CompanyCode, null, 49,
+                new DateOnly(2026, 1, 1), "closed period", "test"));
+
+        Assert.Equal(ErrorCodes.RecalculationClosedPeriod, error.Code);
+        Assert.Equal(2m, BalanceFresh(db, 49).Qty);
+    }
+
+    [Fact]
     public async Task BackDatedPurchase_RecalculateCosts_RevaluesLaterMovements()
     {
         using var db = await SeededAsync();
@@ -338,6 +378,9 @@ public class ValuationEngineTests
             wh.CommandText = $"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 0);";
             wh.ExecuteNonQuery();
         }
+
+        var structure = new AccountingStructureRepository("SQLite", connectionString);
+        await structure.CreateFiscalYearAsync(companyId, 2026, "valuation-test");
 
         var connection = new SqliteConnection(connectionString);
         connection.Open();
