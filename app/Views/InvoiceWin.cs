@@ -1068,14 +1068,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             Margin = new Thickness(0, 2, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        // The header is part of the window surface, not a bordered card.
-        var headerHost = new ScrollViewer
+        // A zero-thickness host preserves the shared scroll region
+        // without drawing a panel, border, or alternate background.
+        var headerHost = new Border
         {
-            Content = BuildHeaderPanel(),
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Child = new ScrollViewer { Content = BuildHeaderPanel(), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled },
             Padding = new Thickness(0),
             Margin = new Thickness(0),
+            BorderThickness = new Thickness(0),
             Background = Brushes.Transparent
         };
         Grid.SetRow(headerHost, 0);
