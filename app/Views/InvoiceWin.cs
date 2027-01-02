@@ -995,15 +995,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private void BuildUi()
     {
-        // Root: three star bands + action bar at the BOTTOM (layout rule).
-        // The schedule dominates the window (owner comparison with the
-        // Al-Ameen invoice, 2026-12-01: numbered banded rows fill the
-        // middle of the window, header and totals stay compact around
-        // it). Bands are 2.2* / 4.6* / 1.7*: the lines schedule takes
-        // over half the height so its rows present as a schedule at
-        // once; the header and bottom bands scroll internally when
-        // squeezed to the 660x360 minimum — nothing is ever clipped
-        // and no header field is removed.
+        // The three work-area bands share the available height in a
+        // 20 / 60 / 20 ratio. Header and footer scroll internally when
+        // the window is reduced below their natural content height.
         var root = new Grid { Margin = new Thickness(0) };
         // Invoice work area: 20% header, 60% lines, 20% footer and actions.
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -1279,13 +1273,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>
-    /// Man 2026-12-26: the commercial invoice header is eight
-    /// fields only — four large and equal, four small and equal,
-    /// power in simplicity as in the Al-Ameen invoice he showed.
-    /// The remaining fields fold into a collapsed additional
-    /// section with their persistence and posting unchanged.
-    /// Transfer, stock entry/exit and opening keep their own
-    /// calm headers from 2026-12-25.
+    /// The commercial invoice header uses four compact rows on both
+    /// sides: party/currency-rate/date-payment/statement on the left,
+    /// and serial/warehouse/goods-account/party-account on the right.
+    /// Additional fields remain collapsed without changing persistence.
     /// </summary>
     private DockPanel BuildHeaderPanel()
     {
@@ -1381,8 +1372,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>Every commercial header field beyond Man's eight,
-    /// folded collapsed under them: goods account (defaults to
-    /// sales/purchases), tax, cost center, sales rep, the
+    /// folded collapsed under them: tax, cost center, sales rep, the
     /// kind-conditional due/valid date, receipt, reference,
     /// branch, and the export section. Nothing is deleted: each
     /// field keeps loading, saving and posting exactly as
@@ -1950,7 +1940,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     {
         // The invoice selector has exactly three payment situations.
         // "Checks" is retained internally as the legacy bank-settlement token.
-        var selected = (_cmbPayment.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+        var selected = (_cmbPayment.SelectedItem as ComboBoxItem)?.Tag?.ToString()
+            ?? (_doc.PaymentMethod switch
+            {
+                InvPaymentMethod.Credit => "Credit",
+                InvPaymentMethod.Checks => "Checks",
+                _ => "Cash"
+            });
         var wasSyncing = _syncingPayment;
         _syncingPayment = true;
         try
