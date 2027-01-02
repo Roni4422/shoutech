@@ -64,6 +64,8 @@ public sealed class FinancialAnalysisWin : BaseWin
     private readonly DataGrid _grid = new();
     private readonly TextBlock _note = new();
     private readonly TextBlock _statusBar = new();
+    private readonly TextBlock _sourcesTitle = new();
+    private readonly List<(Button Button, string Key)> _sourceButtons = new();
     private readonly CheckBox _comparePrev = new();
     private readonly Button _previewButton = new();
     private readonly Button _printButton = new();
@@ -110,7 +112,11 @@ public sealed class FinancialAnalysisWin : BaseWin
         await RefreshAsync();
     }
 
-    protected override async void OnLanguageChanged() => await RefreshAsync();
+    protected override async void OnLanguageChanged()
+    {
+        ApplyLocalizedText();
+        await RefreshAsync();
+    }
 
     private void BuildUi()
     {
@@ -179,9 +185,9 @@ public sealed class FinancialAnalysisWin : BaseWin
         DockPanel.SetDock(_note, Dock.Top);
         content.Children.Add(_note);
 
-        var chartGrid = BuildFinancialCharts();
-        DockPanel.SetDock(chartGrid, Dock.Top);
-        content.Children.Add(chartGrid);
+        var dashboard = BuildFinancialDashboard();
+        DockPanel.SetDock(dashboard, Dock.Top);
+        content.Children.Add(dashboard);
 
         F2Ui.ConfigureGrid(_grid);
         _grid.IsReadOnly = true;
@@ -235,6 +241,9 @@ public sealed class FinancialAnalysisWin : BaseWin
         F2Ui.ApplyTexts(_labels, _headers,
             new[] { _previewButton, _printButton, _refreshButton,
                     _closeButton }, T);
+        _sourcesTitle.Text = T("FinAnalysis.Sources");
+        foreach (var source in _sourceButtons)
+            source.Button.Content = T(source.Key);
         for (var i = 0; i < _chartTitles.Length; i++)
             if (_chartTitles[i] is not null)
                 _chartTitles[i].Text = T(ChartCategories[i]);
@@ -499,6 +508,82 @@ public sealed class FinancialAnalysisWin : BaseWin
                       + $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(a.CostOfSales)}; "
                       + $"{T("FinAnalysis.PeriodDays")} = {periodDays}"),
         };
+    }
+
+    private Grid BuildFinancialDashboard()
+    {
+        var host = new Grid
+        {
+            Height = 246,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        host.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = new GridLength(1, GridUnitType.Star) });
+        host.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = new GridLength(210) });
+
+        var charts = BuildFinancialCharts();
+        var sources = BuildSourcePanel();
+        var rtl = FlowDirection == FlowDirection.RightToLeft;
+        Grid.SetColumn(charts, rtl ? 1 : 0);
+        Grid.SetColumn(sources, rtl ? 0 : 1);
+        host.Children.Add(charts);
+        host.Children.Add(sources);
+        return host;
+    }
+
+    private Border BuildSourcePanel()
+    {
+        var panel = new Border
+        {
+            Margin = new Thickness(3),
+            Padding = new Thickness(7),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(5)
+        };
+        panel.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+        panel.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        var stack = new StackPanel();
+        _sourcesTitle.Text = T("FinAnalysis.Sources");
+        _sourcesTitle.FontSize = 11;
+        _sourcesTitle.FontWeight = FontWeights.SemiBold;
+        _sourcesTitle.Margin = new Thickness(0, 0, 0, 4);
+        _sourcesTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        stack.Children.Add(_sourcesTitle);
+
+        void AddSource(string labelKey, string actionKey, bool report)
+        {
+            var button = new Button
+            {
+                MinHeight = 24,
+                Margin = new Thickness(0, 1, 0, 1),
+                Padding = new Thickness(5, 1, 5, 1)
+            };
+            F2Ui.StyleButton(button, labelKey);
+            button.Click += (_, _) =>
+            {
+                if (!Allowed)
+                    return;
+                if (report)
+                    RptNav.TryHandle(actionKey, this);
+                else
+                    RibbonNav.TryHandle(actionKey, this);
+            };
+            _sourceButtons.Add((button, labelKey));
+            stack.Children.Add(button);
+        }
+
+        AddSource("FinAnalysis.SourceSalesInvoices", "Invoices.SalesInvoiceList", true);
+        AddSource("FinAnalysis.SourcePurchaseInvoices", "Invoices.PurchaseInvoiceList", true);
+        AddSource("FinAnalysis.SourceCustomers", "Customers.CustomerBalance", true);
+        AddSource("FinAnalysis.SourceSuppliers", "Suppliers.SupplierBalance", true);
+        AddSource("FinAnalysis.SourceCash", "Bonds.CashJournal", false);
+        AddSource("FinAnalysis.SourceBanks", "Banks.BankBalances", false);
+        AddSource("FinAnalysis.SourceExpenses", "Accounts.IncomeStatement", true);
+        AddSource("FinAnalysis.SourceAccountMovement", "Accounts.AccountMovementChart", false);
+
+        panel.Child = stack;
+        return panel;
     }
 
     private Grid BuildFinancialCharts()
