@@ -1045,7 +1045,8 @@ public sealed class MatMoveChartWin : RptBase
         };
         _chart.Children.Add(zero);
 
-        void Label(string text, double x, double y, Brush brush, double size = 11)
+        void Label(string text, double x, double y, Brush brush,
+            double size = 11, double maxWidth = double.PositiveInfinity)
         {
             var block = new TextBlock
             {
@@ -1053,7 +1054,7 @@ public sealed class MatMoveChartWin : RptBase
                 Foreground = brush,
                 FontSize = VisuId.ResolveFontSize(size),
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                MaxWidth = Math.Max(28, plotW / Math.Max(1, _rows.Count))
+                MaxWidth = maxWidth
             };
             Canvas.SetLeft(block, x);
             Canvas.SetTop(block, y);
@@ -1082,7 +1083,8 @@ public sealed class MatMoveChartWin : RptBase
             var month = Convert.ToString(_rows[i].GetValueOrDefault("Month"),
                 CultureInfo.InvariantCulture) ?? string.Empty;
             Label(month.Length >= 7 ? month[5..] : month,
-                padLeft + slotW * i + 2, padTop + plotH + 4, textBrush);
+                padLeft + slotW * i + 2, padTop + plotH + 4,
+                textBrush, 11, Math.Max(28, slotW));
         }
 
         string PointTip(IReadOnlyDictionary<string, object?> row,

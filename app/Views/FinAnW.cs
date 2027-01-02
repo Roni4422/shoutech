@@ -491,7 +491,7 @@ public sealed class FinancialAnalysisWin : BaseWin
                     : $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(a.CostOfSales)}; "
                       + $"{T("FinAnalysis.Inventory")} = {F2Ui.Fmt(a.Inventory)}"),
             Row("AcctAn.Efficiency", "FinAnalysis.InventoryDays",
-                a.HasInventory && a.CostOfSales != 0
+                a.HasInventory && a.AvgInventory > 0 && a.CostOfSales != 0
                     ? a.AvgInventory / a.CostOfSales * periodDays : null,
                 false,
                 !a.HasInventory ? Missing("INVENTORY")
