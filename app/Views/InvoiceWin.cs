@@ -1502,6 +1502,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         };
         expander.Collapsed += (_, _) =>
             expander.Visibility = Visibility.Collapsed;
+        if (_doc.Kind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn)
+        {
+            expander.Visibility = Visibility.Visible;
+            expander.IsExpanded = true;
+        }
         _extraFields = expander;
         return expander;
     }
