@@ -235,12 +235,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// and enter the destination warehouse, inventory only.</summary>
     private bool IsTransfer => _doc.Kind == InvDocKind.StockTransfer;
 
-    /// <summary>Opening inventory (Man 2026-12-25): entering items
-    /// treated like purchases — a journal voucher is issued and the
-    /// items post into the warehouse with their classes (each item
-    /// code determines its parent class). Usually entered after
-    /// carryover, when the class and item cards rotate with the
-    /// data, so the items directory suits this window.</summary>
+    /// <summary>Opening inventory is a one-time stock initialization.
+    /// It posts opening quantities only; the opening journal already
+    /// contains the inventory value, so no second voucher is created.</summary>
     private bool IsOpening => _doc.Kind == InvDocKind.OpeningStock;
 
     /// <summary>Stock entry / exit (Man 2026-12-25): service
@@ -254,7 +251,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private bool IsServiceDoc => IsTransfer || IsStockDoc;
 
     /// <summary>Calm-header documents: service invoices plus
-    /// opening inventory (amounts, but no party/payment/tax).</summary>
+    /// opening inventory, which has no party, payment or tax fields.</summary>
     private bool IsCalmDoc => IsServiceDoc || IsOpening;
 
     public InvoiceWin() : this(InvDocKind.SalesInvoice) { }
@@ -2049,8 +2046,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (IsOpening)
         {
             // Opening inventory footer: the entered value only —
-            // no discount, extra, payment or remaining (nobody is
-            // paid; the voucher credits the opening account).
+            // no discount, extra, payment or remaining. The opening
+            // journal already carries the inventory account balance.
             var openingGrid = new Grid { Margin = new Thickness(0, 2, 0, 0) };
             openingGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             openingGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -3835,7 +3832,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // company). Commercial documents: explicit field wins,
         // blank means company currency, missing company currency
         // fails closed.
-        _doc.CurrencyCode = IsCalmDoc
+        _doc.CurrencyCode = IsServiceDoc
             ? CoCcy.Require()
             : CoCcy.OrCompany(_txtCurrency.Text);
         // Equivalence snapshot: the field value wins; an empty or
@@ -3850,7 +3847,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.TaxCode = string.Empty;
             _doc.DefaultTaxRate = 0m;
         }
-        _doc.Notes = _txtNotes.Text;
+        _doc.Notes = IsOpening ? string.Empty : _txtNotes.Text;
         // G4: Valid Till is captured only for quotations (the only kind
         // that shows the field); clearing the picker clears the date.
         if (_doc.Kind == InvDocKind.Quotation)
@@ -3870,15 +3867,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _doc.NetWeight = ParseWeight(_txtNetWeight.Text);
         }
         _doc.ReceiptNo = _txtReceiptNo.Text.Trim();
-        _doc.Reference = _txtReference.Text.Trim();
-        _doc.BranchName = _txtBranch.Text.Trim();
+        _doc.Reference = IsOpening ? string.Empty : _txtReference.Text.Trim();
+        _doc.BranchName = IsOpening ? string.Empty : _txtBranch.Text.Trim();
         _doc.InsuranceAmount = IsCalmDoc ? 0m : ParseDec(_txtInsurance.Text, 0);
-        _doc.SalesRepName = _txtSalesRep.Text.Trim();
+        _doc.SalesRepName = IsOpening ? string.Empty : _txtSalesRep.Text.Trim();
         _doc.WarehouseName = string.IsNullOrWhiteSpace(_txtWarehouse.Text)
             ? InvDoc.DefaultWarehouseName()
             : _txtWarehouse.Text.Trim();
-        _doc.CostCenter = _txtCostCenter.Text.Trim();
-        _doc.PartyAccountName = _txtPartyAccount.Text.Trim();
+        _doc.CostCenter = IsOpening ? string.Empty : _txtCostCenter.Text.Trim();
+        _doc.PartyAccountName = IsOpening ? string.Empty : _txtPartyAccount.Text.Trim();
         _doc.GoodsAccountName = IsOpening
             ? _txtGoodsAccount.Text.Trim()
             : string.IsNullOrWhiteSpace(_txtGoodsAccount.Text)
