@@ -116,7 +116,8 @@ public sealed class InvHdrT
         Assert.Contains("accountCode = _doc.IsSalesSide ? \"1201\" : \"2201\"", win);
         Assert.Contains("InvPaymentMethod.Bank", win);
         Assert.Contains("Bank = 4", doc);
-        Assert.Contains("_txtPartyAccount.IsReadOnly = false;", win);
+        Assert.Contains("_txtPartyAccount.IsReadOnly = _doc.PaymentMethod == InvPaymentMethod.Credit;", win);
+        Assert.Contains("InvPaymentMethod.Credit => accounts.Where(account =>", win);
         var accounting = Read("app", "SvcApp", "Accounting.cs");
         Assert.Contains("IsCashAccount", accounting);
         Assert.Contains("IsBankAccount", accounting);
