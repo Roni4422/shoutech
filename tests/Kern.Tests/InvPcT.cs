@@ -247,11 +247,13 @@ public sealed class InvPostCorrectnessTests
         var party = await SavePartyAsync(db, "C", "CUST-BANK-ACCOUNT", 100000m);
         var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
             qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
-            method: InvPaymentMethod.Checks);
+            method: InvPaymentMethod.Bank);
         doc.PartyAccountName = "132 - Banks";
         InvRepo.SaveDraft(doc);
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
+        var loaded = InvRepo.Load(doc.DocId, doc.Kind)!;
+        Assert.Equal(InvPaymentMethod.Bank, loaded.PaymentMethod);
         var bankLine = SingleEntry(db, "SAL", doc.DocId).Lines.Single(x => x.Code == "132");
         Assert.Equal(40m, bankLine.Debit);
     }
