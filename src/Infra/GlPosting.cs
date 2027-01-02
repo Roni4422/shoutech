@@ -1106,6 +1106,69 @@ public static class GlPosting
     }
 
     /// <summary>
+    /// Resolves the supplier's configured payable account, falling back
+    /// to the company's payable control account (2201) when none is set.
+    /// Uses the stable party ledger identity and runs inside the caller's
+    /// transaction on both supported database providers.
+    /// </summary>
+    public static string ResolveSupplierAccount(
+        DbConnection connection, DbTransaction transaction, string provider,
+        Guid companyId, string? companyCode, long? partyLedgerId, string? partyCode)
+    {
+        var prov = NormalizeProvider(provider);
+        if ((partyLedgerId is null or <= 0) && string.IsNullOrWhiteSpace(partyCode))
+            return GlAccounts.Payable;
+        if (!PartyLedger.TableExists(connection, transaction, prov, "parties")
+            || !PartyLedger.ColumnExists(connection, transaction, prov, "parties", "gl_account_code"))
+            return GlAccounts.Payable;
+
+        var code = string.IsNullOrWhiteSpace(companyCode)
+            ? PartyLedger.ResolveCompanyCode(connection, transaction, prov, companyId.ToString("D"))
+            : companyCode.Trim();
+        var hasLedgerId = PartyLedger.ColumnExists(connection, transaction, prov, "parties", "ledger_id");
+        var identity = partyLedgerId is > 0 && hasLedgerId
+            ? "ledger_id = @party"
+            : "code = @partyCode";
+        var configured = new List<string>();
+        using (var command = CreateCommand(connection, transaction,
+            $"""
+            SELECT gl_account_code FROM parties
+            WHERE kind = 'S' AND {PartyLedger.NotDeleted(prov)}
+              AND (company_id = @companyCode OR CAST(company_id AS TEXT) = @companyGuid)
+              AND {identity}
+            """))
+        {
+            Add(command, "@companyCode", code);
+            Add(command, "@companyGuid", companyId.ToString("D"));
+            if (partyLedgerId is > 0 && hasLedgerId)
+                Add(command, "@party", partyLedgerId.Value);
+            else
+                Add(command, "@partyCode", (partyCode ?? string.Empty).Trim());
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                if (!reader.IsDBNull(0))
+                {
+                    var value = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)?.Trim();
+                    if (!string.IsNullOrWhiteSpace(value))
+                        configured.Add(value);
+                }
+            }
+        }
+
+        if (configured.Count == 0)
+            return GlAccounts.Payable;
+
+        var distinct = configured.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (distinct.Count != 1
+            || TryResolveAccount(connection, transaction, prov, companyId, distinct[0]) is null)
+            throw new AppError(ErrorCodes.DocumentPostingAccountMissing,
+                $"The supplier's settlement account '{distinct[0]}' is not a postable chart account. Fix the account on the supplier card before posting.",
+                distinct[0]);
+        return distinct[0];
+    }
+
+    /// <summary>
     /// Resolves a free-text header account field (party_account_name /
     /// goods_account_name) to exactly one postable chart account code, or
     /// null when the text is blank or does not match exactly one account.
