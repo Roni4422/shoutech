@@ -1456,6 +1456,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             Visibility = Visibility.Collapsed,
             Content = stack
         };
+        _extraFields.Collapsed += (_, _) =>
+            _extraFields.Visibility = Visibility.Collapsed;
         return _extraFields;
     }
 
