@@ -634,7 +634,7 @@ internal static class AccRepo
         if (code.StartsWith("131", StringComparison.Ordinal))
             return true;
         string[] terms = { "cash", "cash box", "cash on hand", "petty cash",
-            "\\u0635\\u0646\\u062F\\u0648\\u0642", "\\u0646\\u0642\\u062F\\u064A\\u0629" };
+            "\u0635\u0646\u062F\u0648\u0642", "\u0646\u0642\u062F\u064A\u0629" };
         return terms.Any(term =>
             account.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
             account.NameEn.Contains(term, StringComparison.OrdinalIgnoreCase));
@@ -649,7 +649,7 @@ internal static class AccRepo
         if (code.StartsWith("132", StringComparison.Ordinal))
             return true;
         string[] terms = { "bank", "banks", "bank account",
-            "\\u0628\\u0646\\u0643", "\\u0645\\u0635\\u0631\\u0641" };
+            "\u0628\u0646\u0643", "\u0645\u0635\u0631\u0641" };
         return terms.Any(term =>
             account.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
             account.NameEn.Contains(term, StringComparison.OrdinalIgnoreCase));
