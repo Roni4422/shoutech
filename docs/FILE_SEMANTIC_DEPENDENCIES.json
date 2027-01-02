@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "e4cbde3a80e2cb2120968adedef2948fbbb2180e",
+  "generated_from_commit": "a0c264fea74857f99355816b34e3fb81500a10f0",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 622,
     "xaml_files": 28,
     "native_files": 25,
-    "resolved_symbol_nodes": 861416,
+    "resolved_symbol_nodes": 861567,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -5000,6 +5000,7 @@
       "src/Dom/Entty/Comm.cs",
       "src/Dom/Entty/Gov.cs",
       "src/Dom/Entty/MasterCards.cs",
+      "src/Dom/ErrorCodes.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/ComRp.cs",
@@ -11824,6 +11825,7 @@
       "tests/Kern.Tests/BtSerT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
+      "tests/Kern.Tests/CommT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/CycVerT.cs",
       "tests/Kern.Tests/DbEncT.cs",

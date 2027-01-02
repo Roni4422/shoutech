@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e4cbde3a80e2cb2120968adedef2948fbbb2180e",
+  "generated_from_commit": "a0c264fea74857f99355816b34e3fb81500a10f0",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893118,
       "lines": 20531,
-      "sha256": "2dbc37524b85b556b2e4c378ddc52485662f634d7308022b4c32b2b3d884ce87",
-      "git_blob": "0718d349a3e9365e19387a8d51802b31e57ddf37",
+      "sha256": "30db23b6074faabb51637668c8e592c91b33c4d1be812897364cfaad28e41266",
+      "git_blob": "d1a4d3f02129732f6f4ffd1f779f38687dd7645b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "3bc3848ab37f743b7eecaa1d37a656f6025a2ddd913e58f501170865cf1db5fc",
-      "git_blob": "d8abf577e7cb37f8b87563000f8836f1b25d1c39",
+      "sha256": "7345fdb6e2a23dcf89a4a123a8f620e904d5f27a2c9fc50264004ad64895692f",
+      "git_blob": "596a5651ff51072b8bdb0d755fbc41f7d5fc71d3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 314605,
       "lines": 1167,
-      "sha256": "8547630ee4dacc8fc692948c6b65db7df1982f3b50f3ef80141da6f95224f213",
-      "git_blob": "a4b3036e806b7555146df8b9ab34029b84705dcc",
+      "sha256": "af6efbbea5852773ddf7b6a444d51ca51d6bcc9a1e6debb0cc2b2a4d48b76811",
+      "git_blob": "fa11ff24b4176c53073b6569d20d67c010560a0e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 497813,
       "lines": 16119,
-      "sha256": "4b80f3327b4495d4ae91d323b3b70d788d518144cab1c066c26311354d49d54b",
-      "git_blob": "debb628602670c24f6c03e3316e657a67d73dc69",
+      "sha256": "04599b0c838382a4d7ac239888b7d589275586ccc32ec94e825fa112cf9fa570",
+      "git_blob": "21964d8f0323c002e8e697f85b24a4b10ad3ab6d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7025,10 +7025,10 @@
     },
     {
       "path": "src/Infra/ComDocRepo.cs",
-      "bytes": 208156,
-      "lines": 3345,
-      "sha256": "ea0d905662bc6476d01a3a588c264ca40d96d621686bcff2565b1179cd82f0f3",
-      "git_blob": "df2f659cc7c68965f43656ab8b83327ff0118a74",
+      "bytes": 209158,
+      "lines": 3360,
+      "sha256": "543cba513e7d9738317c550d0e83202157fbaf6560d757a8c2f09509de39395f",
+      "git_blob": "a2db7a21713cb2e5d9ebd544e160dd62bf366c9a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral persistence for sales documents and document chain links (SQLite and PostgreSQL)."
@@ -7785,10 +7785,10 @@
     },
     {
       "path": "tests/Kern.Tests/CommT.cs",
-      "bytes": 18977,
-      "lines": 407,
-      "sha256": "5e5d99c03aa0f25ebe229b615821de4341569c37f73b37f5c9e2453c17696508",
-      "git_blob": "02629304b071cd74732fbf775acbc53712f64be2",
+      "bytes": 21911,
+      "lines": 465,
+      "sha256": "0a232df8feeac66815ab4c78c3b772450d2fa20dadf45753b91e859c04902f61",
+      "git_blob": "16dc1e630f7a8ba9ad0da9656b42667afc15a2e7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Sales-commission durability (audit fix): generation is ATOMIC with posting on every path — native invoice/return (InvRepo.Post, the seam InvoiceWin, the sales-return window and POS returns share), chain/recurring auto-post (PostSalesAsync) "
