@@ -48,8 +48,10 @@ public sealed class WhInvT
         // Man 2026-12-18 10:14: no items-group top filter; class remains.
         Assert.DoesNotContain("Kind = RptFltKind.ItemGroup", win);
         Assert.Contains("Kind = RptFltKind.ItemClass", win);
-        Assert.Contains("MOST_QTY", win);
-        Assert.Contains("STAGNANT", win);
+        Assert.Contains("\"IN_STOCK\"", win);
+        Assert.Contains("\"REORDER\"", win);
+        Assert.DoesNotContain("MOST_QTY", filterDefinition);
+        Assert.DoesNotContain("STAGNANT", filterDefinition);
         // Fields search themselves: editable combos, no side button.
         var rpt = Read("app", "Views", "RptBase.cs");
         Assert.Contains("IsEditable = true", rpt);
