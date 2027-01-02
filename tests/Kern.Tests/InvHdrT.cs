@@ -208,7 +208,7 @@ public sealed class InvHdrT
         Assert.Contains("SrtRepo.ListReasons()", code);
         Assert.Contains("reason.DisplayName(language)", code);
         Assert.Contains("SelectReturnReason(doc.ReturnReasonCode);", code);
-        Assert.Contains("_doc.ReturnReasonCode = (_cmbReturnReason.SelectedItem as ComboBoxItem)?.Tag?.ToString()", code);
+        Assert.Contains("_doc.ReturnReasonCode = returnReason;", code);
         Assert.Contains("Invoice.ReturnReasonRequired", code);
 
         Assert.Contains("else if (_doc.Kind == InvDocKind.PurchaseReturn)", code);
