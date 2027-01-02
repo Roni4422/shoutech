@@ -1358,8 +1358,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         AddHeaderCell(right, 3, 0, Tf(PartyAccountLabelKey(), "Party account"),
             LookupField(_txtPartyAccount, () => ResolveAccountField(_txtPartyAccount, fromSearch: true)));
 
-        Grid.SetColumn(left, 0);
-        Grid.SetColumn(right, 1);
+        // Column zero is the reading-direction start: right in Arabic,
+        // left in English/French/Turkish. Keep both groups mirrored by language.
+        Grid.SetColumn(right, 0);
+        Grid.SetColumn(left, 1);
         outer.Children.Add(left);
         outer.Children.Add(right);
 
